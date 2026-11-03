@@ -1,0 +1,29 @@
+# Configuration detekt SmartRecipes.
+# S'appuie sur la configuration par défaut (buildUponDefaultConfig = true) ;
+# seuls les ajustements du projet figurent ici.
+
+build:
+  maxIssues: 0
+
+style:
+  MagicNumber:
+    active: false
+  ReturnCount:
+    active: false
+  LoopWithTooManyJumpStatements:
+    active: false
+
+complexity:
+  LongMethod:
+    active: false
+  CyclomaticComplexMethod:
+    active: false
+  LongParameterList:
+    active: false
+  TooManyFunctions:
+    active: false
+
+naming:
+  FunctionNaming:
+    # Les noms de tests en français avec backticks sont autorisés.
+    ignoreAnnotated: ['Test', 'ParameterizedTest']

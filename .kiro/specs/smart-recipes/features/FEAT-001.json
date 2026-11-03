@@ -1,0 +1,33 @@
+{
+  "id": "FEAT-001",
+  "type": "chore",
+  "description": "Fondations du projet + module shared (domaine pur). Convertir le template en multi-module SmartRecipes et implémenter tout le domaine testable (modèles, normalisation, politiques, logique métier pure, interfaces de dépôts). Couvre tasks.md 1 à 12 (SDD §10.3 préalable + étape 1). Dépend de : rien.",
+  "status": "completed",
+  "steps": [
+    "tasks.md #1 : settings.gradle.kts → rootProject.name=\"SmartRecipes\", include(:app,:wear,:shared) ; étendre gradle/libs.versions.toml avec les plugins/versions android-library, ksp, hilt, kotlin-serialization, ktlint, detekt, android-junit5 (vérifier compat AGP 9.4.1/Kotlin 2.2.20, D-11, repli JUnit4+Robolectric si android-junit5 ne suit pas) ; supprimer composeMaterial3 explicite au profit du BOM.",
+    "tasks.md #2 : créer shared/ (com.android.library, namespace com.smartrecipes.shared, minSdk 26, buildConfig=true, jvmToolchain(17)) lisant SUPABASE_URL/SUPABASE_ANON_KEY/GOOGLE_WEB_CLIENT_ID depuis local.properties → BuildConfig ; config/SupabaseConfig.kt avec requireValid() (design §1.2, §2.5).",
+    "tasks.md #3 : renommer app (namespace com.smartrecipes.mobile) et wear (com.smartrecipes.wear) ; applicationId commun com.smartrecipes ; wear minSdk 30 + compose-material3 (conserver uses-feature type.watch + meta-data standalone=true) ; jvmToolchain(17) partout ; app et wear dépendent de :shared (design §1.2, D-1, D-12).",
+    "tasks.md #4 : signingConfigs.release lisant keystore.properties (ajouté à .gitignore), allowBackup=false + dataExtractionRules, Hilt @HiltAndroidApp sur app et wear, ktlint+detekt ; réécrire README.md (prérequis applicationId+signature communs, config local.properties) (design §1.2 point 4, §8, Ex. 12.3).",
+    "tasks.md #5 : enums + modèles immuables du domaine (shared/.../domain/model) et FeatureFlags.COMMUNITY_ENABLED=false (design §2.3, §2.4, §3.1).",
+    "tasks.md #6 : DeterministicIds (UUID v5 SHA-1) + DeterministicIdsTest avec les 3 vecteurs fixes (design §4.3).",
+    "tasks.md #7 : normalisation quantités/unités (UnitCatalog, QuantityParser, UnitConverter, QuantityFormatter, IngredientNameNormalizer) + tests paramétrés ≥40 cas (design §10.4).",
+    "tasks.md #8 : TimerDetector, UrlNormalizer, TitleSimilarity + tests (design §10.2, §10.4).",
+    "tasks.md #9 : RecipeNormalizer + ParsedRecipe + test (design §10.2 étape 4).",
+    "tasks.md #10 : VisibilityPolicy, RecipeValidator, WatchWritePolicy + ForkEvidence + tests exhaustifs (design §3.2, §3.3, §3.4).",
+    "tasks.md #11 : ShoppingListMerger, AisleClassifier (resources/aisles_fr_en.json), FridgeMatcher, TimerStateMachine, TrustedClock + tests avec exemples chiffrés §11.6 (design §11.2, §11.6, §12.2, §7.6).",
+    "tasks.md #12 : interfaces de dépôts (domain/repository) + signatures de use cases (domain/usecase/**) sans implémentation data + test Konsist pureté du domaine (design §2.2, §2.3, §14)."
+  ],
+  "acceptance_criteria": [
+    "`.\\gradlew.bat projects` liste :app, :wear, :shared.",
+    "`.\\gradlew.bat :shared:assembleDebug` réussit et génère BuildConfig.SUPABASE_URL.",
+    "`.\\gradlew.bat assembleDebug` réussit pour :app et :wear avec le même applicationId com.smartrecipes.",
+    "`.\\gradlew.bat :shared:test` passe tous les tests de domaine, y compris DeterministicIdsTest (3 vecteurs), les tests de normalisation (≥40 cas), de politiques, de ShoppingListMerger (exemples §11.6) et le test Konsist de pureté du domaine.",
+    "README.md documente le prérequis applicationId + signature communs."
+  ],
+  "verification": [
+    ".\\gradlew.bat projects",
+    ".\\gradlew.bat assembleDebug check"
+  ],
+  "blocked_reason": null,
+  "findings": "Vérifié vert. :app:assembleDebug et :wear:assembleDebug OK (même applicationId com.smartrecipes). :shared:assembleDebug OK avec BuildConfig. :shared:testDebugUnitTest = 156 tests OK (DeterministicIds 3 vecteurs, normalisation, politiques, ShoppingListMerger, pureté Konsist). Corrections appliquées cette session : (1) UnitCatalog.kt — ordre d'initialisation : les Regex PUNCTUATION/WHITESPACE étaient déclarées après la map `synonyms` qui les utilise dans son initialiseur eager → NPE en <clinit> ; déplacées avant. (2) DomainPurityKonsistTest — API Konsist 0.17.3 : scopeFromPackage(\"com.smartrecipes.shared.domain..\") + files.assertFalse (scopeFromDirectory relativisait un chemin cross-root et levait IllegalArgumentException). (3) QuantityParser — ajout multiplicateur douzaine/dozen (x12, y compris précédé d'un article). (4) KSP+Hilt retirés de shared (domaine pur, pas d'@Inject) : supprime le crash KSP2 'different roots' hérité du déplacement G:→C:."
+}

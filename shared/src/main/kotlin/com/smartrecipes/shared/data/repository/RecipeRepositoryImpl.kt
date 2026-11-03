@@ -1,0 +1,121 @@
+package com.smartrecipes.shared.data.repository
+
+import com.smartrecipes.shared.data.local.dao.RecipeDao
+import com.smartrecipes.shared.data.local.dao.RecipeFtsDao
+import com.smartrecipes.shared.data.local.entity.RecipeFtsEntity
+import com.smartrecipes.shared.data.local.entity.WriteOp
+import com.smartrecipes.shared.data.mapping.RecipeMappers
+import com.smartrecipes.shared.data.mapping.TimeMapping
+import com.smartrecipes.shared.data.remote.dto.RecipeDto
+import com.smartrecipes.shared.data.sync.LocalWriter
+import com.smartrecipes.shared.data.sync.SyncTable
+import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.model.RecipeId
+import com.smartrecipes.shared.domain.repository.RecipeRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
+
+/**
+ * Implémentation Room + file d'écritures du dépôt des recettes (design §2.2, §7.2). Les lectures
+ * exposent des Flow Room (affichage instantané depuis le cache) ; les écritures passent par
+ * [LocalWriter] (transaction + pending_writes) et réécrivent l'index FTS.
+ */
+class RecipeRepositoryImpl(
+    private val recipeDao: RecipeDao,
+    private val ftsDao: RecipeFtsDao,
+    private val localWriter: LocalWriter,
+    private val json: Json = Json { encodeDefaults = true; explicitNulls = true },
+) : RecipeRepository {
+
+    override fun observeRecipe(id: RecipeId): Flow<Recipe?> =
+        recipeDao.observeById(id.toString()).map { entity ->
+            if (entity == null) return@map null
+            val ingredients = recipeDao.ingredientsOf(id.toString())
+            val steps = recipeDao.stepsOf(id.toString())
+            RecipeMappers.toDomain(entity, ingredients, steps)
+        }
+
+    override fun observeAll(): Flow<List<Recipe>> =
+        recipeDao.observeAll().map { entities ->
+            entities.map { e ->
+                RecipeMappers.toDomain(
+                    e,
+                    recipeDao.ingredientsOf(e.id),
+                    recipeDao.stepsOf(e.id),
+                )
+            }
+        }
+
+    override suspend fun save(recipe: Recipe) {
+        localWriter.write {
+            val entity = RecipeMappers.toEntity(recipe, updatedAt)
+            recipeDao.upsert(entity)
+            refreshFts(entity.id, entity.title, recipe)
+            enqueue(SyncTable.RECIPES, entity.id, WriteOp.UPSERT, recipePayload(recipe, updatedAt))
+        }
+    }
+
+    override suspend fun softDelete(id: RecipeId) {
+        localWriter.write {
+            // Suppression physique locale (tombstone poussé) + enfants + FTS.
+            recipeDao.deleteIngredientsOf(id.toString())
+            recipeDao.deleteStepsOf(id.toString())
+            ftsDao.deleteMap(id.toString())
+            recipeDao.deleteRecipe(id.toString())
+            enqueue(
+                SyncTable.RECIPES,
+                id.toString(),
+                WriteOp.UPSERT,
+                deletePayload(id.toString(), updatedAt),
+            )
+        }
+    }
+
+    private suspend fun refreshFts(recipeId: String, title: String, recipe: Recipe) {
+        val rowId = ftsDao.ensureRowId(recipeId)
+        ftsDao.upsertFts(
+            RecipeFtsEntity(
+                rowId = rowId,
+                title = title,
+                ingredients = recipe.ingredients.joinToString(" ") { it.name },
+                tags = recipe.tags.joinToString(" "),
+            ),
+        )
+    }
+
+    private fun recipePayload(recipe: Recipe, updatedAtMillis: Long): String {
+        val dto = RecipeDto(
+            id = recipe.id.toString(),
+            ownerId = recipe.ownerId.toString(),
+            visibility = recipe.visibility.name,
+            origin = recipe.origin.name,
+            forkedFromId = recipe.forkedFromId?.toString(),
+            sourceUrl = recipe.sourceUrl,
+            sourceName = recipe.sourceName,
+            title = recipe.title,
+            description = recipe.description,
+            servings = recipe.servings,
+            prepTime = recipe.prepTimeMin,
+            cookTime = recipe.cookTimeMin,
+            totalTime = recipe.totalTimeMin,
+            difficulty = recipe.difficulty?.name,
+            cuisine = recipe.cuisine,
+            imagePath = recipe.imagePath,
+            thumbPath = recipe.thumbPath,
+            tags = recipe.tags,
+            dietFlags = recipe.dietFlags.map { it.name },
+            language = recipe.language,
+            cookedCount = recipe.cookedCount,
+            createdAt = TimeMapping.millisToIso(TimeMapping.instantToMillis(recipe.createdAt)),
+            updatedAt = TimeMapping.millisToIso(updatedAtMillis),
+        )
+        return json.encodeToString(RecipeDto.serializer(), dto)
+    }
+
+    private fun deletePayload(id: String, updatedAtMillis: Long): String {
+        // Payload minimal pour un tombstone : id, updated_at, deleted_at.
+        return """{"id":"$id","updated_at":"${TimeMapping.millisToIso(updatedAtMillis)}",""" +
+            """"deleted_at":"${TimeMapping.millisToIso(updatedAtMillis)}"}"""
+    }
+}

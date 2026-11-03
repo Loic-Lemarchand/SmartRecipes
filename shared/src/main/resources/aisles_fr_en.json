@@ -1,0 +1,61 @@
+{
+  "PRODUCE": [
+    "pomme", "poire", "banane", "orange", "citron", "fraise", "framboise", "raisin",
+    "tomate", "pomme de terre", "patate", "carotte", "oignon", "ail", "echalote",
+    "poireau", "courgette", "aubergine", "poivron", "concombre", "salade", "laitue",
+    "epinard", "brocoli", "chou", "chou-fleur", "haricot vert", "petit pois", "mais",
+    "champignon", "persil", "coriandre", "basilic", "menthe", "ciboulette", "gingembre",
+    "avocat", "mangue", "ananas", "melon", "pasteque", "courge", "potiron", "navet",
+    "apple", "pear", "banana", "lemon", "strawberry", "grape", "tomato", "potato",
+    "carrot", "onion", "garlic", "shallot", "leek", "zucchini", "eggplant", "pepper",
+    "cucumber", "lettuce", "spinach", "broccoli", "cabbage", "mushroom", "parsley",
+    "cilantro", "basil", "mint", "ginger", "avocado", "mango", "pineapple", "melon"
+  ],
+  "MEAT_FISH": [
+    "boeuf", "porc", "poulet", "dinde", "veau", "agneau", "jambon", "lardon", "bacon",
+    "saucisse", "chair a saucisse", "steak", "cote", "escalope", "poisson", "saumon",
+    "thon", "cabillaud", "crevette", "moule", "crevettes", "merlu", "sardine", "truite",
+    "beef", "pork", "chicken", "turkey", "veal", "lamb", "ham", "sausage", "fish",
+    "salmon", "tuna", "cod", "shrimp", "prawn", "mussel", "trout", "mince", "ground beef"
+  ],
+  "DAIRY": [
+    "lait", "beurre", "creme", "creme fraiche", "yaourt", "fromage", "parmesan",
+    "mozzarella", "gruyere", "emmental", "feta", "ricotta", "mascarpone", "oeuf",
+    "milk", "butter", "cream", "yogurt", "cheese", "egg", "sour cream"
+  ],
+  "BAKERY": [
+    "pain", "baguette", "brioche", "croissant", "pain de mie", "tortilla", "pita",
+    "bread", "bun", "roll", "bagel", "pastry"
+  ],
+  "GROCERY": [
+    "farine", "sucre", "sel", "huile", "huile d'olive", "vinaigre", "riz", "pates",
+    "spaghetti", "lentille", "pois chiche", "haricot sec", "conserve", "tomate pelee",
+    "concentre de tomate", "sauce tomate", "bouillon", "cube", "moutarde", "ketchup",
+    "mayonnaise", "miel", "confiture", "chocolat", "cacao", "levure", "maizena",
+    "fecule", "cereales", "flocons avoine", "noix", "amande", "noisette", "cacahuete",
+    "flour", "sugar", "salt", "oil", "olive oil", "vinegar", "rice", "pasta",
+    "lentil", "chickpea", "canned", "tomato paste", "broth", "stock", "mustard",
+    "honey", "jam", "chocolate", "cocoa", "yeast", "cornstarch", "oats", "nut", "almond"
+  ],
+  "SPICES": [
+    "poivre", "paprika", "cumin", "curcuma", "curry", "cannelle", "muscade",
+    "piment", "herbes de provence", "thym", "laurier", "romarin", "safran",
+    "vanille", "clou de girofle", "quatre epices", "epice",
+    "pepper", "paprika", "cumin", "turmeric", "curry", "cinnamon", "nutmeg",
+    "chili", "thyme", "bay leaf", "rosemary", "saffron", "vanilla", "clove", "spice"
+  ],
+  "FROZEN": [
+    "surgele", "glace", "creme glacee", "legumes surgeles", "epinards surgeles",
+    "frozen", "ice cream", "frozen peas"
+  ],
+  "DRINKS": [
+    "eau", "jus", "jus d'orange", "soda", "limonade", "vin", "biere", "cafe", "the",
+    "water", "juice", "soda", "wine", "beer", "coffee", "tea"
+  ],
+  "HOUSEHOLD": [
+    "papier essuie-tout", "essuie-tout", "papier toilette", "sac poubelle", "eponge",
+    "liquide vaisselle", "lessive", "savon", "aluminium", "film etirable", "papier cuisson",
+    "paper towel", "toilet paper", "trash bag", "sponge", "dish soap", "detergent",
+    "soap", "foil", "plastic wrap", "parchment paper"
+  ]
+}

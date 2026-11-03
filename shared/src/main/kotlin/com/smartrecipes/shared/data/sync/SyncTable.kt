@@ -1,0 +1,83 @@
+package com.smartrecipes.shared.data.sync
+
+import com.smartrecipes.shared.data.local.entity.WriteOp
+
+/**
+ * Registre des tables synchronisées et de l'opération d'écriture autorisée par table
+ * (design §7.2, §7.4). Toute opération non conforme est une erreur de programmation signalée par
+ * [requireAllowed] (`IllegalArgumentException`).
+ *
+ * Récapitulatif (§7.2) :
+ * - `profiles` → PATCH uniquement (la ligne est créée par le trigger serveur) ;
+ * - `user_recipe_state` → ENSURE_THEN_PATCH uniquement (la ligne peut ne pas exister) ;
+ * - `shopping_items` → UPSERT (ligne complète, téléphone) ou PATCH (`is_checked`) ;
+ * - `cook_events` → UPSERT (insertion) ;
+ * - autres tables → UPSERT ;
+ * - `device_sessions` → hors file (jamais d'écriture en attente).
+ */
+object SyncTable {
+
+    const val PROFILES = "profiles"
+    const val USER_PREFERENCES = "user_preferences"
+    const val RECIPES = "recipes"
+    const val INGREDIENTS = "ingredients"
+    const val STEPS = "steps"
+    const val COLLECTIONS = "collections"
+    const val COLLECTION_RECIPES = "collection_recipes"
+    const val SHOPPING_LISTS = "shopping_lists"
+    const val SHOPPING_ITEMS = "shopping_items"
+    const val USER_RECIPE_STATE = "user_recipe_state"
+    const val COOK_EVENTS = "cook_events"
+    const val DEVICE_SESSIONS = "device_sessions"
+
+    /** Ordre parent → enfant du pull/push (design §7.4). */
+    val pullOrder: List<String> = listOf(
+        USER_PREFERENCES,
+        PROFILES,
+        RECIPES,
+        INGREDIENTS,
+        STEPS,
+        COLLECTIONS,
+        COLLECTION_RECIPES,
+        SHOPPING_LISTS,
+        SHOPPING_ITEMS,
+        USER_RECIPE_STATE,
+        COOK_EVENTS,
+        DEVICE_SESSIONS,
+    )
+
+    /** Opérations autorisées pour chaque table. `device_sessions` est absente (hors file). */
+    private val allowedOps: Map<String, Set<WriteOp>> = mapOf(
+        PROFILES to setOf(WriteOp.PATCH),
+        USER_RECIPE_STATE to setOf(WriteOp.ENSURE_THEN_PATCH),
+        SHOPPING_ITEMS to setOf(WriteOp.UPSERT, WriteOp.PATCH),
+        COOK_EVENTS to setOf(WriteOp.UPSERT),
+        USER_PREFERENCES to setOf(WriteOp.UPSERT),
+        RECIPES to setOf(WriteOp.UPSERT),
+        INGREDIENTS to setOf(WriteOp.UPSERT),
+        STEPS to setOf(WriteOp.UPSERT),
+        COLLECTIONS to setOf(WriteOp.UPSERT),
+        COLLECTION_RECIPES to setOf(WriteOp.UPSERT),
+        SHOPPING_LISTS to setOf(WriteOp.UPSERT),
+    )
+
+    /** Vrai si [table] peut passer par la file d'écritures (toutes sauf `device_sessions`). */
+    fun isQueueable(table: String): Boolean = allowedOps.containsKey(table)
+
+    /** Opérations autorisées pour [table], ou ensemble vide si la table est hors file. */
+    fun allowedOps(table: String): Set<WriteOp> = allowedOps[table].orEmpty()
+
+    /**
+     * Vérifie qu'une opération [op] est autorisée sur [table]. Lève [IllegalArgumentException]
+     * sinon (fatal en debug, couvert par un test unitaire, §7.2).
+     */
+    fun requireAllowed(table: String, op: WriteOp) {
+        val allowed = allowedOps[table]
+        require(allowed != null) {
+            "Table « $table » absente du registre SyncTable (ou hors file comme device_sessions)."
+        }
+        require(op in allowed) {
+            "Opération $op interdite sur « $table » ; autorisées : ${allowed.joinToString()}."
+        }
+    }
+}

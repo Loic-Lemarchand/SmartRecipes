@@ -1,0 +1,44 @@
+# Configuration du projet Supabase local (supabase start). Les clés publiques (URL, anon) et la
+# clé Gemini ne figurent jamais ici : seuls les paramètres de projet et le contrôle verify_jwt par
+# fonction (design §5.4, §6.1).
+
+project_id = "smartrecipes"
+
+[db]
+major_version = 15
+
+[db.pooler]
+enabled = false
+
+[realtime]
+enabled = true
+
+[storage]
+enabled = true
+# Limite globale ; le bucket recipe-images impose 2 MiB + image/webp (migration 0014).
+file_size_limit = "5MiB"
+
+[auth]
+enable_signup = true
+# Deep link de réinitialisation du mot de passe (design §8).
+additional_redirect_urls = ["smartrecipes://auth/callback"]
+
+[auth.email]
+enable_confirmations = false
+
+# --- Edge Functions : verify_jwt par fonction (design §6.1) ---
+# parse-recipe, create-device-session, delete-account exigent un JWT valide (double contrôle
+# passerelle + code). redeem-device-session accepte la clé anon seule, car la montre n'a pas encore
+# de session au moment de l'échange du code.
+
+[functions.parse-recipe]
+verify_jwt = true
+
+[functions.create-device-session]
+verify_jwt = true
+
+[functions.redeem-device-session]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = true

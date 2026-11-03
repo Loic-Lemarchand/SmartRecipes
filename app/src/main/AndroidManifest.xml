@@ -1,15 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Minuteurs de cuisine (design §12.2) : notification de fin, service de premier plan
+         dédié aux minuteurs, alarme exacte pour déclencher à l'heure, reprise après redémarrage. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
-        android:allowBackup="true"
-        android:label="Android Wear OS Hello"
+        android:name=".SmartRecipesApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:label="SmartRecipes"
         android:icon="@drawable/ic_launcher"
-        android:theme="@style/Theme.AndroidWearOSHello">
-        <activity android:name=".MainActivity" android:exported="true">
+        android:theme="@style/Theme.SmartRecipes">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Deep links (design §9.2) : « open » (bouton de la montre) et « auth » (callback de
+                 réinitialisation du mot de passe, §8). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="smartrecipes" />
+                <data android:host="open" />
+                <data android:host="auth" />
+            </intent-filter>
         </activity>
+
+        <!-- Data Layer montre (design §9.1) : uniquement /auth/request. -->
+        <service
+            android:name=".wear.AuthRequestListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/auth/"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
+        <!-- Configuration.Provider personnalisée : désactiver l'initialiseur WorkManager par défaut. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
     </application>
 </manifest>

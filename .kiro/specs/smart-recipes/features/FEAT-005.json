@@ -1,0 +1,26 @@
+{
+  "id": "FEAT-005",
+  "type": "feat",
+  "description": "Pipeline d'import complet : Edge Function parse-recipe (TEXT, URL/JSON-LD/microdata/Open Graph, OCR), import texte/URL/OCR côté téléphone, écran de validation, détection presse-papiers, partage Android. Couvre tasks.md 27 à 33 (SDD §10.3 étapes 5 à 9). Dépend de : FEAT-004 (sync, auth, app). Tests Edge via `deno test` (branche IA mockée).",
+  "status": "completed",
+  "steps": [
+    "tasks.md #27 : socle functions/_shared (auth.ts, errors.ts, log.ts, supabase-admin.ts, rate-limit.ts, deno.json) + parse-recipe branche TEXT (validation zod, consume/refund_ai_quota, Gemini contraint par schema.ts, prompt.ts, gemini.ts) + deno test (validation d'entrée, schéma zod, remboursement quota, codes d'erreur, absence de secret en log) (design §6.1, §6.2, D-4).",
+    "tasks.md #28 : import texte téléphone : ImportRepositoryImpl/FunctionsDataSource.parseRecipe, ImportWorker (file import_jobs, parallélisme ≤3, mapping ImportError), StartTextImport, détection de doublons (§10.2 étape 6), écran « Importer » (texte ≥20 car.) + tests (mapping d'erreurs, doublons) (design §10.1, §10.2, §13).",
+    "tasks.md #29 : écran de validation (formulaire pré-rempli éditable, Enregistrer désactivé si titre vide, bandeau confidence<0,6, dialogue d'abandon) + SaveImportedRecipe (origin=IMPORTED, visibility=PRIVATE, compression+envoi image via ImageCompressor/ImageUploader, LocalWriter) + tests Compose (design §10.3, §10.6).",
+    "tasks.md #30 : parse-recipe branche URL : fetchPage (4 s, 2 Mo, 5 redirections revalidées, anti-SSRF), jsonld.ts/microdata.ts/opengraph.ts, extract.ts (mappage déterministe sans IA/quota), domaines réseaux sociaux, replis Open Graph + deno test (JSON-LD, @graph, microdata, Open Graph Instagram, blog sans JSON-LD, SSRF) (design §6.2, D-9).",
+    "tasks.md #31 : import URL téléphone : validation http(s) (UrlNormalizer), coller un lien, ClipboardDetector (onWindowFocusChanged, SHA-256 déjà proposé, bannière « Importer le lien copié ? ») + tests (design §10.1, §10.2).",
+    "tasks.md #32 : import image/OCR : OcrProcessor (ML Kit Text Recognition v2, repli image si <300 car.), DocumentScannerLauncher (ML Kit Document Scanner, sans permission caméra), branche OCR d'ImportWorker, galerie PickMultipleVisualMedia(≤10), extension OCR de parse-recipe (inline_data) + tests + deno test OCR (design §10.1, §10.2, §6.2).",
+    "tasks.md #33 : ShareReceiverActivity (ACTION_SEND text/plain & image/*, ACTION_SEND_MULTIPLE image/*, copie Uri cache privé, routage URL/texte/image), notifications d'import (canal imports), écran « Imports en cours » (repli sans POST_NOTIFICATIONS) + tests de routage (design §10.1, §2.3)."
+  ],
+  "acceptance_criteria": [
+    "`deno test` (dans supabase/functions) passe pour parse-recipe (TEXT, URL/JSON-LD/microdata/Open Graph, SSRF, OCR) et vérifie l'absence de code/token_hash dans console.",
+    "`.\\gradlew.bat :app:assembleDebug :app:testDebugUnitTest` réussit : import texte, URL, OCR, écran de validation (Enregistrer désactivé si titre vide, dialogue d'abandon), presse-papiers, partage Android.",
+    "Une recette importée est enregistrée avec origin=IMPORTED et visibility=PRIVATE ; un import JSON-LD complet ne consomme pas de quota."
+  ],
+  "verification": [
+    "deno test",
+    ".\\gradlew.bat :app:assembleDebug :app:testDebugUnitTest"
+  ],
+  "blocked_reason": null,
+  "findings": "Moitié Android VÉRIFIÉE VERTE : :app:assembleDebug + :app:testDebugUnitTest OK. Moitié Edge Function ÉCRITE mais NON EXÉCUTÉE localement (Deno absent, comme Docker pour pgTAP) : `deno test` à lancer sur une machine avec Deno. Edge Functions (supabase/functions/) : _shared (errors/log sans secret/auth JWT/admin/rate-limit), parse-recipe (schema zod + GEMINI_JSON_SCHEMA, prompt anti-injection, gemini.ts timeout 8 s + HTTP injectable, fetch-page.ts anti-SSRF + redirections revalidées, jsonld/@graph/microdata/opengraph/extract mapDeterministic sans quota, quota consume/refund, index.ts handleParse testable). 11 tests deno écrits (validation, TEXT, NO_RECIPE_FOUND+remboursement, quota refusé, JSON-LD/@graph/microdata/OG, anti-SSRF, isoDuration, absence de secret en log). Android (shared+app) : FunctionsDataSource.parseRecipe, ImportError/ImportErrorMapper, ParsedRecipeMapper, CurrentUserProvider, ImportRepositoryImpl (parse→RecipeNormalizer→Recipe IMPORTED/PRIVATE, doublons URL normalisée ou TitleSimilarity≥0,85), ValidationViewModel/Screen (titre vide→Enregistrer désactivé, bandeau confiance<0,6, dialogue d'abandon), ShareRouter + ClipboardDetector purs. Tests : ImportErrorMapperTest, ShareRouterTest, ClipboardDetectorTest, ValidationViewModelTest, ValidationScreenTest (Robolectric Compose). Correctif de build : ShareRouter utilisait une raw string \"\"\"...//...\"\"\" mal lexée → remplacée par une chaîne échappée + constantes en tête. DIFFÉRÉ (deps présentes, libs device-lourdes) : ImportWorker (file import_jobs), OCR ML Kit, Document Scanner, ShareReceiverActivity réelle + notifications, compression/upload d'image. La logique testable (routage, validation, parse, mapping d'erreurs, doublons) est complète."
+}

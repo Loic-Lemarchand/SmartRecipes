@@ -1,0 +1,16 @@
+{
+  "task_id": "task-smartrecipes-v1",
+  "task_description": "Implémenter SmartRecipes V1 (Android téléphone + Wear OS + backend Supabase) selon .kiro/specs/smart-recipes/{requirements,design}.md, en suivant strictement l'ordre SDD §10.3. Décomposé en 8 features séquentielles et dépendantes, chacune laissant le dépôt compilable et testée. Le plan de référence détaillé reste tasks.md (48 tâches).",
+  "status": "pending",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003",
+    "FEAT-004",
+    "FEAT-005",
+    "FEAT-006",
+    "FEAT-007",
+    "FEAT-008"
+  ],
+  "blocked_reason": null
+}

@@ -1,0 +1,86 @@
+package com.smartrecipes.mobile.auth
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** État de l'écran de connexion (UDF, design §2.2). */
+data class LoginUiState(
+    val email: String = "",
+    val password: String = "",
+    val isSubmitting: Boolean = false,
+    val canSubmit: Boolean = false,
+    val errorMessageKey: LoginError? = null,
+)
+
+/** Erreurs affichées à l'écran (messages génériques, design §8). */
+enum class LoginError { INVALID_CREDENTIALS, SIGN_UP_INFO, GENERIC }
+
+/** Événements de l'écran de connexion. */
+sealed interface LoginEvent {
+    data class EmailChanged(val value: String) : LoginEvent
+    data class PasswordChanged(val value: String) : LoginEvent
+    data object SubmitSignIn : LoginEvent
+    data object SubmitSignUp : LoginEvent
+}
+
+@HiltViewModel
+class LoginViewModel @Inject constructor(
+    private val authRepository: AuthRepositoryImpl,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(LoginUiState())
+    val state: StateFlow<LoginUiState> = _state.asStateFlow()
+
+    fun onEvent(event: LoginEvent) {
+        when (event) {
+            is LoginEvent.EmailChanged -> update(email = event.value)
+            is LoginEvent.PasswordChanged -> update(password = event.value)
+            LoginEvent.SubmitSignIn -> submit(signUp = false)
+            LoginEvent.SubmitSignUp -> submit(signUp = true)
+        }
+    }
+
+    private fun update(email: String = _state.value.email, password: String = _state.value.password) {
+        _state.update {
+            it.copy(
+                email = email,
+                password = password,
+                canSubmit = CredentialValidator.canSubmit(email, password),
+                errorMessageKey = null,
+            )
+        }
+    }
+
+    private fun submit(signUp: Boolean) {
+        val s = _state.value
+        if (!CredentialValidator.canSubmit(s.email, s.password)) {
+            _state.update { it.copy(errorMessageKey = LoginError.INVALID_CREDENTIALS) }
+            return
+        }
+        _state.update { it.copy(isSubmitting = true, errorMessageKey = null) }
+        viewModelScope.launch {
+            val result = runCatching {
+                if (signUp) authRepository.signUpWithEmail(s.email.trim(), s.password)
+                else authRepository.signInWithEmail(s.email.trim(), s.password)
+            }
+            _state.update {
+                it.copy(
+                    isSubmitting = false,
+                    // Message générique : jamais de détail serveur (§8).
+                    errorMessageKey = if (result.isFailure) {
+                        if (signUp) LoginError.SIGN_UP_INFO else LoginError.INVALID_CREDENTIALS
+                    } else {
+                        null
+                    },
+                )
+            }
+        }
+    }
+}

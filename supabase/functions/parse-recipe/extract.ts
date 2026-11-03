@@ -1,0 +1,150 @@
+// functions/parse-recipe/extract.ts
+// Mappage déterministe d'un nœud schema.org/Recipe vers ParsedRecipe (design §6.2), sans IA.
+
+import type { JsonLdNode } from "./jsonld.ts";
+import type { OpenGraph } from "./opengraph.ts";
+import type { ParsedRecipe } from "./schema.ts";
+
+/** Durée ISO 8601 (PT1H30M) → minutes, ou null. */
+export function isoDurationToMinutes(value: unknown): number | null {
+  if (typeof value !== "string") return null;
+  const m = value.match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/);
+  if (!m) return null;
+  const days = Number(m[1] ?? 0);
+  const hours = Number(m[2] ?? 0);
+  const mins = Number(m[3] ?? 0);
+  const total = days * 1440 + hours * 60 + mins;
+  return total > 0 ? Math.min(total, 10080) : null;
+}
+
+function firstInt(value: unknown): number | null {
+  if (typeof value === "number") return Math.trunc(value);
+  if (typeof value === "string") {
+    const m = value.match(/\d+/);
+    return m ? Number(m[0]) : null;
+  }
+  if (Array.isArray(value)) return firstInt(value[0]);
+  return null;
+}
+
+function toText(value: unknown): string | null {
+  if (typeof value === "string") return value;
+  if (value && typeof value === "object" && "name" in value) return String((value as JsonLdNode).name);
+  return null;
+}
+
+function imageUrl(value: unknown): string | null {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return imageUrl(value[0]);
+  if (value && typeof value === "object") {
+    const url = (value as JsonLdNode).url;
+    if (typeof url === "string") return url;
+  }
+  return null;
+}
+
+/** Aplati recipeInstructions (HowToStep/HowToSection) en étapes ordonnées. */
+function instructionsToSteps(value: unknown): { order: number; text: string }[] {
+  const steps: string[] = [];
+  const visit = (node: unknown, sectionName?: string) => {
+    if (typeof node === "string") {
+      steps.push(sectionName ? `${sectionName} : ${node}` : node);
+      return;
+    }
+    if (Array.isArray(node)) {
+      node.forEach((n) => visit(n));
+      return;
+    }
+    if (node && typeof node === "object") {
+      const n = node as JsonLdNode;
+      const type = String(n["@type"] ?? "");
+      if (type.includes("HowToSection")) {
+        const name = typeof n.name === "string" ? n.name : undefined;
+        const items = n.itemListElement ?? n.steps ?? [];
+        let first = true;
+        const arr = Array.isArray(items) ? items : [items];
+        arr.forEach((it) => { visit(it, first ? name : undefined); first = false; });
+      } else {
+        const text = typeof n.text === "string" ? n.text : (typeof n.name === "string" ? n.name : "");
+        if (text) steps.push(sectionName ? `${sectionName} : ${text}` : text);
+      }
+    }
+  };
+  visit(value);
+  return steps.filter((t) => t.trim().length > 0).map((text, i) => ({ order: i + 1, text: text.trim() }));
+}
+
+const DIET_MAP: Record<string, string> = {
+  VegetarianDiet: "VEGETARIAN",
+  VeganDiet: "VEGAN",
+  GlutenFreeDiet: "GLUTEN_FREE",
+  LowLactoseDiet: "LACTOSE_FREE",
+};
+
+function dietFlags(value: unknown): string[] {
+  const arr = Array.isArray(value) ? value : (value ? [value] : []);
+  const out: string[] = [];
+  for (const v of arr) {
+    const key = String(v).split("/").pop() ?? "";
+    if (DIET_MAP[key]) out.push(DIET_MAP[key]);
+  }
+  return out;
+}
+
+function toArray(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value === "string") return value.split(",").map((s) => s.trim()).filter(Boolean);
+  return [];
+}
+
+/** Construit un ParsedRecipe déterministe. confidence = 0.95 ; replis Open Graph. */
+export function mapDeterministic(
+  node: JsonLdNode,
+  og: OpenGraph,
+  finalUrl: string,
+  htmlLang: string | null,
+): ParsedRecipe {
+  const ingredients = (Array.isArray(node.recipeIngredient) ? node.recipeIngredient : [])
+    .map((raw: unknown) => ({
+      quantity: null,
+      unit: null,
+      name: String(raw).trim(),
+      note: null,
+      group: null,
+    }))
+    .filter((i) => i.name.length > 0)
+    .slice(0, 150);
+
+  const steps = instructionsToSteps(node.recipeInstructions).slice(0, 100);
+
+  const image = imageUrl(node.image) ?? og.image;
+  const host = (() => {
+    try {
+      return new URL(finalUrl).hostname.replace(/^www\./, "");
+    } catch {
+      return null;
+    }
+  })();
+
+  const lang = (typeof node.inLanguage === "string" ? node.inLanguage : htmlLang)?.slice(0, 2)?.toLowerCase() ?? null;
+
+  return {
+    title: toText(node.name),
+    description: typeof node.description === "string" ? node.description.slice(0, 4000) : null,
+    servings: firstInt(node.recipeYield),
+    prep_time: isoDurationToMinutes(node.prepTime),
+    cook_time: isoDurationToMinutes(node.cookTime),
+    total_time: isoDurationToMinutes(node.totalTime),
+    difficulty: null,
+    ingredients,
+    steps,
+    tags: [...toArray(node.keywords), ...toArray(node.recipeCategory)].slice(0, 30),
+    cuisine: toText(node.recipeCuisine),
+    diet_flags: dietFlags(node.suitableForDiet),
+    image_url: image && /^https?:/.test(image) ? image : null,
+    source_url: finalUrl,
+    source_name: toText(node.author) ?? og.siteName ?? host,
+    language: lang && /^[a-z]{2}$/.test(lang) ? lang : null,
+    confidence: 0.95,
+  };
+}

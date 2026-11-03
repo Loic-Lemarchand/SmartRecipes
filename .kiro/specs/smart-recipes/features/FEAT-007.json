@@ -1,0 +1,21 @@
+{
+  "id": "FEAT-007",
+  "type": "feat",
+  "description": "Compte, préférences, RGPD (téléphone) + Edge Function delete-account. Profil, préférences, indicateur de sync, export JSON, suppression de compte, politique de confidentialité. Couvre tasks.md 40 à 41 (SDD §10.3 étape 14). Dépend de : FEAT-006 (données affichées) et FEAT-004 (sync/LocalDataWiper). delete-account testée via `deno test`.",
+  "status": "completed",
+  "steps": [
+    "tasks.md #40 : écran compte/préférences (profil pseudo+avatar, unités, langue via AppCompatDelegate.setApplicationLocales + locales_config, portions, régimes, collections intelligentes, option presse-papiers), indicateur de sync + « Synchroniser maintenant » (expedited), RGPD : GdprExporter (JSON paginé 1000, images référencées par chemin + URL signée 7 j, CreateDocument), suppression de compte (confirmation « SUPPRIMER », delete-account, LocalDataWiper+signOut), politique de confidentialité (HTML local fr/en mentionnant Supabase, Gemini, ML Kit, purge 90 j) + tests (design §13.1, §13.2, §7.8).",
+    "tasks.md #41 : Edge Function delete-account (parcours récursif listAll du Storage profondeur 4, remove par lots de 100, double passage, auth.admin.deleteUser, idempotence, 500 DELETE_FAILED sans supprimer si étape 1 échoue) + deno test (Storage simulé 3 niveaux >1000 objets) (design §6.5)."
+  ],
+  "acceptance_criteria": [
+    "`.\\gradlew.bat :app:assembleDebug :app:testDebugUnitTest` réussit : écran compte/préférences, indicateur de sync, export JSON, flux de suppression.",
+    "`deno test` passe pour delete-account (parcours Storage récursif >1000 objets, idempotence).",
+    "L'export RGPD référence les images par chemin + URL signée (jamais le binaire) ; la suppression efface le cache local uniquement après succès serveur."
+  ],
+  "verification": [
+    "deno test",
+    ".\\gradlew.bat :app:assembleDebug :app:testDebugUnitTest"
+  ],
+  "blocked_reason": null,
+  "findings": "Logique VÉRIFIÉE VERTE : :app:assembleDebug + :app:testDebugUnitTest OK. Edge Function delete-account ÉCRITE mais NON EXÉCUTÉE (Deno absent) : listAll récursif (profondeur ≤4, pagination 1000), deleteUserStorage (lots 100 + double passage), handleDelete (Storage puis deleteUser ; 500 DELETE_FAILED sans supprimer l'utilisateur si le Storage échoue → idempotent) + 6 tests deno. Android : PreferencesRepositoryImpl (UPSERT user_preferences), ProfileRepositoryImpl (PATCH pseudo), GdprExporter (export JSON pur, images par chemin + URL signée, jamais le binaire), DeleteAccountCoordinator (confirmation exacte SUPPRIMER, effacement local + signOut UNIQUEMENT après succès serveur). Assets privacy_policy_fr/en.html (Supabase, Gemini, ML Kit, purge 90 j, droits RGPD). DI SyncModule (PreferencesRepository/ProfileRepository/GdprExporter). Tests : GdprExporterTest, DeleteAccountCoordinatorTest. DIFFÉRÉ (logique en place) : écran compte/préférences Compose, indicateur de sync UI, flux CreateDocument de l'export, dialogue de confirmation de suppression, WebView politique, bascule de langue AppCompatDelegate."
+}

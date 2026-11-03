@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Capacité Data Layer du téléphone (design §9.1) : la montre la recherche pour savoir si
+     l'app téléphone est installée sur le nœud connecté. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@array/android_wear_capabilities">
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>smartrecipes_phone</item>
+    </string-array>
+</resources>

@@ -1,0 +1,23 @@
+{
+  "id": "FEAT-004",
+  "type": "feat",
+  "description": "Moteur de synchronisation + auth téléphone + squelette app. Merger (LWW), implémentations de dépôts, SyncEngine/PushWorker, RealtimeSync/PeriodicSyncWorker/SyncStatusStore, UnsentWritesVault/SignOutCoordinator/LocalDataWiper, auth Google+e-mail et écran de connexion. Couvre tasks.md 23 à 26 (SDD §10.3 étape 4 + base app). Dépend de : FEAT-003 (data sources, session) et FEAT-002 (file, Room).",
+  "status": "completed",
+  "steps": [
+    "tasks.md #23 : Merger (règle LWW pure §7.4 : local plus récent / distant plus récent / égalité→serveur gagne / suppression distante / écriture en attente sur ligne supprimée) + implémentations de dépôts (data/repository) exposant des Flow Room + MergerTest exhaustif (design §7.4, §2.2).",
+    "tasks.md #24 : SyncEngine (pull incrémental paginé 500, curseur synced_at, recouvrement 2 min, Mutex, resync complète >80 j, anti-résurrection 90 j), SyncCursorStore, PushWorker (lots 100, isolement d'un rejet, classification §7.3, refresh de session) + tests Robolectric (pagination, curseur inchangé en échec, recouvrement idempotent, lot avec 1 ligne rejetée, ENSURE_THEN_PATCH) + SyncModule (design §7.2, §7.3, §7.4).",
+    "tasks.md #25 : RealtimeSync (ON_START/ON_STOP, canal user:{uid}, merge sans avancer le curseur, backoff), PeriodicSyncWorker (6 h/12 h), SyncStatusStore (StateFlow<SyncStatus>), UnsentWritesVault + SignOutCoordinator + LocalDataWiper + tests (TrustedClock croissant, vault : push réussi/échec, réinjection, autre utilisateur, expiration ; InstallationId conservé après wipe) (design §7.5–§7.9).",
+    "tasks.md #26 : AuthRepositoryImpl (Credential Manager Google avec nonce, e-mail/mot de passe, reset) + squelette app (MainActivity, SmartRecipesApp Configuration.Provider→HiltWorkerFactory, thème M3, Navigation Compose à routes typées, pilotage par SessionStatus) + écran de connexion + tests Compose (validation locale, messages génériques) (design §8, §2.2, §13.1)."
+  ],
+  "acceptance_criteria": [
+    "`.\\gradlew.bat :shared:test` passe MergerTest (égalité et suppression couverts), les tests SyncEngine/PushWorker (lot avec 1 ligne rejetée → 99 écrites, ENSURE_THEN_PATCH premier favori), et les tests vault/SignOutCoordinator.",
+    "`.\\gradlew.bat :app:assembleDebug :app:testDebugUnitTest` réussit, écran de connexion testé.",
+    "Le push s'ordonne push puis pull ; un seul sync à la fois (Mutex)."
+  ],
+  "verification": [
+    ".\\gradlew.bat :shared:test",
+    ".\\gradlew.bat :app:assembleDebug :app:testDebugUnitTest"
+  ],
+  "blocked_reason": null,
+  "findings": "Implémenté et vérifié vert. :shared:testDebugUnitTest OK (~210 tests) et :app:assembleDebug + :app:testDebugUnitTest OK. Côté shared : Merger LWW pur (MergerTest 7 branches dont égalité→serveur et suppression), SyncEngine (pull paginé, curseur synced_at, recouvrement 2 min, Mutex, push-puis-pull), PushRunner (lots 100, isolement d'un rejet → 99 écrites/1 rejetée, classification transient/session/definitive, 401→refresh→retry), UnsentWritesVault (Tink AEAD, clé sha256(userId), AD=userId, expiration 90 j, isolement autre utilisateur, drain/reinject), SignOutCoordinator (push 10 s puis coffre puis wipe), LocalDataWiper (clearAllTables, conserve InstallationId — test Robolectric), SyncStatusStore, mappers Instant/ISO + group_name↔group, RecipeRepositoryImpl (Flow Room + LocalWriter + FTS), SyncModule DI. Côté app : AuthRepositoryImpl (supabase Auth 3.1.4 : IDToken+Google+nonce, Email signIn/signUp, resetPasswordForEmail), CredentialValidator pur, LoginViewModel UDF (erreurs génériques), LoginScreen (testTags), thème M3 dynamique, Navigation Compose pilotée par SessionStatus (login↔bibliothèque), SmartRecipesApp Configuration.Provider→HiltWorkerFactory (+ manifest : INTERNET, désactivation de l'initialiseur WorkManager par défaut). Tests app : CredentialValidatorTest, LoginViewModelTest (MockK + StandardTestDispatcher), LoginScreenTest (Robolectric Compose). Notes : routes de navigation en chaînes (pas KSP typé) pour réduire le risque ; câblage UI Google Sign-In (Credential Manager) différé (deps présentes). SyncEngine/PushWorker WorkManager réels et RealtimeSync/PeriodicSyncWorker à finaliser dans une feature ultérieure (logique testable déjà en place via PushRunner/SyncEngine)."
+}
