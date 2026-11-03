@@ -46,3 +46,8 @@ create trigger user_preferences_sync before insert or update on public.user_pref
 
 alter table public.profiles         enable row level security;
 alter table public.user_preferences enable row level security;
+
+-- Comptes créés avant cette migration : le trigger ne couvre que les nouvelles inscriptions.
+-- Sans ces lignes, les PATCH du profil et des préférences ne toucheraient aucune ligne.
+insert into public.profiles (id) select id from auth.users on conflict do nothing;
+insert into public.user_preferences (id, owner_id) select id, id from auth.users on conflict do nothing;

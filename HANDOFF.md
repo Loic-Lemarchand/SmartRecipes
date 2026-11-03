@@ -43,8 +43,10 @@ run is marked **not run**. Last updated 2026-11-03.
 | `deno test --allow-all` in `supabase/functions` | **green**, 23/23 |
 | `supabase start` (14 migrations + seed on a fresh DB) | **green** |
 | `supabase test db` (pgTAP) | **green**, 36/36 |
-| On a device: manual create → library → sync | **not checked** |
-| On a device: watch sign-in | **not checked**; needs the Edge Functions deployed and paired emulators |
+| Hosted project: 14 migrations, 4 Edge Functions, `GEMINI_API_KEY` | **deployed** 2026-11-04 |
+| On a device: app starts on the library (Pixel_8 emulator, session restored) | **checked** 2026-11-04, `docs/screenshots/library-home.png` |
+| On a device: manual create → library → sync, AI import | **not checked** |
+| On a device: watch sign-in | **not checked**; needs paired emulators |
 
 Confirmed on a device by the user: email/password sign-in works against the hosted project
 `gddlqvgzoyixfzxctmyq` ("Confirm email" is turned off in the dashboard).
