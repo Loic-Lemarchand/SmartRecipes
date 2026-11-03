@@ -12,6 +12,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +34,7 @@ fun CreateRecipeScreen(
     onSaved: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ManualCreateViewModel = hiltViewModel(),
+    viewModel: ManualCreateViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -43,7 +44,12 @@ fun CreateRecipeScreen(
 
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text("Nouvelle recette") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Nouvelle recette") },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Retour") } }
+            )
+        }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -51,7 +57,7 @@ fun CreateRecipeScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             OutlinedTextField(
                 value = state.title,
@@ -59,37 +65,37 @@ fun CreateRecipeScreen(
                 label = { Text("Titre") },
                 singleLine = true,
                 isError = state.title.isBlank(),
-                modifier = Modifier.fillMaxWidth().testTag(CreateTestTags.TITLE),
+                modifier = Modifier.fillMaxWidth().testTag(CreateTestTags.TITLE)
             )
             OutlinedTextField(
                 value = state.description,
                 onValueChange = { viewModel.onEvent(CreateEvent.DescriptionChanged(it)) },
                 label = { Text("Description") },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = state.servings,
                 onValueChange = { viewModel.onEvent(CreateEvent.ServingsChanged(it)) },
                 label = { Text("Portions") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = state.ingredientsText,
                 onValueChange = { viewModel.onEvent(CreateEvent.IngredientsChanged(it)) },
                 label = { Text("Ingrédients (un par ligne)") },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = state.stepsText,
                 onValueChange = { viewModel.onEvent(CreateEvent.StepsChanged(it)) },
                 label = { Text("Étapes (une par ligne)") },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             )
             Button(
                 onClick = { viewModel.onEvent(CreateEvent.Save) },
                 enabled = state.canSave,
-                modifier = Modifier.fillMaxWidth().testTag(CreateTestTags.SAVE),
+                modifier = Modifier.fillMaxWidth().testTag(CreateTestTags.SAVE)
             ) { Text("Enregistrer") }
         }
     }

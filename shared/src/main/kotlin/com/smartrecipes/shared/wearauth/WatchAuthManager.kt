@@ -104,7 +104,7 @@ object WatchAuthManager {
             is WatchAuthState.TimedOut,
             is WatchAuthState.PhoneError,
             is WatchAuthState.RetryExhausted,
-            is WatchAuthState.WatchOffline,
+            is WatchAuthState.WatchOffline
             -> when (event) {
                 WatchAuthEvent.Retry -> WatchAuthState.Requesting()
                 // Un /auth/token OK non sollicité relance directement l'échange (connexion auto).

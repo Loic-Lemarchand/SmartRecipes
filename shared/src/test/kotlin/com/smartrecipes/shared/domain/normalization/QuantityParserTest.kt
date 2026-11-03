@@ -12,11 +12,7 @@ class QuantityParserTest {
 
     @ParameterizedTest(name = "[{index}] \"{0}\" -> q={1} unit={2}")
     @MethodSource("quantityCases")
-    fun `analyse une quantite`(
-        input: String,
-        expectedQuantity: Double?,
-        expectedUnit: UnitCode?,
-    ) {
+    fun `analyse une quantite`(input: String, expectedQuantity: Double?, expectedUnit: UnitCode?) {
         val result = QuantityParser.parse(input)
         if (expectedQuantity == null) {
             assertNull(result.quantity, "quantité pour « $input »")
@@ -88,7 +84,7 @@ class QuantityParserTest {
             Arguments.of("QS de farine", null, null),
             // Sans quantité ni unité
             Arguments.of("basilic frais", null, null),
-            Arguments.of("quelques feuilles de menthe", null, null),
+            Arguments.of("quelques feuilles de menthe", null, null)
         )
 
         @JvmStatic
@@ -96,7 +92,7 @@ class QuantityParserTest {
             Arguments.of("2-3 oeufs", 2.0, 3.0),
             Arguments.of("2 à 3 carottes", 2.0, 3.0),
             Arguments.of("2 to 3 cups", 2.0, 3.0),
-            Arguments.of("4 à 5 pommes de terre", 4.0, 5.0),
+            Arguments.of("4 à 5 pommes de terre", 4.0, 5.0)
         )
     }
 }

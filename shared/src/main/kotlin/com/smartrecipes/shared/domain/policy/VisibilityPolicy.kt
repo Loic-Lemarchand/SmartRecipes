@@ -25,11 +25,7 @@ object VisibilityPolicy {
     }
 
     /** Vérifie qu'un changement de visibilité vers [target] est autorisé. */
-    fun canChangeVisibility(
-        recipe: Recipe,
-        target: Visibility,
-        fork: ForkEvidence?,
-    ): Result<Unit> = when {
+    fun canChangeVisibility(recipe: Recipe, target: Visibility, fork: ForkEvidence?): Result<Unit> = when {
         target == Visibility.PRIVATE -> Result.success(Unit)
         !FeatureFlags.COMMUNITY_ENABLED -> Result.failure(VisibilityException(VisibilityError.CommunityDisabled))
         target == Visibility.PUBLIC && !isEligibleForPublic(recipe, fork) ->

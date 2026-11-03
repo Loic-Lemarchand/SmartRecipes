@@ -7,10 +7,10 @@ import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.status.SessionStatus
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * Implémentation de l'authentification téléphone (design §8). Google via Credential Manager
@@ -20,7 +20,7 @@ import javax.inject.Singleton
 @Singleton
 class AuthRepositoryImpl @Inject constructor(
     private val auth: Auth,
-    private val watchAuthCoordinator: WatchAuthCoordinator,
+    private val watchAuthCoordinator: WatchAuthCoordinator
 ) : AuthRepository {
 
     override val isSignedIn: Flow<Boolean> =

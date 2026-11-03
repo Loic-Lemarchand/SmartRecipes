@@ -5,19 +5,21 @@ import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.model.Visibility
 import com.smartrecipes.shared.domain.repository.RecipeRepository
+import java.time.Instant
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import java.time.Instant
-import java.util.UUID
 
 private class FakeRecipeRepo : RecipeRepository {
     var saved: Recipe? = null
     override fun observeRecipe(id: RecipeId): Flow<Recipe?> = flowOf(null)
     override fun observeAll(): Flow<List<Recipe>> = flowOf(emptyList())
-    override suspend fun save(recipe: Recipe) { saved = recipe }
+    override suspend fun save(recipe: Recipe) {
+        saved = recipe
+    }
     override suspend fun softDelete(id: RecipeId) {}
 }
 
@@ -29,7 +31,7 @@ class RecipeOriginInvariantsTest {
         servings = null, prepTimeMin = null, cookTimeMin = null, totalTimeMin = null, difficulty = null,
         cuisine = null, imagePath = null, thumbPath = null, tags = emptyList(), dietFlags = emptySet(),
         language = null, ingredients = emptyList(), steps = emptyList(), cookedCount = 0,
-        createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH,
+        createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH
     )
 
     @Test

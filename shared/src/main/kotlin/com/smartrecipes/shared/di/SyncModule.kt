@@ -2,12 +2,12 @@ package com.smartrecipes.shared.di
 
 import com.smartrecipes.shared.data.auth.CurrentUserProvider
 import com.smartrecipes.shared.data.auth.SessionBlobStore
+import com.smartrecipes.shared.data.export.GdprExporter
 import com.smartrecipes.shared.data.local.SmartRecipesDatabase
 import com.smartrecipes.shared.data.local.dao.RecipeDao
 import com.smartrecipes.shared.data.local.dao.RecipeFtsDao
 import com.smartrecipes.shared.data.local.dao.SyncCursorDao
 import com.smartrecipes.shared.data.remote.FunctionsDataSource
-import com.smartrecipes.shared.data.export.GdprExporter
 import com.smartrecipes.shared.data.repository.CollectionRepositoryImpl
 import com.smartrecipes.shared.data.repository.ImportRepositoryImpl
 import com.smartrecipes.shared.data.repository.PreferencesRepositoryImpl
@@ -58,7 +58,7 @@ object SyncModule {
     fun provideLocalDataWiper(
         db: SmartRecipesDatabase,
         cursors: SyncCursorStore,
-        sessionStore: SessionBlobStore,
+        sessionStore: SessionBlobStore
     ): LocalDataWiper = LocalDataWiper(db, cursors, sessionStore)
 
     @Provides
@@ -66,7 +66,7 @@ object SyncModule {
     fun provideRecipeRepository(
         recipeDao: RecipeDao,
         ftsDao: RecipeFtsDao,
-        localWriter: LocalWriter,
+        localWriter: LocalWriter
     ): RecipeRepository = RecipeRepositoryImpl(recipeDao, ftsDao, localWriter)
 
     @Provides
@@ -74,7 +74,7 @@ object SyncModule {
     fun provideImportRepository(
         functions: FunctionsDataSource,
         recipeDao: RecipeDao,
-        currentUser: CurrentUserProvider,
+        currentUser: CurrentUserProvider
     ): ImportRepository = ImportRepositoryImpl(functions, recipeDao, currentUser)
 
     @Provides
@@ -95,12 +95,16 @@ object SyncModule {
         com.smartrecipes.shared.domain.usecase.recipe.ObserveRecipe(repo)
 
     @Provides
-    fun provideCreateManualRecipe(repo: RecipeRepository): com.smartrecipes.shared.domain.usecase.recipe.CreateManualRecipe =
+    fun provideCreateManualRecipe(
+        repo: RecipeRepository
+    ): com.smartrecipes.shared.domain.usecase.recipe.CreateManualRecipe =
         com.smartrecipes.shared.domain.usecase.recipe.CreateManualRecipe(repo)
 
     // --- DAOs FEAT-006 ---
     @Provides fun provideCookEventDao(db: SmartRecipesDatabase) = db.cookEventDao()
+
     @Provides fun provideCollectionDao(db: SmartRecipesDatabase) = db.collectionDao()
+
     @Provides fun provideShoppingDao(db: SmartRecipesDatabase) = db.shoppingDao()
 
     @Provides
@@ -108,13 +112,13 @@ object SyncModule {
     fun provideUserStateRepository(
         db: SmartRecipesDatabase,
         localWriter: LocalWriter,
-        currentUser: CurrentUserProvider,
+        currentUser: CurrentUserProvider
     ): UserStateRepository = UserStateRepositoryImpl(
         stateDao = db.userRecipeStateDao(),
         cookEventDao = db.cookEventDao(),
         recipeDao = db.recipeDao(),
         localWriter = localWriter,
-        currentUser = currentUser,
+        currentUser = currentUser
     )
 
     @Provides
@@ -122,15 +126,13 @@ object SyncModule {
     fun provideCollectionRepository(
         db: SmartRecipesDatabase,
         localWriter: LocalWriter,
-        currentUser: CurrentUserProvider,
+        currentUser: CurrentUserProvider
     ): CollectionRepository = CollectionRepositoryImpl(db.collectionDao(), localWriter, currentUser)
 
     @Provides
     @Singleton
-    fun provideShoppingRepository(
-        db: SmartRecipesDatabase,
-        localWriter: LocalWriter,
-    ): ShoppingRepository = ShoppingRepositoryImpl(db.shoppingDao(), localWriter)
+    fun provideShoppingRepository(db: SmartRecipesDatabase, localWriter: LocalWriter): ShoppingRepository =
+        ShoppingRepositoryImpl(db.shoppingDao(), localWriter)
 
     @Provides
     @Singleton
@@ -138,10 +140,10 @@ object SyncModule {
 
     @Provides
     @Singleton
-    fun provideShoppingListMerger(classifier: AisleClassifier): ShoppingListMerger =
-        ShoppingListMerger(classifier)
+    fun provideShoppingListMerger(classifier: AisleClassifier): ShoppingListMerger = ShoppingListMerger(classifier)
 
     @Provides fun providePreferencesDao(db: SmartRecipesDatabase) = db.preferencesDao()
+
     @Provides fun provideProfileDao(db: SmartRecipesDatabase) = db.profileDao()
 
     @Provides
@@ -149,7 +151,7 @@ object SyncModule {
     fun providePreferencesRepository(
         db: SmartRecipesDatabase,
         localWriter: LocalWriter,
-        currentUser: CurrentUserProvider,
+        currentUser: CurrentUserProvider
     ): PreferencesRepository = PreferencesRepositoryImpl(db.preferencesDao(), localWriter, currentUser)
 
     @Provides
@@ -157,7 +159,7 @@ object SyncModule {
     fun provideProfileRepository(
         db: SmartRecipesDatabase,
         localWriter: LocalWriter,
-        currentUser: CurrentUserProvider,
+        currentUser: CurrentUserProvider
     ): ProfileRepository = ProfileRepositoryImpl(db.profileDao(), localWriter, currentUser)
 
     @Provides

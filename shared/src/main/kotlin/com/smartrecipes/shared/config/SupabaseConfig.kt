@@ -11,7 +11,7 @@ import com.smartrecipes.shared.BuildConfig
 data class SupabaseConfig(
     val url: String,
     val anonKey: String,
-    val googleWebClientId: String,
+    val googleWebClientId: String
 ) {
     /**
      * Vérifie que la configuration minimale est présente.
@@ -29,7 +29,7 @@ data class SupabaseConfig(
         fun fromBuildConfig(): SupabaseConfig = SupabaseConfig(
             url = BuildConfig.SUPABASE_URL,
             anonKey = BuildConfig.SUPABASE_ANON_KEY,
-            googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID,
+            googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
         )
     }
 }

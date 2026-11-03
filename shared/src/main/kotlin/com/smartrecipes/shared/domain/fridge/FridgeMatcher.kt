@@ -9,7 +9,7 @@ import com.smartrecipes.shared.domain.normalization.TitleSimilarity
 data class FridgeMatch(
     val recipeId: RecipeId,
     val matchedCount: Int,
-    val missingCount: Int,
+    val missingCount: Int
 )
 
 /**
@@ -19,7 +19,7 @@ data class FridgeMatch(
  * Calcul local pur.
  */
 class FridgeMatcher(
-    basics: Set<String> = DEFAULT_BASICS,
+    basics: Set<String> = DEFAULT_BASICS
 ) {
     private val normalizedBasics: Set<String> =
         basics.map { IngredientNameNormalizer.normalize(it) }.toSet()
@@ -31,7 +31,7 @@ class FridgeMatcher(
     fun match(
         recipes: List<Recipe>,
         fridgeEntries: List<String>,
-        pantryStaples: Set<String> = emptySet(),
+        pantryStaples: Set<String> = emptySet()
     ): List<FridgeMatch> {
         val available = buildSet {
             addAll(normalizedBasics)

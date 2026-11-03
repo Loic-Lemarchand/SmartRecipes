@@ -20,7 +20,7 @@ interface PendingWriteDao {
     /** Remplace une ligne existante en CONSERVANT son `seq` (coalescence, §7.2). */
     @Query(
         "UPDATE pending_writes SET op = :op, payload = :payload, updated_at = :updatedAt, " +
-            "attempts = 0, next_attempt_at = 0, last_error = NULL WHERE seq = :seq",
+            "attempts = 0, next_attempt_at = 0, last_error = NULL WHERE seq = :seq"
     )
     suspend fun updateCoalesced(seq: Long, op: String, payload: String, updatedAt: Long)
 

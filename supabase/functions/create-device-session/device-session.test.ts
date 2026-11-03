@@ -1,5 +1,5 @@
 // functions/create-device-session/device-session.test.ts
-// Tests deno (non exécutables ici, Deno absent).
+// Tests deno : `deno test --allow-all` depuis supabase/functions.
 
 import { assert, assertEquals } from "std/assert";
 import { generateCode, handleCreate, sha256Hex } from "./index.ts";
@@ -33,7 +33,11 @@ function fakeAdmin(opts: { recentCodes?: number; email?: string | null } = {}) {
     },
     rpc(name: string, args: { p_code_hash: string; p_node_id: string }) {
       if (name === "redeem_device_link_code") {
-        const row = rows.find((r) => r.code_hash === args.p_code_hash && r.used_at === null && new Date(r.expires_at) > new Date());
+        // Mêmes conditions que la fonction SQL (migration 0010), dont le contrôle du nœud cible.
+        const row = rows.find((r) =>
+          r.code_hash === args.p_code_hash && r.used_at === null && new Date(r.expires_at) > new Date() &&
+          (r.target_node_id === null || r.target_node_id === args.p_node_id)
+        );
         if (!row) return Promise.resolve({ data: null, error: null });
         row.used_at = new Date().toISOString();
         return Promise.resolve({ data: row.user_id, error: null });

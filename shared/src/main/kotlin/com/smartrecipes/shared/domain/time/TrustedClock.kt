@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicLong
 class TrustedClock(
     private val wallClock: () -> Long = System::currentTimeMillis,
     initialOffsetMillis: Long = 0L,
-    initialLastEmittedMillis: Long = 0L,
+    initialLastEmittedMillis: Long = 0L
 ) {
     private val offsetMillis = AtomicLong(initialOffsetMillis)
     private val lastEmittedMillis = AtomicLong(initialLastEmittedMillis)

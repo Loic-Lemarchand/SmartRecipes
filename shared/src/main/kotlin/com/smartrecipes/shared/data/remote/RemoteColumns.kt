@@ -12,63 +12,77 @@ object RemoteColumns {
         "source_url_normalized", "source_name", "title", "description", "servings",
         "prep_time", "cook_time", "total_time", "difficulty", "cuisine", "image_path",
         "thumb_path", "tags", "diet_flags", "language", "cooked_count",
-        "created_at", "updated_at", "deleted_at", "synced_at",
+        "created_at", "updated_at", "deleted_at", "synced_at"
     )
 
     val INGREDIENT = listOf(
         "id", "recipe_id", "owner_id", "position", "group_name", "quantity", "quantity_max",
         "unit", "name", "normalized_name", "note", "original_text",
-        "created_at", "updated_at", "deleted_at", "synced_at",
+        "created_at", "updated_at", "deleted_at", "synced_at"
     )
 
     val STEP = listOf(
         "id", "recipe_id", "owner_id", "position", "text", "timer_seconds",
-        "created_at", "updated_at", "deleted_at", "synced_at",
+        "created_at", "updated_at", "deleted_at", "synced_at"
     )
 
     val COLLECTION = listOf(
         "id", "owner_id", "name", "emoji", "color", "cover_image_path", "position",
-        "smart_filter", "visibility", "created_at", "updated_at", "deleted_at", "synced_at",
+        "smart_filter", "visibility", "created_at", "updated_at", "deleted_at", "synced_at"
     )
 
     val COLLECTION_RECIPE = listOf(
         "id", "collection_id", "recipe_id", "owner_id", "position",
-        "created_at", "updated_at", "deleted_at", "synced_at",
+        "created_at", "updated_at", "deleted_at", "synced_at"
     )
 
     val SHOPPING_LIST = listOf(
-        "id", "owner_id", "name", "position", "created_at", "updated_at", "deleted_at", "synced_at",
+        "id",
+        "owner_id",
+        "name",
+        "position",
+        "created_at",
+        "updated_at",
+        "deleted_at",
+        "synced_at"
     )
 
     val SHOPPING_ITEM = listOf(
         "id", "list_id", "owner_id", "name", "normalized_key", "quantity", "unit", "aisle",
         "is_checked", "in_pantry", "is_manual", "source_recipe_ids", "note", "position",
-        "created_at", "updated_at", "deleted_at", "synced_at",
+        "created_at", "updated_at", "deleted_at", "synced_at"
     )
 
     val USER_RECIPE_STATE = listOf(
         "id", "owner_id", "recipe_id", "is_favorite", "last_cooked_at", "personal_rating",
         "personal_notes", "cooking_active", "cooking_step", "cooking_servings",
-        "checked_ingredient_ids", "created_at", "updated_at", "deleted_at", "synced_at",
+        "checked_ingredient_ids", "created_at", "updated_at", "deleted_at", "synced_at"
     )
 
     val COOK_EVENT = listOf(
         "id", "owner_id", "recipe_id", "cooked_at", "device",
-        "created_at", "updated_at", "deleted_at", "synced_at",
+        "created_at", "updated_at", "deleted_at", "synced_at"
     )
 
     val PROFILE = listOf(
-        "id", "pseudo", "avatar_url", "bio", "created_at", "updated_at", "deleted_at", "synced_at",
+        "id",
+        "pseudo",
+        "avatar_url",
+        "bio",
+        "created_at",
+        "updated_at",
+        "deleted_at",
+        "synced_at"
     )
 
     val USER_PREFERENCES = listOf(
         "id", "owner_id", "unit_system", "language", "default_servings", "diet_flags",
         "pantry_staples", "smart_collections_enabled", "created_at", "updated_at",
-        "deleted_at", "synced_at",
+        "deleted_at", "synced_at"
     )
 
     val DEVICE_SESSION = listOf(
         "id", "owner_id", "device_id", "device_name", "platform", "last_seen_at", "revoked_at",
-        "created_at", "updated_at", "deleted_at", "synced_at",
+        "created_at", "updated_at", "deleted_at", "synced_at"
     )
 }

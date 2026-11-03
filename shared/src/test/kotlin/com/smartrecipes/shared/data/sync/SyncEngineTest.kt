@@ -10,8 +10,12 @@ import org.junit.jupiter.api.Test
 private class FakeCursorDao : SyncCursorDao {
     val map = mutableMapOf<String, SyncCursorEntity>()
     override suspend fun find(table: String) = map[table]
-    override suspend fun upsert(cursor: SyncCursorEntity) { map[cursor.tableName] = cursor }
-    override suspend fun clear() { map.clear() }
+    override suspend fun upsert(cursor: SyncCursorEntity) {
+        map[cursor.tableName] = cursor
+    }
+    override suspend fun clear() {
+        map.clear()
+    }
 }
 
 private class RecordingApplier : MergeApplier {
@@ -19,8 +23,12 @@ private class RecordingApplier : MergeApplier {
     val deletes = mutableListOf<String>()
     var pending: Long? = null
     override suspend fun pendingUpdatedAt(table: String, id: String): Long? = pending
-    override suspend fun applyUpsert(table: String, id: String) { upserts.add(id) }
-    override suspend fun applyDelete(table: String, id: String) { deletes.add(id) }
+    override suspend fun applyUpsert(table: String, id: String) {
+        upserts.add(id)
+    }
+    override suspend fun applyDelete(table: String, id: String) {
+        deletes.add(id)
+    }
 }
 
 class SyncEngineTest {
@@ -37,8 +45,8 @@ class SyncEngineTest {
             listOf(
                 listOf(row("a", 10), row("b", 20)),
                 listOf(row("c", 30), row("d", 40)),
-                listOf(row("e", 50)),
-            ),
+                listOf(row("e", 50))
+            )
         )
         val gateway = object : RemoteGateway {
             override suspend fun pullPage(table: String, fromSyncedAtMillis: Long, fromId: String, limit: Int) =
@@ -59,7 +67,12 @@ class SyncEngineTest {
         val gateway = object : RemoteGateway {
             var done = false
             override suspend fun pullPage(table: String, fromSyncedAtMillis: Long, fromId: String, limit: Int) =
-                if (done) emptyList() else { done = true; listOf(row("x", 10, deleted = true)) }
+                if (done) {
+                    emptyList()
+                } else {
+                    done = true
+                    listOf(row("x", 10, deleted = true))
+                }
         }
         SyncEngine(gateway, applier, cursors, pusher = { }, tables = listOf("recipes"), pageSize = 500)
             .pullTable("recipes")
@@ -71,17 +84,28 @@ class SyncEngineTest {
         val order = mutableListOf<String>()
         val applier = object : MergeApplier {
             override suspend fun pendingUpdatedAt(table: String, id: String): Long? = null
-            override suspend fun applyUpsert(table: String, id: String) { order.add("pull:$id") }
+            override suspend fun applyUpsert(table: String, id: String) {
+                order.add("pull:$id")
+            }
             override suspend fun applyDelete(table: String, id: String) {}
         }
         val gateway = object : RemoteGateway {
             var done = false
             override suspend fun pullPage(table: String, fromSyncedAtMillis: Long, fromId: String, limit: Int) =
-                if (done) emptyList() else { done = true; listOf(row("a", 10)) }
+                if (done) {
+                    emptyList()
+                } else {
+                    done = true
+                    listOf(row("a", 10))
+                }
         }
         val engine = SyncEngine(
-            gateway, applier, SyncCursorStore(FakeCursorDao()),
-            pusher = { order.add("push") }, tables = listOf("recipes"), pageSize = 500,
+            gateway,
+            applier,
+            SyncCursorStore(FakeCursorDao()),
+            pusher = { order.add("push") },
+            tables = listOf("recipes"),
+            pageSize = 500
         )
         engine.sync()
         assertTrue(order.indexOf("push") < order.indexOf("pull:a"), "push avant pull")
@@ -93,9 +117,21 @@ class SyncEngineTest {
         val gateway = object : RemoteGateway {
             var done = false
             override suspend fun pullPage(table: String, fromSyncedAtMillis: Long, fromId: String, limit: Int) =
-                if (done) emptyList() else { done = true; listOf(row("a", 10)) }
+                if (done) {
+                    emptyList()
+                } else {
+                    done = true
+                    listOf(row("a", 10))
+                }
         }
-        SyncEngine(gateway, applier, SyncCursorStore(FakeCursorDao()), pusher = { }, tables = listOf("recipes"), pageSize = 500)
+        SyncEngine(
+            gateway,
+            applier,
+            SyncCursorStore(FakeCursorDao()),
+            pusher = { },
+            tables = listOf("recipes"),
+            pageSize = 500
+        )
             .pullTable("recipes")
         assertTrue(applier.upserts.isEmpty(), "le local plus récent n'est pas écrasé")
     }

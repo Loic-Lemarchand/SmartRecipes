@@ -6,6 +6,9 @@
     "@mozilla/readability": "npm:@mozilla/readability@0.5.0",
     "std/assert": "jsr:@std/assert@1.0.9"
   },
+  "compilerOptions": {
+    "lib": ["deno.window", "dom", "dom.iterable"]
+  },
   "lint": { "rules": { "tags": ["recommended"] } },
   "fmt": { "lineWidth": 100 }
 }

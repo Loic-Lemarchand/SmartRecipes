@@ -7,8 +7,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.flow.first
 import java.util.UUID
+import kotlinx.coroutines.flow.first
 
 private val Context.sessionDataStore: DataStore<Preferences> by preferencesDataStore(name = "session")
 private val Context.installationDataStore: DataStore<Preferences> by preferencesDataStore(name = "installation")

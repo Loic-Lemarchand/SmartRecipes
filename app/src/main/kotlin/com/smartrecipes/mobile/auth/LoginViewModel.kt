@@ -3,12 +3,12 @@ package com.smartrecipes.mobile.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** État de l'écran de connexion (UDF, design §2.2). */
 data class LoginUiState(
@@ -16,7 +16,7 @@ data class LoginUiState(
     val password: String = "",
     val isSubmitting: Boolean = false,
     val canSubmit: Boolean = false,
-    val errorMessageKey: LoginError? = null,
+    val errorMessageKey: LoginError? = null
 )
 
 /** Erreurs affichées à l'écran (messages génériques, design §8). */
@@ -32,7 +32,7 @@ sealed interface LoginEvent {
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
-    private val authRepository: AuthRepositoryImpl,
+    private val authRepository: AuthRepositoryImpl
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LoginUiState())
@@ -53,7 +53,7 @@ class LoginViewModel @Inject constructor(
                 email = email,
                 password = password,
                 canSubmit = CredentialValidator.canSubmit(email, password),
-                errorMessageKey = null,
+                errorMessageKey = null
             )
         }
     }
@@ -67,8 +67,11 @@ class LoginViewModel @Inject constructor(
         _state.update { it.copy(isSubmitting = true, errorMessageKey = null) }
         viewModelScope.launch {
             val result = runCatching {
-                if (signUp) authRepository.signUpWithEmail(s.email.trim(), s.password)
-                else authRepository.signInWithEmail(s.email.trim(), s.password)
+                if (signUp) {
+                    authRepository.signUpWithEmail(s.email.trim(), s.password)
+                } else {
+                    authRepository.signInWithEmail(s.email.trim(), s.password)
+                }
             }
             _state.update {
                 it.copy(
@@ -78,7 +81,7 @@ class LoginViewModel @Inject constructor(
                         if (signUp) LoginError.SIGN_UP_INFO else LoginError.INVALID_CREDENTIALS
                     } else {
                         null
-                    },
+                    }
                 )
             }
         }

@@ -29,17 +29,14 @@ object LoginTestTags {
 
 /** Écran de connexion (e-mail/mot de passe), design §8. Messages génériques, validation locale. */
 @Composable
-fun LoginScreen(
-    modifier: Modifier = Modifier,
-    viewModel: LoginViewModel = hiltViewModel(),
-) {
+fun LoginScreen(modifier: Modifier = Modifier, viewModel: LoginViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(text = "SmartRecipes", style = MaterialTheme.typography.headlineMedium)
 
@@ -50,7 +47,7 @@ fun LoginScreen(
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag(LoginTestTags.EMAIL),
+                .testTag(LoginTestTags.EMAIL)
         )
         OutlinedTextField(
             value = state.password,
@@ -60,7 +57,7 @@ fun LoginScreen(
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag(LoginTestTags.PASSWORD),
+                .testTag(LoginTestTags.PASSWORD)
         )
 
         state.errorMessageKey?.let { error ->
@@ -68,7 +65,7 @@ fun LoginScreen(
                 text = errorMessage(error),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag(LoginTestTags.ERROR),
+                modifier = Modifier.testTag(LoginTestTags.ERROR)
             )
         }
 
@@ -77,7 +74,7 @@ fun LoginScreen(
             enabled = state.canSubmit && !state.isSubmitting,
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag(LoginTestTags.SIGN_IN),
+                .testTag(LoginTestTags.SIGN_IN)
         ) { Text("Se connecter") }
 
         OutlinedButton(
@@ -85,7 +82,7 @@ fun LoginScreen(
             enabled = state.canSubmit && !state.isSubmitting,
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag(LoginTestTags.SIGN_UP),
+                .testTag(LoginTestTags.SIGN_UP)
         ) { Text("Créer un compte") }
     }
 }

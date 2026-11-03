@@ -21,8 +21,7 @@ object Converters {
     private val stringListSerializer = ListSerializer(String.serializer())
 
     @TypeConverter
-    fun stringListToJson(value: List<String>?): String =
-        json.encodeToString(stringListSerializer, value ?: emptyList())
+    fun stringListToJson(value: List<String>?): String = json.encodeToString(stringListSerializer, value ?: emptyList())
 
     @TypeConverter
     fun jsonToStringList(value: String?): List<String> {

@@ -1,5 +1,16 @@
 # Revue du design technique — SmartRecipes V1 (itération 2)
 
+> **Statut : résolu.** Vérifié dans `design.md` et `requirements.md` le 2026-11-03 ; le verdict
+> CHANGES_REQUESTED ci-dessous est historique.
+>
+> | # | Constat | Résolution |
+> |---|---|---|
+> | 1 | PATCH sur une ligne `user_recipe_state` absente | `ENSURE_THEN_PATCH` (design §7.2, §7.3), implémenté dans `UserStateRepositoryImpl` |
+> | 2 | Écritures de la montre vs `MarkCooked` | Liste réécrite (design §3.3) |
+> | 3 | Exigences 4.4, 8.4, 20.2 | Reformulations reportées dans `requirements.md` (Ex. 4.4, 8.4, 8.11, 20.2, 38.15, 38.16) |
+> | 4 | Espace de noms UUID v5 | `DeterministicIds` (design §4.3), test de vecteurs fixes |
+> | 5 | Révocation à 30 jours | Seuil porté à 90 jours, aligné sur la purge (migration `0011_cron`) |
+
 Documents relus : `SDD.md` (source de vérité), `requirements.md` (46 exigences, H1 à H9), `design.md` (§1 à §19, y compris les réponses à la revue précédente). Aucune build ni aucun test lancé (travail documentaire).
 
 Les 16 constats de la première revue sont traités (§19.1). J'ai vérifié chaque correction dans le corps du document, pas seulement dans le tableau de réponses : `unaccent` à deux arguments (§4.4), RPC `register_device_session` + privilèges de colonnes (§4.6, §5.2), `profiles` en PATCH seul (§5.2, §7.2), renvoi ligne par ligne d'un lot rejeté (§7.3), `UnsentWritesVault` (§7.9), replis Open Graph pour toute URL (§6.2), deep links (§9.2), stack Wear (§1.1), Tile `last_viewed_recipe_id` (§12.4), opérateur `%` (§4.4), anti-résurrection (§4.5), parcours récursif du Storage (§6.5). Toutes sont correctes.

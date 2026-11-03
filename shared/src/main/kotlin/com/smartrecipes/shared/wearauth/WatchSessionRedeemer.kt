@@ -26,7 +26,7 @@ class WatchSessionRedeemer(
     private val redeemCode: suspend (code: String, nodeId: String) -> RedeemDeviceCodeResult,
     private val verifyOtp: suspend (tokenHash: String) -> Unit,
     private val register: suspend (deviceName: String) -> Unit,
-    private val registrationFlag: RegistrationFlag,
+    private val registrationFlag: RegistrationFlag
 ) {
 
     suspend fun redeem(code: String, nodeId: String, deviceName: String): WatchRedeemResult {

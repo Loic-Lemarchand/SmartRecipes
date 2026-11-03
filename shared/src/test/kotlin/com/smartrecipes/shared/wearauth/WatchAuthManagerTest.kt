@@ -23,7 +23,9 @@ class WatchAuthManagerTest {
     @Test
     fun `Requesting vers PhoneAbsent et AppNotInstalled`() {
         assertTrue(reduce(WatchAuthState.Requesting(), WatchAuthEvent.NoNodeConnected) is WatchAuthState.PhoneAbsent)
-        assertTrue(reduce(WatchAuthState.Requesting(), WatchAuthEvent.NodeWithoutCapability) is WatchAuthState.AppNotInstalled)
+        assertTrue(
+            reduce(WatchAuthState.Requesting(), WatchAuthEvent.NodeWithoutCapability) is WatchAuthState.AppNotInstalled
+        )
     }
 
     @Test
@@ -39,8 +41,15 @@ class WatchAuthManagerTest {
 
     @Test
     fun `WaitingPhone vers NotSignedInOnPhone, PhoneError, TimedOut`() {
-        assertTrue(reduce(WatchAuthState.WaitingPhone(), WatchAuthEvent.TokenNotSignedIn) is WatchAuthState.NotSignedInOnPhone)
-        assertTrue(reduce(WatchAuthState.WaitingPhone(), WatchAuthEvent.TokenError(AuthTokenStatus.PHONE_OFFLINE, null)) is WatchAuthState.PhoneError)
+        assertTrue(
+            reduce(WatchAuthState.WaitingPhone(), WatchAuthEvent.TokenNotSignedIn) is WatchAuthState.NotSignedInOnPhone
+        )
+        assertTrue(
+            reduce(
+                WatchAuthState.WaitingPhone(),
+                WatchAuthEvent.TokenError(AuthTokenStatus.PHONE_OFFLINE, null)
+            ) is WatchAuthState.PhoneError
+        )
         assertTrue(reduce(WatchAuthState.WaitingPhone(), WatchAuthEvent.WaitTimedOut) is WatchAuthState.TimedOut)
     }
 
@@ -64,7 +73,9 @@ class WatchAuthManagerTest {
 
     @Test
     fun `Redeeming vers WatchOffline si pas de reseau`() {
-        assertTrue(reduce(WatchAuthState.Redeeming(1), WatchAuthEvent.WatchOfflineDetected) is WatchAuthState.WatchOffline)
+        assertTrue(
+            reduce(WatchAuthState.Redeeming(1), WatchAuthEvent.WatchOfflineDetected) is WatchAuthState.WatchOffline
+        )
     }
 
     @Test
@@ -81,7 +92,9 @@ class WatchAuthManagerTest {
 
     @Test
     fun `NotSignedInOnPhone vers Redeeming sur token OK auto`() {
-        assertTrue(reduce(WatchAuthState.NotSignedInOnPhone(), WatchAuthEvent.TokenOk("c", 1L)) is WatchAuthState.Redeeming)
+        assertTrue(
+            reduce(WatchAuthState.NotSignedInOnPhone(), WatchAuthEvent.TokenOk("c", 1L)) is WatchAuthState.Redeeming
+        )
     }
 
     @Test

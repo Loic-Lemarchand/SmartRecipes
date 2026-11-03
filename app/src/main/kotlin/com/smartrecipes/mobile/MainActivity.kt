@@ -10,8 +10,8 @@ import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.mobile.wear.WatchAuthCoordinator
 import com.smartrecipes.shared.data.auth.CurrentUserProvider
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {

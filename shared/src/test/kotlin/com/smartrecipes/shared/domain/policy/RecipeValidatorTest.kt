@@ -5,13 +5,13 @@ import com.smartrecipes.shared.domain.model.Origin
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.Step
 import com.smartrecipes.shared.domain.model.Visibility
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.Instant
-import java.util.UUID
 
 /** Tests des bornes de validation (design §3.4). */
 class RecipeValidatorTest {
@@ -47,8 +47,8 @@ class RecipeValidatorTest {
     fun `ingredient avec quantite negative invalide`() {
         val recipe = recipe(title = "Ok").copy(
             ingredients = listOf(
-                Ingredient(UUID.randomUUID(), 0, null, -1.0, null, null, "farine", null, null, "farine"),
-            ),
+                Ingredient(UUID.randomUUID(), 0, null, -1.0, null, null, "farine", null, null, "farine")
+            )
         )
         assertTrue(RecipeValidator.validate(recipe).any { it.field == "ingredient.quantity" })
     }
@@ -56,7 +56,7 @@ class RecipeValidatorTest {
     @Test
     fun `etape sans texte invalide`() {
         val recipe = recipe(title = "Ok").copy(
-            steps = listOf(Step(UUID.randomUUID(), 0, "", null)),
+            steps = listOf(Step(UUID.randomUUID(), 0, "", null))
         )
         assertTrue(RecipeValidator.validate(recipe).any { it.field == "step.text" })
     }
@@ -68,6 +68,6 @@ class RecipeValidatorTest {
         prepTimeMin = null, cookTimeMin = null, totalTimeMin = null, difficulty = null,
         cuisine = null, imagePath = null, thumbPath = null, tags = emptyList(),
         dietFlags = emptySet(), language = "fr", ingredients = emptyList(), steps = emptyList(),
-        cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH,
+        cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH
     )
 }

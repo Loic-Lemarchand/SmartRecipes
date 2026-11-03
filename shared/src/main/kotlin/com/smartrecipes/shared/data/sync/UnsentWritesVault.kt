@@ -4,9 +4,9 @@ import com.google.crypto.tink.Aead
 import com.smartrecipes.shared.data.local.entity.PendingWriteEntity
 import com.smartrecipes.shared.data.local.entity.WriteOp
 import com.smartrecipes.shared.logging.AppLogger
+import java.security.MessageDigest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.security.MessageDigest
 
 /** Entrée du coffre : une écriture non envoyée (design §7.9). */
 @Serializable
@@ -16,7 +16,7 @@ data class VaultEntry(
     val op: String,
     val payload: String,
     val updatedAt: Long,
-    val seq: Long,
+    val seq: Long
 )
 
 /**
@@ -40,14 +40,17 @@ class UnsentWritesVault(
     private val aead: Aead,
     private val store: VaultFileStore,
     private val json: Json = Json { encodeDefaults = true },
-    private val logger: AppLogger = AppLogger,
+    private val logger: AppLogger = AppLogger
 ) {
 
     /** Dépose les écritures de [userId] dans le coffre (chiffrées). Remplace tout contenu existant. */
     suspend fun store(userId: String, entries: List<VaultEntry>) {
         if (entries.isEmpty()) return
         val key = keyOf(userId)
-        val plaintext = json.encodeToString(VaultPayload.serializer(), VaultPayload(entries)).toByteArray(Charsets.UTF_8)
+        val plaintext = json.encodeToString(
+            VaultPayload.serializer(),
+            VaultPayload(entries)
+        ).toByteArray(Charsets.UTF_8)
         val ciphertext = aead.encrypt(plaintext, userId.toByteArray(Charsets.UTF_8))
         store.write(key, ciphertext)
     }
@@ -79,7 +82,7 @@ class UnsentWritesVault(
                     rowId = it.rowId,
                     op = WriteOp.valueOf(it.op),
                     payload = it.payload,
-                    updatedAt = it.updatedAt,
+                    updatedAt = it.updatedAt
                 )
             }
     }

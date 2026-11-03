@@ -20,8 +20,12 @@ import org.robolectric.annotation.Config
 private class MemSessionStore : SessionBlobStore {
     var bytes: ByteArray? = byteArrayOf(1, 2, 3)
     override suspend fun read(): ByteArray? = bytes
-    override suspend fun write(bytes: ByteArray) { this.bytes = bytes }
-    override suspend fun clear() { bytes = null }
+    override suspend fun write(bytes: ByteArray) {
+        this.bytes = bytes
+    }
+    override suspend fun clear() {
+        bytes = null
+    }
 }
 
 /** Vérifie l'effacement local et la survie de l'InstallationId (design §7.9). */
@@ -35,7 +39,7 @@ class LocalDataWiperRoomTest {
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext(),
-            SmartRecipesDatabase::class.java,
+            SmartRecipesDatabase::class.java
         ).allowMainThreadQueries().build()
     }
 
@@ -54,8 +58,8 @@ class LocalDataWiperRoomTest {
                 title = "Test", description = null, servings = null, prepTimeMin = null,
                 cookTimeMin = null, totalTimeMin = null, difficulty = null, cuisine = null,
                 imagePath = null, thumbPath = null, tags = emptyList(), dietFlags = emptyList(),
-                language = null, cookedCount = 0, createdAt = 1, updatedAt = 1, deletedAt = null,
-            ),
+                language = null, cookedCount = 0, createdAt = 1, updatedAt = 1, deletedAt = null
+            )
         )
 
         // InstallationId créé avant le wipe.

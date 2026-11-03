@@ -9,19 +9,19 @@ import com.smartrecipes.shared.wearauth.PhoneAuthResponder
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import java.io.IOException
+import java.util.UUID
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.IOException
-import java.util.UUID
 
 class WatchAuthCoordinatorTest {
 
     private class FakeMessenger(
         val connected: Set<String> = setOf("watch"),
-        val reachable: Set<String> = setOf("watch"),
+        val reachable: Set<String> = setOf("watch")
     ) : WearMessenger {
         val tokens = mutableListOf<Pair<String, AuthTokenMessage>>()
         val logouts = mutableListOf<String>()
@@ -37,12 +37,21 @@ class WatchAuthCoordinatorTest {
         }
     }
 
-    private fun responder(signedIn: Boolean = true, result: CreateDeviceCodeResult = CreateDeviceCodeResult.Created("c", 60)) =
-        PhoneAuthResponder(isSignedIn = { signedIn }, createCode = { result }, nowMillis = { 0L })
+    private fun responder(
+        signedIn: Boolean = true,
+        result: CreateDeviceCodeResult = CreateDeviceCodeResult.Created(
+            "c",
+            60
+        )
+    ) = PhoneAuthResponder(isSignedIn = { signedIn }, createCode = { result }, nowMillis = { 0L })
 
     private fun dto(id: UUID) = DeviceSessionDto(
-        id = id.toString(), ownerId = "o", deviceId = "d", deviceName = "Watch",
-        createdAt = "2026-01-01T00:00:00Z", updatedAt = "2026-01-01T00:00:00Z",
+        id = id.toString(),
+        ownerId = "o",
+        deviceId = "d",
+        deviceName = "Watch",
+        createdAt = "2026-01-01T00:00:00Z",
+        updatedAt = "2026-01-01T00:00:00Z"
     )
 
     @Test

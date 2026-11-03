@@ -38,7 +38,12 @@ export async function consumeQuota(admin: SupabaseClient, userId: string): Promi
 
 /** Rembourse un import dont l'appel IA a échoué (best-effort). */
 export async function refundQuota(admin: SupabaseClient, userId: string): Promise<void> {
-  await admin.rpc("refund_ai_quota", { p_user: userId }).catch(() => {});
+  // Le builder PostgREST est un thenable, pas une Promise : pas de `.catch()`.
+  try {
+    await admin.rpc("refund_ai_quota", { p_user: userId });
+  } catch {
+    // best-effort : un échec du remboursement ne change pas la réponse au client.
+  }
 }
 
 function secondsUntilMidnightUtc(): number {

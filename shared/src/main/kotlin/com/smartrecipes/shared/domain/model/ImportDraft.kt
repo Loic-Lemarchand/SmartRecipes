@@ -8,5 +8,5 @@ package com.smartrecipes.shared.domain.model
 data class ImportDraft(
     val recipe: Recipe,
     val confidence: Double,
-    val duplicateOfId: RecipeId?,
+    val duplicateOfId: RecipeId?
 )

@@ -18,13 +18,13 @@ import com.smartrecipes.shared.domain.time.TrustedClock
 class LocalWriter(
     private val database: SmartRecipesDatabase,
     private val queue: PendingWriteQueue,
-    private val clock: TrustedClock,
+    private val clock: TrustedClock
 ) {
 
     /** Contexte fourni au bloc d'écriture : l'horodatage de confiance et l'enfilement. */
     class WriteScope internal constructor(
         val updatedAt: Long,
-        private val queue: PendingWriteQueue,
+        private val queue: PendingWriteQueue
     ) {
         /** Enregistre une écriture en attente pour la ligne modifiée. */
         suspend fun enqueue(table: String, rowId: String, op: WriteOp, payload: String) {

@@ -31,7 +31,7 @@ data class Recipe(
     val steps: List<Step>,
     val cookedCount: Int,
     val createdAt: Instant,
-    val updatedAt: Instant,
+    val updatedAt: Instant
 )
 
 /** Ingrédient d'une recette (design §3.1). `quantityMax` renseigné pour les plages (« 2 à 3 »). */
@@ -45,7 +45,7 @@ data class Ingredient(
     val name: String,
     val note: String?,
     val originalText: String?,
-    val normalizedName: String? = null,
+    val normalizedName: String? = null
 )
 
 /** Étape d'une recette (design §3.1). `timerSeconds` détecté par TimerDetector si absent. */
@@ -53,5 +53,5 @@ data class Step(
     val id: StepId,
     val position: Int,
     val text: String,
-    val timerSeconds: Int?,
+    val timerSeconds: Int?
 )

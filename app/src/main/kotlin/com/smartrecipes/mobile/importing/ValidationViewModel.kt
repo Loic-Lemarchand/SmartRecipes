@@ -7,12 +7,12 @@ import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.Step
 import com.smartrecipes.shared.domain.usecase.importing.SaveImportedRecipe
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** État de l'écran de validation d'un import (design §10.3). */
 data class ValidationUiState(
@@ -24,7 +24,7 @@ data class ValidationUiState(
     val duplicateOfId: String? = null,
     val isDirty: Boolean = false,
     val saving: Boolean = false,
-    val saved: Boolean = false,
+    val saved: Boolean = false
 ) {
     val canSave: Boolean get() = title.isNotBlank() && !saving
     val showLowConfidenceBanner: Boolean get() = confidence < LOW_CONFIDENCE_THRESHOLD
@@ -47,7 +47,7 @@ sealed interface ValidationEvent {
 @HiltViewModel
 class ValidationViewModel @Inject constructor(
     private val draftHolder: ImportDraftHolder,
-    private val saveImportedRecipe: SaveImportedRecipe,
+    private val saveImportedRecipe: SaveImportedRecipe
 ) : ViewModel() {
 
     private val draftRecipe: Recipe? = draftHolder.draft?.recipe
@@ -60,16 +60,21 @@ class ValidationViewModel @Inject constructor(
                 ingredients = draft.recipe.ingredients,
                 steps = draft.recipe.steps,
                 confidence = draft.confidence,
-                duplicateOfId = draft.duplicateOfId?.toString(),
+                duplicateOfId = draft.duplicateOfId?.toString()
             )
-        } ?: ValidationUiState(),
+        } ?: ValidationUiState()
     )
     val state: StateFlow<ValidationUiState> = _state.asStateFlow()
 
     fun onEvent(event: ValidationEvent) {
         when (event) {
             is ValidationEvent.TitleChanged -> _state.update { it.copy(title = event.value, isDirty = true) }
-            is ValidationEvent.DescriptionChanged -> _state.update { it.copy(description = event.value, isDirty = true) }
+            is ValidationEvent.DescriptionChanged -> _state.update {
+                it.copy(
+                    description = event.value,
+                    isDirty = true
+                )
+            }
             ValidationEvent.Save -> save()
         }
     }
@@ -82,7 +87,7 @@ class ValidationViewModel @Inject constructor(
         viewModelScope.launch {
             val recipe = base.copy(
                 title = s.title.trim(),
-                description = s.description.ifBlank { null },
+                description = s.description.ifBlank { null }
             )
             runCatching { saveImportedRecipe(recipe) }
             draftHolder.draft = null

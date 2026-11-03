@@ -35,7 +35,7 @@ private class FakePendingWriteDao : PendingWriteDao {
                 updatedAt = updatedAt,
                 attempts = 0,
                 nextAttemptAt = 0,
-                lastError = null,
+                lastError = null
             )
         }
     }
@@ -43,16 +43,20 @@ private class FakePendingWriteDao : PendingWriteDao {
     override suspend fun allOrdered(): List<PendingWriteEntity> = rows.sortedBy { it.seq }
     override fun observeAll(): Flow<List<PendingWriteEntity>> = flowOf(rows.sortedBy { it.seq })
     override fun observeCount(): Flow<Int> = flowOf(rows.size)
-    override suspend fun deleteBySeq(seq: Long) { rows.removeAll { it.seq == seq } }
+    override suspend fun deleteBySeq(seq: Long) {
+        rows.removeAll { it.seq == seq }
+    }
     override suspend fun clear() = rows.clear()
 }
 
 class PendingWriteQueueTest {
 
-    private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
+    private val json = Json {
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+    }
 
-    private fun parse(payload: String): JsonObject =
-        json.decodeFromString(JsonObject.serializer(), payload)
+    private fun parse(payload: String): JsonObject = json.decodeFromString(JsonObject.serializer(), payload)
 
     @Test
     fun `une seule ligne par table et row_id (coalescence)`() = runTest {

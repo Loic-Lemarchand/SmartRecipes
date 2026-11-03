@@ -15,7 +15,7 @@ class TinkAeadProvider(
     private val context: Context,
     private val keysetName: String = "smartrecipes_session_keyset",
     private val prefFileName: String = "smartrecipes_session_prefs",
-    private val masterKeyUri: String = "android-keystore://smartrecipes_session_master_key",
+    private val masterKeyUri: String = "android-keystore://smartrecipes_session_master_key"
 ) {
 
     /** Crée (ou récupère) l'AEAD. La première création génère un nouveau jeu de clés. */

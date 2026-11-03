@@ -39,7 +39,7 @@ class RecipeDaoRoomTest {
         totalTime: Int? = null,
         cookedCount: Int = 0,
         difficulty: String? = null,
-        tags: List<String> = emptyList(),
+        tags: List<String> = emptyList()
     ) = RecipeEntity(
         id = id,
         ownerId = ownerId,
@@ -65,14 +65,14 @@ class RecipeDaoRoomTest {
         cookedCount = cookedCount,
         createdAt = 500,
         updatedAt = updatedAt,
-        deletedAt = deletedAt,
+        deletedAt = deletedAt
     )
 
     @Before
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext(),
-            SmartRecipesDatabase::class.java,
+            SmartRecipesDatabase::class.java
         ).allowMainThreadQueries().build()
     }
 
@@ -101,7 +101,7 @@ class RecipeDaoRoomTest {
 
         val rowId = ftsDao.ensureRowId("a")
         ftsDao.upsertFts(
-            RecipeFtsEntity(rowId = rowId, title = "Crème brûlée", ingredients = "crème sucre", tags = ""),
+            RecipeFtsEntity(rowId = rowId, title = "Crème brûlée", ingredients = "crème sucre", tags = "")
         )
 
         // Requête sans accents doit retrouver la recette (remove_diacritics=2).
@@ -145,8 +145,8 @@ class RecipeDaoRoomTest {
                 cookingServings = null,
                 checkedIngredientIds = emptyList(),
                 updatedAt = 1_000,
-                deletedAt = null,
-            ),
+                deletedAt = null
+            )
         )
 
         val filter = LibraryFilter(favoritesOnly = true, cooked = CookedFilter.ANY)

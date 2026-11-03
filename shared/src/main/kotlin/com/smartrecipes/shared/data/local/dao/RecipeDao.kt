@@ -8,7 +8,6 @@ import androidx.room.RawQuery
 import androidx.sqlite.db.SupportSQLiteQuery
 import com.smartrecipes.shared.data.local.entity.IngredientEntity
 import com.smartrecipes.shared.data.local.entity.RecipeEntity
-import com.smartrecipes.shared.data.local.entity.RecipeFtsMapEntity
 import com.smartrecipes.shared.data.local.entity.StepEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -37,7 +36,7 @@ interface RecipeDao {
 
     @Query(
         "SELECT * FROM recipes WHERE deleted_at IS NULL " +
-            "ORDER BY updated_at DESC",
+            "ORDER BY updated_at DESC"
     )
     fun observeAll(): Flow<List<RecipeEntity>>
 
@@ -46,13 +45,13 @@ interface RecipeDao {
 
     @Query(
         "SELECT * FROM ingredients WHERE recipe_id = :recipeId AND deleted_at IS NULL " +
-            "ORDER BY position ASC",
+            "ORDER BY position ASC"
     )
     suspend fun ingredientsOf(recipeId: String): List<IngredientEntity>
 
     @Query(
         "SELECT * FROM steps WHERE recipe_id = :recipeId AND deleted_at IS NULL " +
-            "ORDER BY position ASC",
+            "ORDER BY position ASC"
     )
     suspend fun stepsOf(recipeId: String): List<StepEntity>
 
@@ -73,7 +72,7 @@ interface RecipeDao {
             "JOIN recipe_fts_map m ON m.recipe_id = r.id " +
             "JOIN recipes_fts f ON f.rowid = m.rowid " +
             "WHERE recipes_fts MATCH :query AND r.deleted_at IS NULL " +
-            "ORDER BY r.updated_at DESC",
+            "ORDER BY r.updated_at DESC"
     )
     suspend fun searchFts(query: String): List<RecipeEntity>
 

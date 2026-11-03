@@ -16,7 +16,12 @@ import kotlinx.serialization.json.buildJsonObject
  * l'utilisateur. Les images sont référencées par leur CHEMIN Storage et une URL signée (jamais le
  * binaire). Pur et testable ; le téléchargement/écriture du fichier est fait par l'appelant.
  */
-class GdprExporter(private val json: Json = Json { prettyPrint = true; encodeDefaults = true }) {
+class GdprExporter(
+    private val json: Json = Json {
+        prettyPrint = true
+        encodeDefaults = true
+    }
+) {
 
     /** Référence d'image exportée : chemin Storage + URL signée (validité ~7 j). */
     data class ImageRef(val path: String, val signedUrl: String)
@@ -30,7 +35,7 @@ class GdprExporter(private val json: Json = Json { prettyPrint = true; encodeDef
         collections: List<RecipeCollection>,
         shoppingLists: List<ShoppingList>,
         preferences: UserPreferences,
-        signedUrlFor: (path: String) -> String,
+        signedUrlFor: (path: String) -> String
     ): JsonObject = buildJsonObject {
         put("schema", JsonPrimitive(1))
         put("exported_at", JsonPrimitive(exportedAtIso))
@@ -48,28 +53,27 @@ class GdprExporter(private val json: Json = Json { prettyPrint = true; encodeDef
             .distinct()
             .map { ImageRef(path = it, signedUrl = signedUrlFor(it)) }
 
-    private fun recipesJson(recipes: List<Recipe>, signedUrlFor: (String) -> String): JsonArray =
-        buildJsonArray {
-            recipes.forEach { r ->
-                add(
-                    buildJsonObject {
-                        put("id", JsonPrimitive(r.id.toString()))
-                        put("title", JsonPrimitive(r.title))
-                        put("origin", JsonPrimitive(r.origin.name))
-                        r.description?.let { put("description", JsonPrimitive(it)) }
-                        r.sourceUrl?.let { put("source_url", JsonPrimitive(it)) }
-                        // Image par CHEMIN + URL signée, jamais le binaire.
-                        r.imagePath?.let {
-                            put("image_path", JsonPrimitive(it))
-                            put("image_signed_url", JsonPrimitive(signedUrlFor(it)))
-                        }
-                        put("ingredients", buildJsonArray { r.ingredients.forEach { i -> add(JsonPrimitive(i.name)) } })
-                        put("steps", buildJsonArray { r.steps.forEach { s -> add(JsonPrimitive(s.text)) } })
-                        put("tags", buildJsonArray { r.tags.forEach { t -> add(JsonPrimitive(t)) } })
-                    },
-                )
-            }
+    private fun recipesJson(recipes: List<Recipe>, signedUrlFor: (String) -> String): JsonArray = buildJsonArray {
+        recipes.forEach { r ->
+            add(
+                buildJsonObject {
+                    put("id", JsonPrimitive(r.id.toString()))
+                    put("title", JsonPrimitive(r.title))
+                    put("origin", JsonPrimitive(r.origin.name))
+                    r.description?.let { put("description", JsonPrimitive(it)) }
+                    r.sourceUrl?.let { put("source_url", JsonPrimitive(it)) }
+                    // Image par CHEMIN + URL signée, jamais le binaire.
+                    r.imagePath?.let {
+                        put("image_path", JsonPrimitive(it))
+                        put("image_signed_url", JsonPrimitive(signedUrlFor(it)))
+                    }
+                    put("ingredients", buildJsonArray { r.ingredients.forEach { i -> add(JsonPrimitive(i.name)) } })
+                    put("steps", buildJsonArray { r.steps.forEach { s -> add(JsonPrimitive(s.text)) } })
+                    put("tags", buildJsonArray { r.tags.forEach { t -> add(JsonPrimitive(t)) } })
+                }
+            )
         }
+    }
 
     private fun collectionsJson(collections: List<RecipeCollection>): JsonArray = buildJsonArray {
         collections.forEach { c ->
@@ -77,7 +81,7 @@ class GdprExporter(private val json: Json = Json { prettyPrint = true; encodeDef
                 buildJsonObject {
                     put("id", JsonPrimitive(c.id.toString()))
                     put("name", JsonPrimitive(c.name))
-                },
+                }
             )
         }
     }
@@ -88,7 +92,7 @@ class GdprExporter(private val json: Json = Json { prettyPrint = true; encodeDef
                 buildJsonObject {
                     put("id", JsonPrimitive(l.id.toString()))
                     put("name", JsonPrimitive(l.name))
-                },
+                }
             )
         }
     }

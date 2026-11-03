@@ -20,7 +20,7 @@ enum class WriteOp { UPSERT, PATCH, ENSURE_THEN_PATCH }
  */
 @Entity(
     tableName = "pending_writes",
-    indices = [Index(value = ["table_name", "row_id"], unique = true)],
+    indices = [Index(value = ["table_name", "row_id"], unique = true)]
 )
 data class PendingWriteEntity(
     @PrimaryKey(autoGenerate = true) val seq: Long = 0,
@@ -31,7 +31,7 @@ data class PendingWriteEntity(
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     val attempts: Int = 0,
     @ColumnInfo(name = "next_attempt_at") val nextAttemptAt: Long = 0,
-    @ColumnInfo(name = "last_error") val lastError: String? = null,
+    @ColumnInfo(name = "last_error") val lastError: String? = null
 )
 
 /**
@@ -42,7 +42,7 @@ data class PendingUploadEntity(
     @PrimaryKey @ColumnInfo(name = "storage_path") val storagePath: String,
     @ColumnInfo(name = "local_file") val localFile: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
-    @ColumnInfo(name = "attempts") val attempts: Int = 0,
+    @ColumnInfo(name = "attempts") val attempts: Int = 0
 )
 
 /** Curseur de synchronisation incrémentale par table (design §7.1, §7.4). */
@@ -51,7 +51,7 @@ data class SyncCursorEntity(
     @PrimaryKey @ColumnInfo(name = "table_name") val tableName: String,
     @ColumnInfo(name = "cursor_synced_at") val cursorSyncedAt: Long,
     @ColumnInfo(name = "cursor_id") val cursorId: String,
-    @ColumnInfo(name = "last_full_sync_at") val lastFullSyncAt: Long?,
+    @ColumnInfo(name = "last_full_sync_at") val lastFullSyncAt: Long?
 )
 
 /** Travail d'import en arrière-plan (téléphone uniquement, jamais synchronisé, design §7.1, §10.1). */
@@ -64,7 +64,7 @@ data class ImportJobEntity(
     @ColumnInfo(name = "error_code") val errorCode: String?,
     @ColumnInfo(name = "result_recipe_id") val resultRecipeId: String?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long
 )
 
 /** Minuteur local à l'appareil, jamais synchronisé (design §7.1, §12). */
@@ -78,5 +78,5 @@ data class TimerEntity(
     @ColumnInfo(name = "ends_at") val endsAt: Long,
     @ColumnInfo(name = "paused_remaining_seconds") val pausedRemainingSeconds: Int?,
     @ColumnInfo(name = "state") val state: String,
-    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "created_at") val createdAt: Long
 )

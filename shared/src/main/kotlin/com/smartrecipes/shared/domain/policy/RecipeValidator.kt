@@ -45,7 +45,11 @@ object RecipeValidator {
         recipe.servings?.let {
             if (it !in SERVINGS_MIN..SERVINGS_MAX) errors.add(ValidationError("servings", "Portions de 1 à 100"))
         }
-        listOf("prepTimeMin" to recipe.prepTimeMin, "cookTimeMin" to recipe.cookTimeMin, "totalTimeMin" to recipe.totalTimeMin)
+        listOf(
+            "prepTimeMin" to recipe.prepTimeMin,
+            "cookTimeMin" to recipe.cookTimeMin,
+            "totalTimeMin" to recipe.totalTimeMin
+        )
             .forEach { (field, value) ->
                 value?.let { if (it !in 0..TIME_MAX) errors.add(ValidationError(field, "Durée hors bornes")) }
             }

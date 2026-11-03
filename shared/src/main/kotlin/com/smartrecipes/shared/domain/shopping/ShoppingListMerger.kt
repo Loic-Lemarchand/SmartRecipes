@@ -21,7 +21,7 @@ data class ExistingItem(
     val unit: UnitCode?,
     val aisle: Aisle,
     val isChecked: Boolean,
-    val isManual: Boolean,
+    val isManual: Boolean
 )
 
 /** Article calculé à écrire dans la liste (design §11.6). */
@@ -33,7 +33,7 @@ data class MergedItem(
     val unit: UnitCode?,
     val aisle: Aisle,
     val note: String?,
-    val sourceRecipeIds: List<RecipeId>,
+    val sourceRecipeIds: List<RecipeId>
 )
 
 /**
@@ -49,13 +49,13 @@ class ShoppingListMerger(private val aisleClassifier: AisleClassifier) {
         val nameCounts: MutableMap<String, Int>,
         val notes: MutableSet<String>,
         val recipeIds: MutableSet<RecipeId>,
-        var representativeUnit: UnitCode?,
+        var representativeUnit: UnitCode?
     )
 
     fun merge(
         selections: List<RecipeSelection>,
         existingItems: List<ExistingItem> = emptyList(),
-        pantryStaples: Set<String> = emptySet(),
+        pantryStaples: Set<String> = emptySet()
     ): List<MergedItem> {
         val groups = LinkedHashMap<Pair<String, String>, Accumulator>()
 
@@ -73,7 +73,14 @@ class ShoppingListMerger(private val aisleClassifier: AisleClassifier) {
                 val accumulator = groups.getOrPut(key to dimKey) {
                     Accumulator(null, false, mutableMapOf(), mutableSetOf(), mutableSetOf(), ingredient.unit)
                 }
-                accumulate(accumulator, baseValue, ingredient.name, ingredient.note, selection.recipe.id, ingredient.unit)
+                accumulate(
+                    accumulator,
+                    baseValue,
+                    ingredient.name,
+                    ingredient.note,
+                    selection.recipe.id,
+                    ingredient.unit
+                )
             }
         }
 
@@ -108,7 +115,7 @@ class ShoppingListMerger(private val aisleClassifier: AisleClassifier) {
         name: String,
         note: String?,
         recipeId: RecipeId,
-        unit: UnitCode?,
+        unit: UnitCode?
     ) {
         if (baseValue != null) {
             acc.totalBase = (acc.totalBase ?: 0.0) + baseValue
@@ -133,7 +140,7 @@ class ShoppingListMerger(private val aisleClassifier: AisleClassifier) {
             unit = unit,
             aisle = aisleClassifier.classify(normalizedName),
             note = acc.notes.takeIf { it.isNotEmpty() }?.joinToString(" ; "),
-            sourceRecipeIds = acc.recipeIds.toList(),
+            sourceRecipeIds = acc.recipeIds.toList()
         )
     }
 
@@ -171,12 +178,11 @@ class ShoppingListMerger(private val aisleClassifier: AisleClassifier) {
         return result
     }
 
-    private fun reDisplay(dimKey: String, totalBase: Double, fallbackUnit: UnitCode?): Pair<Double?, UnitCode?> =
-        when {
-            dimKey == "MASS" ->
-                if (totalBase >= 1000.0) totalBase / UnitCode.KG.baseFactor to UnitCode.KG else totalBase to UnitCode.G
-            dimKey == "VOLUME" ->
-                if (totalBase >= 1000.0) totalBase / UnitCode.L.baseFactor to UnitCode.L else totalBase to UnitCode.ML
-            else -> totalBase to fallbackUnit
-        }
+    private fun reDisplay(dimKey: String, totalBase: Double, fallbackUnit: UnitCode?): Pair<Double?, UnitCode?> = when {
+        dimKey == "MASS" ->
+            if (totalBase >= 1000.0) totalBase / UnitCode.KG.baseFactor to UnitCode.KG else totalBase to UnitCode.G
+        dimKey == "VOLUME" ->
+            if (totalBase >= 1000.0) totalBase / UnitCode.L.baseFactor to UnitCode.L else totalBase to UnitCode.ML
+        else -> totalBase to fallbackUnit
+    }
 }

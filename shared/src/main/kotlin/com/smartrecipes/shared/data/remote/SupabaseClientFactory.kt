@@ -17,14 +17,11 @@ import io.github.jan.supabase.storage.Storage
  */
 object SupabaseClientFactory {
 
-    fun create(
-        config: SupabaseConfig,
-        sessionManager: SessionManager,
-    ): SupabaseClient {
+    fun create(config: SupabaseConfig, sessionManager: SessionManager): SupabaseClient {
         config.requireValid()
         return createSupabaseClient(
             supabaseUrl = normalizeUrl(config.url),
-            supabaseKey = config.anonKey,
+            supabaseKey = config.anonKey
         ) {
             install(Auth) {
                 autoLoadFromStorage = true
@@ -44,10 +41,9 @@ object SupabaseClientFactory {
      * bord fournit « https://xxx.supabase.co ». On ne conserve que l'hôte (et le port éventuel),
      * ce qui tolère un collage accidentel de chemin (« …/sup »).
      */
-    internal fun normalizeUrl(raw: String): String =
-        raw.trim()
-            .removePrefix("https://")
-            .removePrefix("http://")
-            .trimEnd('/')
-            .substringBefore('/')
+    internal fun normalizeUrl(raw: String): String = raw.trim()
+        .removePrefix("https://")
+        .removePrefix("http://")
+        .trimEnd('/')
+        .substringBefore('/')
 }

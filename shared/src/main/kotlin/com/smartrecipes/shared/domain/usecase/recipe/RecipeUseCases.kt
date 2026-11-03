@@ -23,20 +23,17 @@ class DeleteRecipe(private val repository: RecipeRepository) {
 
 /** Bascule le statut favori d'une recette (design §11.3). */
 class ToggleFavorite(private val repository: UserStateRepository) {
-    suspend operator fun invoke(recipeId: RecipeId, favorite: Boolean) =
-        repository.setFavorite(recipeId, favorite)
+    suspend operator fun invoke(recipeId: RecipeId, favorite: Boolean) = repository.setFavorite(recipeId, favorite)
 }
 
 /** Enregistre la note personnelle (1..5 ou null), design §11.3. */
 class SetPersonalRating(private val repository: UserStateRepository) {
-    suspend operator fun invoke(recipeId: RecipeId, rating: Int?) =
-        repository.setPersonalRating(recipeId, rating)
+    suspend operator fun invoke(recipeId: RecipeId, rating: Int?) = repository.setPersonalRating(recipeId, rating)
 }
 
 /** Enregistre les notes personnelles libres (design §11.3). */
 class SetPersonalNotes(private val repository: UserStateRepository) {
-    suspend operator fun invoke(recipeId: RecipeId, notes: String?) =
-        repository.setPersonalNotes(recipeId, notes)
+    suspend operator fun invoke(recipeId: RecipeId, notes: String?) = repository.setPersonalNotes(recipeId, notes)
 }
 
 /**
@@ -47,7 +44,7 @@ class CreateManualRecipe(private val repository: RecipeRepository) {
     suspend operator fun invoke(recipe: Recipe): Recipe {
         val created = recipe.copy(
             origin = com.smartrecipes.shared.domain.model.Origin.CREATED,
-            visibility = com.smartrecipes.shared.domain.model.Visibility.PRIVATE,
+            visibility = com.smartrecipes.shared.domain.model.Visibility.PRIVATE
         )
         repository.save(created)
         return created
@@ -60,13 +57,10 @@ class CreateManualRecipe(private val repository: RecipeRepository) {
  * reste PRIVATE en V1.
  */
 class EditRecipe(private val repository: RecipeRepository) {
-    suspend operator fun invoke(
-        edited: Recipe,
-        existingOrigin: com.smartrecipes.shared.domain.model.Origin,
-    ): Recipe {
+    suspend operator fun invoke(edited: Recipe, existingOrigin: com.smartrecipes.shared.domain.model.Origin): Recipe {
         val preserved = edited.copy(
             origin = existingOrigin,
-            visibility = com.smartrecipes.shared.domain.model.Visibility.PRIVATE,
+            visibility = com.smartrecipes.shared.domain.model.Visibility.PRIVATE
         )
         repository.save(preserved)
         return preserved

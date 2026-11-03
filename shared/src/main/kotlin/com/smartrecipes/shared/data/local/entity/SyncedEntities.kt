@@ -18,13 +18,13 @@ data class CollectionEntity(
     @ColumnInfo(name = "smart_filter") val smartFilter: String?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
 )
 
 /** Table d'association `collection_recipes` (design §7.1). Unique `(collection_id, recipe_id)`. */
 @Entity(
     tableName = "collection_recipes",
-    indices = [Index(value = ["collection_id", "recipe_id"], unique = true)],
+    indices = [Index(value = ["collection_id", "recipe_id"], unique = true)]
 )
 data class CollectionRecipeEntity(
     @PrimaryKey @ColumnInfo(name = "id") val id: String,
@@ -33,7 +33,7 @@ data class CollectionRecipeEntity(
     @ColumnInfo(name = "owner_id") val ownerId: String,
     @ColumnInfo(name = "position") val position: Double,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
 )
 
 /** Table `shopping_lists` (design §7.1). */
@@ -44,13 +44,13 @@ data class ShoppingListEntity(
     @ColumnInfo(name = "name") val name: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
 )
 
 /** Table `shopping_items` (design §7.1). Index sur `(list_id)`. */
 @Entity(
     tableName = "shopping_items",
-    indices = [Index(value = ["list_id"])],
+    indices = [Index(value = ["list_id"])]
 )
 data class ShoppingItemEntity(
     @PrimaryKey @ColumnInfo(name = "id") val id: String,
@@ -68,13 +68,13 @@ data class ShoppingItemEntity(
     @ColumnInfo(name = "source_recipe_ids") val sourceRecipeIds: List<String>,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
 )
 
 /** Table `user_recipe_state` (design §7.1). Unique `(recipe_id)`. */
 @Entity(
     tableName = "user_recipe_state",
-    indices = [Index(value = ["recipe_id"], unique = true)],
+    indices = [Index(value = ["recipe_id"], unique = true)]
 )
 data class UserRecipeStateEntity(
     @PrimaryKey @ColumnInfo(name = "id") val id: String,
@@ -89,13 +89,13 @@ data class UserRecipeStateEntity(
     @ColumnInfo(name = "cooking_servings") val cookingServings: Int?,
     @ColumnInfo(name = "checked_ingredient_ids") val checkedIngredientIds: List<String>,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
 )
 
 /** Table `cook_events` (design §7.1). Insertion seule. Index `(recipe_id, cooked_at)`. */
 @Entity(
     tableName = "cook_events",
-    indices = [Index(value = ["recipe_id", "cooked_at"])],
+    indices = [Index(value = ["recipe_id", "cooked_at"])]
 )
 data class CookEventEntity(
     @PrimaryKey @ColumnInfo(name = "id") val id: String,
@@ -104,7 +104,7 @@ data class CookEventEntity(
     @ColumnInfo(name = "device") val device: String,
     @ColumnInfo(name = "cooked_at") val cookedAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
 )
 
 /** Table `profiles` (une ligne, design §7.1). */
@@ -116,7 +116,7 @@ data class ProfileEntity(
     @ColumnInfo(name = "bio") val bio: String?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
 )
 
 /** Table `user_preferences` (une ligne, design §7.1). */
@@ -131,7 +131,7 @@ data class UserPreferencesEntity(
     @ColumnInfo(name = "smart_collections_enabled") val smartCollectionsEnabled: Boolean,
     @ColumnInfo(name = "clipboard_import_enabled") val clipboardImportEnabled: Boolean,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
 )
 
 /** Table `device_sessions` (design §7.1). */
@@ -145,5 +145,5 @@ data class DeviceSessionEntity(
     @ColumnInfo(name = "revoked_at") val revokedAt: Long?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
 )

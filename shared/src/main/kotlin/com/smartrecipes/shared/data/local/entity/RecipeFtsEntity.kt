@@ -17,7 +17,7 @@ data class RecipeFtsEntity(
     @ColumnInfo(name = "rowid") @PrimaryKey val rowId: Long,
     @ColumnInfo(name = "title") val title: String,
     @ColumnInfo(name = "ingredients") val ingredients: String,
-    @ColumnInfo(name = "tags") val tags: String,
+    @ColumnInfo(name = "tags") val tags: String
 )
 
 /**
@@ -27,5 +27,5 @@ data class RecipeFtsEntity(
 @Entity(tableName = "recipe_fts_map")
 data class RecipeFtsMapEntity(
     @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "rowid") val rowId: Long = 0,
-    @ColumnInfo(name = "recipe_id") val recipeId: String,
+    @ColumnInfo(name = "recipe_id") val recipeId: String
 )

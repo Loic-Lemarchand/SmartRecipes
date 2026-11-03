@@ -46,7 +46,7 @@ enum class UnitCode(val dimension: Dimension, val baseFactor: Double) {
     PACKET(Dimension.COUNT, 1.0),
     BUNCH(Dimension.COUNT, 1.0),
     CAN(Dimension.COUNT, 1.0),
-    PINCH(Dimension.COUNT, 1.0),
+    PINCH(Dimension.COUNT, 1.0)
 }
 
 /**
@@ -63,7 +63,7 @@ enum class Aisle {
     FROZEN,
     DRINKS,
     HOUSEHOLD,
-    OTHER,
+    OTHER
 }
 
 /** État de synchronisation exposé à l'UI (design §7.7). */

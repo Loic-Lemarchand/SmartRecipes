@@ -18,7 +18,7 @@ class IngredientNameNormalizerTest {
         "Riz, riz",
         "Noix, noix",
         "Carottes, carotte",
-        "The green onions, green onion",
+        "The green onions, green onion"
     )
     fun `normalise un nom`(input: String, expected: String) {
         assertEquals(expected, IngredientNameNormalizer.normalize(input))

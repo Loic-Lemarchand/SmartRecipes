@@ -13,13 +13,13 @@ import com.smartrecipes.shared.domain.model.CollectionId
 import com.smartrecipes.shared.domain.model.RecipeCollection
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.repository.CollectionRepository
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import java.util.UUID
 
 /**
  * Collections (design §11.4). Ajout d'une recette avec id déterministe (UUID v5) : un ré-ajout est
@@ -29,7 +29,7 @@ class CollectionRepositoryImpl(
     private val dao: CollectionDao,
     private val localWriter: LocalWriter,
     private val currentUser: CurrentUserProvider,
-    private val json: Json = Json { encodeDefaults = true },
+    private val json: Json = Json { encodeDefaults = true }
 ) : CollectionRepository {
 
     override fun observeAll(): Flow<List<RecipeCollection>> =
@@ -49,11 +49,28 @@ class CollectionRepositoryImpl(
         localWriter.write {
             dao.upsertLink(
                 CollectionRecipeEntity(
-                    id = linkId, collectionId = collectionId.toString(), recipeId = recipeId.toString(),
-                    ownerId = ownerId.toString(), position = 0.0, updatedAt = updatedAt, deletedAt = null,
-                ),
+                    id = linkId,
+                    collectionId = collectionId.toString(),
+                    recipeId = recipeId.toString(),
+                    ownerId = ownerId.toString(),
+                    position = 0.0,
+                    updatedAt = updatedAt,
+                    deletedAt = null
+                )
             )
-            enqueue(SyncTable.COLLECTION_RECIPES, linkId, WriteOp.UPSERT, linkPayload(linkId, collectionId.toString(), recipeId.toString(), ownerId.toString(), updatedAt, deleted = false))
+            enqueue(
+                SyncTable.COLLECTION_RECIPES,
+                linkId,
+                WriteOp.UPSERT,
+                linkPayload(
+                    linkId,
+                    collectionId.toString(),
+                    recipeId.toString(),
+                    ownerId.toString(),
+                    updatedAt,
+                    deleted = false
+                )
+            )
         }
     }
 
@@ -62,7 +79,19 @@ class CollectionRepositoryImpl(
         val linkId = DeterministicIds.collectionRecipe(collectionId, recipeId).toString()
         localWriter.write {
             dao.deleteLink(linkId)
-            enqueue(SyncTable.COLLECTION_RECIPES, linkId, WriteOp.UPSERT, linkPayload(linkId, collectionId.toString(), recipeId.toString(), ownerId.toString(), updatedAt, deleted = true))
+            enqueue(
+                SyncTable.COLLECTION_RECIPES,
+                linkId,
+                WriteOp.UPSERT,
+                linkPayload(
+                    linkId,
+                    collectionId.toString(),
+                    recipeId.toString(),
+                    ownerId.toString(),
+                    updatedAt,
+                    deleted = true
+                )
+            )
         }
     }
 
@@ -74,7 +103,12 @@ class CollectionRepositoryImpl(
                 put("updated_at", JsonPrimitive(TimeMapping.millisToIso(updatedAt)))
                 put("deleted_at", JsonPrimitive(TimeMapping.millisToIso(updatedAt)))
             }
-            enqueue(SyncTable.COLLECTIONS, id.toString(), WriteOp.UPSERT, json.encodeToString(JsonObject.serializer(), payload))
+            enqueue(
+                SyncTable.COLLECTIONS,
+                id.toString(),
+                WriteOp.UPSERT,
+                json.encodeToString(JsonObject.serializer(), payload)
+            )
         }
     }
 
@@ -91,7 +125,14 @@ class CollectionRepositoryImpl(
         return json.encodeToString(JsonObject.serializer(), obj)
     }
 
-    private fun linkPayload(id: String, collectionId: String, recipeId: String, ownerId: String, updatedAt: Long, deleted: Boolean): String {
+    private fun linkPayload(
+        id: String,
+        collectionId: String,
+        recipeId: String,
+        ownerId: String,
+        updatedAt: Long,
+        deleted: Boolean
+    ): String {
         val obj = buildJsonObject {
             put("id", JsonPrimitive(id))
             put("collection_id", JsonPrimitive(collectionId))
@@ -106,13 +147,13 @@ class CollectionRepositoryImpl(
     private fun RecipeCollection.toEntity(updatedAt: Long) = CollectionEntity(
         id = id.toString(), ownerId = ownerId.toString(), name = name, emoji = emoji, color = color,
         coverRecipeId = coverRecipeId?.toString(), position = position, smartFilter = smartFilter,
-        createdAt = TimeMapping.instantToMillis(createdAt), updatedAt = updatedAt, deletedAt = null,
+        createdAt = TimeMapping.instantToMillis(createdAt), updatedAt = updatedAt, deletedAt = null
     )
 
     private fun CollectionEntity.toDomain() = RecipeCollection(
         id = UUID.fromString(id), ownerId = UUID.fromString(ownerId), name = name, emoji = emoji,
         color = color, coverRecipeId = coverRecipeId?.let(UUID::fromString), position = position,
         smartFilter = smartFilter, createdAt = TimeMapping.millisToInstant(createdAt),
-        updatedAt = TimeMapping.millisToInstant(updatedAt),
+        updatedAt = TimeMapping.millisToInstant(updatedAt)
     )
 }

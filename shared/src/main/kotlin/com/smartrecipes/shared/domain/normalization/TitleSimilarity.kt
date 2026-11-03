@@ -10,7 +10,7 @@ object TitleSimilarity {
 
     private val STOP_WORDS = setOf(
         "de", "des", "du", "la", "le", "les", "au", "aux", "a", "et", "ou", "un", "une",
-        "the", "of", "and", "or", "with", "to", "for", "in", "on",
+        "the", "of", "and", "or", "with", "to", "for", "in", "on"
     )
 
     /** Normalise un titre pour la comparaison. */
@@ -22,8 +22,7 @@ object TitleSimilarity {
     }
 
     /** Similarité (0..1) entre deux titres, après normalisation. */
-    fun similarity(a: String, b: String): Double =
-        jaroWinkler(normalizeTitle(a), normalizeTitle(b))
+    fun similarity(a: String, b: String): Double = jaroWinkler(normalizeTitle(a), normalizeTitle(b))
 
     /** Jaro-Winkler sur deux chaînes déjà normalisées (0..1). */
     fun jaroWinkler(s1: String, s2: String): Double {

@@ -10,7 +10,7 @@ import javax.inject.Singleton
 @Singleton
 class WatchCodeRedeemer @Inject constructor(
     private val redeemer: WatchSessionRedeemer,
-    private val messenger: PlayServicesPhoneMessenger,
+    private val messenger: PlayServicesPhoneMessenger
 ) : CodeRedeemer {
 
     override suspend fun redeem(code: String): RedeemOutcome {

@@ -27,7 +27,7 @@ object ParsedRecipeMapper {
         tags = dto.tags,
         ingredients = dto.ingredients.map(::ingredient),
         steps = dto.steps.sortedBy { it.order }.map(::step),
-        confidence = dto.confidence,
+        confidence = dto.confidence
     )
 
     private fun ingredient(dto: ParsedIngredientDto): ParsedIngredient = ParsedIngredient(
@@ -36,15 +36,18 @@ object ParsedRecipeMapper {
         unit = dto.unit,
         name = dto.name,
         note = dto.note,
-        originalText = null,
+        originalText = null
     )
 
     private fun step(dto: ParsedStepDto): ParsedStep = ParsedStep(
         text = dto.text,
-        timerSeconds = dto.timerSeconds,
+        timerSeconds = dto.timerSeconds
     )
 
-    /** Rend une quantité numérique sous forme textuelle pour [com.smartrecipes.shared.domain.normalization.QuantityParser]. */
+    /**
+     * Rend une quantité numérique sous forme textuelle pour
+     * [com.smartrecipes.shared.domain.normalization.QuantityParser].
+     */
     private fun formatQuantity(value: Double): String =
         if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
 }

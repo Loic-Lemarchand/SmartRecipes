@@ -17,7 +17,7 @@ sealed interface DeleteAccountResult {
 class DeleteAccountCoordinator(
     private val deleteAccountOnServer: suspend () -> Boolean,
     private val wiper: Wiper,
-    private val signOut: suspend () -> Unit,
+    private val signOut: suspend () -> Unit
 ) {
 
     suspend fun deleteAccount(confirmation: String): DeleteAccountResult {

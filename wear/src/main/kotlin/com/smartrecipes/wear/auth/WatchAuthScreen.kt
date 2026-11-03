@@ -32,12 +32,12 @@ private data class WaitingContent(
     val showProgress: Boolean = false,
     val canRetry: Boolean = false,
     val showPlayStore: Boolean = false,
-    val retryAfterS: Int? = null,
+    val retryAfterS: Int? = null
 )
 
 private fun contentFor(state: WatchAuthState): WaitingContent = when (state) {
     is WatchAuthState.Checking, is WatchAuthState.Requesting, is WatchAuthState.Redeeming,
-    is WatchAuthState.SignedOut, is WatchAuthState.SignedIn,
+    is WatchAuthState.SignedOut, is WatchAuthState.SignedIn
     -> WaitingContent(message = null, showProgress = true)
     is WatchAuthState.WaitingPhone -> WaitingContent("Connexion en cours…", showProgress = true)
     is WatchAuthState.PhoneAbsent ->
@@ -49,7 +49,7 @@ private fun contentFor(state: WatchAuthState): WaitingContent = when (state) {
     is WatchAuthState.PhoneError -> WaitingContent(
         "Le téléphone n'a pas pu se connecter. Réessayez dans un instant.",
         canRetry = true,
-        retryAfterS = state.retryAfterS,
+        retryAfterS = state.retryAfterS
     )
     is WatchAuthState.RetryExhausted -> WaitingContent("La connexion a échoué.", canRetry = true)
     is WatchAuthState.WatchOffline -> WaitingContent("La montre n'a pas de connexion Internet.", canRetry = true)
@@ -65,7 +65,7 @@ fun WatchAuthScreen(
     state: WatchAuthState,
     onOpenOnPhone: () -> Unit,
     onOpenPlayStore: () -> Unit,
-    onRetry: () -> Unit,
+    onRetry: () -> Unit
 ) {
     val content = contentFor(state)
     var secondsLeft by remember(state) { mutableIntStateOf(content.retryAfterS ?: 0) }
@@ -81,14 +81,14 @@ fun WatchAuthScreen(
         TransformingLazyColumn(
             state = listState,
             contentPadding = padding,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             item {
                 Text(
                     text = MAIN_TEXT,
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().semantics { heading() },
+                    modifier = Modifier.fillMaxWidth().semantics { heading() }
                 )
             }
             if (content.showProgress) item { CircularProgressIndicator() }
@@ -98,7 +98,7 @@ fun WatchAuthScreen(
                         text = message,
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -117,7 +117,7 @@ fun WatchAuthScreen(
             if (content.canRetry) {
                 item {
                     Button(onClick = onRetry, enabled = secondsLeft == 0, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (secondsLeft > 0) "Réessayer (${secondsLeft} s)" else "Réessayer")
+                        Text(if (secondsLeft > 0) "Réessayer ($secondsLeft s)" else "Réessayer")
                     }
                 }
             }

@@ -4,11 +4,28 @@
 
 project_id = "smartrecipes"
 
+# Ports locaux en 5532x : sous Windows, Hyper-V/WinNAT réserve souvent la plage 54241-54340, qui
+# contient les ports par défaut (5432x) → « bind: access permissions ». Local uniquement.
+[api]
+port = 55321
+
 [db]
 major_version = 15
+port = 55322
+shadow_port = 55320
 
 [db.pooler]
 enabled = false
+port = 55329
+
+[studio]
+port = 55323
+
+[local_smtp]
+port = 55324
+
+[analytics]
+port = 55327
 
 [realtime]
 enabled = true

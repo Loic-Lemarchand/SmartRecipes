@@ -7,13 +7,13 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
@@ -36,8 +36,8 @@ import com.smartrecipes.wear.auth.WatchAuthScreen
 import com.smartrecipes.wear.auth.WatchAuthViewModel
 import com.smartrecipes.wear.auth.WatchCodeRedeemer
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
                     messenger = messenger,
                     redeemer = codeRedeemer,
                     deviceName = WatchCodeRedeemer.deviceName(),
-                    hasValidSession = { watchSession.hasSession() },
+                    hasValidSession = { watchSession.hasSession() }
                 )
             }
         }
@@ -89,8 +89,13 @@ class MainActivity : ComponentActivity() {
                 state = state,
                 onSignedIn = { sessionRedeemer.retryPendingRegistration(WatchCodeRedeemer.deviceName()) },
                 onOpenOnPhone = { openOnPhone(Uri.parse(OPEN_ON_PHONE_URI), requirePhoneApp = true) },
-                onOpenPlayStore = { openOnPhone(Uri.parse("market://details?id=$packageName"), requirePhoneApp = false) },
-                onRetry = authViewModel::retry,
+                onOpenPlayStore = {
+                    openOnPhone(
+                        Uri.parse("market://details?id=$packageName"),
+                        requirePhoneApp = false
+                    )
+                },
+                onRetry = authViewModel::retry
             )
         }
     }
@@ -117,7 +122,7 @@ class MainActivity : ComponentActivity() {
             val future = RemoteActivityHelper(this@MainActivity).startRemoteActivity(intent, node.id)
             future.addListener(
                 { if (runCatching { future.get() }.isFailure) toastUnreachable() },
-                mainExecutor,
+                mainExecutor
             )
         }
     }
@@ -137,7 +142,7 @@ private fun WearApp(
     onSignedIn: suspend () -> Unit,
     onOpenOnPhone: () -> Unit,
     onOpenPlayStore: () -> Unit,
-    onRetry: () -> Unit,
+    onRetry: () -> Unit
 ) {
     MaterialTheme {
         AppScaffold {
@@ -154,7 +159,7 @@ private fun WearApp(
                     state = state,
                     onOpenOnPhone = onOpenOnPhone,
                     onOpenPlayStore = onOpenPlayStore,
-                    onRetry = onRetry,
+                    onRetry = onRetry
                 )
             }
         }

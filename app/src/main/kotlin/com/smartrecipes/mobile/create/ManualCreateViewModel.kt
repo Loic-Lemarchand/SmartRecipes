@@ -11,14 +11,14 @@ import com.smartrecipes.shared.domain.model.Visibility
 import com.smartrecipes.shared.domain.normalization.IngredientNameNormalizer
 import com.smartrecipes.shared.domain.usecase.recipe.CreateManualRecipe
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.util.UUID
-import javax.inject.Inject
 
 /** État de la création manuelle d'une recette (design §10.5, EX-07). */
 data class CreateUiState(
@@ -28,7 +28,7 @@ data class CreateUiState(
     val ingredientsText: String = "",
     val stepsText: String = "",
     val saving: Boolean = false,
-    val saved: Boolean = false,
+    val saved: Boolean = false
 ) {
     val canSave: Boolean get() = title.isNotBlank() && !saving
 }
@@ -49,7 +49,7 @@ sealed interface CreateEvent {
 @HiltViewModel
 class ManualCreateViewModel @Inject constructor(
     private val createManualRecipe: CreateManualRecipe,
-    private val currentUser: CurrentUserProvider,
+    private val currentUser: CurrentUserProvider
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CreateUiState())
@@ -86,7 +86,7 @@ class ManualCreateViewModel @Inject constructor(
                 Ingredient(
                     id = UUID.randomUUID(), position = i, group = null, quantity = null,
                     quantityMax = null, unit = null, name = line, note = null, originalText = line,
-                    normalizedName = IngredientNameNormalizer.normalize(line),
+                    normalizedName = IngredientNameNormalizer.normalize(line)
                 )
             }
         val steps = s.stepsText.lines()
@@ -101,7 +101,7 @@ class ManualCreateViewModel @Inject constructor(
             servings = s.servings.toIntOrNull(), prepTimeMin = null, cookTimeMin = null,
             totalTimeMin = null, difficulty = null, cuisine = null, imagePath = null, thumbPath = null,
             tags = emptyList(), dietFlags = emptySet(), language = null,
-            ingredients = ingredients, steps = steps, cookedCount = 0, createdAt = now, updatedAt = now,
+            ingredients = ingredients, steps = steps, cookedCount = 0, createdAt = now, updatedAt = now
         )
     }
 }

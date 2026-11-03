@@ -29,11 +29,7 @@ object ImportTestTags {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ImportScreen(
-    onParsed: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: ImportViewModel = hiltViewModel(),
-) {
+fun ImportScreen(onParsed: () -> Unit, modifier: Modifier = Modifier, viewModel: ImportViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.readyToValidate) {
@@ -45,18 +41,18 @@ fun ImportScreen(
 
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text("Importer un texte") }) },
+        topBar = { TopAppBar(title = { Text("Importer un texte") }) }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 "Collez le texte d'une recette (au moins ${ImportUiState.MIN_TEXT} caractères).",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium
             )
             OutlinedTextField(
                 value = state.text,
@@ -65,13 +61,13 @@ fun ImportScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag(ImportTestTags.TEXT),
-                minLines = 6,
+                minLines = 6
             )
             state.errorMessage?.let {
                 Text(
                     it,
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.testTag(ImportTestTags.ERROR),
+                    modifier = Modifier.testTag(ImportTestTags.ERROR)
                 )
             }
             Button(
@@ -79,7 +75,7 @@ fun ImportScreen(
                 enabled = state.canImport,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag(ImportTestTags.SUBMIT),
+                    .testTag(ImportTestTags.SUBMIT)
             ) { Text(if (state.importing) "Analyse en cours…" else "Analyser") }
         }
     }

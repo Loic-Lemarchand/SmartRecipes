@@ -1,12 +1,12 @@
 package com.smartrecipes.shared.wearauth
 
 import com.smartrecipes.shared.data.remote.RedeemDeviceCodeResult
+import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.IOException
 
 class WatchSessionRedeemerTest {
 
@@ -21,7 +21,7 @@ class WatchSessionRedeemerTest {
         redeem: RedeemDeviceCodeResult = RedeemDeviceCodeResult.TokenHash("hash"),
         verify: suspend (String) -> Unit = {},
         register: suspend (String) -> Unit = {},
-        flag: RegistrationFlag = MemoryFlag(),
+        flag: RegistrationFlag = MemoryFlag()
     ) = WatchSessionRedeemer({ _, _ -> redeem }, verify, register, flag)
 
     @Test

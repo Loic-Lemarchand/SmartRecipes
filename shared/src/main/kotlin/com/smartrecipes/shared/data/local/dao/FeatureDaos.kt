@@ -21,7 +21,7 @@ interface CookEventDao {
 
     @Query(
         "SELECT * FROM cook_events WHERE recipe_id = :recipeId AND deleted_at IS NULL " +
-            "ORDER BY cooked_at DESC",
+            "ORDER BY cooked_at DESC"
     )
     fun observeByRecipe(recipeId: String): Flow<List<CookEventEntity>>
 }
@@ -49,7 +49,7 @@ interface CollectionDao {
 
     @Query(
         "SELECT * FROM collection_recipes WHERE collection_id = :collectionId " +
-            "AND deleted_at IS NULL ORDER BY position ASC",
+            "AND deleted_at IS NULL ORDER BY position ASC"
     )
     fun observeLinks(collectionId: String): Flow<List<CollectionRecipeEntity>>
 
@@ -74,7 +74,7 @@ interface ShoppingDao {
 
     @Query(
         "SELECT * FROM shopping_items WHERE list_id = :listId AND deleted_at IS NULL " +
-            "ORDER BY aisle ASC, name ASC",
+            "ORDER BY aisle ASC, name ASC"
     )
     fun observeItems(listId: String): Flow<List<ShoppingItemEntity>>
 

@@ -15,8 +15,7 @@ object DeterministicIds {
     val NS_USER_RECIPE_STATE: UUID = UUID.fromString("3f6c2a1e-8b4d-4c7a-9e21-5d0b7f9a6c13")
     val NS_COLLECTION_RECIPE: UUID = UUID.fromString("a7d94e05-2c61-4f3b-8a5e-91c2e6b04d78")
 
-    fun userRecipeState(ownerId: UUID, recipeId: UUID): UUID =
-        uuidV5(NS_USER_RECIPE_STATE, "$ownerId:$recipeId")
+    fun userRecipeState(ownerId: UUID, recipeId: UUID): UUID = uuidV5(NS_USER_RECIPE_STATE, "$ownerId:$recipeId")
 
     fun collectionRecipe(collectionId: UUID, recipeId: UUID): UUID =
         uuidV5(NS_COLLECTION_RECIPE, "$collectionId:$recipeId")

@@ -24,7 +24,7 @@ class AisleClassifierTest {
         "eau, DRINKS",
         "pain, BAKERY",
         "eponge, HOUSEHOLD",
-        "ingredient inconnu xyz, OTHER",
+        "ingredient inconnu xyz, OTHER"
     )
     fun `classe un ingredient`(key: String, expected: Aisle) {
         assertEquals(expected, classifier.classify(key))

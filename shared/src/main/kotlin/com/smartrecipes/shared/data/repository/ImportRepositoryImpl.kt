@@ -33,19 +33,19 @@ class ImportRepositoryImpl(
     private val unitSystem: () -> UnitSystem = { UnitSystem.METRIC },
     private val locale: () -> String = { "fr" },
     private val now: () -> Instant = { Instant.now() },
-    private val idProvider: () -> UUID = { UUID.randomUUID() },
+    private val idProvider: () -> UUID = { UUID.randomUUID() }
 ) : ImportRepository {
 
     override suspend fun parseText(text: String): ImportDraft {
         val dto = functions.parseRecipe(
-            ParseRequestDto(kind = "TEXT", text = text, locale = locale(), unitSystem = unitSystem().name),
+            ParseRequestDto(kind = "TEXT", text = text, locale = locale(), unitSystem = unitSystem().name)
         )
         return toDraft(ParsedRecipeMapper.toDomain(dto.recipe))
     }
 
     override suspend fun parseUrl(url: String): ImportDraft {
         val dto = functions.parseRecipe(
-            ParseRequestDto(kind = "URL", url = url, locale = locale(), unitSystem = unitSystem().name),
+            ParseRequestDto(kind = "URL", url = url, locale = locale(), unitSystem = unitSystem().name)
         )
         return toDraft(ParsedRecipeMapper.toDomain(dto.recipe))
     }
@@ -81,7 +81,7 @@ class ImportRepositoryImpl(
             steps = content.steps,
             cookedCount = 0,
             createdAt = timestamp,
-            updatedAt = timestamp,
+            updatedAt = timestamp
         )
 
         val duplicate = findDuplicate(parsed.sourceUrl, content.title)

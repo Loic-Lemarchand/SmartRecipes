@@ -11,6 +11,7 @@ import com.smartrecipes.shared.data.sync.LocalWriter
 import com.smartrecipes.shared.data.sync.PendingWriteQueue
 import com.smartrecipes.shared.data.sync.SyncTable
 import com.smartrecipes.shared.domain.time.TrustedClock
+import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -22,7 +23,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [33])
@@ -37,7 +37,7 @@ class UserStateRepositoryRoomTest {
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext(),
-            SmartRecipesDatabase::class.java,
+            SmartRecipesDatabase::class.java
         ).allowMainThreadQueries().build()
 
         val clock = TrustedClock(wallClock = { 1_000_000L })
@@ -47,7 +47,9 @@ class UserStateRepositoryRoomTest {
             cookEventDao = db.cookEventDao(),
             recipeDao = db.recipeDao(),
             localWriter = writer,
-            currentUser = object : CurrentUserProvider { override fun currentUserId() = owner },
+            currentUser = object : CurrentUserProvider {
+                override fun currentUserId() = owner
+            }
         )
         runBlocking {
             db.recipeDao().upsert(
@@ -57,8 +59,8 @@ class UserStateRepositoryRoomTest {
                     sourceName = null, title = "R", description = null, servings = null, prepTimeMin = null,
                     cookTimeMin = null, totalTimeMin = null, difficulty = null, cuisine = null,
                     imagePath = null, thumbPath = null, tags = emptyList(), dietFlags = emptyList(),
-                    language = null, cookedCount = 0, createdAt = 1, updatedAt = 1, deletedAt = null,
-                ),
+                    language = null, cookedCount = 0, createdAt = 1, updatedAt = 1, deletedAt = null
+                )
             )
         }
     }

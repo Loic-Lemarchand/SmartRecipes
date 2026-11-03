@@ -26,8 +26,11 @@ interface SessionBlobStore {
 class EncryptedSessionManager(
     private val aead: Aead,
     private val store: SessionBlobStore,
-    private val json: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true },
-    private val logger: AppLogger = AppLogger,
+    private val json: Json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    },
+    private val logger: AppLogger = AppLogger
 ) : SessionManager {
 
     private val associatedData = "smartrecipes-session".toByteArray(Charsets.UTF_8)

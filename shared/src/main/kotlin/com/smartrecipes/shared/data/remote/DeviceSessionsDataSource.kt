@@ -6,9 +6,9 @@ import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
+import java.util.UUID
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.util.UUID
 
 /**
  * Accès distant à `device_sessions` (design §4.6, §9.4, §9.5). Lecture directe (l'écran
@@ -31,7 +31,7 @@ class DeviceSessionsDataSource(private val client: SupabaseClient) {
     suspend fun revoke(deviceSessionId: UUID) {
         client.postgrest.rpc(
             "revoke_device_session",
-            buildJsonObject { put("p_device_session_id", deviceSessionId.toString()) },
+            buildJsonObject { put("p_device_session_id", deviceSessionId.toString()) }
         )
     }
 
@@ -42,7 +42,7 @@ class DeviceSessionsDataSource(private val client: SupabaseClient) {
             buildJsonObject {
                 put("p_device_id", deviceId.toString())
                 put("p_device_name", deviceName.trim().take(MAX_DEVICE_NAME))
-            },
+            }
         )
     }
 

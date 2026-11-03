@@ -16,5 +16,5 @@ data class RecipeCollection(
     val position: Double,
     val smartFilter: String?,
     val createdAt: Instant,
-    val updatedAt: Instant,
+    val updatedAt: Instant
 )

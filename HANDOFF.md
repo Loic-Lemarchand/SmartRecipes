@@ -1,240 +1,147 @@
-# SmartRecipes — Handoff / Current State and Remaining Tasks
+# SmartRecipes — Handoff
 
-> Factual document for another agent. No assumptions: only verified state and what remains.
-> Sections marked "NOT VERIFIED" mean code that is written but was never successfully compiled/tested.
+Current state and what's left, for whoever picks the project up next. Facts only: anything not
+run is marked **not run**. Last updated 2026-11-03.
 
-## 1. Project nature
+## 1. Project at a glance
 
-- Multi-module Android project, Kotlin + Jetpack Compose. Gradle modules: `:app` (phone),
-  `:wear` (Wear OS), `:shared` (domain/data/sync, Android library).
-- Backend: Supabase (PostgreSQL + RLS, Auth, Storage, Deno Edge Functions, Realtime).
+- Android multi-module project, Kotlin + Jetpack Compose: `:app` (phone), `:wear` (Wear OS),
+  `:shared` (domain, data, sync; Android library).
+- Backend: Supabase (PostgreSQL + RLS, Auth, Storage, Realtime) and Deno Edge Functions.
 - AI: Google Gemini, called only from the `parse-recipe` Edge Function.
-- Reference specs (source of truth):
-  - `SDD.md` (product spec)
-  - `.kiro/specs/smart-recipes/requirements.md` (EARS)
-  - `.kiro/specs/smart-recipes/design.md` (design, §1-§9 present; §10+ not in the file)
-  - `.kiro/specs/smart-recipes/tasks.md` (48 tasks)
-  - `.kiro/specs/smart-recipes/features/FEAT-00X.json` (8 features, detailed `findings` field)
+- Specs, from the most authoritative down:
+  - [`SDD.md`](SDD.md): product spec, the source of truth.
+  - [`requirements.md`](.kiro/specs/smart-recipes/requirements.md): EARS requirements ("Ex. n").
+  - [`design.md`](.kiro/specs/smart-recipes/design.md): technical design, §1–§19 ("§n").
+  - [`tasks.md`](.kiro/specs/smart-recipes/tasks.md): the 48 tasks, ticked as they're done.
+  - `.kiro/specs/smart-recipes/features/FEAT-00X.json`: the 8 features, with build notes in `findings`.
+- Setup steps that need your accounts (Supabase deploy, secrets, Google, signing):
+  [`docs/setup-checklist.md`](docs/setup-checklist.md).
 
-## 2. Environment (facts)
+## 2. Environment
 
-- OS: Windows. Shell: PowerShell. Build: `.\gradlew.bat` (NOT `./gradlew`).
-- Gradle 9.6.0, AGP 9.4.1, Kotlin 2.2.20, KSP 2.2.20-2.0.4, Hilt 2.60, jvmToolchain(17).
-- Room 2.7.1. supabase-kt **3.1.4** (BOM). Ktor 3.0.3 (OkHttp). Tink 1.15.0. DataStore 1.1.1.
-- JVM tests: JUnit5 (`useJUnitPlatform`) + MockK + Turbine + Robolectric; Robolectric JUnit4 tests
-  run via `junit-vintage-engine`.
-- Robolectric requires `sqliteMode=NATIVE` (file `shared/src/test/resources/robolectric.properties`)
-  because the legacy sqlite4java engine lacks the `unicode61` tokenizer used by the FTS index.
-- Versions centralized in `gradle/libs.versions.toml`.
-- `local.properties` (git-ignored) must contain: `sdk.dir`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
-  `GOOGLE_WEB_CLIENT_ID`. An empty key makes `SupabaseConfig.requireValid()` fail at startup.
-- NOT INSTALLED on the dev machine: Docker, Supabase CLI, Deno. Direct consequence: the pgTAP tests
-  and `deno test` have NEVER been run. The SQL and Edge Functions are written but not runtime-verified.
+- Windows + PowerShell. Build with `.\gradlew.bat`, not `./gradlew`.
+- Gradle 9.6.0, AGP 9.4.1, Kotlin 2.2.20, KSP 2.2.20-2.0.4, Hilt 2.60, `jvmToolchain(17)`. Room 2.7.1,
+  supabase-kt **3.1.4**, Ktor 3.0.3 (OkHttp), Tink 1.15.0, DataStore 1.1.1. All versions live in
+  `gradle/libs.versions.toml`.
+- Tests: JUnit 5 + MockK + Turbine + Robolectric (JUnit 4 tests run through `junit-vintage-engine`).
+  Robolectric needs `sqliteMode=NATIVE` (`shared/src/test/resources/robolectric.properties`) because
+  the legacy sqlite4java engine has no `unicode61` tokenizer for the FTS index.
+- Lint: ktlint uses the `android_studio` style and ignores `@Composable` names (`.editorconfig`).
+  detekt config: `config/detekt/detekt.yml`.
+- `local.properties` (git-ignored) holds `sdk.dir`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` and
+  `GOOGLE_WEB_CLIENT_ID`. An empty value makes `SupabaseConfig.requireValid()` fail at startup.
+- Installed: Deno 2.9.8 (winget), Supabase CLI 3.0.0 (scoop), Docker Desktop. The local Supabase
+  stack uses ports **5532x**, not 5432x: Windows reserves 54241–54340 here (`supabase/config.toml`).
+- A cold Gradle build can take over 30 minutes (dependency downloads).
 
-## 3. Observed verification process (important)
+## 3. Verification status (2026-11-03)
 
-- Long Gradle builds (>2 min) were run BY THE USER (in Android Studio or the terminal), who pastes the
-  logs. The agent does not run long builds itself.
-- A cold Gradle build of this project can exceed 30 min (dependency downloads).
+| Check | Result |
+|---|---|
+| `.\gradlew.bat assembleDebug check` (compile, ktlint, detekt, Konsist, unit tests on all 3 modules) | **green** |
+| `deno test --allow-all` in `supabase/functions` | **green**, 23/23 |
+| `supabase start` (14 migrations + seed on a fresh DB) | **green** |
+| `supabase test db` (pgTAP) | **green**, 36/36 |
+| On a device: manual create → library → sync | **not checked** |
+| On a device: watch sign-in | **not checked**; needs the Edge Functions deployed and paired emulators |
 
-## 4. State of the 8 features (verified by user build unless noted)
+Confirmed on a device by the user: email/password sign-in works against the hosted project
+`gddlqvgzoyixfzxctmyq` ("Confirm email" is turned off in the dashboard).
 
-| Feature | Topic | Status | Verification |
-|---|---|---|---|
-| FEAT-001 | Foundations + pure domain | completed | `:app`+`:wear`+`:shared` assemble OK; `:shared:test` 156 tests OK |
-| FEAT-002 | Room cache (DB, DAO, FTS, LocalWriter, queue) | completed | `:shared:assembleDebug` + `:shared:test` 177 tests OK; schema v1 exported |
-| FEAT-003 | Supabase backend (SQL 0001-0014, RLS, RPC, Storage) + Kotlin access | completed | Kotlin half OK via gradle. SQL + pgTAP WRITTEN, NOT RUN (no Docker) |
-| FEAT-004 | Sync engine + phone auth + app skeleton | completed | `:shared:test` ~210 + `:app:assembleDebug`/`:app:test` OK |
-| FEAT-005 | Import pipeline (parse-recipe + Android text import) | completed | `:app` OK. `deno test` WRITTEN, NOT RUN (no Deno) |
-| FEAT-006 | Phone UX (favorites/collections/shopping/cooking/create-edit) | completed | `:app:assembleDebug`/`:app:test` OK (logic only, Compose UI deferred) |
-| FEAT-007 | Account/preferences/GDPR + delete-account | completed | `:app` OK. `deno test` WRITTEN, NOT RUN |
-| FEAT-008 | Full Wear OS + final integration check | pending | Core written+tested (see §6). Much remains (see §7) |
+## 4. Features
 
-## 5. App at runtime (facts confirmed by the user)
+| Feature | Topic | Status |
+|---|---|---|
+| FEAT-001 | Foundations + pure domain | done |
+| FEAT-002 | Room cache (DB, DAO, FTS, LocalWriter, write queue) | done |
+| FEAT-003 | Supabase schema (migrations 0001–0014, RLS, RPC, Storage) + Kotlin access | done |
+| FEAT-004 | Sync engine + phone auth + app skeleton | done (Realtime and periodic sync still missing) |
+| FEAT-005 | Import pipeline (`parse-recipe` + text import on the phone) | done |
+| FEAT-006 | Phone UX logic (favourites, collections, shopping, cooking, create/edit) | logic done; most screens still to build |
+| FEAT-007 | Account, preferences, GDPR export, `delete-account` | logic done; screen still to build |
+| FEAT-008 | Wear OS + final integration | in progress: watch sign-in done (tasks 43–44) |
 
-- Email/password authentication: WORKS (user logged in against real Supabase).
-- Real Supabase project: `gddlqvgzoyixfzxctmyq.supabase.co`. "Confirm email" disabled by the user in
-  the dashboard (Supabase built-in email was not sending).
-- Fix applied: `SupabaseClientFactory.normalizeUrl()` strips scheme, trailing `/`, AND any path
-  segment (the user had pasted a URL with a `/sup` segment → 404). File:
-  `shared/src/main/kotlin/com/smartrecipes/shared/data/remote/SupabaseClientFactory.kt`.
-- Temporary diagnostic log added in `LoginViewModel` (tag `SmartRecipesAuth`) — to be removed.
-- `GOOGLE_WEB_CLIENT_ID`: the user initially put their Gemini key there (MISTAKE). It must be an OAuth
-  Web client ID (`...apps.googleusercontent.com`). The Gemini key is an Edge Function secret.
+What's done and what's missing, task by task: `tasks.md` (the **État** lines).
 
-## 6. What is IMPLEMENTED and TESTED (logic)
+## 5. What exists
 
-In `:shared` (domain + data), everything compiles and tests pass:
-- Domain: models, enums, normalization (QuantityParser, UnitCatalog, UnitConverter, TimerDetector,
-  UrlNormalizer, TitleSimilarity, RecipeNormalizer), policies (VisibilityPolicy, RecipeValidator,
-  WatchWritePolicy, ForkEvidence), ShoppingListMerger, AisleClassifier, FridgeMatcher,
-  TimerStateMachine, TrustedClock, DeterministicIds (UUID v5).
-- Local data: Room DB v1 (all entities, no @ForeignKey, deleted_at IS NULL on reads), FTS4 unicode61
-  remove_diacritics=2, DAOs, LibraryQueryBuilder (parameterized), LocalWriter, PendingWriteQueue
-  (coalescence, seq kept), SyncTable (per-table op registry).
-- Sync data: Merger (pure LWW), SyncEngine (paginated pull 500, synced_at cursor, 2-min overlap,
-  Mutex, push-then-pull), PushRunner (batches of 100, reject isolation, classification, 401 refresh),
-  SyncStatusStore, UnsentWritesVault (Tink AEAD, 90 days), SignOutCoordinator, LocalDataWiper.
-- Remote data: SupabaseClientFactory, DTOs (@SerialName snake_case, group_name↔group),
-  PostgrestDataSource, FunctionsDataSource.parseRecipe, Storage/Realtime data sources,
-  ImportErrorMapper, EncryptedSessionManager (Tink+Keystore), DataStore stores, InstallationId,
-  CurrentUserProvider.
-- Repositories: RecipeRepositoryImpl, ImportRepositoryImpl (URL/title duplicate detection),
-  UserStateRepositoryImpl (ENSURE_THEN_PATCH deterministic id + optimistic markCooked),
-  CollectionRepositoryImpl (idempotent UUID v5), ShoppingRepositoryImpl, PreferencesRepositoryImpl
-  (UPSERT), ProfileRepositoryImpl (PATCH).
-- Use cases: library/recipe/import/cooking/collection/shopping/account/state. CreateManualRecipe
-  (forces origin=CREATED), EditRecipe (preserves origin) — invariants tested.
-- Export: GdprExporter (images by path + signed URL, never binary).
-- Account: DeleteAccountCoordinator ("SUPPRIMER" confirmation, wipe only after server success).
-- Wear auth (shared/wearauth): WearAuthPaths + serializable messages + WearAuthCodec;
-  WatchAuthManager (pure state machine §9.2) — exhaustive tests.
-- Hilt DI: SupabaseModule, DatabaseModule, SyncModule (all dependencies above).
+**`:shared`**
+- Domain: models, normalisation (quantities, units, timers, URLs, titles), policies (visibility,
+  validation, watch writes), shopping-list merge, aisle classifier, fridge matcher, timer state
+  machine, trusted clock, deterministic UUID v5 ids.
+- Room DB v1 (no `@ForeignKey`; every read filters `deleted_at IS NULL`), FTS4 `unicode61`, DAOs,
+  `LibraryQueryBuilder`, `LocalWriter`, `PendingWriteQueue`, `SyncTable`.
+- Sync: `Merger` (LWW), `SyncEngine` (paginated pull, `synced_at` cursor, 2-min overlap),
+  `PushRunner` (batches of 100, a rejected row is isolated), `UnsentWritesVault`,
+  `SignOutCoordinator`, `LocalDataWiper`.
+- Remote: `SupabaseClientFactory`, DTOs, `PostgrestDataSource`, `FunctionsDataSource`
+  (`call()` never throws; HTTP errors keep their real code), `DeviceSessionsDataSource`,
+  encrypted session (Tink + Keystore), DataStore stores, `InstallationId`.
+- Repositories and use cases for library, recipe, import, cooking, collection, shopping, account.
+- Watch auth (`wearauth/`): message contract and codec, `WatchAuthManager` state machine,
+  `PhoneAuthResponder`, `WatchSessionRedeemer`, `WatchSession`.
 
-In `:app` (verified): AuthRepositoryImpl, CredentialValidator, LoginViewModel/Screen, M3 theme,
-SessionViewModel, session-driven navigation, AuthModule, SmartRecipesApp (HiltWorkerFactory),
-MainActivity, manifest (INTERNET + timer permissions + default WorkManager init disabled),
-ShareRouter, ClipboardDetector, CookingProgressDebouncer, GdprExporter/DeleteAccount tests.
+**`:app`**: email sign-in, session-driven navigation, library (simple list), manual create, text
+import → validation → save, recipe detail (simple), "Connected devices" screen. Watch-auth phone
+side: `WearMessenger`, `AuthRequestListenerService` → `WatchAuthWorker` → `WatchAuthCoordinator`,
+auto-connect after sign-in, `smartrecipes://open|auth` deep links, watches revoked on sign-out.
 
-In `:wear` (verified): skeleton, WatchAuthViewModel (abstract PhoneMessenger/CodeRedeemer) + tests;
-manifest keeps uses-feature type.watch + standalone=true.
+**`:wear`**: watch sign-in through the phone (one waiting screen per state, 15 s timeout, at most
+3 attempts), `WatchAuthListenerService` for `/auth/token` and `/auth/logout`. Once signed in, the
+watch shows a placeholder: the browsing screens come next.
 
-Edge Functions WRITTEN (TypeScript, NOT run — no Deno):
-`supabase/functions/_shared/*`, `parse-recipe/*` (+ test), `create-device-session/*` (+ test),
-`redeem-device-session/*`, `delete-account/*` (+ test). `deno.json` import map present.
+**Backend**: migrations `supabase/migrations/20260301000001…0014`, `seed.sql` (local only), pgTAP
+tests in `supabase/tests/`, Edge Functions `parse-recipe`, `create-device-session`,
+`redeem-device-session`, `delete-account` (+ `_shared/`).
 
-SQL WRITTEN (NOT run — no Docker): `supabase/migrations/20260301000001..0014_*.sql`,
-`supabase/seed.sql`, `supabase/config.toml` (per-function verify_jwt), `supabase/tests/*.test.sql`
-(pgTAP: rls_enabled, rls_isolation, lww_trigger, constraints, search, quota, device_sessions,
-deterministic_ids, profiles, user_recipe_state).
+## 6. What's next
 
-## 7. Last-exchange UI increment — NOT VERIFIED (compile this first)
+### 6.1 Needs you (accounts, secrets, devices)
+All in [`docs/setup-checklist.md`](docs/setup-checklist.md): deploy the schema and functions, set
+`GEMINI_API_KEY`, the Google OAuth clients, release signing, pairing emulators.
 
-Files created/modified AFTER the last successful build. Status: written, NEVER compiled/tested.
-Next agent's first action: run `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest` and fix any
-errors.
-- `app/.../library/LibraryViewModel.kt`, `LibraryScreen.kt` (list, empty state, text "+" FAB).
-- `app/.../create/ManualCreateViewModel.kt`, `CreateRecipeScreen.kt` (CreateManualRecipe).
-- `app/.../detail/RecipeDetailViewModel.kt` (SavedStateHandle "recipeId"), `RecipeDetailScreen.kt`.
-- `app/.../importing/ImportDraftHolder.kt` (@Singleton), `ImportViewModel.kt`, `ImportScreen.kt`.
-- `app/.../importing/ValidationViewModel.kt` REWRITTEN as @HiltViewModel (reads ImportDraftHolder +
-  SaveImportedRecipe), `ValidationScreen.kt` updated.
-- `app/.../ui/navigation/Navigation.kt`: graph login/library/create/import/validation/detail{recipeId}.
-- DELETED: old `ValidationViewModelTest.kt` + `ValidationScreenTest.kt` (old API).
-- `SyncModule`: added providers ObserveLibrary, ObserveRecipe, CreateManualRecipe.
-- Known watch-points: import `androidx.compose.foundation.lazy.items`, `hiltViewModel()` (dep
-  `androidx.hilt.navigation.compose` present), `SavedStateHandle["recipeId"]` injection.
+### 6.2 Wear OS (FEAT-008)
+1. Cloud sync on the watch + browsing screens (`SwipeDismissableNavHost`, home, list, compact
+   recipe with checkable ingredients, voice search), read-only repositories (task 45). At the
+   same time: the daily `last_seen_at` PATCH, the `revoked_at` check on pull, and signing out from
+   the watch (§9.5 case C).
+2. Watch cooking mode + timers + watch shopping list (task 46).
+3. Tile + complication (task 47).
+4. Known limits of watch sign-in: a code the phone sends unprompted is only used while the watch
+   app is open. Revoking one watch only sends `/auth/logout` when it was the last active watch,
+   because the message can't target a single watch.
 
-## 8. Remaining tasks
+### 6.3 Phone screens (logic already exists)
+Tasks 25–40 (see the **État** lines in `tasks.md`): Realtime + periodic sync, the Google button,
+the link field + clipboard banner on import, OCR, `ShareReceiverActivity`, library filters and
+search (`PostgrestDataSource.searchRecipes`, RPC `search_recipes`), full recipe detail, cooking
+mode + timers, collections, shopping list, account/preferences screen, images (Coil), the
+`smartrecipes://auth` password-reset callback.
 
-### 8.1 Immediate (code)
-1. Compile/test the UI increment (§7): `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest`.
-   Fix until green. Verify at runtime: manual create → recipe appears in the library and syncs to
-   Supabase.
-2. Remove the `SmartRecipesAuth` diagnostic log in `LoginViewModel`.
+### 6.4 Final check (task 48)
+`docs/manual-tests.md` (Ex. 7–11 scenarios, offline, timers, Tile), performance budgets.
 
-> **Update 2026-11-03 (Claude Code):** §7 compiled and tested green (no code fix needed); the
-> `SmartRecipesAuth` log is removed (8.1 #1 code part and #2 done; the manual-create runtime check is
-> still to do). 8.2 items 3 and 4 are IMPLEMENTED and unit-tested, NOT verified on device (needs the
-> Edge Functions deployed + a paired emulator):
-> - shared: `FunctionsDataSource.call()` (non-throwing; also fixes `parseRecipe`, which used to map
->   every HTTP error to `Network` because supabase-kt throws `RestException` on non-2xx),
->   `createDeviceSession`/`redeemDeviceSession`, `DeviceSessionsDataSource` (list/revoke/register RPCs),
->   `wearauth/PhoneAuthResponder`, `WatchSessionRedeemer`, `WatchSession`, `di/WearAuthModule`.
-> - app: `wear/` (WearMessenger, WatchAuthCoordinator, WatchAuthWorker, AuthRequestListenerService),
->   `res/values/wear.xml`, deep links on MainActivity (singleTask), auto-connect on new sign-in
->   (SmartRecipesApp), case A revocation in `AuthRepositoryImpl.signOut`, `devices/` screen
->   (Library → "Appareils").
-> - wear: `PlayServicesPhoneMessenger`, `WatchCodeRedeemer`, `WatchAuthListenerService` + event bus,
->   `WatchAuthScreen` (one waiting screen driven by state), MainActivity, `WatchAuthViewModel` (15 s
->   timeout, 1 s retry gap, SignedOut→Requesting, capability-driven retry).
-> - Known limits: an unsolicited `/auth/token` is only used while the watch app is open; case C
->   (sign-out from the watch) has no UI yet; the watch's `last_seen_at` daily PATCH and the
->   `revoked_at` check on pull wait for watch sync (item 5); `smartrecipes://auth` opens the app
->   but the password-reset callback isn't handled yet.
-> - Setup checklist: `docs/setup-checklist.md`.
+## 7. Known pitfalls
 
-### 8.2 FEAT-008 remaining (Wear OS) — status pending
-Already done: create/redeem-device-session Edge Functions (+ tests), Data Layer contract,
-WatchAuthManager, wear skeleton, WatchAuthViewModel. To do (tasks.md 43-48, design §9):
-3. Phone side: `app/src/main/res/values/wear.xml` (capabilities smartrecipes_phone/wear),
-   AuthRequestListenerService (WearableListenerService), WatchAuthWorker, WatchAuthCoordinator,
-   WearMessenger (MessageClient /auth/request,/auth/token,/auth/logout; CapabilityClient
-   auto-connect); call create-device-session; deep links `smartrecipes://open` and `auth`;
-   "Connected devices" screen (list device_sessions, Disconnect → revoke_device_session).
-4. Watch side: real PhoneMessenger implementation via MessageClient + WatchAuthListenerService;
-   redeem-device-session + verifyOtp + register_device_session; autonomous session + refresh;
-   waiting screens (one per §9.2 state, RemoteActivityHelper); watch LocalDataWiper.
-5. Cloud sync + watch consultation screens (SwipeDismissableNavHost, home, list, compact checkable
-   detail, voice search); read-only repositories injected by Hilt; round/square tests.
-6. Watch cooking mode (HorizontalPager + rotary, AmbientLifecycleObserver) + watch timers
-   (WearCookingTimerService foreground specialUse + OngoingActivity, WearTimerScheduler,
-   WearTimerAlarmReceiver, BootReceiver) + watch shopping list.
-7. Tile (MainTileService Horologist ProtoLayout) + complication (TimerComplicationService).
-8. Set FEAT-008.json `status` to completed when verified.
-
-### 8.3 Deferred phone UI (FEAT-006/007: logic done, screens to build)
-9. Library: combined filters/sorts (LibraryQueryBuilder exists), hybrid search (local FTS + RPC
-   search_recipes), "My fridge" (FridgeMatcher exists).
-10. Full recipe detail: servings + unit toggle (QuantityFormatter), full edit (EditRecipe preserves
-    origin), source via CustomTabsIntent, share (TextExporter/PdfExporter).
-11. Phone cooking mode (one step per page, FLAG_KEEP_SCREEN_ON) + timers (PhoneCookingTimerService
-    foreground specialUse, PhoneTimerScheduler AlarmManager, TimerAlarmReceiver, BootReceiver).
-12. Collections (CRUD, emoji/color, reordering, multi-select, smart collections).
-13. Shopping list (GenerateShoppingList wired to UI, display by aisle, checking, pantry).
-14. Favorites/history/notes (UserStateRepositoryImpl exists) wired to the detail screen.
-15. Account/preferences screen: profile, units, language (AppCompatDelegate.setApplicationLocales),
-    sync indicator + "Sync now", GDPR export (CreateDocument), account deletion (SUPPRIMER dialog →
-    delete-account → wipe), privacy policy WebView (assets `privacy_policy_fr.html`/`_en.html` already
-    present).
-16. Images: RecipeImageFetcher Coil (Fetcher + Keyer, signed URLs), WebP compression + upload.
-17. Import: ImportWorker (import_jobs queue, notifications), ML Kit OCR, Document Scanner, real
-    ShareReceiverActivity (ShareRouter exists), clipboard-detection UI (ClipboardDetector exists).
-18. Cloud search: add `PostgrestDataSource.searchRecipes` (RPC `search_recipes`) — supabase-kt 3.1.4
-    `postgrest.rpc` API was not verified during initial writing; validate it.
-
-### 8.4 Backend deployment (requires installs)
-19. Install Docker Desktop, Supabase CLI, Deno, Node LTS.
-20. `supabase login`; `supabase link --project-ref gddlqvgzoyixfzxctmyq`.
-21. `supabase db push` (applies migrations 0001-0014 to the hosted project).
-22. `supabase secrets set GEMINI_API_KEY=...` (optionally AI_DAILY_LIMIT_PER_USER,
-    AI_DAILY_LIMIT_GLOBAL, GEMINI_MODEL).
-23. `supabase functions deploy parse-recipe create-device-session redeem-device-session delete-account`.
-    → enables AI import and watch auth at runtime.
-
-### 8.5 Google Sign-In (optional, UI not wired)
-24. Google Cloud: OAuth Web client ID + Android client ID (package com.smartrecipes + debug SHA-1).
-25. Supabase → Auth → Google: enable, paste Web client ID + secret.
-26. `local.properties`: `GOOGLE_WEB_CLIENT_ID=...apps.googleusercontent.com`; sync Gradle.
-27. Wire the Google button (Credential Manager + nonce) — AuthRepositoryImpl.signInWithGoogle exists.
-
-### 8.6 Release signing (for a publishable APK)
-28. `keytool -genkeypair ... -keystore smartrecipes.keystore -alias smartrecipes`.
-29. `keystore.properties` (git-ignored): storeFile/storePassword/keyAlias/keyPassword. Same keystore
-    for `:app` and `:wear` (mandatory for the Data Layer).
-
-### 8.7 Final integration check (FEAT-008 tasks.md #48; requires §8.4)
-30. `supabase db reset` then `supabase test db` (pgTAP green).
-31. `cd supabase/functions && deno test --allow-all` (green).
-32. `.\gradlew.bat assembleDebug check` (compile + ktlint + detekt + Konsist + all unit tests across
-    the 3 modules). NOTE: `check` (ktlint/detekt/Konsist) was never run during development — only
-    `test` was. Expect lint/style fixes.
-33. Complete `docs/manual-tests.md` (scenarios Ex. 7-11, offline, timers, Tile).
-
-## 9. Known pitfalls (factual, already encountered)
-
-- KSP on Windows: "different roots" error if a source file resolves to an old path (the project was
-  moved from `G:\Mon Drive\Dev\SmartRecipes` to `C:\Users\loic4\Documents`). Remedy:
+- **KSP "different roots" on Windows** (the project moved from `G:\Mon Drive\Dev\SmartRecipes`):
   `.\gradlew.bat --stop`, delete `shared/build` and `.kotlin`, rebuild.
-- supabase-kt 3.1.4 (NOT master): `SessionManager.loadSession()` returns `UserSession?` (nullable),
-  no `NoSessionFoundException`; `UserSession.expiresAt` is `kotlinx.datetime.Instant`; `AuthConfig`
-  has no `autoRefreshToken` (use `alwaysAutoRefresh`/`autoSaveToStorage`).
-- Room entities `ShoppingListEntity`/`ShoppingItemEntity` have NO `position` column (do not order by
-  it). `CollectionEntity`/`CollectionRecipeEntity` do have it.
-- `AisleClassifier` is built via `AisleClassifier.fromResources()` (not the empty constructor).
-- Public inline functions cannot access a `private` field (use `@PublishedApi internal`).
-- Do not put `//` inside a Kotlin raw string `""" """` (lexer confusion observed on ShareRouter) —
-  use an escaped string.
-- SQL functions with `search_path = ''`: always call `unaccent` in its 2-arg form
-  `extensions.unaccent('extensions.unaccent'::regdictionary, x)`; extension operators as
-  `operator(extensions.%)`.
+- **supabase-kt 3.1.4, not master:**
+  - `SessionManager.loadSession()` returns `UserSession?`, and there's no `NoSessionFoundException`.
+  - `UserSession.expiresAt` is a `kotlinx.datetime.Instant`.
+  - `AuthConfig` has no `autoRefreshToken` (use `alwaysAutoRefresh` / `autoSaveToStorage`).
+  - `functions.invoke` throws `RestException` on any non-2xx response: use
+    `FunctionsDataSource.call()`.
+- Don't build the Supabase client in `Application.onCreate`: Robolectric starts the app, and
+  supabase-kt can't create its default settings there (`SmartRecipesApp` injects `Lazy<…>`).
+- Edge Functions: a PostgREST builder is a thenable, not a Promise, so it has no `.catch()`. Use
+  `try { await … } catch {}`.
+- Room: `ShoppingListEntity` / `ShoppingItemEntity` have **no** `position` column;
+  `CollectionEntity` / `CollectionRecipeEntity` do.
+- `AisleClassifier` is built with `AisleClassifier.fromResources()`.
+- A public inline function can't read a `private` field: use `@PublishedApi internal`.
+- Don't put `//` inside a Kotlin raw string `""" """` (it confused the lexer in `ShareRouter`).
+- SQL with `search_path = ''`: use the 2-argument
+  `extensions.unaccent('extensions.unaccent'::regdictionary, x)` and `operator(extensions.%)`.
+- `GOOGLE_WEB_CLIENT_ID` is the OAuth **Web** client ID (`…apps.googleusercontent.com`), not the
+  Gemini key. The Gemini key is an Edge Function secret only.

@@ -32,7 +32,7 @@ class TimerDetectorTest {
             Arguments.of("Préchauffer le four", null),
             // Hors bornes : > 24 h ignoré.
             Arguments.of("Attendre 30 heures", null),
-            Arguments.of("Première durée retenue : 5 min puis 10 min", 300),
+            Arguments.of("Première durée retenue : 5 min puis 10 min", 300)
         )
     }
 }

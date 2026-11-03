@@ -49,7 +49,7 @@ class WatchAuthViewModel(
     private val deviceName: String,
     private val hasValidSession: suspend () -> Boolean,
     private val waitTimeoutMillis: Long = WAIT_TIMEOUT_MILLIS,
-    private val retryDelayMillis: Long = RETRY_DELAY_MILLIS,
+    private val retryDelayMillis: Long = RETRY_DELAY_MILLIS
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<WatchAuthState>(WatchAuthManager.initial)

@@ -25,27 +25,28 @@ class RecipeRepositoryImpl(
     private val recipeDao: RecipeDao,
     private val ftsDao: RecipeFtsDao,
     private val localWriter: LocalWriter,
-    private val json: Json = Json { encodeDefaults = true; explicitNulls = true },
+    private val json: Json = Json {
+        encodeDefaults = true
+        explicitNulls = true
+    }
 ) : RecipeRepository {
 
-    override fun observeRecipe(id: RecipeId): Flow<Recipe?> =
-        recipeDao.observeById(id.toString()).map { entity ->
-            if (entity == null) return@map null
-            val ingredients = recipeDao.ingredientsOf(id.toString())
-            val steps = recipeDao.stepsOf(id.toString())
-            RecipeMappers.toDomain(entity, ingredients, steps)
-        }
+    override fun observeRecipe(id: RecipeId): Flow<Recipe?> = recipeDao.observeById(id.toString()).map { entity ->
+        if (entity == null) return@map null
+        val ingredients = recipeDao.ingredientsOf(id.toString())
+        val steps = recipeDao.stepsOf(id.toString())
+        RecipeMappers.toDomain(entity, ingredients, steps)
+    }
 
-    override fun observeAll(): Flow<List<Recipe>> =
-        recipeDao.observeAll().map { entities ->
-            entities.map { e ->
-                RecipeMappers.toDomain(
-                    e,
-                    recipeDao.ingredientsOf(e.id),
-                    recipeDao.stepsOf(e.id),
-                )
-            }
+    override fun observeAll(): Flow<List<Recipe>> = recipeDao.observeAll().map { entities ->
+        entities.map { e ->
+            RecipeMappers.toDomain(
+                e,
+                recipeDao.ingredientsOf(e.id),
+                recipeDao.stepsOf(e.id)
+            )
         }
+    }
 
     override suspend fun save(recipe: Recipe) {
         localWriter.write {
@@ -67,7 +68,7 @@ class RecipeRepositoryImpl(
                 SyncTable.RECIPES,
                 id.toString(),
                 WriteOp.UPSERT,
-                deletePayload(id.toString(), updatedAt),
+                deletePayload(id.toString(), updatedAt)
             )
         }
     }
@@ -79,8 +80,8 @@ class RecipeRepositoryImpl(
                 rowId = rowId,
                 title = title,
                 ingredients = recipe.ingredients.joinToString(" ") { it.name },
-                tags = recipe.tags.joinToString(" "),
-            ),
+                tags = recipe.tags.joinToString(" ")
+            )
         )
     }
 
@@ -108,7 +109,7 @@ class RecipeRepositoryImpl(
             language = recipe.language,
             cookedCount = recipe.cookedCount,
             createdAt = TimeMapping.millisToIso(TimeMapping.instantToMillis(recipe.createdAt)),
-            updatedAt = TimeMapping.millisToIso(updatedAtMillis),
+            updatedAt = TimeMapping.millisToIso(updatedAtMillis)
         )
         return json.encodeToString(RecipeDto.serializer(), dto)
     }

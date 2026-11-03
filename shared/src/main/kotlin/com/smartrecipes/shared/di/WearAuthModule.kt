@@ -38,10 +38,10 @@ object WearAuthModule {
     @Singleton
     fun providePhoneAuthResponder(
         currentUser: CurrentUserProvider,
-        functions: FunctionsDataSource,
+        functions: FunctionsDataSource
     ): PhoneAuthResponder = PhoneAuthResponder(
         isSignedIn = { currentUser.currentUserId() != null },
-        createCode = functions::createDeviceSession,
+        createCode = functions::createDeviceSession
     )
 
     @Provides
@@ -51,12 +51,12 @@ object WearAuthModule {
         client: SupabaseClient,
         functions: FunctionsDataSource,
         deviceSessions: DeviceSessionsDataSource,
-        installationId: InstallationId,
+        installationId: InstallationId
     ): WatchSessionRedeemer = WatchSessionRedeemer(
         redeemCode = functions::redeemDeviceSession,
         verifyOtp = { tokenHash -> client.auth.verifyEmailOtp(OtpType.Email.EMAIL, tokenHash = tokenHash) },
         register = { name -> deviceSessions.register(installationId.get(), name) },
-        registrationFlag = DataStoreRegistrationFlag(context),
+        registrationFlag = DataStoreRegistrationFlag(context)
     )
 
     @Provides

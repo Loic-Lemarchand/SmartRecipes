@@ -27,8 +27,12 @@ private class FakeAead(private val key: Byte = 0x5A) : Aead {
 private class InMemoryBlobStore : SessionBlobStore {
     private var bytes: ByteArray? = null
     override suspend fun read(): ByteArray? = bytes
-    override suspend fun write(bytes: ByteArray) { this.bytes = bytes }
-    override suspend fun clear() { bytes = null }
+    override suspend fun write(bytes: ByteArray) {
+        this.bytes = bytes
+    }
+    override suspend fun clear() {
+        bytes = null
+    }
 }
 
 class EncryptedSessionManagerTest {
@@ -37,7 +41,7 @@ class EncryptedSessionManagerTest {
         accessToken = "access-123",
         refreshToken = "refresh-456",
         expiresIn = 3600,
-        tokenType = "bearer",
+        tokenType = "bearer"
     )
 
     @Test

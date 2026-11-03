@@ -4,11 +4,11 @@ import com.smartrecipes.shared.domain.model.Difficulty
 import com.smartrecipes.shared.domain.model.Origin
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.Visibility
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.Instant
-import java.util.UUID
 
 /** Tests de la règle de visibilité et de droit d'auteur (design §3.2). */
 class VisibilityPolicyTest {
@@ -30,7 +30,7 @@ class VisibilityPolicyTest {
             originalIngredientNames = listOf("farine"),
             forkedIngredientNames = listOf("sucre", "beurre", "oeuf"),
             originalSteps = listOf("melanger"),
-            forkedSteps = listOf("fouetter longuement", "cuire autrement"),
+            forkedSteps = listOf("fouetter longuement", "cuire autrement")
         )
         assertFalse(VisibilityPolicy.isEligibleForPublic(recipe(Origin.FORKED), fork))
     }
@@ -42,7 +42,7 @@ class VisibilityPolicyTest {
             originalIngredientNames = listOf("farine", "sucre"),
             forkedIngredientNames = listOf("chocolat", "beurre", "oeuf", "levure"),
             originalSteps = listOf("melanger les ingredients"),
-            forkedSteps = listOf("fondre le chocolat", "incorporer le beurre"),
+            forkedSteps = listOf("fondre le chocolat", "incorporer le beurre")
         )
         assertTrue(VisibilityPolicy.isEligibleForPublic(recipe(Origin.FORKED), fork))
     }
@@ -68,6 +68,6 @@ class VisibilityPolicyTest {
         prepTimeMin = null, cookTimeMin = null, totalTimeMin = null, difficulty = Difficulty.EASY,
         cuisine = null, imagePath = null, thumbPath = null, tags = emptyList(),
         dietFlags = emptySet(), language = "fr", ingredients = emptyList(), steps = emptyList(),
-        cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH,
+        cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH
     )
 }

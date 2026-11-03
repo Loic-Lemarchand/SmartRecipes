@@ -63,8 +63,8 @@ import com.smartrecipes.shared.data.local.entity.UserRecipeStateEntity
         PendingUploadEntity::class,
         SyncCursorEntity::class,
         ImportJobEntity::class,
-        TimerEntity::class,
-    ],
+        TimerEntity::class
+    ]
 )
 @TypeConverters(Converters::class)
 abstract class SmartRecipesDatabase : RoomDatabase() {

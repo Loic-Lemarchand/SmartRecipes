@@ -20,20 +20,20 @@ object TimerDetector {
     // « 1 h 30 », « 1h30 », « 2 heures 15 »
     private val COMPOUND = Regex(
         "(\\d+)\\s*(?:h|heures?|hours?|hrs?)\\s*(\\d{1,2})\\b",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
 
     // « 1 heure et demie », « 1 h et demie »
     private val HOUR_AND_HALF = Regex(
         "(\\d+)\\s*(?:h|heures?|hours?|hrs?)\\s*(?:et\\s+demie?|and\\s+a\\s+half)",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
 
     // Durée simple avec plage éventuelle : « 10 à 12 min », « 2-3 h », « 30 s »
     private val SIMPLE = Regex(
         "(\\d+(?:[.,]\\d+)?)\\s*(?:(?:à|a|-|–|to)\\s*(\\d+(?:[.,]\\d+)?))?\\s*" +
             "(h|heures?|hours?|hrs?|min(?:utes?)?|mn|s|sec(?:ondes?|onds?)?)\\b",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
 
     /** Renvoie la durée détectée en secondes, ou null si aucune durée valide. */
@@ -80,6 +80,5 @@ object TimerDetector {
         return (value * secondsPerUnit).roundToInt()
     }
 
-    private fun bound(seconds: Int): Int? =
-        if (seconds in MIN_SECONDS..MAX_SECONDS) seconds else null
+    private fun bound(seconds: Int): Int? = if (seconds in MIN_SECONDS..MAX_SECONDS) seconds else null
 }

@@ -12,7 +12,7 @@ object IngredientNameNormalizer {
     private val LEADING_WORDS = setOf("de", "d", "du", "des", "la", "le", "les", "of", "the")
 
     private val PLURAL_EXCEPTIONS = setOf(
-        "riz", "noix", "anchois", "jus", "pois", "ananas", "brebis", "souris", "cours",
+        "riz", "noix", "anchois", "jus", "pois", "ananas", "brebis", "souris", "cours"
     )
 
     fun normalize(raw: String): String {

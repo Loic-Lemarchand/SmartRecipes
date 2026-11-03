@@ -8,7 +8,7 @@ data class Profile(
     val username: String,
     val avatarUrl: String?,
     val createdAt: Instant,
-    val updatedAt: Instant,
+    val updatedAt: Instant
 )
 
 /** Préférences synchronisées de l'utilisateur (design §13.1). */
@@ -21,7 +21,7 @@ data class UserPreferences(
     val pantryStaples: Set<String>,
     val smartCollectionsEnabled: Boolean,
     val clipboardImportEnabled: Boolean,
-    val updatedAt: Instant,
+    val updatedAt: Instant
 )
 
 /** Session d'un appareil lié (téléphone ou montre), design §3.3, §4.6. */
@@ -33,5 +33,5 @@ data class DeviceSession(
     val lastSeenAt: Instant?,
     val revokedAt: Instant?,
     val createdAt: Instant,
-    val updatedAt: Instant,
+    val updatedAt: Instant
 )

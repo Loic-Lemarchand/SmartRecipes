@@ -44,7 +44,7 @@ fun ValidationScreen(
     onSaved: () -> Unit,
     onAbandon: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ValidationViewModel = hiltViewModel(),
+    viewModel: ValidationViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showAbandonDialog by remember { mutableStateOf(false) }
@@ -55,7 +55,7 @@ fun ValidationScreen(
 
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text("Valider la recette") }) },
+        topBar = { TopAppBar(title = { Text("Valider la recette") }) }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -63,14 +63,14 @@ fun ValidationScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (state.showLowConfidenceBanner) {
                 Card(modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.CONFIDENCE_BANNER)) {
                     Text(
                         "Vérifiez attentivement : l'extraction est peu fiable.",
                         modifier = Modifier.padding(12.dp),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }
@@ -81,13 +81,13 @@ fun ValidationScreen(
                 label = { Text("Titre") },
                 singleLine = true,
                 isError = state.title.isBlank(),
-                modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.TITLE),
+                modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.TITLE)
             )
             OutlinedTextField(
                 value = state.description,
                 onValueChange = { viewModel.onEvent(ValidationEvent.DescriptionChanged(it)) },
                 label = { Text("Description") },
-                modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.DESCRIPTION),
+                modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.DESCRIPTION)
             )
 
             Text("${state.ingredients.size} ingrédient(s), ${state.steps.size} étape(s)")
@@ -95,7 +95,7 @@ fun ValidationScreen(
             Button(
                 onClick = { viewModel.onEvent(ValidationEvent.Save) },
                 enabled = state.canSave,
-                modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.SAVE),
+                modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.SAVE)
             ) { Text("Enregistrer") }
 
             TextButton(onClick = { if (state.isDirty) showAbandonDialog = true else onAbandon() }) {
@@ -111,7 +111,7 @@ fun ValidationScreen(
             title = { Text("Abandonner l'import ?") },
             text = { Text("Les modifications seront perdues.") },
             confirmButton = { TextButton(onClick = onAbandon) { Text("Abandonner") } },
-            dismissButton = { TextButton(onClick = { showAbandonDialog = false }) { Text("Continuer") } },
+            dismissButton = { TextButton(onClick = { showAbandonDialog = false }) { Text("Continuer") } }
         )
     }
 }

@@ -14,7 +14,7 @@ class CookingProgressDebouncerTest {
         val debouncer = CookingProgressDebouncer(
             scope = this,
             debounceMillis = 2_000L,
-            onFlush = { flushed.add(it) },
+            onFlush = { flushed.add(it) }
         )
 
         debouncer.onStep(1)

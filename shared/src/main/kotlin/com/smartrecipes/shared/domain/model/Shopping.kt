@@ -8,7 +8,7 @@ data class ShoppingList(
     val ownerId: UserId,
     val name: String,
     val createdAt: Instant,
-    val updatedAt: Instant,
+    val updatedAt: Instant
 )
 
 /**
@@ -30,5 +30,5 @@ data class ShoppingItem(
     val note: String?,
     val sourceRecipeIds: List<RecipeId>,
     val createdAt: Instant,
-    val updatedAt: Instant,
+    val updatedAt: Instant
 )

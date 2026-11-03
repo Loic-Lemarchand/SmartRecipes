@@ -17,13 +17,13 @@ import com.smartrecipes.shared.domain.model.IngredientId
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.model.UserRecipeState
 import com.smartrecipes.shared.domain.repository.UserStateRepository
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import java.util.UUID
 
 /**
  * État personnel d'une recette (design §11.3, §7.2). Toutes les écritures utilisent
@@ -37,25 +37,29 @@ class UserStateRepositoryImpl(
     private val localWriter: LocalWriter,
     private val currentUser: CurrentUserProvider,
     private val idProvider: () -> UUID = { UUID.randomUUID() },
-    private val json: Json = Json { encodeDefaults = true },
+    private val json: Json = Json { encodeDefaults = true }
 ) : UserStateRepository {
 
     override fun observe(recipeId: RecipeId): Flow<UserRecipeState?> =
         stateDao.observeByRecipe(recipeId.toString()).map { it?.toDomain() }
 
     override suspend fun setFavorite(recipeId: RecipeId, favorite: Boolean) {
-        patchState(recipeId) { entity -> entity.copy(isFavorite = favorite) to columns("is_favorite" to JsonPrimitive(favorite)) }
+        patchState(
+            recipeId
+        ) { entity -> entity.copy(isFavorite = favorite) to columns("is_favorite" to JsonPrimitive(favorite)) }
     }
 
     override suspend fun setPersonalRating(recipeId: RecipeId, rating: Int?) {
         patchState(recipeId) { entity ->
-            entity.copy(personalRating = rating) to columns("personal_rating" to (rating?.let(::JsonPrimitive) ?: nullJson()))
+            entity.copy(personalRating = rating) to
+                columns("personal_rating" to (rating?.let(::JsonPrimitive) ?: nullJson()))
         }
     }
 
     override suspend fun setPersonalNotes(recipeId: RecipeId, notes: String?) {
         patchState(recipeId) { entity ->
-            entity.copy(personalNotes = notes) to columns("personal_notes" to (notes?.let(::JsonPrimitive) ?: nullJson()))
+            entity.copy(personalNotes = notes) to
+                columns("personal_notes" to (notes?.let(::JsonPrimitive) ?: nullJson()))
         }
     }
 
@@ -64,7 +68,7 @@ class UserStateRepositoryImpl(
             entity.copy(cookingActive = active, cookingStep = step, cookingServings = servings) to columns(
                 "cooking_active" to JsonPrimitive(active),
                 "cooking_step" to (step?.let(::JsonPrimitive) ?: nullJson()),
-                "cooking_servings" to (servings?.let(::JsonPrimitive) ?: nullJson()),
+                "cooking_servings" to (servings?.let(::JsonPrimitive) ?: nullJson())
             )
         }
     }
@@ -73,7 +77,7 @@ class UserStateRepositoryImpl(
         val ids = checkedIngredientIds.map { it.toString() }
         patchState(recipeId) { entity ->
             entity.copy(checkedIngredientIds = ids) to columns(
-                "checked_ingredient_ids" to json.parseToJsonElement(json.encodeToString(ids)),
+                "checked_ingredient_ids" to json.parseToJsonElement(json.encodeToString(ids))
             )
         }
     }
@@ -86,18 +90,36 @@ class UserStateRepositoryImpl(
             val eventId = idProvider().toString()
             cookEventDao.upsert(
                 CookEventEntity(
-                    id = eventId, ownerId = ownerId.toString(), recipeId = recipeId.toString(),
-                    device = CookDevice.PHONE.name, cookedAt = cookedAt, updatedAt = cookedAt, deletedAt = null,
-                ),
+                    id = eventId,
+                    ownerId = ownerId.toString(),
+                    recipeId = recipeId.toString(),
+                    device = CookDevice.PHONE.name,
+                    cookedAt = cookedAt,
+                    updatedAt = cookedAt,
+                    deletedAt = null
+                )
             )
-            enqueue(SyncTable.COOK_EVENTS, eventId, WriteOp.UPSERT, cookEventPayload(eventId, ownerId.toString(), recipeId.toString(), cookedAt))
+            enqueue(
+                SyncTable.COOK_EVENTS,
+                eventId,
+                WriteOp.UPSERT,
+                cookEventPayload(eventId, ownerId.toString(), recipeId.toString(), cookedAt)
+            )
 
             // 2) user_recipe_state.last_cooked_at (ENSURE_THEN_PATCH).
             val stateId = ensureState(ownerId, recipeId, cookedAt)
             stateDao.findById(stateId)?.let { stateDao.update(it.copy(lastCookedAt = cookedAt, updatedAt = cookedAt)) }
             enqueue(
-                SyncTable.USER_RECIPE_STATE, stateId, WriteOp.ENSURE_THEN_PATCH,
-                ensurePayload(stateId, ownerId.toString(), recipeId.toString(), cookedAt, columns("last_cooked_at" to JsonPrimitive(TimeMapping.millisToIso(cookedAt)))),
+                SyncTable.USER_RECIPE_STATE,
+                stateId,
+                WriteOp.ENSURE_THEN_PATCH,
+                ensurePayload(
+                    stateId,
+                    ownerId.toString(),
+                    recipeId.toString(),
+                    cookedAt,
+                    columns("last_cooked_at" to JsonPrimitive(TimeMapping.millisToIso(cookedAt)))
+                )
             )
 
             // 3) cooked_count optimiste local (le serveur fait foi, trigger).
@@ -115,7 +137,7 @@ class UserStateRepositoryImpl(
                     ownerId = UUID.fromString(it.ownerId),
                     recipeId = UUID.fromString(it.recipeId),
                     device = runCatching { CookDevice.valueOf(it.device) }.getOrDefault(CookDevice.PHONE),
-                    cookedAt = TimeMapping.millisToInstant(it.cookedAt),
+                    cookedAt = TimeMapping.millisToInstant(it.cookedAt)
                 )
             }
         }
@@ -123,7 +145,7 @@ class UserStateRepositoryImpl(
     /** Applique un ENSURE_THEN_PATCH : crée la ligne par défaut si absente, applique les colonnes, enfile. */
     private suspend fun patchState(
         recipeId: RecipeId,
-        transform: (UserRecipeStateEntity) -> Pair<UserRecipeStateEntity, JsonObject>,
+        transform: (UserRecipeStateEntity) -> Pair<UserRecipeStateEntity, JsonObject>
     ) {
         val ownerId = currentUser.currentUserId() ?: return
         localWriter.write {
@@ -132,8 +154,10 @@ class UserStateRepositoryImpl(
             val (updated, columns) = transform(current)
             stateDao.update(updated.copy(updatedAt = updatedAt))
             enqueue(
-                SyncTable.USER_RECIPE_STATE, stateId, WriteOp.ENSURE_THEN_PATCH,
-                ensurePayload(stateId, ownerId.toString(), recipeId.toString(), updatedAt, columns),
+                SyncTable.USER_RECIPE_STATE,
+                stateId,
+                WriteOp.ENSURE_THEN_PATCH,
+                ensurePayload(stateId, ownerId.toString(), recipeId.toString(), updatedAt, columns)
             )
         }
     }
@@ -147,8 +171,8 @@ class UserStateRepositoryImpl(
                     id = id, ownerId = ownerId.toString(), recipeId = recipeId.toString(),
                     isFavorite = false, personalRating = null, personalNotes = null, lastCookedAt = null,
                     cookingActive = false, cookingStep = null, cookingServings = null,
-                    checkedIngredientIds = emptyList(), updatedAt = updatedAt - 1, deletedAt = null,
-                ),
+                    checkedIngredientIds = emptyList(), updatedAt = updatedAt - 1, deletedAt = null
+                )
             )
         }
         return id
@@ -159,7 +183,13 @@ class UserStateRepositoryImpl(
 
     private fun nullJson() = kotlinx.serialization.json.JsonNull
 
-    private fun ensurePayload(id: String, ownerId: String, recipeId: String, updatedAt: Long, columns: JsonObject): String {
+    private fun ensurePayload(
+        id: String,
+        ownerId: String,
+        recipeId: String,
+        updatedAt: Long,
+        columns: JsonObject
+    ): String {
         val obj = buildJsonObject {
             put("id", JsonPrimitive(id))
             put("owner_id", JsonPrimitive(ownerId))
@@ -194,6 +224,6 @@ class UserStateRepositoryImpl(
         cookingStep = cookingStep,
         cookingServings = cookingServings,
         checkedIngredientIds = checkedIngredientIds.map(UUID::fromString),
-        updatedAt = TimeMapping.millisToInstant(updatedAt),
+        updatedAt = TimeMapping.millisToInstant(updatedAt)
     )
 }

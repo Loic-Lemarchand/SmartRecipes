@@ -24,8 +24,12 @@ private class FakeAead(private val k: Byte = 0x3C) : Aead {
 private class InMemoryVaultStore : VaultFileStore {
     val files = mutableMapOf<String, ByteArray>()
     override suspend fun read(key: String): ByteArray? = files[key]
-    override suspend fun write(key: String, bytes: ByteArray) { files[key] = bytes }
-    override suspend fun delete(key: String) { files.remove(key) }
+    override suspend fun write(key: String, bytes: ByteArray) {
+        files[key] = bytes
+    }
+    override suspend fun delete(key: String) {
+        files.remove(key)
+    }
 }
 
 class UnsentWritesVaultTest {
@@ -33,8 +37,7 @@ class UnsentWritesVaultTest {
     private val user = "11111111-1111-4111-8111-111111111111"
     private val now = 1_000_000_000_000L
 
-    private fun entry(seq: Long, updatedAt: Long = now) =
-        VaultEntry("recipes", "r$seq", "UPSERT", "{}", updatedAt, seq)
+    private fun entry(seq: Long, updatedAt: Long = now) = VaultEntry("recipes", "r$seq", "UPSERT", "{}", updatedAt, seq)
 
     @Test
     fun `store puis drain restitue les ecritures dans l'ordre seq`() = runTest {

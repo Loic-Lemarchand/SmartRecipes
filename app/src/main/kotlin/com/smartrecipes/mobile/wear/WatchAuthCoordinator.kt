@@ -3,10 +3,10 @@ package com.smartrecipes.mobile.wear
 import com.smartrecipes.shared.data.remote.DeviceSessionsDataSource
 import com.smartrecipes.shared.logging.AppLogger
 import com.smartrecipes.shared.wearauth.PhoneAuthResponder
-import kotlinx.coroutines.CancellationException
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 
 /**
  * Orchestration côté téléphone de l'authentification des montres (design §9.3, §9.5) :
@@ -17,7 +17,7 @@ import javax.inject.Singleton
 class WatchAuthCoordinator @Inject constructor(
     private val responder: PhoneAuthResponder,
     private val messenger: WearMessenger,
-    private val deviceSessions: DeviceSessionsDataSource,
+    private val deviceSessions: DeviceSessionsDataSource
 ) {
 
     /**

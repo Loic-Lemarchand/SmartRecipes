@@ -38,7 +38,7 @@ data class PushOutcome(val pushed: Int, val rejected: Int, val retry: Boolean, v
 class PushRunner(
     private val dao: PendingWriteDao,
     private val writer: RemoteWriter,
-    private val batchSize: Int = BATCH_SIZE,
+    private val batchSize: Int = BATCH_SIZE
 ) {
 
     suspend fun runOnce(): PushOutcome {
@@ -54,18 +54,25 @@ class PushRunner(
             val first = all[index]
             val batch = mutableListOf(first)
             var j = index + 1
-            while (j < all.size && all[j].tableName == first.tableName && all[j].op == first.op &&
-                batch.size < batchSize
-            ) {
-                batch.add(all[j]); j++
+            while (j < all.size && batch.size < batchSize && sameBatch(first, all[j])) {
+                batch.add(all[j])
+                j++
             }
             index = j
 
             when (val result = sendWithIsolation(first.tableName, first.op.name, batch)) {
                 is BatchOutcome.AllOk -> pushed += result.count
-                is BatchOutcome.PartialReject -> { pushed += result.pushed; rejected += result.rejected }
+                is BatchOutcome.PartialReject -> {
+                    pushed += result.pushed
+                    rejected += result.rejected
+                }
                 is BatchOutcome.Transient -> return PushOutcome(pushed, rejected, retry = true, sessionExpired = false)
-                is BatchOutcome.SessionExpired -> return PushOutcome(pushed, rejected, retry = true, sessionExpired = true)
+                is BatchOutcome.SessionExpired -> return PushOutcome(
+                    pushed,
+                    rejected,
+                    retry = true,
+                    sessionExpired = true
+                )
             }
         }
         return PushOutcome(pushed, rejected, retry = false, sessionExpired = false)
@@ -102,24 +109,39 @@ class PushRunner(
         var pushed = 0
         var rejected = 0
         for (row in batch) {
-            when (val one = writer.sendOne(row)) {
-                is PushResult.Success -> { dao.deleteBySeq(row.seq); pushed++ }
-                is PushResult.Failure -> when (one.failureClass) {
-                    PushFailureClass.TRANSIENT -> return BatchOutcome.Transient
-                    PushFailureClass.SESSION -> {
-                        val refreshed = writer.refreshSession()
-                        if (!refreshed) return BatchOutcome.SessionExpired
-                        when (writer.sendOne(row)) {
-                            is PushResult.Success -> { dao.deleteBySeq(row.seq); pushed++ }
-                            else -> { dao.deleteBySeq(row.seq); rejected++ }
-                        }
-                    }
-                    PushFailureClass.DEFINITIVE -> { dao.deleteBySeq(row.seq); rejected++ }
-                }
+            when (sendIsolated(row)) {
+                RowOutcome.PUSHED -> pushed++
+                RowOutcome.REJECTED -> rejected++
+                RowOutcome.TRANSIENT -> return BatchOutcome.Transient
+                RowOutcome.SESSION_EXPIRED -> return BatchOutcome.SessionExpired
             }
         }
         return BatchOutcome.PartialReject(pushed, rejected)
     }
+
+    private enum class RowOutcome { PUSHED, REJECTED, TRANSIENT, SESSION_EXPIRED }
+
+    /**
+     * Envoi d'une ligne isolée. Succès → supprimée de la file ; rejet définitif (ou échec après
+     * refresh de session) → supprimée et comptée rejetée ; transitoire → laissée en file.
+     */
+    private suspend fun sendIsolated(row: PendingWriteEntity): RowOutcome {
+        val result = when (val one = writer.sendOne(row)) {
+            is PushResult.Success -> one
+            is PushResult.Failure -> when (one.failureClass) {
+                PushFailureClass.TRANSIENT -> return RowOutcome.TRANSIENT
+                PushFailureClass.SESSION ->
+                    if (writer.refreshSession()) writer.sendOne(row) else return RowOutcome.SESSION_EXPIRED
+                PushFailureClass.DEFINITIVE -> one
+            }
+        }
+        dao.deleteBySeq(row.seq)
+        return if (result is PushResult.Success) RowOutcome.PUSHED else RowOutcome.REJECTED
+    }
+
+    /** Deux écritures consécutives partent dans le même lot si elles visent la même (table, op). */
+    private fun sameBatch(first: PendingWriteEntity, next: PendingWriteEntity): Boolean =
+        next.tableName == first.tableName && next.op == first.op
 
     companion object {
         const val BATCH_SIZE = 100

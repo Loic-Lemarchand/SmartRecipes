@@ -11,7 +11,7 @@ data class TimerSnapshot(
     val durationMillis: Long,
     val state: TimerState,
     val endsAtMillis: Long?,
-    val remainingMillis: Long,
+    val remainingMillis: Long
 )
 
 /**
@@ -25,7 +25,7 @@ object TimerStateMachine {
         durationMillis = durationMillis,
         state = TimerState.RUNNING,
         endsAtMillis = nowMillis + durationMillis,
-        remainingMillis = durationMillis,
+        remainingMillis = durationMillis
     )
 
     /** Met en pause : fige le temps restant. */
@@ -35,7 +35,7 @@ object TimerStateMachine {
         return snapshot.copy(
             state = if (remaining <= 0L) TimerState.FINISHED else TimerState.PAUSED,
             endsAtMillis = null,
-            remainingMillis = remaining,
+            remainingMillis = remaining
         )
     }
 
@@ -44,7 +44,7 @@ object TimerStateMachine {
         if (snapshot.state != TimerState.PAUSED) return snapshot
         return snapshot.copy(
             state = TimerState.RUNNING,
-            endsAtMillis = nowMillis + snapshot.remainingMillis,
+            endsAtMillis = nowMillis + snapshot.remainingMillis
         )
     }
 
@@ -52,7 +52,7 @@ object TimerStateMachine {
     fun finish(snapshot: TimerSnapshot): TimerSnapshot = snapshot.copy(
         state = TimerState.FINISHED,
         endsAtMillis = null,
-        remainingMillis = 0L,
+        remainingMillis = 0L
     )
 
     /**

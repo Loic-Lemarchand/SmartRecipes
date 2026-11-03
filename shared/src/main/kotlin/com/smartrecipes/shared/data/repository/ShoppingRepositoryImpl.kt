@@ -13,31 +13,32 @@ import com.smartrecipes.shared.domain.model.ShoppingList
 import com.smartrecipes.shared.domain.model.ShoppingListId
 import com.smartrecipes.shared.domain.model.UnitCode
 import com.smartrecipes.shared.domain.repository.ShoppingRepository
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import java.util.UUID
 
 /** Listes de courses (design §11.6). Cochage en PATCH is_checked ; articles complets en UPSERT. */
 class ShoppingRepositoryImpl(
     private val dao: ShoppingDao,
     private val localWriter: LocalWriter,
-    private val json: Json = Json { encodeDefaults = true },
+    private val json: Json = Json { encodeDefaults = true }
 ) : ShoppingRepository {
 
-    override fun observeLists(): Flow<List<ShoppingList>> =
-        dao.observeLists().map { list ->
-            list.map {
-                ShoppingList(
-                    id = UUID.fromString(it.id), ownerId = UUID.fromString(it.ownerId), name = it.name,
-                    createdAt = TimeMapping.millisToInstant(it.createdAt),
-                    updatedAt = TimeMapping.millisToInstant(it.updatedAt),
-                )
-            }
+    override fun observeLists(): Flow<List<ShoppingList>> = dao.observeLists().map { list ->
+        list.map {
+            ShoppingList(
+                id = UUID.fromString(it.id),
+                ownerId = UUID.fromString(it.ownerId),
+                name = it.name,
+                createdAt = TimeMapping.millisToInstant(it.createdAt),
+                updatedAt = TimeMapping.millisToInstant(it.updatedAt)
+            )
         }
+    }
 
     override fun observeItems(listId: ShoppingListId): Flow<List<ShoppingItem>> =
         dao.observeItems(listId.toString()).map { list -> list.map { it.toDomain() } }
@@ -61,7 +62,12 @@ class ShoppingRepositoryImpl(
                 put("is_checked", JsonPrimitive(checked))
                 put("updated_at", JsonPrimitive(TimeMapping.millisToIso(updatedAt)))
             }
-            enqueue(SyncTable.SHOPPING_ITEMS, itemId.toString(), WriteOp.PATCH, json.encodeToString(JsonObject.serializer(), payload))
+            enqueue(
+                SyncTable.SHOPPING_ITEMS,
+                itemId.toString(),
+                WriteOp.PATCH,
+                json.encodeToString(JsonObject.serializer(), payload)
+            )
         }
     }
 
@@ -88,7 +94,7 @@ class ShoppingRepositoryImpl(
         normalizedName = normalizedName, quantity = quantity, unit = unit?.name, aisle = aisle.name,
         isChecked = isChecked, isManual = isManual, inPantry = inPantry, note = note,
         sourceRecipeIds = sourceRecipeIds.map { it.toString() },
-        createdAt = TimeMapping.instantToMillis(createdAt), updatedAt = updatedAt, deletedAt = null,
+        createdAt = TimeMapping.instantToMillis(createdAt), updatedAt = updatedAt, deletedAt = null
     )
 
     private fun ShoppingItemEntity.toDomain() = ShoppingItem(
@@ -98,6 +104,6 @@ class ShoppingRepositoryImpl(
         aisle = runCatching { Aisle.valueOf(aisle) }.getOrDefault(Aisle.OTHER),
         isChecked = isChecked, isManual = isManual, inPantry = inPantry, note = note,
         sourceRecipeIds = sourceRecipeIds.map(UUID::fromString),
-        createdAt = TimeMapping.millisToInstant(createdAt), updatedAt = TimeMapping.millisToInstant(updatedAt),
+        createdAt = TimeMapping.millisToInstant(createdAt), updatedAt = TimeMapping.millisToInstant(updatedAt)
     )
 }

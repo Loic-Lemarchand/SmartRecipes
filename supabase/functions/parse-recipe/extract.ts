@@ -3,7 +3,7 @@
 
 import type { JsonLdNode } from "./jsonld.ts";
 import type { OpenGraph } from "./opengraph.ts";
-import type { ParsedRecipe } from "./schema.ts";
+import { DIET_FLAGS, type ParsedRecipe } from "./schema.ts";
 
 /** Durée ISO 8601 (PT1H30M) → minutes, ou null. */
 export function isoDurationToMinutes(value: unknown): number | null {
@@ -74,21 +74,23 @@ function instructionsToSteps(value: unknown): { order: number; text: string }[] 
   return steps.filter((t) => t.trim().length > 0).map((text, i) => ({ order: i + 1, text: text.trim() }));
 }
 
-const DIET_MAP: Record<string, string> = {
+type DietFlag = (typeof DIET_FLAGS)[number];
+
+const DIET_MAP: Record<string, DietFlag> = {
   VegetarianDiet: "VEGETARIAN",
   VeganDiet: "VEGAN",
   GlutenFreeDiet: "GLUTEN_FREE",
   LowLactoseDiet: "LACTOSE_FREE",
 };
 
-function dietFlags(value: unknown): string[] {
+function dietFlags(value: unknown): DietFlag[] {
   const arr = Array.isArray(value) ? value : (value ? [value] : []);
-  const out: string[] = [];
+  const out = new Set<DietFlag>();
   for (const v of arr) {
     const key = String(v).split("/").pop() ?? "";
-    if (DIET_MAP[key]) out.push(DIET_MAP[key]);
+    if (DIET_MAP[key]) out.add(DIET_MAP[key]);
   }
-  return out;
+  return [...out];
 }
 
 function toArray(value: unknown): string[] {

@@ -1,5 +1,5 @@
 // functions/delete-account/delete-account.test.ts
-// Tests deno (non exécutables ici, Deno absent). Storage simulé 3 niveaux, >1000 objets, idempotence.
+// Tests deno (`deno test --allow-all`). Storage simulé 3 niveaux, >1000 objets, idempotence.
 
 import { assert, assertEquals } from "std/assert";
 import { deleteUserStorage, handleDelete, listAll, type StorageGateway } from "./index.ts";

@@ -10,7 +10,7 @@ class MergerTest {
     fun `pas d'ecriture en attente, distant vivant - applique le distant`() {
         assertEquals(
             Merger.Decision.ApplyRemoteUpsert,
-            Merger.decide(remoteUpdatedAt = 100, remoteDeleted = false, pendingUpdatedAt = null),
+            Merger.decide(remoteUpdatedAt = 100, remoteDeleted = false, pendingUpdatedAt = null)
         )
     }
 
@@ -18,7 +18,7 @@ class MergerTest {
     fun `pas d'ecriture en attente, distant supprime - applique la suppression`() {
         assertEquals(
             Merger.Decision.ApplyRemoteDelete,
-            Merger.decide(remoteUpdatedAt = 100, remoteDeleted = true, pendingUpdatedAt = null),
+            Merger.decide(remoteUpdatedAt = 100, remoteDeleted = true, pendingUpdatedAt = null)
         )
     }
 
@@ -26,7 +26,7 @@ class MergerTest {
     fun `ecriture locale plus recente - conserve le local`() {
         assertEquals(
             Merger.Decision.KeepLocal,
-            Merger.decide(remoteUpdatedAt = 100, remoteDeleted = false, pendingUpdatedAt = 200),
+            Merger.decide(remoteUpdatedAt = 100, remoteDeleted = false, pendingUpdatedAt = 200)
         )
     }
 
@@ -34,7 +34,7 @@ class MergerTest {
     fun `ecriture locale plus ancienne - applique le distant`() {
         assertEquals(
             Merger.Decision.ApplyRemoteUpsert,
-            Merger.decide(remoteUpdatedAt = 200, remoteDeleted = false, pendingUpdatedAt = 100),
+            Merger.decide(remoteUpdatedAt = 200, remoteDeleted = false, pendingUpdatedAt = 100)
         )
     }
 
@@ -42,7 +42,7 @@ class MergerTest {
     fun `egalite - le serveur gagne (applique le distant)`() {
         assertEquals(
             Merger.Decision.ApplyRemoteUpsert,
-            Merger.decide(remoteUpdatedAt = 150, remoteDeleted = false, pendingUpdatedAt = 150),
+            Merger.decide(remoteUpdatedAt = 150, remoteDeleted = false, pendingUpdatedAt = 150)
         )
     }
 
@@ -50,7 +50,7 @@ class MergerTest {
     fun `suppression distante avec ecriture en attente plus ancienne - applique la suppression`() {
         assertEquals(
             Merger.Decision.ApplyRemoteDelete,
-            Merger.decide(remoteUpdatedAt = 300, remoteDeleted = true, pendingUpdatedAt = 100),
+            Merger.decide(remoteUpdatedAt = 300, remoteDeleted = true, pendingUpdatedAt = 100)
         )
     }
 
@@ -60,7 +60,7 @@ class MergerTest {
         // il sera poussé et tranché par le serveur.
         assertEquals(
             Merger.Decision.KeepLocal,
-            Merger.decide(remoteUpdatedAt = 100, remoteDeleted = true, pendingUpdatedAt = 500),
+            Merger.decide(remoteUpdatedAt = 100, remoteDeleted = true, pendingUpdatedAt = 500)
         )
     }
 }

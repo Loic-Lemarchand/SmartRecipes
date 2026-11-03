@@ -16,8 +16,8 @@ import androidx.room.PrimaryKey
     indices = [
         Index(value = ["deleted_at", "updated_at"]),
         Index(value = ["source_url_normalized"]),
-        Index(value = ["title"]),
-    ],
+        Index(value = ["title"])
+    ]
 )
 data class RecipeEntity(
     @PrimaryKey @ColumnInfo(name = "id") val id: String,
@@ -44,7 +44,7 @@ data class RecipeEntity(
     @ColumnInfo(name = "cooked_count") val cookedCount: Int,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
 )
 
 /** Entité Room de la table `ingredients` (design §7.1). Pas de `@ForeignKey` ; index sur le parent. */
@@ -52,8 +52,8 @@ data class RecipeEntity(
     tableName = "ingredients",
     indices = [
         Index(value = ["recipe_id", "position"]),
-        Index(value = ["normalized_name"]),
-    ],
+        Index(value = ["normalized_name"])
+    ]
 )
 data class IngredientEntity(
     @PrimaryKey @ColumnInfo(name = "id") val id: String,
@@ -69,13 +69,13 @@ data class IngredientEntity(
     @ColumnInfo(name = "note") val note: String?,
     @ColumnInfo(name = "original_text") val originalText: String?,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
 )
 
 /** Entité Room de la table `steps` (design §7.1). Pas de `@ForeignKey` ; index sur le parent. */
 @Entity(
     tableName = "steps",
-    indices = [Index(value = ["recipe_id", "position"])],
+    indices = [Index(value = ["recipe_id", "position"])]
 )
 data class StepEntity(
     @PrimaryKey @ColumnInfo(name = "id") val id: String,
@@ -85,5 +85,5 @@ data class StepEntity(
     @ColumnInfo(name = "text") val text: String,
     @ColumnInfo(name = "timer_seconds") val timerSeconds: Int?,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
 )

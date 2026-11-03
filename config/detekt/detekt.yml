@@ -23,7 +23,20 @@ complexity:
   TooManyFunctions:
     active: false
 
+empty-blocks:
+  EmptyFunctionBlock:
+    # Les faux DAO des tests implémentent des méthodes sans effet.
+    ignoreOverridden: true
+
+exceptions:
+  TooGenericExceptionThrown:
+    # Les tests simulent des pannes avec RuntimeException.
+    excludes: ['**/test/**']
+
 naming:
   FunctionNaming:
-    # Les noms de tests en français avec backticks sont autorisés.
-    ignoreAnnotated: ['Test', 'ParameterizedTest']
+    # Noms de tests en français entre backticks ; @Composable en PascalCase (convention Compose).
+    ignoreAnnotated: ['Test', 'ParameterizedTest', 'Composable']
+  MatchingDeclarationName:
+    # Un fichier d'écran Compose porte le nom de son @Composable, pas de l'objet de test tags qu'il déclare.
+    active: false

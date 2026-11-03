@@ -28,7 +28,7 @@ enum class AuthTokenStatus { OK, NOT_SIGNED_IN, RATE_LIMITED, PHONE_OFFLINE, ERR
 data class AuthRequestMessage(
     @SerialName("v") val version: Int = WearAuthPaths.PROTOCOL_VERSION,
     @SerialName("request_id") val requestId: String,
-    @SerialName("device_name") val deviceName: String,
+    @SerialName("device_name") val deviceName: String
 )
 
 /** téléphone → montre : réponse (code si OK, sinon statut d'erreur). */
@@ -39,13 +39,13 @@ data class AuthTokenMessage(
     @SerialName("status") val status: AuthTokenStatus,
     @SerialName("code") val code: String? = null,
     @SerialName("expires_at") val expiresAt: Long? = null,
-    @SerialName("retry_after_s") val retryAfterS: Int? = null,
+    @SerialName("retry_after_s") val retryAfterS: Int? = null
 )
 
 /** téléphone → montre : déconnexion. */
 @Serializable
 data class AuthLogoutMessage(
-    @SerialName("v") val version: Int = WearAuthPaths.PROTOCOL_VERSION,
+    @SerialName("v") val version: Int = WearAuthPaths.PROTOCOL_VERSION
 )
 
 /**
@@ -55,7 +55,10 @@ data class AuthLogoutMessage(
  */
 object WearAuthCodec {
 
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
     fun encodeRequest(msg: AuthRequestMessage): ByteArray =
         json.encodeToString(AuthRequestMessage.serializer(), msg).toByteArray(Charsets.UTF_8)

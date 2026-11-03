@@ -6,17 +6,17 @@ import androidx.lifecycle.viewModelScope
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.usecase.recipe.ObserveRecipe
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
-import java.util.UUID
-import javax.inject.Inject
 
 /** Détail d'une recette (design §11.5). L'id est passé par l'argument de navigation « recipeId ». */
 @HiltViewModel
 class RecipeDetailViewModel @Inject constructor(
     observeRecipe: ObserveRecipe,
-    savedStateHandle: SavedStateHandle,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val recipeId: String = requireNotNull(savedStateHandle["recipeId"])

@@ -1,8 +1,8 @@
 package com.smartrecipes.shared.config
 
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import java.util.UUID
 
 /** Vérifie les trois vecteurs fixes de design §4.3. */
 class DeterministicIdsTest {

@@ -38,8 +38,7 @@ object DatabaseModule {
     fun providePendingWriteDao(db: SmartRecipesDatabase): PendingWriteDao = db.pendingWriteDao()
 
     @Provides
-    fun provideUserRecipeStateDao(db: SmartRecipesDatabase): UserRecipeStateDao =
-        db.userRecipeStateDao()
+    fun provideUserRecipeStateDao(db: SmartRecipesDatabase): UserRecipeStateDao = db.userRecipeStateDao()
 
     @Provides
     @Singleton
@@ -51,9 +50,6 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideLocalWriter(
-        db: SmartRecipesDatabase,
-        queue: PendingWriteQueue,
-        clock: TrustedClock,
-    ): LocalWriter = LocalWriter(db, queue, clock)
+    fun provideLocalWriter(db: SmartRecipesDatabase, queue: PendingWriteQueue, clock: TrustedClock): LocalWriter =
+        LocalWriter(db, queue, clock)
 }

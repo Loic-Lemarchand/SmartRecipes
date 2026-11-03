@@ -1,7 +1,10 @@
 // functions/parse-recipe/parse-recipe.test.ts
-// Tests deno (branche IA mockée). Non exécutables ici (Deno absent) ; à lancer via `deno test`.
+// Tests deno (branche IA mockée) : `deno test --allow-all` depuis supabase/functions.
 
 import { assert, assertEquals, assertRejects } from "std/assert";
+
+// Gemini est simulé (geminiHttp) mais callGemini exige une clé : valeur factice de test.
+Deno.env.set("GEMINI_API_KEY", "test-key");
 import { handleParse } from "./index.ts";
 import { AppError } from "../_shared/errors.ts";
 import { assertSafeUrl } from "./fetch-page.ts";

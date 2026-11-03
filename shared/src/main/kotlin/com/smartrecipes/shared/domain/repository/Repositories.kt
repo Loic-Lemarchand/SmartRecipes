@@ -48,7 +48,10 @@ interface UserStateRepository {
     suspend fun markCooked(recipeId: RecipeId)
     suspend fun observeCookEvents(recipeId: RecipeId): Flow<List<CookEvent>>
     suspend fun setCookingProgress(recipeId: RecipeId, active: Boolean, step: Int?, servings: Int?)
-    suspend fun setCheckedIngredients(recipeId: RecipeId, checkedIngredientIds: List<com.smartrecipes.shared.domain.model.IngredientId>)
+    suspend fun setCheckedIngredients(
+        recipeId: RecipeId,
+        checkedIngredientIds: List<com.smartrecipes.shared.domain.model.IngredientId>
+    )
 }
 
 interface ProfileRepository {

@@ -8,13 +8,13 @@ import com.smartrecipes.shared.wearauth.WatchSession
 import com.smartrecipes.shared.wearauth.WearAuthCodec
 import com.smartrecipes.shared.wearauth.WearAuthPaths
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** Messages du téléphone relayés à l'écran d'authentification s'il est ouvert. */
 sealed interface PhoneAuthEvent {

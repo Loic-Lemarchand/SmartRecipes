@@ -1821,10 +1821,10 @@ Qualité : `ktlint` et `detekt` dans `./gradlew check`. Chaque tâche de tasks.m
 
 Hypothèses non vérifiées de la revue : la justification de D-12 est corrigée (choix de périmètre, pas une contrainte des bibliothèques) ; le droit `DELETE` sur `auth.sessions` est désormais vérifié par un test pgTAP avec repli écrit (D-6) ; les points Gemini (offre gratuite dans l'UE, unions avec `null` dans `responseJsonSchema`), Readability sous Deno 2 et la compatibilité Hilt / KSP2 / android-junit5 avec AGP 9.4.1 restent à vérifier à la tâche concernée, avec les replis déjà décrits (D-4, `responseSchema` + zod, D-11). Pour Readability : si `@mozilla/readability` + `linkedom` ne fonctionne pas sous l'Edge Runtime, repli sur une extraction maison (texte des balises `article`, `main`, puis `body` sans `script`/`style`/`nav`/`footer`), testée par les mêmes pages de test.
 
-### 19.2 Reformulations proposées pour `requirements.md` (à appliquer après validation, D-18)
+### 19.2 Reformulations de `requirements.md` (D-18)
 
-- Exigence 4.4 : « WHEN l'application s'ouvre, THE SYSTEM SHALL effectuer une synchronisation incrémentale des enregistrements modifiés depuis le dernier sync, c'est-à-dire dont l'horodatage serveur de dernière écriture (`synced_at`) est postérieur au curseur du dernier sync. » (D-3)
-- Exigence 8.4 : « WHEN la requête est valide, THE SYSTEM SHALL générer un code opaque à usage unique lié à l'utilisateur du JWT. » Nouvelle exigence 8.x : « WHEN la montre présente un code valide à l'Edge Function `redeem-device-session`, THE SYSTEM SHALL obtenir via l'API admin Supabase (`generateLink`) un jeton à usage unique échangeable par `verifyOtp`, et le renvoyer à la montre. » (D-2)
-- Exigence 20.2 : « WHEN une recette est créée depuis l'écran de création manuelle, THE SYSTEM SHALL l'enregistrer avec `origin = CREATED` ; WHEN elle est créée depuis le repli d'un import échoué, THE SYSTEM SHALL l'enregistrer avec `origin = IMPORTED`. » (D-15)
-- Exigence 38, nouveaux critères : « THE SYSTEM SHALL accepter les appels à `redeem-device-session` sans JWT, uniquement avec un code de session appareil valide, à usage unique et non expiré » ; « THE SYSTEM SHALL renvoyer les réponses de `create-device-session` et `redeem-device-session` avec `Cache-Control: no-store` et ne jamais journaliser le code ni le `token_hash`. »
+Appliquées : Ex. 4.4 (curseur `synced_at`), 8.4 (code opaque lié au JWT), 8.11 (`redeem-device-session`), 20.2 (`origin` selon le point d'entrée), 38.15 et 38.16 (`redeem-device-session` sans JWT, `no-store`, aucun code ni `token_hash` journalisé).
 
+### 19.3 Deuxième revue (`design-review.md`, itération 2)
+
+Les 5 constats sont traités dans ce document : `ENSURE_THEN_PATCH` pour `user_recipe_state` (§7.2, §7.3), liste des écritures de la montre (§3.3), espaces de noms UUID v5 (§4.3), seuil d'inactivité des montres porté à 90 jours (§4.5, §4.6) ; les reformulations de §19.2 sont reportées dans `requirements.md`.

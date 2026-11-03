@@ -20,15 +20,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecipeDetailScreen(
-    modifier: Modifier = Modifier,
-    viewModel: RecipeDetailViewModel = hiltViewModel(),
-) {
+fun RecipeDetailScreen(modifier: Modifier = Modifier, viewModel: RecipeDetailViewModel = hiltViewModel()) {
     val recipe by viewModel.recipe.collectAsStateWithLifecycle()
 
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text(recipe?.title ?: "Recette") }) },
+        topBar = { TopAppBar(title = { Text(recipe?.title ?: "Recette") }) }
     ) { padding ->
         val r = recipe
         if (r == null) {
@@ -41,7 +38,7 @@ fun RecipeDetailScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             r.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 
@@ -55,7 +52,9 @@ fun RecipeDetailScreen(
             if (r.ingredients.isNotEmpty()) {
                 Text("Ingrédients", style = MaterialTheme.typography.titleMedium)
                 r.ingredients.forEach { ing ->
-                    val qty = ing.quantity?.let { q -> "${formatQty(q)} ${ing.unit?.name.orEmpty()} ".trim() + " " } ?: ""
+                    val qty = ing.quantity
+                        ?.let { q -> "${formatQty(q)} ${ing.unit?.name.orEmpty()} ".trim() + " " }
+                        ?: ""
                     Text("• $qty${ing.name}", style = MaterialTheme.typography.bodyMedium)
                 }
             }
@@ -72,5 +71,4 @@ fun RecipeDetailScreen(
     }
 }
 
-private fun formatQty(q: Double): String =
-    if (q == q.toLong().toDouble()) q.toLong().toString() else q.toString()
+private fun formatQty(q: Double): String = if (q == q.toLong().toDouble()) q.toLong().toString() else q.toString()

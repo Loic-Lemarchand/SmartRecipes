@@ -7,18 +7,18 @@ import com.smartrecipes.shared.data.remote.DeviceSessionsDataSource
 import com.smartrecipes.shared.data.remote.dto.DeviceSessionDto
 import com.smartrecipes.shared.logging.AppLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** Ligne affichée : nom de la montre et « vue le … » (design §9.5). */
 data class DeviceRow(val id: String, val name: String, val lastSeen: String?)
@@ -28,7 +28,7 @@ data class ConnectedDevicesUiState(
     val devices: List<DeviceRow> = emptyList(),
     /** Message ponctuel (snackbar) ; consommé par [ConnectedDevicesViewModel.messageShown]. */
     val message: String? = null,
-    val disconnectingId: String? = null,
+    val disconnectingId: String? = null
 )
 
 /**
@@ -39,7 +39,7 @@ data class ConnectedDevicesUiState(
 @HiltViewModel
 class ConnectedDevicesViewModel @Inject constructor(
     private val deviceSessions: DeviceSessionsDataSource,
-    private val coordinator: WatchAuthCoordinator,
+    private val coordinator: WatchAuthCoordinator
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ConnectedDevicesUiState())
@@ -87,7 +87,7 @@ class ConnectedDevicesViewModel @Inject constructor(
     private fun toRow(dto: DeviceSessionDto) = DeviceRow(
         id = dto.id,
         name = dto.deviceName,
-        lastSeen = dto.lastSeenAt?.let(::formatLastSeen),
+        lastSeen = dto.lastSeenAt?.let(::formatLastSeen)
     )
 
     private fun formatLastSeen(iso: String): String? = runCatching {

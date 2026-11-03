@@ -18,6 +18,7 @@ class WatchAuthViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
     @BeforeEach fun setUp() = Dispatchers.setMain(dispatcher)
+
     @AfterEach fun tearDown() = Dispatchers.resetMain()
 
     private class FakeMessenger(var reach: PhoneReachability, private val sent: Boolean = true) : PhoneMessenger {
@@ -40,7 +41,7 @@ class WatchAuthViewModelTest {
     private fun vm(
         messenger: PhoneMessenger = FakeMessenger(PhoneReachability.REACHABLE),
         redeemer: CodeRedeemer = FakeRedeemer(RedeemOutcome.Success),
-        session: Boolean = false,
+        session: Boolean = false
     ) = WatchAuthViewModel(messenger, redeemer, "Watch", hasValidSession = { session })
 
     /** Exécute les tâches prêtes sans avancer l'horloge virtuelle (le délai de 15 s ne part pas). */

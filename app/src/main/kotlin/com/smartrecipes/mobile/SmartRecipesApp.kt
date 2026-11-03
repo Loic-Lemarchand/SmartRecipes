@@ -9,12 +9,12 @@ import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.status.SessionStatus
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * Application téléphone SmartRecipes (point d'entrée Hilt). Fournit la configuration WorkManager

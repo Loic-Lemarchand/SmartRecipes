@@ -25,7 +25,7 @@ import dagger.assisted.AssistedInject
 class WatchAuthWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val coordinator: WatchAuthCoordinator,
+    private val coordinator: WatchAuthCoordinator
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -39,7 +39,7 @@ class WatchAuthWorker @AssistedInject constructor(
     override suspend fun getForegroundInfo(): ForegroundInfo {
         val manager = applicationContext.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Connexion de la montre", NotificationManager.IMPORTANCE_MIN),
+            NotificationChannel(CHANNEL_ID, "Connexion de la montre", NotificationManager.IMPORTANCE_MIN)
         )
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher)

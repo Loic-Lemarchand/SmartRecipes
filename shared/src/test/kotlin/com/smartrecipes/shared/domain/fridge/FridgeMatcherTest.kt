@@ -6,11 +6,11 @@ import com.smartrecipes.shared.domain.model.Origin
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.Visibility
 import com.smartrecipes.shared.domain.normalization.IngredientNameNormalizer
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.Instant
-import java.util.UUID
 
 /** Tests de « Mon frigo » (design §11.2). */
 class FridgeMatcherTest {
@@ -48,7 +48,7 @@ class FridgeMatcherTest {
         val result = matcher.match(
             listOf(recette),
             fridgeEntries = listOf("parmesan"),
-            pantryStaples = setOf("pates"),
+            pantryStaples = setOf("pates")
         )
         assertTrue(result.first().missingCount == 0 || result.first().matchedCount >= 1)
     }
@@ -63,9 +63,9 @@ class FridgeMatcherTest {
         ingredients = ingredientNames.mapIndexed { index, name ->
             Ingredient(
                 UUID.randomUUID(), index, null, null, null, null, name, null, null,
-                IngredientNameNormalizer.normalize(name),
+                IngredientNameNormalizer.normalize(name)
             )
         },
-        steps = emptyList(), cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH,
+        steps = emptyList(), cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH
     )
 }

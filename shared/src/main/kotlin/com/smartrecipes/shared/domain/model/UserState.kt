@@ -20,7 +20,7 @@ data class UserRecipeState(
     val cookingStep: Int?,
     val cookingServings: Int?,
     val checkedIngredientIds: List<IngredientId>,
-    val updatedAt: Instant,
+    val updatedAt: Instant
 )
 
 /** Appareil ayant réalisé une recette (design §3.3). */
@@ -32,5 +32,5 @@ data class CookEvent(
     val ownerId: UserId,
     val recipeId: RecipeId,
     val device: CookDevice,
-    val cookedAt: Instant,
+    val cookedAt: Instant
 )

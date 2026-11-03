@@ -33,11 +33,11 @@ class UrlNormalizerTest {
             Arguments.of("https://m.example.com/r?b=2&a=1", "https://example.com/r?a=1&b=2"),
             Arguments.of(
                 "https://example.com/r?utm_source=x&id=5&fbclid=abc",
-                "https://example.com/r?id=5",
+                "https://example.com/r?id=5"
             ),
             Arguments.of("https://example.com/page#section", "https://example.com/page"),
             Arguments.of("http://example.com/", "http://example.com/"),
-            Arguments.of("https://example.com/a/b/?ref=home&igsh=zz", "https://example.com/a/b"),
+            Arguments.of("https://example.com/a/b/?ref=home&igsh=zz", "https://example.com/a/b")
         )
     }
 }

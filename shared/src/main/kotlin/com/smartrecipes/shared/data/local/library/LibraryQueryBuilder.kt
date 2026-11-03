@@ -22,7 +22,7 @@ data class LibraryFilter(
     val maxTotalTimeMin: Int? = null,
     val favoritesOnly: Boolean = false,
     val cooked: CookedFilter = CookedFilter.ANY,
-    val sort: LibrarySort = LibrarySort.RECENT,
+    val sort: LibrarySort = LibrarySort.RECENT
 )
 
 /**
@@ -41,13 +41,13 @@ object LibraryQueryBuilder {
         if (needsState) {
             sql.append(
                 " LEFT JOIN user_recipe_state s " +
-                    "ON s.recipe_id = r.id AND s.deleted_at IS NULL",
+                    "ON s.recipe_id = r.id AND s.deleted_at IS NULL"
             )
         }
         if (filter.collectionId != null) {
             sql.append(
                 " JOIN collection_recipes cr " +
-                    "ON cr.recipe_id = r.id AND cr.deleted_at IS NULL AND cr.collection_id = ?",
+                    "ON cr.recipe_id = r.id AND cr.deleted_at IS NULL AND cr.collection_id = ?"
             )
             args.add(filter.collectionId)
         }
@@ -88,7 +88,7 @@ object LibraryQueryBuilder {
                 LibrarySort.ALPHABETICAL -> "r.title COLLATE NOCASE ASC"
                 LibrarySort.MOST_COOKED -> "r.cooked_count DESC, r.updated_at DESC"
                 LibrarySort.TOTAL_TIME -> "r.total_time IS NULL, r.total_time ASC"
-            },
+            }
         )
 
         return SimpleSQLiteQuery(sql.toString(), args.toTypedArray())

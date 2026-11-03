@@ -14,25 +14,24 @@ import com.smartrecipes.shared.domain.model.UnitSystem
 import com.smartrecipes.shared.domain.model.UserPreferences
 import com.smartrecipes.shared.domain.repository.PreferencesRepository
 import com.smartrecipes.shared.domain.repository.ProfileRepository
+import java.time.Instant
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import java.time.Instant
-import java.util.UUID
 
 /** Préférences synchronisées (design §13.1). Écrites en UPSERT (registre SyncTable). */
 class PreferencesRepositoryImpl(
     private val dao: PreferencesDao,
     private val localWriter: LocalWriter,
     private val currentUser: CurrentUserProvider,
-    private val json: Json = Json { encodeDefaults = true },
+    private val json: Json = Json { encodeDefaults = true }
 ) : PreferencesRepository {
 
-    override fun observePreferences(): Flow<UserPreferences> =
-        dao.observe().map { it?.toDomain() ?: defaultPrefs() }
+    override fun observePreferences(): Flow<UserPreferences> = dao.observe().map { it?.toDomain() ?: defaultPrefs() }
 
     override suspend fun update(preferences: UserPreferences) {
         localWriter.write {
@@ -47,7 +46,12 @@ class PreferencesRepositoryImpl(
                 put("smart_collections_enabled", JsonPrimitive(preferences.smartCollectionsEnabled))
                 put("updated_at", JsonPrimitive(TimeMapping.millisToIso(updatedAt)))
             }
-            enqueue(SyncTable.USER_PREFERENCES, preferences.ownerId.toString(), WriteOp.UPSERT, json.encodeToString(JsonObject.serializer(), payload))
+            enqueue(
+                SyncTable.USER_PREFERENCES,
+                preferences.ownerId.toString(),
+                WriteOp.UPSERT,
+                json.encodeToString(JsonObject.serializer(), payload)
+            )
         }
     }
 
@@ -56,7 +60,7 @@ class PreferencesRepositoryImpl(
         return UserPreferences(
             ownerId = owner, unitSystem = UnitSystem.METRIC, language = "fr", defaultServings = 4,
             dietFlags = emptySet(), pantryStaples = emptySet(), smartCollectionsEnabled = false,
-            clipboardImportEnabled = true, updatedAt = Instant.EPOCH,
+            clipboardImportEnabled = true, updatedAt = Instant.EPOCH
         )
     }
 
@@ -64,7 +68,7 @@ class PreferencesRepositoryImpl(
         ownerId = ownerId.toString(), unitSystem = unitSystem.name, language = language,
         defaultServings = defaultServings, dietFlags = dietFlags.map { it.name },
         pantryStaples = pantryStaples.toList(), smartCollectionsEnabled = smartCollectionsEnabled,
-        clipboardImportEnabled = clipboardImportEnabled, updatedAt = updatedAt, deletedAt = null,
+        clipboardImportEnabled = clipboardImportEnabled, updatedAt = updatedAt, deletedAt = null
     )
 
     private fun UserPreferencesEntity.toDomain() = UserPreferences(
@@ -74,7 +78,7 @@ class PreferencesRepositoryImpl(
         dietFlags = dietFlags.mapNotNull { runCatching { DietFlag.valueOf(it) }.getOrNull() }.toSet(),
         pantryStaples = pantryStaples.toSet(), smartCollectionsEnabled = smartCollectionsEnabled,
         clipboardImportEnabled = clipboardImportEnabled,
-        updatedAt = TimeMapping.millisToInstant(updatedAt),
+        updatedAt = TimeMapping.millisToInstant(updatedAt)
     )
 }
 
@@ -83,7 +87,7 @@ class ProfileRepositoryImpl(
     private val dao: ProfileDao,
     private val localWriter: LocalWriter,
     private val currentUser: CurrentUserProvider,
-    private val json: Json = Json { encodeDefaults = true },
+    private val json: Json = Json { encodeDefaults = true }
 ) : ProfileRepository {
 
     override fun observeProfile(): Flow<Profile?> = dao.observe().map { it?.toDomain() }
@@ -97,12 +101,20 @@ class ProfileRepositoryImpl(
                 put("pseudo", JsonPrimitive(username))
                 put("updated_at", JsonPrimitive(TimeMapping.millisToIso(updatedAt)))
             }
-            enqueue(SyncTable.PROFILES, ownerId.toString(), WriteOp.PATCH, json.encodeToString(JsonObject.serializer(), payload))
+            enqueue(
+                SyncTable.PROFILES,
+                ownerId.toString(),
+                WriteOp.PATCH,
+                json.encodeToString(JsonObject.serializer(), payload)
+            )
         }
     }
 
     private fun com.smartrecipes.shared.data.local.entity.ProfileEntity.toDomain() = Profile(
-        id = UUID.fromString(id), username = username, avatarUrl = avatarUrl,
-        createdAt = TimeMapping.millisToInstant(createdAt), updatedAt = TimeMapping.millisToInstant(updatedAt),
+        id = UUID.fromString(id),
+        username = username,
+        avatarUrl = avatarUrl,
+        createdAt = TimeMapping.millisToInstant(createdAt),
+        updatedAt = TimeMapping.millisToInstant(updatedAt)
     )
 }

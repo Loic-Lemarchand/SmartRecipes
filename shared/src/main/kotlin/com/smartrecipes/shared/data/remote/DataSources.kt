@@ -1,5 +1,11 @@
 package com.smartrecipes.shared.data.remote
 
+import com.smartrecipes.shared.data.remote.dto.FunctionErrorDto
+import com.smartrecipes.shared.data.remote.dto.ParseRequestDto
+import com.smartrecipes.shared.data.remote.dto.ParseResponseDto
+import com.smartrecipes.shared.domain.model.ImportError
+import com.smartrecipes.shared.domain.model.ImportException
+import com.smartrecipes.shared.logging.AppLogger
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.functions.functions
@@ -7,11 +13,7 @@ import io.github.jan.supabase.storage.storage
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
-import com.smartrecipes.shared.data.remote.dto.FunctionErrorDto
-import com.smartrecipes.shared.data.remote.dto.ParseRequestDto
-import com.smartrecipes.shared.data.remote.dto.ParseResponseDto
-import com.smartrecipes.shared.domain.model.ImportError
-import com.smartrecipes.shared.domain.model.ImportException
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -21,7 +23,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
-import kotlin.time.Duration.Companion.hours
 
 /** Résultat brut d'un appel d'Edge Function, sans exception (design §6.1). */
 sealed interface FunctionCallResult {
@@ -38,7 +39,10 @@ sealed interface FunctionCallResult {
 /** Appel des Edge Functions (parse-recipe, create-device-session…), design §6. */
 class FunctionsDataSource(
     private val client: SupabaseClient,
-    private val json: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true },
+    private val json: Json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 ) {
 
     /**
@@ -51,7 +55,7 @@ class FunctionsDataSource(
         val response = client.functions.invoke(
             function = functionName,
             body = body,
-            headers = Headers.build { append(HttpHeaders.ContentType, "application/json") },
+            headers = Headers.build { append(HttpHeaders.ContentType, "application/json") }
         )
         FunctionCallResult.Ok(response.bodyAsText())
     } catch (e: CancellationException) {
@@ -59,6 +63,7 @@ class FunctionsDataSource(
     } catch (e: RestException) {
         FunctionCallResult.Failed(e.statusCode, decodeError(e.error))
     } catch (e: Exception) {
+        AppLogger.warn("edge_function_unreachable", e)
         FunctionCallResult.Network
     }
 
@@ -73,18 +78,16 @@ class FunctionsDataSource(
      */
     suspend fun parseRecipe(request: ParseRequestDto): ParseResponseDto {
         val body = json.encodeToJsonElement(ParseRequestDto.serializer(), request).jsonObject
-        when (val result = call("parse-recipe", body)) {
+        val error = when (val result = call("parse-recipe", body)) {
             is FunctionCallResult.Ok ->
-                return runCatching { json.decodeFromString(ParseResponseDto.serializer(), result.body) }
-                    .getOrElse { throw ImportException(ImportError.AiInvalidResponse) }
-            is FunctionCallResult.Failed -> {
-                val err = result.error
-                throw ImportException(
-                    if (err != null) ImportErrorMapper.map(err.error, err.hint, err.retryAfterS) else ImportError.Unknown,
+                return decodeOrNull(ParseResponseDto.serializer(), result.body) ?: throw ImportException(
+                    ImportError.AiInvalidResponse
                 )
-            }
-            FunctionCallResult.Network -> throw ImportException(ImportError.Network)
+            is FunctionCallResult.Failed ->
+                result.error?.let { ImportErrorMapper.map(it.error, it.hint, it.retryAfterS) } ?: ImportError.Unknown
+            FunctionCallResult.Network -> ImportError.Network
         }
+        throw ImportException(error)
     }
 
     /**
@@ -120,7 +123,11 @@ class FunctionsDataSource(
                     ?.let { RedeemDeviceCodeResult.TokenHash(it.tokenHash) }
                     ?: RedeemDeviceCodeResult.Failed
             is FunctionCallResult.Failed ->
-                if (result.error?.error == "CODE_INVALID") RedeemDeviceCodeResult.CodeInvalid else RedeemDeviceCodeResult.Failed
+                if (result.error?.error == "CODE_INVALID") {
+                    RedeemDeviceCodeResult.CodeInvalid
+                } else {
+                    RedeemDeviceCodeResult.Failed
+                }
             FunctionCallResult.Network -> RedeemDeviceCodeResult.Offline
         }
     }
@@ -150,24 +157,23 @@ sealed interface RedeemDeviceCodeResult {
 @Serializable
 internal data class CreateDeviceSessionResponseDto(
     @SerialName("code") val code: String,
-    @SerialName("expires_in") val expiresIn: Int,
+    @SerialName("expires_in") val expiresIn: Int
 )
 
 @Serializable
 internal data class RedeemDeviceSessionResponseDto(
     @SerialName("token_hash") val tokenHash: String,
-    @SerialName("type") val type: String = "email",
+    @SerialName("type") val type: String = "email"
 )
 
 /** Accès au Storage privé `recipe-images` (URLs signées), design §5.3. */
 class StorageDataSource(
     private val client: SupabaseClient,
-    private val bucket: String = "recipe-images",
+    private val bucket: String = "recipe-images"
 ) {
 
     /** URL signée valable 1 h pour afficher une image (design §5.3). */
-    suspend fun signedUrl(path: String): String =
-        client.storage.from(bucket).createSignedUrl(path, 1.hours)
+    suspend fun signedUrl(path: String): String = client.storage.from(bucket).createSignedUrl(path, 1.hours)
 
     /** Téléverse une image WebP (≤ 2 MiB imposé par le bucket). */
     suspend fun upload(path: String, bytes: ByteArray, upsert: Boolean = false) {

@@ -24,9 +24,19 @@ class SyncStatusStore {
     private val _state = MutableStateFlow<SyncState>(SyncState.UpToDate(null))
     val state: StateFlow<SyncState> = _state.asStateFlow()
 
-    fun setSyncing() { _state.value = SyncState.Syncing }
-    fun setUpToDate(lastSyncAtMillis: Long?) { _state.value = SyncState.UpToDate(lastSyncAtMillis) }
-    fun setPending(count: Int) { _state.value = SyncState.Pending(count) }
-    fun setOffline() { _state.value = SyncState.Offline }
-    fun setError(cause: SyncErrorCause) { _state.value = SyncState.Error(cause) }
+    fun setSyncing() {
+        _state.value = SyncState.Syncing
+    }
+    fun setUpToDate(lastSyncAtMillis: Long?) {
+        _state.value = SyncState.UpToDate(lastSyncAtMillis)
+    }
+    fun setPending(count: Int) {
+        _state.value = SyncState.Pending(count)
+    }
+    fun setOffline() {
+        _state.value = SyncState.Offline
+    }
+    fun setError(cause: SyncErrorCause) {
+        _state.value = SyncState.Error(cause)
+    }
 }

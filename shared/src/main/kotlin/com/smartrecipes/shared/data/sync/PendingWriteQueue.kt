@@ -21,20 +21,17 @@ import kotlinx.serialization.json.buildJsonObject
  */
 class PendingWriteQueue(
     private val dao: PendingWriteDao,
-    private val json: Json = Json { encodeDefaults = true; ignoreUnknownKeys = true },
+    private val json: Json = Json {
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+    }
 ) {
 
     /**
      * Insère ou fusionne une écriture. [payload] est un objet JSON : DTO complet pour UPSERT,
      * colonnes seules pour PATCH / ENSURE_THEN_PATCH.
      */
-    suspend fun enqueue(
-        table: String,
-        rowId: String,
-        op: WriteOp,
-        payload: String,
-        updatedAt: Long,
-    ) {
+    suspend fun enqueue(table: String, rowId: String, op: WriteOp, payload: String, updatedAt: Long) {
         SyncTable.requireAllowed(table, op)
 
         val existing = dao.find(table, rowId)
@@ -45,8 +42,8 @@ class PendingWriteQueue(
                     rowId = rowId,
                     op = op,
                     payload = payload,
-                    updatedAt = updatedAt,
-                ),
+                    updatedAt = updatedAt
+                )
             )
             return
         }
@@ -56,18 +53,15 @@ class PendingWriteQueue(
         dao.updateCoalesced(existing.seq, mergedOp.name, mergedPayload, mergedUpdatedAt)
     }
 
-    private fun coalesce(
-        existing: PendingWriteEntity,
-        newOp: WriteOp,
-        newPayload: String,
-    ): Pair<WriteOp, String> = when {
-        // UPSERT l'emporte toujours : la ligne complète est la plus récente.
-        newOp == WriteOp.UPSERT -> WriteOp.UPSERT to newPayload
-        // Nouvelle écriture PATCH/ENSURE sur un UPSERT existant : fusionner dans le payload UPSERT.
-        existing.op == WriteOp.UPSERT -> WriteOp.UPSERT to mergeColumns(existing.payload, newPayload)
-        // Deux PATCH (ou deux ENSURE_THEN_PATCH) : fusion des colonnes, dernière valeur gagnante.
-        else -> newOp to mergeColumns(existing.payload, newPayload)
-    }
+    private fun coalesce(existing: PendingWriteEntity, newOp: WriteOp, newPayload: String): Pair<WriteOp, String> =
+        when {
+            // UPSERT l'emporte toujours : la ligne complète est la plus récente.
+            newOp == WriteOp.UPSERT -> WriteOp.UPSERT to newPayload
+            // Nouvelle écriture PATCH/ENSURE sur un UPSERT existant : fusionner dans le payload UPSERT.
+            existing.op == WriteOp.UPSERT -> WriteOp.UPSERT to mergeColumns(existing.payload, newPayload)
+            // Deux PATCH (ou deux ENSURE_THEN_PATCH) : fusion des colonnes, dernière valeur gagnante.
+            else -> newOp to mergeColumns(existing.payload, newPayload)
+        }
 
     /** Fusionne deux objets JSON de colonnes ; les clés de [incoming] écrasent celles de [base]. */
     private fun mergeColumns(base: String, incoming: String): String {

@@ -16,7 +16,7 @@ data class ParsedQuantity(
     val quantityMax: Double?,
     val unit: UnitCode?,
     val name: String,
-    val note: String?,
+    val note: String?
 )
 
 /**
@@ -30,7 +30,7 @@ object QuantityParser {
         '½' to 0.5, '⅓' to (1.0 / 3.0), '⅔' to (2.0 / 3.0),
         '¼' to 0.25, '¾' to 0.75, '⅛' to 0.125,
         '⅕' to 0.2, '⅖' to 0.4, '⅗' to 0.6, '⅘' to 0.8,
-        '⅙' to (1.0 / 6.0), '⅚' to (5.0 / 6.0),
+        '⅙' to (1.0 / 6.0), '⅚' to (5.0 / 6.0)
     )
 
     private val WORD_NUMBERS = mapOf(
@@ -41,12 +41,12 @@ object QuantityParser {
         "four" to 4.0, "five" to 5.0, "six" to 6.0, "seven" to 7.0, "eight" to 8.0,
         "nine" to 9.0, "ten" to 10.0, "eleven" to 11.0, "twelve" to 12.0,
         "demi" to 0.5, "demie" to 0.5, "half" to 0.5,
-        "douzaine" to 12.0, "dozen" to 12.0,
+        "douzaine" to 12.0, "dozen" to 12.0
     )
 
     private val NON_QUANTIFIABLE = listOf(
         "selon le gout", "selon votre gout", "a votre gout", "au gout",
-        "to taste", "qs", "q s", "q.s.", "as needed", "as desired",
+        "to taste", "qs", "q s", "q.s.", "as needed", "as desired"
     )
 
     private val RANGE_SEPARATOR = Regex("\\s*(?:a|to|-|–|/)\\s*")
@@ -140,7 +140,7 @@ object QuantityParser {
             // (« une douzaine » = 12, « a dozen » = 12, « deux douzaines » = 24).
             val dozenRegex = Regex(
                 "^(\\p{L}+)\\s+(douzaines?|dozen)",
-                RegexOption.IGNORE_CASE,
+                RegexOption.IGNORE_CASE
             )
             val dozenMatch = dozenRegex.find(text)
             if (dozenMatch != null) {

@@ -8,10 +8,10 @@ import com.smartrecipes.shared.wearauth.AuthTokenMessage
 import com.smartrecipes.shared.wearauth.WearAuthCodec
 import com.smartrecipes.shared.wearauth.WearAuthPaths
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.tasks.await
 
 /** Envoi Data Layer du téléphone vers les montres (design §9.1). Abstrait pour les tests. */
 interface WearMessenger {
@@ -29,7 +29,7 @@ interface WearMessenger {
 /** Implémentation MessageClient / CapabilityClient / NodeClient. */
 @Singleton
 class PlayServicesWearMessenger @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @ApplicationContext private val context: Context
 ) : WearMessenger {
 
     private val capabilityClient by lazy { Wearable.getCapabilityClient(context) }

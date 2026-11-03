@@ -8,7 +8,7 @@ data class RemoteRow(
     val id: String,
     val syncedAtMillis: Long,
     val updatedAtMillis: Long,
-    val deleted: Boolean,
+    val deleted: Boolean
 )
 
 /**
@@ -20,12 +20,7 @@ interface RemoteGateway {
      * @return jusqu'à [limit] lignes où `synced_at > fromSyncedAt` OU
      *   (`synced_at = fromSyncedAt` ET `id > fromId`), triées par (synced_at, id).
      */
-    suspend fun pullPage(
-        table: String,
-        fromSyncedAtMillis: Long,
-        fromId: String,
-        limit: Int,
-    ): List<RemoteRow>
+    suspend fun pullPage(table: String, fromSyncedAtMillis: Long, fromId: String, limit: Int): List<RemoteRow>
 }
 
 /**
@@ -58,7 +53,7 @@ class SyncEngine(
     private val cursors: SyncCursorStore,
     private val pusher: Pusher,
     private val tables: List<String> = SyncTable.pullOrder,
-    private val pageSize: Int = PAGE_SIZE,
+    private val pageSize: Int = PAGE_SIZE
 ) {
     private val mutex = Mutex()
 

@@ -6,8 +6,8 @@ import com.smartrecipes.shared.data.local.entity.StepEntity
 import com.smartrecipes.shared.data.remote.dto.IngredientDto
 import com.smartrecipes.shared.data.remote.dto.RecipeDto
 import com.smartrecipes.shared.data.remote.dto.StepDto
-import com.smartrecipes.shared.domain.model.Difficulty
 import com.smartrecipes.shared.domain.model.DietFlag
+import com.smartrecipes.shared.domain.model.Difficulty
 import com.smartrecipes.shared.domain.model.Ingredient
 import com.smartrecipes.shared.domain.model.Origin
 import com.smartrecipes.shared.domain.model.Recipe
@@ -20,11 +20,7 @@ import java.util.UUID
 object RecipeMappers {
 
     // --- Entité Room → Domaine ---
-    fun toDomain(
-        recipe: RecipeEntity,
-        ingredients: List<IngredientEntity>,
-        steps: List<StepEntity>,
-    ): Recipe = Recipe(
+    fun toDomain(recipe: RecipeEntity, ingredients: List<IngredientEntity>, steps: List<StepEntity>): Recipe = Recipe(
         id = UUID.fromString(recipe.id),
         ownerId = UUID.fromString(recipe.ownerId),
         visibility = Visibility.valueOf(recipe.visibility),
@@ -49,7 +45,7 @@ object RecipeMappers {
         steps = steps.sortedBy { it.position }.map(::stepToDomain),
         cookedCount = recipe.cookedCount,
         createdAt = TimeMapping.millisToInstant(recipe.createdAt),
-        updatedAt = TimeMapping.millisToInstant(recipe.updatedAt),
+        updatedAt = TimeMapping.millisToInstant(recipe.updatedAt)
     )
 
     private fun ingredientToDomain(e: IngredientEntity): Ingredient = Ingredient(
@@ -62,45 +58,44 @@ object RecipeMappers {
         name = e.name,
         note = e.note,
         originalText = e.originalText,
-        normalizedName = e.normalizedName,
+        normalizedName = e.normalizedName
     )
 
     private fun stepToDomain(e: StepEntity): Step = Step(
         id = UUID.fromString(e.id),
         position = e.position,
         text = e.text,
-        timerSeconds = e.timerSeconds,
+        timerSeconds = e.timerSeconds
     )
 
     // --- Domaine → Entité Room (updated_at posé par LocalWriter, non ici) ---
-    fun toEntity(recipe: Recipe, updatedAtMillis: Long, deletedAtMillis: Long? = null): RecipeEntity =
-        RecipeEntity(
-            id = recipe.id.toString(),
-            ownerId = recipe.ownerId.toString(),
-            visibility = recipe.visibility.name,
-            origin = recipe.origin.name,
-            forkedFromId = recipe.forkedFromId?.toString(),
-            sourceUrl = recipe.sourceUrl,
-            sourceUrlNormalized = null,
-            sourceName = recipe.sourceName,
-            title = recipe.title,
-            description = recipe.description,
-            servings = recipe.servings,
-            prepTimeMin = recipe.prepTimeMin,
-            cookTimeMin = recipe.cookTimeMin,
-            totalTimeMin = recipe.totalTimeMin,
-            difficulty = recipe.difficulty?.name,
-            cuisine = recipe.cuisine,
-            imagePath = recipe.imagePath,
-            thumbPath = recipe.thumbPath,
-            tags = recipe.tags,
-            dietFlags = recipe.dietFlags.map { it.name },
-            language = recipe.language,
-            cookedCount = recipe.cookedCount,
-            createdAt = TimeMapping.instantToMillis(recipe.createdAt),
-            updatedAt = updatedAtMillis,
-            deletedAt = deletedAtMillis,
-        )
+    fun toEntity(recipe: Recipe, updatedAtMillis: Long, deletedAtMillis: Long? = null): RecipeEntity = RecipeEntity(
+        id = recipe.id.toString(),
+        ownerId = recipe.ownerId.toString(),
+        visibility = recipe.visibility.name,
+        origin = recipe.origin.name,
+        forkedFromId = recipe.forkedFromId?.toString(),
+        sourceUrl = recipe.sourceUrl,
+        sourceUrlNormalized = null,
+        sourceName = recipe.sourceName,
+        title = recipe.title,
+        description = recipe.description,
+        servings = recipe.servings,
+        prepTimeMin = recipe.prepTimeMin,
+        cookTimeMin = recipe.cookTimeMin,
+        totalTimeMin = recipe.totalTimeMin,
+        difficulty = recipe.difficulty?.name,
+        cuisine = recipe.cuisine,
+        imagePath = recipe.imagePath,
+        thumbPath = recipe.thumbPath,
+        tags = recipe.tags,
+        dietFlags = recipe.dietFlags.map { it.name },
+        language = recipe.language,
+        cookedCount = recipe.cookedCount,
+        createdAt = TimeMapping.instantToMillis(recipe.createdAt),
+        updatedAt = updatedAtMillis,
+        deletedAt = deletedAtMillis
+    )
 
     // --- DTO Supabase → Entité Room (synced_at ignoré ici : géré par le curseur) ---
     fun dtoToEntity(dto: RecipeDto): RecipeEntity = RecipeEntity(
@@ -128,7 +123,7 @@ object RecipeMappers {
         cookedCount = dto.cookedCount,
         createdAt = TimeMapping.isoToMillis(dto.createdAt),
         updatedAt = TimeMapping.isoToMillis(dto.updatedAt),
-        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt),
+        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt)
     )
 
     fun dtoToEntity(dto: IngredientDto): IngredientEntity = IngredientEntity(
@@ -145,7 +140,7 @@ object RecipeMappers {
         note = dto.note,
         originalText = dto.originalText,
         updatedAt = TimeMapping.isoToMillis(dto.updatedAt),
-        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt),
+        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt)
     )
 
     fun dtoToEntity(dto: StepDto): StepEntity = StepEntity(
@@ -156,6 +151,6 @@ object RecipeMappers {
         text = dto.text,
         timerSeconds = dto.timerSeconds,
         updatedAt = TimeMapping.isoToMillis(dto.updatedAt),
-        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt),
+        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt)
     )
 }

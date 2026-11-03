@@ -29,7 +29,7 @@ class LibraryQueryBuilderTest {
             maxTotalTimeMin = 30,
             favoritesOnly = true,
             cooked = CookedFilter.COOKED,
-            sort = LibrarySort.ALPHABETICAL,
+            sort = LibrarySort.ALPHABETICAL
         )
         val q = LibraryQueryBuilder.build(filter, owner)
         val sql = q.sql
@@ -65,7 +65,7 @@ class LibraryQueryBuilderTest {
             collectionId = "col-1",
             tags = listOf("t"),
             difficulty = "EASY",
-            maxTotalTimeMin = 30,
+            maxTotalTimeMin = 30
         )
         val q = LibraryQueryBuilder.build(filter, owner)
         // owner + collection + difficulty + maxTime + 1 tag LIKE = 5 liaisons.

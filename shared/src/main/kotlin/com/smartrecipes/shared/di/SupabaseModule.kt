@@ -36,8 +36,7 @@ object SupabaseModule {
 
     @Provides
     @Singleton
-    fun provideAead(@ApplicationContext context: Context): Aead =
-        TinkAeadProvider(context).aead()
+    fun provideAead(@ApplicationContext context: Context): Aead = TinkAeadProvider(context).aead()
 
     @Provides
     @Singleton
@@ -51,35 +50,28 @@ object SupabaseModule {
 
     @Provides
     @Singleton
-    fun provideInstallationId(@ApplicationContext context: Context): InstallationId =
-        InstallationId(context)
+    fun provideInstallationId(@ApplicationContext context: Context): InstallationId = InstallationId(context)
 
     @Provides
     @Singleton
-    fun provideSupabaseClient(
-        config: SupabaseConfig,
-        sessionManager: SessionManager,
-    ): SupabaseClient = SupabaseClientFactory.create(config, sessionManager)
+    fun provideSupabaseClient(config: SupabaseConfig, sessionManager: SessionManager): SupabaseClient =
+        SupabaseClientFactory.create(config, sessionManager)
 
     @Provides
     @Singleton
-    fun providePostgrestDataSource(client: SupabaseClient): PostgrestDataSource =
-        PostgrestDataSource(client)
+    fun providePostgrestDataSource(client: SupabaseClient): PostgrestDataSource = PostgrestDataSource(client)
 
     @Provides
     @Singleton
-    fun provideFunctionsDataSource(client: SupabaseClient): FunctionsDataSource =
-        FunctionsDataSource(client)
+    fun provideFunctionsDataSource(client: SupabaseClient): FunctionsDataSource = FunctionsDataSource(client)
 
     @Provides
     @Singleton
-    fun provideStorageDataSource(client: SupabaseClient): StorageDataSource =
-        StorageDataSource(client)
+    fun provideStorageDataSource(client: SupabaseClient): StorageDataSource = StorageDataSource(client)
 
     @Provides
     @Singleton
-    fun provideRealtimeDataSource(client: SupabaseClient): RealtimeDataSource =
-        RealtimeDataSource(client)
+    fun provideRealtimeDataSource(client: SupabaseClient): RealtimeDataSource = RealtimeDataSource(client)
 
     @Provides
     @Singleton

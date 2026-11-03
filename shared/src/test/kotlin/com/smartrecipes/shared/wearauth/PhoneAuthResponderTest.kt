@@ -8,12 +8,18 @@ import org.junit.jupiter.api.Test
 
 class PhoneAuthResponderTest {
 
-    private fun responder(signedIn: Boolean, result: CreateDeviceCodeResult, calls: MutableList<String> = mutableListOf()) =
-        PhoneAuthResponder(
-            isSignedIn = { signedIn },
-            createCode = { node -> calls += node; result },
-            nowMillis = { 1_000L },
-        )
+    private fun responder(
+        signedIn: Boolean,
+        result: CreateDeviceCodeResult,
+        calls: MutableList<String> = mutableListOf()
+    ) = PhoneAuthResponder(
+        isSignedIn = { signedIn },
+        createCode = { node ->
+            calls += node
+            result
+        },
+        nowMillis = { 1_000L }
+    )
 
     @Test
     fun `non connecte repond NOT_SIGNED_IN sans appeler create-device-session`() = runTest {
@@ -45,8 +51,14 @@ class PhoneAuthResponderTest {
 
     @Test
     fun `hors ligne, JWT refuse et erreur serveur sont mappes`() = runTest {
-        assertEquals(AuthTokenStatus.PHONE_OFFLINE, responder(true, CreateDeviceCodeResult.Offline).respond(null, "n").status)
-        assertEquals(AuthTokenStatus.NOT_SIGNED_IN, responder(true, CreateDeviceCodeResult.Unauthorized).respond(null, "n").status)
+        assertEquals(
+            AuthTokenStatus.PHONE_OFFLINE,
+            responder(true, CreateDeviceCodeResult.Offline).respond(null, "n").status
+        )
+        assertEquals(
+            AuthTokenStatus.NOT_SIGNED_IN,
+            responder(true, CreateDeviceCodeResult.Unauthorized).respond(null, "n").status
+        )
         assertEquals(AuthTokenStatus.ERROR, responder(true, CreateDeviceCodeResult.Failed).respond(null, "n").status)
     }
 }

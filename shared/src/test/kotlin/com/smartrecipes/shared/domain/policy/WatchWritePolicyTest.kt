@@ -14,8 +14,8 @@ class WatchWritePolicyTest {
             WatchWritePolicy.isAllowed(
                 "user_recipe_state",
                 SyncOp.ENSURE_THEN_PATCH,
-                setOf("is_favorite", "updated_at"),
-            ),
+                setOf("is_favorite", "updated_at")
+            )
         )
     }
 
@@ -43,8 +43,8 @@ class WatchWritePolicyTest {
             WatchWritePolicy.isAllowed(
                 "user_recipe_state",
                 SyncOp.ENSURE_THEN_PATCH,
-                setOf("personal_notes"),
-            ),
+                setOf("personal_notes")
+            )
         )
     }
 

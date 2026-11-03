@@ -9,13 +9,21 @@ import org.junit.jupiter.api.Test
 /** Vérifie la sérialisation des DTO : colonnes snake_case explicites, group_name (design §4.1). */
 class DtoSerializationTest {
 
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
     @Test
     fun `RecipeDto utilise des noms de colonnes snake_case`() {
         val dto = RecipeDto(
-            id = "r1", ownerId = "u1", visibility = "PRIVATE", origin = "CREATED",
-            title = "Tarte", createdAt = "2026-03-01T10:00:00Z", updatedAt = "2026-03-01T10:00:00Z",
+            id = "r1",
+            ownerId = "u1",
+            visibility = "PRIVATE",
+            origin = "CREATED",
+            title = "Tarte",
+            createdAt = "2026-03-01T10:00:00Z",
+            updatedAt = "2026-03-01T10:00:00Z"
         )
         val encoded = json.encodeToString(RecipeDto.serializer(), dto)
 
@@ -32,7 +40,7 @@ class DtoSerializationTest {
             id = "r1", ownerId = "u1", visibility = "PRIVATE", origin = "IMPORTED",
             title = "Crème brûlée", tags = listOf("dessert"), dietFlags = listOf("VEGETARIAN"),
             createdAt = "2026-03-01T10:00:00Z", updatedAt = "2026-03-01T11:00:00Z",
-            syncedAt = "2026-03-01T11:00:01Z",
+            syncedAt = "2026-03-01T11:00:01Z"
         )
         val back = json.decodeFromString(RecipeDto.serializer(), json.encodeToString(RecipeDto.serializer(), dto))
         assertEquals(dto, back)
@@ -41,8 +49,14 @@ class DtoSerializationTest {
     @Test
     fun `IngredientDto mappe la colonne group_name`() {
         val dto = IngredientDto(
-            id = "i1", recipeId = "r1", ownerId = "u1", position = 0,
-            groupName = "Pâte", name = "Farine", createdAt = "t", updatedAt = "t",
+            id = "i1",
+            recipeId = "r1",
+            ownerId = "u1",
+            position = 0,
+            groupName = "Pâte",
+            name = "Farine",
+            createdAt = "t",
+            updatedAt = "t"
         )
         val encoded = json.encodeToString(IngredientDto.serializer(), dto)
         assertTrue(encoded.contains("\"group_name\""), encoded)

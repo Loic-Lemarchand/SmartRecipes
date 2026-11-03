@@ -32,11 +32,7 @@ object Merger {
      * @param remoteDeleted vrai si la ligne distante porte un `deleted_at`.
      * @param pendingUpdatedAt `updated_at` de l'écriture locale en attente sur cette ligne, ou null.
      */
-    fun decide(
-        remoteUpdatedAt: Long,
-        remoteDeleted: Boolean,
-        pendingUpdatedAt: Long?,
-    ): Decision {
+    fun decide(remoteUpdatedAt: Long, remoteDeleted: Boolean, pendingUpdatedAt: Long?): Decision {
         // Règle 1 : écriture locale strictement plus récente → on garde le local.
         if (pendingUpdatedAt != null && pendingUpdatedAt > remoteUpdatedAt) {
             return Decision.KeepLocal

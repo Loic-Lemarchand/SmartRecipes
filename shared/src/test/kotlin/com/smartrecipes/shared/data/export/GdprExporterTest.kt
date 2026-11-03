@@ -5,12 +5,12 @@ import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.UnitSystem
 import com.smartrecipes.shared.domain.model.UserPreferences
 import com.smartrecipes.shared.domain.model.Visibility
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.Instant
-import java.util.UUID
 
 class GdprExporterTest {
 
@@ -22,13 +22,13 @@ class GdprExporterTest {
         title = "Tarte", description = "desc", servings = 4, prepTimeMin = null, cookTimeMin = null,
         totalTimeMin = null, difficulty = null, cuisine = null, imagePath = imagePath, thumbPath = null,
         tags = listOf("dessert"), dietFlags = emptySet(), language = "fr", ingredients = emptyList(),
-        steps = emptyList(), cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH,
+        steps = emptyList(), cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH
     )
 
     private val prefs = UserPreferences(
         ownerId = UUID.randomUUID(), unitSystem = UnitSystem.METRIC, language = "fr",
         defaultServings = 4, dietFlags = emptySet(), pantryStaples = emptySet(),
-        smartCollectionsEnabled = false, clipboardImportEnabled = true, updatedAt = Instant.EPOCH,
+        smartCollectionsEnabled = false, clipboardImportEnabled = true, updatedAt = Instant.EPOCH
     )
 
     @Test
@@ -39,7 +39,7 @@ class GdprExporterTest {
             collections = emptyList(),
             shoppingLists = emptyList(),
             preferences = prefs,
-            signedUrlFor = { path -> "https://signed.example/$path?token=abc" },
+            signedUrlFor = { path -> "https://signed.example/$path?token=abc" }
         )
         val text = exporter.encode(export)
 
@@ -54,7 +54,7 @@ class GdprExporterTest {
     fun `imageReferences collecte chemins distincts avec URL signee`() {
         val refs = exporter.imageReferences(
             listOf(recipe("u1/a.webp"), recipe("u1/a.webp"), recipe(null)),
-            signedUrlFor = { "url:$it" },
+            signedUrlFor = { "url:$it" }
         )
         assertEquals(1, refs.size)
         assertEquals("u1/a.webp", refs.first().path)

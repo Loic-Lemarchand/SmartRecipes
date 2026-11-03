@@ -5,11 +5,11 @@ import com.smartrecipes.shared.domain.model.ParsedRecipe
 import com.smartrecipes.shared.domain.model.ParsedStep
 import com.smartrecipes.shared.domain.model.UnitCode
 import com.smartrecipes.shared.domain.model.UnitSystem
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
-import java.util.UUID
-import java.util.concurrent.atomic.AtomicInteger
 
 /** Tests d'orchestration de la normalisation (design §10.2 étape 4). */
 class RecipeNormalizerTest {
@@ -28,10 +28,17 @@ class RecipeNormalizerTest {
             sourceName = null, imageUrl = null, language = "fr",
             tags = listOf("Pain", "pain", "Maison"),
             ingredients = listOf(
-                ParsedIngredient(group = null, quantity = null, unit = null, name = "200 g de farine", note = null, originalText = "200 g de farine"),
+                ParsedIngredient(
+                    group = null,
+                    quantity = null,
+                    unit = null,
+                    name = "200 g de farine",
+                    note = null,
+                    originalText = "200 g de farine"
+                )
             ),
             steps = listOf(ParsedStep(text = "Pétrir puis cuire 25 minutes", timerSeconds = null)),
-            confidence = 0.9,
+            confidence = 0.9
         )
 
         val result = RecipeNormalizer.normalize(parsed, UnitSystem.METRIC, sequentialIds())
@@ -52,7 +59,14 @@ class RecipeNormalizerTest {
     @Test
     fun `conserve une unite inconnue en note`() {
         val parsed = baseRecipe(
-            ParsedIngredient(group = null, quantity = "2", unit = "verres", name = "lait", note = null, originalText = null),
+            ParsedIngredient(
+                group = null,
+                quantity = "2",
+                unit = "verres",
+                name = "lait",
+                note = null,
+                originalText = null
+            )
         )
         val result = RecipeNormalizer.normalize(parsed, UnitSystem.METRIC, sequentialIds())
         val ingredient = result.ingredients.single()
@@ -64,7 +78,14 @@ class RecipeNormalizerTest {
     @Test
     fun `convertit vers le systeme imperial`() {
         val parsed = baseRecipe(
-            ParsedIngredient(group = null, quantity = "1000", unit = "g", name = "farine", note = null, originalText = null),
+            ParsedIngredient(
+                group = null,
+                quantity = "1000",
+                unit = "g",
+                name = "farine",
+                note = null,
+                originalText = null
+            )
         )
         val result = RecipeNormalizer.normalize(parsed, UnitSystem.IMPERIAL, sequentialIds())
         assertEquals(UnitCode.LB, result.ingredients.single().unit)
@@ -74,6 +95,6 @@ class RecipeNormalizerTest {
         title = "Test", description = null, servings = 2, prepTimeMin = null, cookTimeMin = null,
         totalTimeMin = null, difficulty = null, cuisine = null, sourceUrl = null, sourceName = null,
         imageUrl = null, language = "fr", tags = emptyList(),
-        ingredients = ingredients.toList(), steps = emptyList(), confidence = 1.0,
+        ingredients = ingredients.toList(), steps = emptyList(), confidence = 1.0
     )
 }

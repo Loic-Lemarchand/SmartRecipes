@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 class CookingProgressDebouncer(
     private val scope: CoroutineScope,
     private val debounceMillis: Long = DEFAULT_DEBOUNCE_MS,
-    private val onFlush: suspend (step: Int) -> Unit,
+    private val onFlush: suspend (step: Int) -> Unit
 ) {
     private var pendingStep: Int? = null
     private var job: Job? = null

@@ -3,6 +3,7 @@ package com.smartrecipes.shared.domain.normalization
 import com.smartrecipes.shared.domain.model.Dimension
 import com.smartrecipes.shared.domain.model.UnitCode
 import com.smartrecipes.shared.domain.model.UnitSystem
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -20,7 +21,13 @@ import kotlin.math.roundToLong
 object QuantityFormatter {
 
     private val UNICODE_EIGHTHS = mapOf(
-        1 to "⅛", 2 to "¼", 3 to "⅜", 4 to "½", 5 to "⅝", 6 to "¾", 7 to "⅞",
+        1 to "⅛",
+        2 to "¼",
+        3 to "⅜",
+        4 to "½",
+        5 to "⅝",
+        6 to "¾",
+        7 to "⅞"
     )
 
     /**
@@ -32,7 +39,7 @@ object QuantityFormatter {
         unit: UnitCode?,
         system: UnitSystem,
         recipeServings: Int? = null,
-        requestedServings: Int? = null,
+        requestedServings: Int? = null
     ): String {
         if (quantity == null) return ""
         val factor = scaleFactor(recipeServings, requestedServings)
@@ -114,8 +121,9 @@ object QuantityFormatter {
         return if (abs(value - asLong) < 1e-9) {
             asLong.toString()
         } else {
-            // Virgule décimale (convention fr), une décimale.
-            String.format("%.1f", value).replace('.', ',')
+            // Virgule décimale (convention fr), une décimale. Locale.ROOT : point garanti avant le
+            // remplacement, quels que soient la langue et les chiffres de l'appareil.
+            String.format(Locale.ROOT, "%.1f", value).replace('.', ',')
         }
     }
 

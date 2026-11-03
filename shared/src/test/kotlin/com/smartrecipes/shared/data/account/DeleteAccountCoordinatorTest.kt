@@ -13,9 +13,12 @@ class DeleteAccountCoordinatorTest {
         var wiped = false
         var serverCalled = false
         val coordinator = DeleteAccountCoordinator(
-            deleteAccountOnServer = { serverCalled = true; true },
+            deleteAccountOnServer = {
+                serverCalled = true
+                true
+            },
             wiper = { wiped = true },
-            signOut = {},
+            signOut = {}
         )
         val result = coordinator.deleteAccount("supprimer") // minuscule : invalide
         assertEquals(DeleteAccountResult.InvalidConfirmation, result)
@@ -30,7 +33,7 @@ class DeleteAccountCoordinatorTest {
         val coordinator = DeleteAccountCoordinator(
             deleteAccountOnServer = { true },
             wiper = { wiped = true },
-            signOut = { signedOut = true },
+            signOut = { signedOut = true }
         )
         val result = coordinator.deleteAccount("SUPPRIMER")
         assertEquals(DeleteAccountResult.Success, result)
@@ -44,7 +47,7 @@ class DeleteAccountCoordinatorTest {
         val coordinator = DeleteAccountCoordinator(
             deleteAccountOnServer = { false },
             wiper = { wiped = true },
-            signOut = {},
+            signOut = {}
         )
         val result = coordinator.deleteAccount("SUPPRIMER")
         assertTrue(result is DeleteAccountResult.ServerError)
@@ -57,7 +60,7 @@ class DeleteAccountCoordinatorTest {
         val coordinator = DeleteAccountCoordinator(
             deleteAccountOnServer = { throw RuntimeException("réseau") },
             wiper = { wiped = true },
-            signOut = {},
+            signOut = {}
         )
         val result = coordinator.deleteAccount("SUPPRIMER")
         assertTrue(result is DeleteAccountResult.ServerError)

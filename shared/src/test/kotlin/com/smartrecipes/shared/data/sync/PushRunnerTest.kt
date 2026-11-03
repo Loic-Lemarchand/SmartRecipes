@@ -15,16 +15,26 @@ private class FakePendingDao : PendingWriteDao {
     val rows = mutableListOf<PendingWriteEntity>()
     private var seq = 1L
     fun add(table: String, rowId: String, op: WriteOp = WriteOp.UPSERT) {
-        rows.add(PendingWriteEntity(seq = seq++, tableName = table, rowId = rowId, op = op, payload = "{}", updatedAt = seq))
+        rows.add(
+            PendingWriteEntity(seq = seq++, tableName = table, rowId = rowId, op = op, payload = "{}", updatedAt = seq)
+        )
     }
-    override suspend fun find(table: String, rowId: String) = rows.firstOrNull { it.tableName == table && it.rowId == rowId }
-    override suspend fun insert(entity: PendingWriteEntity): Long { rows.add(entity.copy(seq = seq++)); return seq }
+    override suspend fun find(table: String, rowId: String) =
+        rows.firstOrNull { it.tableName == table && it.rowId == rowId }
+    override suspend fun insert(entity: PendingWriteEntity): Long {
+        rows.add(entity.copy(seq = seq++))
+        return seq
+    }
     override suspend fun updateCoalesced(seq: Long, op: String, payload: String, updatedAt: Long) {}
     override suspend fun allOrdered() = rows.sortedBy { it.seq }
     override fun observeAll(): Flow<List<PendingWriteEntity>> = flowOf(rows)
     override fun observeCount(): Flow<Int> = flowOf(rows.size)
-    override suspend fun deleteBySeq(seq: Long) { rows.removeAll { it.seq == seq } }
-    override suspend fun clear() { rows.clear() }
+    override suspend fun deleteBySeq(seq: Long) {
+        rows.removeAll { it.seq == seq }
+    }
+    override suspend fun clear() {
+        rows.clear()
+    }
 }
 
 class PushRunnerTest {
@@ -38,9 +48,11 @@ class PushRunnerTest {
         val writer = object : RemoteWriter {
             override suspend fun sendBatch(table: String, op: String, rows: List<PendingWriteEntity>): PushResult =
                 PushResult.Failure(PushFailureClass.DEFINITIVE, "23514") // le lot échoue : isolement
-            override suspend fun sendOne(row: PendingWriteEntity): PushResult =
-                if (row.rowId == badRow) PushResult.Failure(PushFailureClass.DEFINITIVE, "23514")
-                else PushResult.Success
+            override suspend fun sendOne(row: PendingWriteEntity): PushResult = if (row.rowId == badRow) {
+                PushResult.Failure(PushFailureClass.DEFINITIVE, "23514")
+            } else {
+                PushResult.Success
+            }
             override suspend fun refreshSession(): Boolean = true
         }
 
@@ -57,7 +69,8 @@ class PushRunnerTest {
         val dao = FakePendingDao()
         repeat(5) { dao.add("recipes", "r$it") }
         val writer = object : RemoteWriter {
-            override suspend fun sendBatch(table: String, op: String, rows: List<PendingWriteEntity>) = PushResult.Success
+            override suspend fun sendBatch(table: String, op: String, rows: List<PendingWriteEntity>) =
+                PushResult.Success
             override suspend fun sendOne(row: PendingWriteEntity) = PushResult.Success
             override suspend fun refreshSession() = true
         }
@@ -89,11 +102,18 @@ class PushRunnerTest {
         val writer = object : RemoteWriter {
             var firstCall = true
             override suspend fun sendBatch(table: String, op: String, rows: List<PendingWriteEntity>): PushResult {
-                return if (firstCall) { firstCall = false; PushResult.Failure(PushFailureClass.SESSION, "401") }
-                else PushResult.Success
+                return if (firstCall) {
+                    firstCall = false
+                    PushResult.Failure(PushFailureClass.SESSION, "401")
+                } else {
+                    PushResult.Success
+                }
             }
             override suspend fun sendOne(row: PendingWriteEntity) = PushResult.Success
-            override suspend fun refreshSession(): Boolean { refreshed = true; return true }
+            override suspend fun refreshSession(): Boolean {
+                refreshed = true
+                return true
+            }
         }
         val outcome = PushRunner(dao, writer).runOnce()
         assertTrue(refreshed)

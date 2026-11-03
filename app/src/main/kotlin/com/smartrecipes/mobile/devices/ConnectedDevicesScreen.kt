@@ -40,7 +40,7 @@ object ConnectedDevicesTestTags {
 fun ConnectedDevicesScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ConnectedDevicesViewModel = hiltViewModel(),
+    viewModel: ConnectedDevicesViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -57,15 +57,15 @@ fun ConnectedDevicesScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Appareils connectés") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Retour") } },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Retour") } }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
         ) {
             when {
                 state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -73,19 +73,19 @@ fun ConnectedDevicesScreen(
                     text = "Aucune montre connectée.",
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .testTag(ConnectedDevicesTestTags.EMPTY),
+                        .testTag(ConnectedDevicesTestTags.EMPTY)
                 )
                 else -> LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .testTag(ConnectedDevicesTestTags.LIST),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(state.devices, key = { it.id }) { device ->
                         DeviceCard(
                             device = device,
                             isDisconnecting = state.disconnectingId == device.id,
-                            onDisconnect = { viewModel.disconnect(device.id) },
+                            onDisconnect = { viewModel.disconnect(device.id) }
                         )
                     }
                 }
@@ -99,11 +99,11 @@ private fun DeviceCard(device: DeviceRow, isDisconnecting: Boolean, onDisconnect
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(device.name, style = MaterialTheme.typography.titleMedium)

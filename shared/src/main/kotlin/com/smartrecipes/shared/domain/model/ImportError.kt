@@ -8,22 +8,42 @@ sealed interface ImportError {
     /** Réessayable : réseau, source injoignable, IA indisponible/timeout. */
     val retryable: Boolean
 
-    data object InvalidInput : ImportError { override val retryable = false }
-    data object Unauthorized : ImportError { override val retryable = false }
-    data object PayloadTooLarge : ImportError { override val retryable = false }
+    data object InvalidInput : ImportError {
+        override val retryable = false
+    }
+    data object Unauthorized : ImportError {
+        override val retryable = false
+    }
+    data object PayloadTooLarge : ImportError {
+        override val retryable = false
+    }
 
     /** Page injoignable ; [screenshotHint] = réseau social sans légende → proposer une capture. */
     data class SourceInaccessible(val screenshotHint: Boolean) : ImportError {
         override val retryable = true
     }
 
-    data object NoRecipeFound : ImportError { override val retryable = false }
-    data class QuotaExceeded(val retryAfterSeconds: Int?) : ImportError { override val retryable = false }
-    data object AiInvalidResponse : ImportError { override val retryable = true }
-    data object AiUnavailable : ImportError { override val retryable = true }
-    data object AiTimeout : ImportError { override val retryable = true }
-    data object Network : ImportError { override val retryable = true }
-    data object Unknown : ImportError { override val retryable = true }
+    data object NoRecipeFound : ImportError {
+        override val retryable = false
+    }
+    data class QuotaExceeded(val retryAfterSeconds: Int?) : ImportError {
+        override val retryable = false
+    }
+    data object AiInvalidResponse : ImportError {
+        override val retryable = true
+    }
+    data object AiUnavailable : ImportError {
+        override val retryable = true
+    }
+    data object AiTimeout : ImportError {
+        override val retryable = true
+    }
+    data object Network : ImportError {
+        override val retryable = true
+    }
+    data object Unknown : ImportError {
+        override val retryable = true
+    }
 }
 
 /** Exception portant une [ImportError] (levée par la couche data, mappée par l'UI). */

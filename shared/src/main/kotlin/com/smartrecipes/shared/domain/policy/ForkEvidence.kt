@@ -19,17 +19,20 @@ data class ForkEvidence(
     val originalIngredientNames: List<String>,
     val forkedIngredientNames: List<String>,
     val originalSteps: List<String>,
-    val forkedSteps: List<String>,
+    val forkedSteps: List<String>
 ) {
     /**
      * Vrai si la distance de Jaccard entre ensembles de noms normalisés ≥ 0,30, OU si au moins
      * 50 % des étapes ont une similarité (Jaro-Winkler) < 0,70 avec l'étape d'origine la plus proche.
      */
-    fun isSubstantiallyModified(): Boolean =
-        jaccardDistance() >= JACCARD_THRESHOLD || stepsSufficientlyDifferent()
+    fun isSubstantiallyModified(): Boolean = jaccardDistance() >= JACCARD_THRESHOLD || stepsSufficientlyDifferent()
 
     private fun jaccardDistance(): Double {
-        val a = originalIngredientNames.map { IngredientNameNormalizer.normalize(it) }.filter { it.isNotBlank() }.toSet()
+        val a = originalIngredientNames.map {
+            IngredientNameNormalizer.normalize(
+                it
+            )
+        }.filter { it.isNotBlank() }.toSet()
         val b = forkedIngredientNames.map { IngredientNameNormalizer.normalize(it) }.filter { it.isNotBlank() }.toSet()
         if (a.isEmpty() && b.isEmpty()) return 0.0
         val intersection = a.intersect(b).size.toDouble()
@@ -44,7 +47,7 @@ data class ForkEvidence(
             val bestSimilarity = originalSteps.maxOfOrNull { original ->
                 TitleSimilarity.jaroWinkler(
                     TitleSimilarity.normalizeTitle(forked),
-                    TitleSimilarity.normalizeTitle(original),
+                    TitleSimilarity.normalizeTitle(original)
                 )
             } ?: 0.0
             bestSimilarity < STEP_SIMILARITY_THRESHOLD

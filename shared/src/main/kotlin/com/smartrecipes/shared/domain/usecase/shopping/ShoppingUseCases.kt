@@ -22,8 +22,7 @@ class GenerateShoppingList(private val merger: ShoppingListMerger) {
 
 /** Coche/décoche un article (PATCH is_checked), design §11.6. */
 class ToggleShoppingItemChecked(private val repository: ShoppingRepository) {
-    suspend operator fun invoke(itemId: ShoppingItemId, checked: Boolean) =
-        repository.setChecked(itemId, checked)
+    suspend operator fun invoke(itemId: ShoppingItemId, checked: Boolean) = repository.setChecked(itemId, checked)
 }
 
 /** Identifiant inutilisé ici mais réservé pour les écritures ciblées de liste. */

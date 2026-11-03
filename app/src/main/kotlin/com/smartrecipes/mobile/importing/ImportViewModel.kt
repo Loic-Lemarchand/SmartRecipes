@@ -6,19 +6,19 @@ import com.smartrecipes.shared.domain.model.ImportError
 import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.domain.usecase.importing.StartTextImport
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** État de l'écran d'import texte (design §10.1). */
 data class ImportUiState(
     val text: String = "",
     val importing: Boolean = false,
     val errorMessage: String? = null,
-    val readyToValidate: Boolean = false,
+    val readyToValidate: Boolean = false
 ) {
     val canImport: Boolean get() = text.trim().length >= MIN_TEXT && !importing
 
@@ -30,7 +30,7 @@ data class ImportUiState(
 @HiltViewModel
 class ImportViewModel @Inject constructor(
     private val startTextImport: StartTextImport,
-    private val draftHolder: ImportDraftHolder,
+    private val draftHolder: ImportDraftHolder
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ImportUiState())

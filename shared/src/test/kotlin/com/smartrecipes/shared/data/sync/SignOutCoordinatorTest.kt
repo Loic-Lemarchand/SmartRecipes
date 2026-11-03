@@ -13,18 +13,27 @@ import org.junit.jupiter.api.Test
 
 private class SignOutFakeDao(initial: List<PendingWriteEntity>) : PendingWriteDao {
     val rows = initial.toMutableList()
-    override suspend fun find(table: String, rowId: String) = rows.firstOrNull { it.tableName == table && it.rowId == rowId }
-    override suspend fun insert(entity: PendingWriteEntity): Long { rows.add(entity); return entity.seq }
+    override suspend fun find(table: String, rowId: String) =
+        rows.firstOrNull { it.tableName == table && it.rowId == rowId }
+    override suspend fun insert(entity: PendingWriteEntity): Long {
+        rows.add(entity)
+        return entity.seq
+    }
     override suspend fun updateCoalesced(seq: Long, op: String, payload: String, updatedAt: Long) {}
     override suspend fun allOrdered() = rows.sortedBy { it.seq }
     override fun observeAll(): Flow<List<PendingWriteEntity>> = flowOf(rows)
     override fun observeCount(): Flow<Int> = flowOf(rows.size)
-    override suspend fun deleteBySeq(seq: Long) { rows.removeAll { it.seq == seq } }
-    override suspend fun clear() { rows.clear() }
+    override suspend fun deleteBySeq(seq: Long) {
+        rows.removeAll { it.seq == seq }
+    }
+    override suspend fun clear() {
+        rows.clear()
+    }
 }
 
 private class FakeVaultAead : Aead {
-    override fun encrypt(plaintext: ByteArray, associatedData: ByteArray?) = plaintext + (associatedData ?: ByteArray(0))
+    override fun encrypt(plaintext: ByteArray, associatedData: ByteArray?) =
+        plaintext + (associatedData ?: ByteArray(0))
     override fun decrypt(ciphertext: ByteArray, associatedData: ByteArray?): ByteArray {
         val ad = associatedData ?: ByteArray(0)
         return ciphertext.copyOfRange(0, ciphertext.size - ad.size)
@@ -34,8 +43,12 @@ private class FakeVaultAead : Aead {
 private class MemVaultStore : VaultFileStore {
     val files = mutableMapOf<String, ByteArray>()
     override suspend fun read(key: String) = files[key]
-    override suspend fun write(key: String, bytes: ByteArray) { files[key] = bytes }
-    override suspend fun delete(key: String) { files.remove(key) }
+    override suspend fun write(key: String, bytes: ByteArray) {
+        files[key] = bytes
+    }
+    override suspend fun delete(key: String) {
+        files.remove(key)
+    }
 }
 
 class SignOutCoordinatorTest {
@@ -43,11 +56,14 @@ class SignOutCoordinatorTest {
     private val user = "11111111-1111-4111-8111-111111111111"
     private val now = 2_000_000_000_000L
 
-    private fun pending(seq: Long) =
-        PendingWriteEntity(
-            seq = seq, tableName = "recipes", rowId = "r$seq", op = WriteOp.UPSERT,
-            payload = "{}", updatedAt = now - 1000 + seq,
-        )
+    private fun pending(seq: Long) = PendingWriteEntity(
+        seq = seq,
+        tableName = "recipes",
+        rowId = "r$seq",
+        op = WriteOp.UPSERT,
+        payload = "{}",
+        updatedAt = now - 1000 + seq
+    )
 
     @Test
     fun `les ecritures restantes vont au coffre puis la base est videe`() = runTest {
@@ -60,8 +76,7 @@ class SignOutCoordinatorTest {
             pendingWriteDao = dao,
             pusher = { /* push ne vide rien (hors ligne) */ },
             vault = vault,
-            wiper = { wiped = true },
-            nowMillis = { now },
+            wiper = { wiped = true }
         )
 
         coordinator.signOut(user, attemptPush = true)
@@ -81,8 +96,7 @@ class SignOutCoordinatorTest {
             pendingWriteDao = dao,
             pusher = { throw RuntimeException("réseau indisponible") },
             vault = vault,
-            wiper = { wiped = true },
-            nowMillis = { 1L },
+            wiper = { wiped = true }
         )
         coordinator.signOut(user, attemptPush = true)
         assertTrue(wiped)

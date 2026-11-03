@@ -13,8 +13,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.smartrecipes.mobile.auth.LoginScreen
 import com.smartrecipes.mobile.create.CreateRecipeScreen
-import com.smartrecipes.mobile.devices.ConnectedDevicesScreen
 import com.smartrecipes.mobile.detail.RecipeDetailScreen
+import com.smartrecipes.mobile.devices.ConnectedDevicesScreen
 import com.smartrecipes.mobile.importing.ImportScreen
 import com.smartrecipes.mobile.importing.ValidationScreen
 import com.smartrecipes.mobile.library.LibraryScreen
@@ -38,7 +38,7 @@ object Routes {
 @Composable
 fun SmartRecipesNavHost(
     navController: NavHostController = rememberNavController(),
-    sessionViewModel: SessionViewModel = hiltViewModel(),
+    sessionViewModel: SessionViewModel = hiltViewModel()
 ) {
     val isSignedIn by sessionViewModel.isSignedIn.collectAsStateWithLifecycle()
 
@@ -58,7 +58,7 @@ fun SmartRecipesNavHost(
                 onCreate = { navController.navigate(Routes.CREATE) },
                 onImport = { navController.navigate(Routes.IMPORT) },
                 onOpenDevices = { navController.navigate(Routes.DEVICES) },
-                onOpenRecipe = { id -> navController.navigate(Routes.detail(id)) },
+                onOpenRecipe = { id -> navController.navigate(Routes.detail(id)) }
             )
         }
 
@@ -69,7 +69,7 @@ fun SmartRecipesNavHost(
         composable(Routes.CREATE) {
             CreateRecipeScreen(
                 onSaved = { navController.popBackStack() },
-                onBack = { navController.popBackStack() },
+                onBack = { navController.popBackStack() }
             )
         }
 
@@ -79,7 +79,7 @@ fun SmartRecipesNavHost(
                     navController.navigate(Routes.VALIDATION) {
                         popUpTo(Routes.IMPORT) { inclusive = true }
                     }
-                },
+                }
             )
         }
 
@@ -90,13 +90,13 @@ fun SmartRecipesNavHost(
                         popUpTo(Routes.LIBRARY) { inclusive = true }
                     }
                 },
-                onAbandon = { navController.popBackStack() },
+                onAbandon = { navController.popBackStack() }
             )
         }
 
         composable(
             route = Routes.DETAIL,
-            arguments = listOf(navArgument("recipeId") { type = NavType.StringType }),
+            arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
         ) {
             RecipeDetailScreen()
         }

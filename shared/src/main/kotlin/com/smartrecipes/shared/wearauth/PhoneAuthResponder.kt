@@ -12,7 +12,7 @@ import com.smartrecipes.shared.data.remote.CreateDeviceCodeResult
 class PhoneAuthResponder(
     private val isSignedIn: () -> Boolean,
     private val createCode: suspend (targetNodeId: String) -> CreateDeviceCodeResult,
-    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val nowMillis: () -> Long = System::currentTimeMillis
 ) {
 
     suspend fun respond(requestId: String?, targetNodeId: String): AuthTokenMessage {
@@ -22,7 +22,7 @@ class PhoneAuthResponder(
                 requestId = requestId,
                 status = AuthTokenStatus.OK,
                 code = result.code,
-                expiresAt = nowMillis() + result.expiresInS * MILLIS_PER_SECOND,
+                expiresAt = nowMillis() + result.expiresInS * MILLIS_PER_SECOND
             )
             is CreateDeviceCodeResult.RateLimited ->
                 error(requestId, AuthTokenStatus.RATE_LIMITED, result.retryAfterS)

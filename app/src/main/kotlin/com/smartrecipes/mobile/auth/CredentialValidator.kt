@@ -16,6 +16,5 @@ object CredentialValidator {
     fun isValidPassword(password: String): Boolean = password.length in MIN_PASSWORD..MAX_PASSWORD
 
     /** Vrai si l'e-mail et le mot de passe sont valides localement. */
-    fun canSubmit(email: String, password: String): Boolean =
-        isValidEmail(email) && isValidPassword(password)
+    fun canSubmit(email: String, password: String): Boolean = isValidEmail(email) && isValidPassword(password)
 }

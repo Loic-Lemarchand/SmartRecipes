@@ -43,7 +43,7 @@ object SyncTable {
         SHOPPING_ITEMS,
         USER_RECIPE_STATE,
         COOK_EVENTS,
-        DEVICE_SESSIONS,
+        DEVICE_SESSIONS
     )
 
     /** Opérations autorisées pour chaque table. `device_sessions` est absente (hors file). */
@@ -58,7 +58,7 @@ object SyncTable {
         STEPS to setOf(WriteOp.UPSERT),
         COLLECTIONS to setOf(WriteOp.UPSERT),
         COLLECTION_RECIPES to setOf(WriteOp.UPSERT),
-        SHOPPING_LISTS to setOf(WriteOp.UPSERT),
+        SHOPPING_LISTS to setOf(WriteOp.UPSERT)
     )
 
     /** Vrai si [table] peut passer par la file d'écritures (toutes sauf `device_sessions`). */

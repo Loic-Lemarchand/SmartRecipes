@@ -15,7 +15,7 @@ data class NormalizedRecipeContent(
     val title: String,
     val tags: List<String>,
     val ingredients: List<Ingredient>,
-    val steps: List<Step>,
+    val steps: List<Step>
 )
 
 /**
@@ -32,7 +32,7 @@ object RecipeNormalizer {
     fun normalize(
         parsed: ParsedRecipe,
         targetSystem: UnitSystem,
-        idProvider: () -> UUID = { UUID.randomUUID() },
+        idProvider: () -> UUID = { UUID.randomUUID() }
     ): NormalizedRecipeContent {
         val title = TextNormalization.collapseSpaces(parsed.title.orEmpty())
         val tags = normalizeTags(parsed.tags)
@@ -44,7 +44,7 @@ object RecipeNormalizer {
                 id = idProvider(),
                 position = index,
                 text = TextNormalization.collapseSpaces(raw.text),
-                timerSeconds = raw.timerSeconds ?: TimerDetector.detect(raw.text),
+                timerSeconds = raw.timerSeconds ?: TimerDetector.detect(raw.text)
             )
         }
         return NormalizedRecipeContent(title, tags, ingredients, steps)
@@ -54,7 +54,7 @@ object RecipeNormalizer {
         raw: ParsedIngredient,
         position: Int,
         targetSystem: UnitSystem,
-        id: UUID,
+        id: UUID
     ): Ingredient {
         val hasStructuredQuantity = !raw.quantity.isNullOrBlank()
 
@@ -96,7 +96,7 @@ object RecipeNormalizer {
             name = name,
             note = note,
             originalText = raw.originalText ?: raw.name,
-            normalizedName = IngredientNameNormalizer.normalize(name),
+            normalizedName = IngredientNameNormalizer.normalize(name)
         )
     }
 
@@ -105,7 +105,7 @@ object RecipeNormalizer {
         rawUnit: String?,
         resolvedUnit: UnitCode?,
         hasStructuredQuantity: Boolean,
-        parsedNote: String?,
+        parsedNote: String?
     ): String? {
         val parts = mutableListOf<String>()
         existingNote?.takeIf { it.isNotBlank() }?.let { parts.add(it.trim()) }

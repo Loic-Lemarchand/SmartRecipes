@@ -10,8 +10,13 @@ enum class SyncOp { UPSERT, PATCH, ENSURE_THEN_PATCH }
 object WatchWritePolicy {
 
     private val USER_RECIPE_STATE_COLUMNS = setOf(
-        "is_favorite", "last_cooked_at", "cooking_active", "cooking_step",
-        "cooking_servings", "checked_ingredient_ids", "updated_at",
+        "is_favorite",
+        "last_cooked_at",
+        "cooking_active",
+        "cooking_step",
+        "cooking_servings",
+        "checked_ingredient_ids",
+        "updated_at"
     )
 
     private val SHOPPING_ITEM_COLUMNS = setOf("is_checked", "updated_at")

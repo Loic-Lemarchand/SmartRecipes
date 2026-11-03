@@ -28,12 +28,12 @@ object UnitCatalog {
         putAll(
             UnitCode.TSP,
             "c a c", "cc", "cuillere a cafe", "cuilleres a cafe", "cuillere cafe",
-            "tsp", "teaspoon", "teaspoons", "cuillere a the", "cuilleres a the",
+            "tsp", "teaspoon", "teaspoons", "cuillere a the", "cuilleres a the"
         )
         putAll(
             UnitCode.TBSP,
             "c a s", "cs", "cuillere a soupe", "cuilleres a soupe", "cuillere soupe",
-            "tbsp", "tablespoon", "tablespoons", "cuillere a table", "cuilleres a table",
+            "tbsp", "tablespoon", "tablespoons", "cuillere a table", "cuilleres a table"
         )
         putAll(UnitCode.CUP, "tasse", "tasses", "cup", "cups")
         putAll(UnitCode.FL_OZ, "fl oz", "floz", "fluid ounce", "fluid ounces", "once liquide", "onces liquides")
@@ -55,11 +55,10 @@ object UnitCatalog {
     }
 
     /** Normalise une clé d'unité : minuscules, sans accents, ponctuation retirée, espaces réduits. */
-    internal fun normalizeKey(raw: String): String =
-        TextNormalization.lowerNoAccents(raw)
-            .replace(PUNCTUATION, " ")
-            .replace(WHITESPACE, " ")
-            .trim()
+    internal fun normalizeKey(raw: String): String = TextNormalization.lowerNoAccents(raw)
+        .replace(PUNCTUATION, " ")
+        .replace(WHITESPACE, " ")
+        .trim()
 
     private fun MutableMap<String, UnitCode>.putAll(code: UnitCode, vararg keys: String) {
         for (key in keys) put(normalizeKey(key), code)

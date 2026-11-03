@@ -18,7 +18,7 @@ data class CollectionDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,
-    @SerialName("synced_at") val syncedAt: String? = null,
+    @SerialName("synced_at") val syncedAt: String? = null
 )
 
 /** DTO Supabase de `collection_recipes`. */
@@ -32,7 +32,7 @@ data class CollectionRecipeDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,
-    @SerialName("synced_at") val syncedAt: String? = null,
+    @SerialName("synced_at") val syncedAt: String? = null
 )
 
 /** DTO Supabase de `shopping_lists`. */
@@ -45,7 +45,7 @@ data class ShoppingListDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,
-    @SerialName("synced_at") val syncedAt: String? = null,
+    @SerialName("synced_at") val syncedAt: String? = null
 )
 
 /** DTO Supabase de `shopping_items`. */
@@ -68,7 +68,7 @@ data class ShoppingItemDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,
-    @SerialName("synced_at") val syncedAt: String? = null,
+    @SerialName("synced_at") val syncedAt: String? = null
 )
 
 /** DTO Supabase de `user_recipe_state`. */
@@ -88,7 +88,7 @@ data class UserRecipeStateDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,
-    @SerialName("synced_at") val syncedAt: String? = null,
+    @SerialName("synced_at") val syncedAt: String? = null
 )
 
 /** DTO Supabase de `cook_events`. */
@@ -102,7 +102,7 @@ data class CookEventDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,
-    @SerialName("synced_at") val syncedAt: String? = null,
+    @SerialName("synced_at") val syncedAt: String? = null
 )
 
 /** DTO Supabase de `profiles`. */
@@ -115,7 +115,7 @@ data class ProfileDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,
-    @SerialName("synced_at") val syncedAt: String? = null,
+    @SerialName("synced_at") val syncedAt: String? = null
 )
 
 /** DTO Supabase de `user_preferences`. */
@@ -132,7 +132,7 @@ data class UserPreferencesDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,
-    @SerialName("synced_at") val syncedAt: String? = null,
+    @SerialName("synced_at") val syncedAt: String? = null
 )
 
 /** DTO Supabase de `device_sessions`. */
@@ -148,5 +148,5 @@ data class DeviceSessionDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,
-    @SerialName("synced_at") val syncedAt: String? = null,
+    @SerialName("synced_at") val syncedAt: String? = null
 )

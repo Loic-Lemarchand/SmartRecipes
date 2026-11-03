@@ -7,7 +7,7 @@ import com.smartrecipes.shared.data.local.entity.SyncCursorEntity
 data class SyncCursor(
     val syncedAtMillis: Long,
     val id: String,
-    val lastFullSyncAtMillis: Long?,
+    val lastFullSyncAtMillis: Long?
 ) {
     companion object {
         const val NIL_UUID = "00000000-0000-0000-0000-000000000000"
@@ -29,8 +29,8 @@ class SyncCursorStore(private val dao: SyncCursorDao) {
                 tableName = table,
                 cursorSyncedAt = cursor.syncedAtMillis,
                 cursorId = cursor.id,
-                lastFullSyncAt = cursor.lastFullSyncAtMillis,
-            ),
+                lastFullSyncAt = cursor.lastFullSyncAtMillis
+            )
         )
     }
 

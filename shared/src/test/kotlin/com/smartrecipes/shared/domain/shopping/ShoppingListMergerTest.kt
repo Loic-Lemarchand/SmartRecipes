@@ -7,11 +7,11 @@ import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.UnitCode
 import com.smartrecipes.shared.domain.model.Visibility
 import com.smartrecipes.shared.domain.normalization.IngredientNameNormalizer
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.time.Instant
-import java.util.UUID
 
 /** Tests de fusion de liste de courses avec les exemples chiffrés de design §11.6. */
 class ShoppingListMergerTest {
@@ -28,8 +28,8 @@ class ShoppingListMergerTest {
         val items = merger.merge(
             listOf(
                 selection(ingredient("farine", 200.0, UnitCode.G)),
-                selection(ingredient("farine", 0.5, UnitCode.KG)),
-            ),
+                selection(ingredient("farine", 0.5, UnitCode.KG))
+            )
         )
         val farine = items.single { it.normalizedName == "farine" }
         assertEquals(UnitCode.G, farine.unit)
@@ -41,8 +41,8 @@ class ShoppingListMergerTest {
         val items = merger.merge(
             listOf(
                 selection(ingredient("sucre", 1.2, UnitCode.KG)),
-                selection(ingredient("sucre", 300.0, UnitCode.G)),
-            ),
+                selection(ingredient("sucre", 300.0, UnitCode.G))
+            )
         )
         val sucre = items.single { it.normalizedName == "sucre" }
         assertEquals(UnitCode.KG, sucre.unit)
@@ -54,8 +54,8 @@ class ShoppingListMergerTest {
         val items = merger.merge(
             listOf(
                 selection(ingredient("oeuf", 2.0, UnitCode.PIECE)),
-                selection(ingredient("oeuf", 1.0, UnitCode.PIECE)),
-            ),
+                selection(ingredient("oeuf", 1.0, UnitCode.PIECE))
+            )
         )
         val oeuf = items.single { it.normalizedName == "oeuf" }
         assertEquals(UnitCode.PIECE, oeuf.unit)
@@ -67,8 +67,8 @@ class ShoppingListMergerTest {
         val items = merger.merge(
             listOf(
                 selection(ingredient("ail", 2.0, UnitCode.CLOVE)),
-                selection(ingredient("ail", 1.0, UnitCode.TSP)),
-            ),
+                selection(ingredient("ail", 1.0, UnitCode.TSP))
+            )
         )
         assertEquals(2, items.count { it.normalizedName == "ail" })
     }
@@ -78,8 +78,8 @@ class ShoppingListMergerTest {
         val items = merger.merge(
             listOf(
                 selection(ingredient("sel", null, null)),
-                selection(ingredient("sel", null, null)),
-            ),
+                selection(ingredient("sel", null, null))
+            )
         )
         val sel = items.single { it.normalizedName == "sel" }
         assertEquals(null, sel.quantity)
@@ -97,7 +97,7 @@ class ShoppingListMergerTest {
     fun `les pantry_staples sont ignores`() {
         val items = merger.merge(
             selections = listOf(selection(ingredient("sel", null, null))),
-            pantryStaples = setOf("sel"),
+            pantryStaples = setOf("sel")
         )
         assertEquals(0, items.size)
     }
@@ -107,7 +107,7 @@ class ShoppingListMergerTest {
     private fun ingredient(name: String, quantity: Double?, unit: UnitCode?) = Ingredient(
         id = UUID.randomUUID(), position = 0, group = null, quantity = quantity,
         quantityMax = null, unit = unit, name = name, note = null, originalText = null,
-        normalizedName = IngredientNameNormalizer.normalize(name),
+        normalizedName = IngredientNameNormalizer.normalize(name)
     )
 
     private fun selection(ingredient: Ingredient, servings: Int = 4): RecipeSelection =
@@ -120,6 +120,6 @@ class ShoppingListMergerTest {
         prepTimeMin = null, cookTimeMin = null, totalTimeMin = null, difficulty = Difficulty.EASY,
         cuisine = null, imagePath = null, thumbPath = null, tags = emptyList(),
         dietFlags = emptySet(), language = "fr", ingredients = listOf(ingredient), steps = emptyList(),
-        cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH,
+        cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH
     )
 }

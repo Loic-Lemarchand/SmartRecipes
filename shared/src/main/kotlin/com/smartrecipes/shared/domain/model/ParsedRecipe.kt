@@ -20,7 +20,7 @@ data class ParsedRecipe(
     val tags: List<String>,
     val ingredients: List<ParsedIngredient>,
     val steps: List<ParsedStep>,
-    val confidence: Double,
+    val confidence: Double
 )
 
 /** Ingrédient brut : texte complet et champs partiellement extraits. */
@@ -30,11 +30,11 @@ data class ParsedIngredient(
     val unit: String?,
     val name: String,
     val note: String?,
-    val originalText: String?,
+    val originalText: String?
 )
 
 /** Étape brute : texte, minuteur éventuel déjà fourni par la source. */
 data class ParsedStep(
     val text: String,
-    val timerSeconds: Int?,
+    val timerSeconds: Int?
 )

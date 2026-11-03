@@ -35,7 +35,7 @@ data class RecipeDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,
-    @SerialName("synced_at") val syncedAt: String? = null,
+    @SerialName("synced_at") val syncedAt: String? = null
 )
 
 /**
@@ -59,7 +59,7 @@ data class IngredientDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,
-    @SerialName("synced_at") val syncedAt: String? = null,
+    @SerialName("synced_at") val syncedAt: String? = null
 )
 
 /** DTO Supabase de `steps`. */
@@ -74,5 +74,5 @@ data class StepDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,
-    @SerialName("synced_at") val syncedAt: String? = null,
+    @SerialName("synced_at") val syncedAt: String? = null
 )

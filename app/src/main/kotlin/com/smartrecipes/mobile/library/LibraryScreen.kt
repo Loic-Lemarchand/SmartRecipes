@@ -41,7 +41,7 @@ fun LibraryScreen(
     onImport: () -> Unit,
     onOpenDevices: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: LibraryViewModel = hiltViewModel(),
+    viewModel: LibraryViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -50,14 +50,14 @@ fun LibraryScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Bibliothèque") },
-                actions = { TextButton(onClick = onOpenDevices) { Text("Appareils") } },
+                actions = { TextButton(onClick = onOpenDevices) { Text("Appareils") } }
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onCreate, modifier = Modifier.testTag(LibraryTestTags.FAB)) {
                 Text("+", style = MaterialTheme.typography.headlineMedium)
             }
-        },
+        }
     ) { padding ->
         when {
             state.isEmpty -> EmptyState(
@@ -65,7 +65,7 @@ fun LibraryScreen(
                 onImport = onImport,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding),
+                    .padding(padding)
             )
             else -> LazyColumn(
                 modifier = Modifier
@@ -73,7 +73,7 @@ fun LibraryScreen(
                     .padding(padding)
                     .testTag(LibraryTestTags.LIST),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(state.recipes, key = { it.id.toString() }) { recipe ->
                     RecipeCard(recipe = recipe, onClick = { onOpenRecipe(recipe.id.toString()) })
@@ -88,7 +88,7 @@ private fun RecipeCard(recipe: Recipe, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(recipe.title, style = MaterialTheme.typography.titleMedium)
@@ -113,7 +113,7 @@ private fun EmptyState(onCreate: () -> Unit, onImport: () -> Unit, modifier: Mod
             Text("Aucune recette pour l'instant", style = MaterialTheme.typography.titleMedium)
             Text(
                 "Créez une recette ou importez-en une depuis un texte.",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium
             )
             androidx.compose.material3.Button(onClick = onCreate) { Text("Créer une recette") }
             androidx.compose.material3.OutlinedButton(onClick = onImport) { Text("Importer un texte") }

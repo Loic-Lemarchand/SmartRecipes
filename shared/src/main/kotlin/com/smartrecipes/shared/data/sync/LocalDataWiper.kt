@@ -11,7 +11,7 @@ import com.smartrecipes.shared.data.local.SmartRecipesDatabase
 class LocalDataWiper(
     private val database: SmartRecipesDatabase,
     private val cursors: SyncCursorStore,
-    private val sessionStore: SessionBlobStore,
+    private val sessionStore: SessionBlobStore
 ) : Wiper {
     override suspend fun wipe() {
         database.clearAllTables()

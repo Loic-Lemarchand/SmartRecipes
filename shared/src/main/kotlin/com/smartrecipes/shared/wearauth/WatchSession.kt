@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.first
  */
 class WatchSession(
     private val auth: Auth,
-    private val wiper: Wiper,
+    private val wiper: Wiper
 ) {
 
     /** Vrai si une session a été restaurée depuis le stockage chiffré (état Checking, §9.2). */
