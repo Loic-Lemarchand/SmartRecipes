@@ -47,6 +47,20 @@ class QuantityFormatterTest {
     @Test
     fun `imperial fractions au huitieme`() {
         assertEquals("1 ½ tasse", QuantityFormatter.format(1.5, UnitCode.CUP, UnitSystem.IMPERIAL))
+        assertEquals("2 tasses", QuantityFormatter.format(2.0, UnitCode.CUP, UnitSystem.IMPERIAL))
+    }
+
+    @Test
+    fun `unites denombrables - accord et jamais zero`() {
+        // Essai sur émulateur : « 2 gousse », puis « 0 gousse » une fois ramené à une personne.
+        assertEquals("2 gousses", QuantityFormatter.format(2.0, UnitCode.CLOVE, UnitSystem.METRIC))
+        assertEquals("1 gousse", QuantityFormatter.format(1.0, UnitCode.CLOVE, UnitSystem.METRIC))
+        assertEquals("1 ½ gousse", QuantityFormatter.format(1.5, UnitCode.CLOVE, UnitSystem.METRIC))
+        assertEquals("½ gousse", QuantityFormatter.format(2.0, UnitCode.CLOVE, UnitSystem.METRIC, 6, 1))
+        assertEquals("¼ pincée", QuantityFormatter.format(1.0, UnitCode.PINCH, UnitSystem.METRIC, 6, 1))
+        assertEquals("3 tranches", QuantityFormatter.format(3.0, UnitCode.SLICE, UnitSystem.METRIC))
+        assertEquals("2 boîtes", QuantityFormatter.format(2.0, UnitCode.CAN, UnitSystem.METRIC))
+        assertEquals("¼", QuantityFormatter.format(1.0, UnitCode.PIECE, UnitSystem.METRIC, 8, 1))
     }
 
     @Test

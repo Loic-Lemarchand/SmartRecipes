@@ -1,5 +1,6 @@
 package com.smartrecipes.mobile.create
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,12 +15,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,9 +62,27 @@ fun RecipeEditorScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var titleTouched by rememberSaveable { mutableStateOf(false) }
+    // Quitter avec une saisie non enregistrée (retour du téléphone ou flèche) : confirmation.
+    var confirmLeave by rememberSaveable { mutableStateOf(false) }
+    val leave = { if (state.hasChanges) confirmLeave = true else onBack() }
+    BackHandler(enabled = state.hasChanges) { confirmLeave = true }
 
     LaunchedEffect(state.saved) {
         if (state.saved) onSaved()
+    }
+    if (confirmLeave) {
+        AlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text(if (state.isEdit) "Abandonner les modifications ?" else "Abandonner la recette ?") },
+            text = { Text("Ce que vous avez saisi ne sera pas enregistré.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmLeave = false
+                    onBack()
+                }) { Text("Abandonner", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Continuer la saisie") } }
+        )
     }
 
     val shape = RoundedCornerShape(14.dp)
@@ -76,7 +97,7 @@ fun RecipeEditorScreen(
         topBar = {
             ScreenHeader(
                 title = if (state.isEdit) "Modifier la recette" else "Nouvelle recette",
-                onBack = onBack,
+                onBack = leave,
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
             )
         },

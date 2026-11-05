@@ -40,9 +40,25 @@ data class EditorUiState(
     /** Étiquettes de la bibliothèque à proposer (déjà employées ailleurs, absentes ici). */
     val libraryTags: List<String> = emptyList(),
     val saving: Boolean = false,
-    val saved: Boolean = false
+    val saved: Boolean = false,
+    /** Contenu de départ (recette chargée, ou vide) : sert à savoir si quelque chose a changé. */
+    val baseline: EditorDraft = EditorDraft()
 ) {
     val canSave: Boolean get() = title.isNotBlank() && !saving && !loading
+
+    /** Contenu saisi, champs d'ajout compris (une ligne en cours de frappe compte aussi). */
+    fun draft(): EditorDraft = EditorDraft(
+        title = title.trim(),
+        description = description.trim(),
+        people = people,
+        ingredients = ingredients.map { it.text },
+        steps = steps.map { it.text },
+        tags = tags,
+        pending = listOf(ingredientInput, stepInput, tagInput).joinToString("").trim()
+    )
+
+    /** Saisie non enregistrée : quitter l'éditeur demande confirmation. */
+    val hasChanges: Boolean get() = !loading && !saved && draft() != baseline
 
     /** Suggestions : étiquettes de la bibliothèque correspondant à la saisie, sans celles déjà posées. */
     val tagSuggestions: List<String>
@@ -58,6 +74,17 @@ data class EditorUiState(
     }
 }
 
+/** Contenu comparable de l'éditeur (sans identifiants de lignes ni état d'écran). */
+data class EditorDraft(
+    val title: String = "",
+    val description: String = "",
+    val people: String = "",
+    val ingredients: List<String> = emptyList(),
+    val steps: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val pending: String = ""
+)
+
 /** Liste éditée par l'éditeur. */
 enum class EditorList { INGREDIENTS, STEPS }
 
@@ -72,7 +99,7 @@ class RecipeEditorViewModel @Inject constructor(
     private val observeRecipe: ObserveRecipe,
     observeLibrary: ObserveLibrary,
     private val currentUser: CurrentUserProvider,
-    savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val recipeId: UUID? = savedStateHandle.get<String>("recipeId")?.let(UUID::fromString)
@@ -95,7 +122,7 @@ class RecipeEditorViewModel @Inject constructor(
                     if (recipe == null) {
                         it.copy(loading = false)
                     } else {
-                        it.copy(
+                        val loaded = it.copy(
                             loading = false,
                             title = recipe.title,
                             description = recipe.description.orEmpty(),
@@ -104,15 +131,32 @@ class RecipeEditorViewModel @Inject constructor(
                             steps = RecipeDraftMapper.stepLines(recipe.steps),
                             tags = TagVocabulary.clean(recipe.tags)
                         )
+                        // Saisie retrouvée après l'arrêt du processus : elle remplace la recette chargée.
+                        EditorDraftStore.restore(savedStateHandle, loaded).copy(baseline = loaded.draft())
                     }
                 }
+                keepDraft()
             }
+        } else {
+            _state.update { EditorDraftStore.restore(savedStateHandle, it) }
+            keepDraft()
         }
     }
 
-    fun onTitleChanged(value: String) = _state.update { it.copy(title = value) }
+    /**
+     * Saisie gardée dans l'état sauvegardé de l'écran : Android peut arrêter l'application en
+     * arrière-plan (passage au navigateur pour copier une recette) ; au retour, rien n'est perdu.
+     */
+    private fun keepDraft() {
+        viewModelScope.launch {
+            _state.collect { if (!it.loading && !it.saved) EditorDraftStore.save(savedStateHandle, it) }
+        }
+    }
 
-    fun onDescriptionChanged(value: String) = _state.update { it.copy(description = value) }
+    // Bornes de la base : le titre s'arrête à 200 caractères, la description à 4 000.
+    fun onTitleChanged(value: String) = _state.update { it.copy(title = value.take(TITLE_MAX)) }
+
+    fun onDescriptionChanged(value: String) = _state.update { it.copy(description = value.take(DESCRIPTION_MAX)) }
 
     fun onPeopleChanged(value: String) = _state.update { it.copy(people = value.filter(Char::isDigit).take(3)) }
 
@@ -227,5 +271,7 @@ class RecipeEditorViewModel @Inject constructor(
     private companion object {
         /** Borne serveur de `recipes.servings`. */
         const val MAX_PEOPLE = 100
+        const val TITLE_MAX = 200
+        const val DESCRIPTION_MAX = 4000
     }
 }

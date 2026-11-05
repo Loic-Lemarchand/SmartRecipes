@@ -59,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -81,6 +82,10 @@ object CookingPanelTestTags {
 
 /** Part de l'écran occupée par le panneau : la fiche reste visible au-dessus. */
 private const val PANEL_HEIGHT = 0.68f
+
+// Écran bas (téléphone couché, posé sur un support) : le panneau prend toute la hauteur, sinon
+// l'étape et son minuteur n'avaient presque plus de place.
+private const val COMPACT_HEIGHT_DP = 600
 
 /**
  * Panneau de cuisine sur les deux tiers de l'écran (design §12.1) : une étape par page (glisser à
@@ -123,7 +128,7 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(PANEL_HEIGHT)
+                .fillMaxHeight(if (LocalConfiguration.current.screenHeightDp < COMPACT_HEIGHT_DP) 1f else PANEL_HEIGHT)
                 .navigationBarsPadding()
         ) {
             PanelHeader(

@@ -58,6 +58,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -136,7 +138,10 @@ fun LibraryScreen(
                     containerColor = brand.accent,
                     contentColor = brand.onAccent,
                     shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.testTag(LibraryTestTags.FAB)
+                    // Libellé explicite : le texte du bouton étendu n'était pas lu par TalkBack.
+                    modifier = Modifier
+                        .testTag(LibraryTestTags.FAB)
+                        .semantics { contentDescription = "Importer une recette" }
                 )
             }
         }

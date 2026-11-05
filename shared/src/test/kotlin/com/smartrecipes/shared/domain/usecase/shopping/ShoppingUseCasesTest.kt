@@ -124,6 +124,23 @@ class ShoppingUseCasesTest {
     }
 
     @Test
+    fun `un article manuel separe quantite, unite et nom`() = runTest {
+        // Essai sur émulateur : « 2 citrons » restait un nom entier, sans quantité.
+        val repo = FakeShoppingRepository()
+        val list = repo.createList("Ma liste")
+        val citrons = AddManualShoppingItem(repo, classifier)(list, "2 citrons")!!
+        assertEquals("citrons", citrons.name)
+        assertEquals(2.0, citrons.quantity!!, 1e-9)
+        val farine = AddManualShoppingItem(repo, classifier)(list, "500 g de farine")!!
+        assertEquals("farine", farine.name)
+        assertEquals(UnitCode.G, farine.unit)
+        // Unité hors catalogue : la saisie reste entière.
+        val yaourts = AddManualShoppingItem(repo, classifier)(list, "2 pots de yaourt")!!
+        assertEquals("2 pots de yaourt", yaourts.name)
+        assertNull(yaourts.quantity)
+    }
+
+    @Test
     fun `un article manuel vide est ignore`() = runTest {
         val repo = FakeShoppingRepository()
         val list = repo.createList("Ma liste")

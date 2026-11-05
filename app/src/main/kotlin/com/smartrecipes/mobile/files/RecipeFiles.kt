@@ -90,8 +90,11 @@ class RecipeFiles @Inject constructor(
         val stale = System.currentTimeMillis() - STALE_MILLIS
         root.listFiles()?.filter { it.lastModified() < stale }?.forEach { it.deleteRecursively() }
         var missing = 0
+        // Beaucoup de recettes : les miniatures suffisent et gardent le fichier léger (il est lu
+        // en mémoire à l'import).
+        val thumbnails = list.size > RecipeArchive.FULL_PHOTOS_MAX
         val shared = list.map { recipe ->
-            val path = recipe.imagePath ?: recipe.thumbPath
+            val path = if (thumbnails) recipe.thumbPath ?: recipe.imagePath else recipe.imagePath ?: recipe.thumbPath
             val photo = path?.let { images.bytes(it) }
             if (path != null && photo == null) missing++
             SharedRecipe(RecipeArchive.fromRecipe(recipe), photo)

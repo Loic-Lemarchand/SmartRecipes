@@ -101,3 +101,20 @@ Useful to try a change on the emulator without touching production data.
    "Publier" fail with a 503.
 5. Afterwards, rebuild **without** `-P` before installing on a phone. On the emulator, run
    `adb shell pm clear com.smartrecipes`: local data isn't wiped when the account changes without a sign-out.
+
+### Resilience and UI tests (`tools/resilience`)
+
+1. Fake Gemini, so the AI functions work locally and failures can be simulated:
+   `deno run --allow-net --allow-env tools/resilience/mock-gemini.ts`.
+   Switch modes with `curl "http://localhost:8787/__mode?m=slow&delay=30000"` (also `error500`, `error429`,
+   `garbage`, `safety`, `ok`).
+2. Local functions pointed at it:
+   `supabase functions serve --env-file tools/resilience/functions.env --import-map supabase/functions/deno.json`.
+3. Emulator with the local build (steps above), then the user journeys:
+   `bash tools/resilience/journeys.sh all`, or choose them: `login`, `editor_guard`, `offline`, `offline_tour`,
+   `kill_editor`, `kill_cooking`, `ai_errors`, `doze`, `monkey`.
+   - Each check prints PASS or FAIL; a failure saves a screenshot in `tools/resilience/out/` (git-ignored).
+   - "Offline" means airplane mode **and** the adb tunnel cut, because airplane mode alone doesn't stop the tunnel to the
+     local stack.
+4. If Docker Desktop won't start after an unclean shutdown (Secrets Engine error about `engine.sock`), quit it and
+   rename `%LOCALAPPDATA%\docker-secrets-engine`, then start it again.

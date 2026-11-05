@@ -20,3 +20,6 @@ captures/
 # État local de la CLI Supabase
 supabase/.branches/
 supabase/.temp/
+
+# Captures des essais de résistance
+tools/resilience/out/

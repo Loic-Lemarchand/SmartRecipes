@@ -127,6 +127,15 @@ class RecipeArchiveTest {
     }
 
     @Test
+    fun `gros fichier - tout est lu, au-dela de la limite refuse plutot que tronque`() {
+        // Essai sur émulateur : 314 recettes exportées, seulement 200 proposées à l'import.
+        val many = (1..314).map { SharedRecipe(RecipeArchive.fromRecipe(recipe("Recette $it")), null) }
+        assertEquals(314, read(archive(*many.toTypedArray())).size)
+        val tooMany = (1..RecipeArchive.MAX_RECIPES + 1).map { SharedRecipe(ArchivedRecipe(title = "R$it"), null) }
+        assertEquals(ArchiveProblem.TOO_LARGE, problem(archive(*tooMany.toTypedArray())))
+    }
+
+    @Test
     fun `photo trop lourde - fichier refuse`() {
         val big = String(CharArray(5 * 1024 * 1024) { 'a' })
         val manifest = """{"format":"smartrecipes/recipes","version":1,""" +

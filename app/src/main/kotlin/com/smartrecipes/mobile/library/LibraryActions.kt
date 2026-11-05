@@ -7,6 +7,7 @@ import com.smartrecipes.mobile.community.CommunityMessages
 import com.smartrecipes.mobile.community.CommunityRules
 import com.smartrecipes.mobile.files.ExportedFile
 import com.smartrecipes.mobile.files.RecipeFiles
+import com.smartrecipes.shared.data.export.RecipeArchive
 import com.smartrecipes.shared.domain.community.CommunityError
 import com.smartrecipes.shared.domain.community.CommunityException
 import com.smartrecipes.shared.domain.community.CommunityRepository
@@ -127,6 +128,10 @@ class LibraryActionsViewModel @Inject constructor(
 
     fun export() {
         if (_state.value.exporting || _state.value.selected.isEmpty()) return
+        if (_state.value.selected.size > RecipeArchive.MAX_RECIPES) {
+            _state.update { it.copy(message = "Exportez au plus ${RecipeArchive.MAX_RECIPES} recettes à la fois.") }
+            return
+        }
         _state.update { it.copy(exporting = true) }
         viewModelScope.launch {
             try {

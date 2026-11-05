@@ -5,6 +5,7 @@ import com.smartrecipes.shared.domain.model.ShoppingItemId
 import com.smartrecipes.shared.domain.model.ShoppingList
 import com.smartrecipes.shared.domain.model.ShoppingListId
 import com.smartrecipes.shared.domain.normalization.IngredientNameNormalizer
+import com.smartrecipes.shared.domain.normalization.QuantityParser
 import com.smartrecipes.shared.domain.repository.ShoppingRepository
 import com.smartrecipes.shared.domain.shopping.AisleClassifier
 import com.smartrecipes.shared.domain.shopping.ExistingItem
@@ -125,15 +126,21 @@ class AddManualShoppingItem(
     suspend operator fun invoke(list: ShoppingList, name: String, now: Instant = Instant.now()): ShoppingItem? {
         val clean = name.trim().take(MAX_NAME)
         if (clean.isEmpty()) return null
-        val key = IngredientNameNormalizer.normalize(clean)
+        // « 2 citrons », « 500 g de farine » : quantité et unité séparées du nom, comme pour les
+        // ingrédients d'une recette (regroupement et affichage). Une unité hors catalogue
+        // (« 2 pots de yaourt ») garde la saisie telle quelle.
+        val parsed = QuantityParser.parse(clean)
+        val split = parsed.quantity != null && parsed.customUnit == null && parsed.name.isNotBlank()
+        val label = if (split) parsed.name.trim() else clean
+        val key = IngredientNameNormalizer.normalize(label)
         val item = ShoppingItem(
             id = UUID.randomUUID(),
             listId = list.id,
             ownerId = list.ownerId,
-            name = clean,
+            name = label,
             normalizedName = key,
-            quantity = null,
-            unit = null,
+            quantity = if (split) parsed.quantity else null,
+            unit = if (split) parsed.unit else null,
             aisle = aisleClassifier.classify(key),
             isChecked = false,
             isManual = true,

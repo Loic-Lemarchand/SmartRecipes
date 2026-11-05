@@ -99,7 +99,12 @@ object RecipeArchive {
     const val MIME_TYPE = "application/zip"
     const val FORMAT = "smartrecipes/recipes"
     const val VERSION = 1
-    const val MAX_RECIPES = 200
+
+    /** Recettes par fichier, à l'export comme à l'import (au-delà, le fichier est refusé, jamais tronqué). */
+    const val MAX_RECIPES = 1000
+
+    /** Au-delà, l'export emporte les miniatures (480 px) plutôt que les photos : fichier léger. */
+    const val FULL_PHOTOS_MAX = 20
 
     private const val MANIFEST = "recipes.json"
     private const val PHOTOS = "photos/"
@@ -203,7 +208,10 @@ object RecipeArchive {
     fun read(input: InputStream): List<SharedRecipe> {
         val photos = HashMap<String, ByteArray>()
         val parsed = parse(unzip(input, photos))
-        val recipes = parsed.recipes.asSequence().mapNotNull(::sanitize).take(MAX_RECIPES).toList()
+        // Plus de recettes que la limite : refusé plutôt que tronqué en silence (essai : 314 exportées,
+        // 200 proposées à l'import).
+        if (parsed.recipes.size > MAX_RECIPES) fail(ArchiveProblem.TOO_LARGE)
+        val recipes = parsed.recipes.mapNotNull(::sanitize)
         if (recipes.isEmpty()) fail(ArchiveProblem.EMPTY)
         return recipes.map { SharedRecipe(it, it.photo?.let(photos::get)) }
     }

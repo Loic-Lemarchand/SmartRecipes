@@ -13,6 +13,7 @@ import com.smartrecipes.shared.data.sync.LocalWriter
 import com.smartrecipes.shared.data.sync.SyncTable
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeId
+import com.smartrecipes.shared.domain.policy.RecipeBounds
 import com.smartrecipes.shared.domain.repository.RecipeRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -52,9 +53,13 @@ class RecipeRepositoryImpl(
 
     /**
      * Enregistre la recette ET ses enfants (design §7.2) : la recette est enfilée avant ses
-     * ingrédients et étapes (ordre parent → enfant) ; un enfant retiré part en tombstone.
+     * ingrédients et étapes (ordre parent → enfant) ; un enfant retiré part en tombstone. La
+     * recette est d'abord ramenée dans les bornes de la base ([RecipeBounds]) : le serveur ne peut
+     * plus la refuser.
      */
-    override suspend fun save(recipe: Recipe) {
+    override suspend fun save(recipe: Recipe) = write(RecipeBounds.clamp(recipe))
+
+    private suspend fun write(recipe: Recipe) {
         localWriter.write {
             val entity = RecipeMappers.toEntity(recipe, updatedAt)
             recipeDao.upsert(entity)

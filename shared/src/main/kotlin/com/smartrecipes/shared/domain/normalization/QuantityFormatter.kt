@@ -16,7 +16,7 @@ import kotlin.math.roundToLong
  * - METRIC : g ≥ 1000 → kg, ml ≥ 1000 → l ; arrondi < 10 → 1 décimale, < 100 → entier, sinon
  *   multiple de 5 ;
  * - IMPERIAL : fractions au ⅛ le plus proche ;
- * - COUNT : arrondi au ½ pour PIECE, à l'entier sinon ;
+ * - COUNT : arrondi au ½, ¼ au minimum (jamais « 0 »), unité accordée (« 2 gousses ») ;
  * - sans unité ou unité libre (« 3 œufs », « 2 pots ») : au ½ sous 10 (« 4 », pas « 3,8 »), ¼ au
  *   minimum ; l'unité libre s'accorde (« 1 pot », « 2 pots »).
  */
@@ -57,7 +57,7 @@ object QuantityFormatter {
             Dimension.COUNT -> formatCount(scaled, unit)
             Dimension.MASS, Dimension.VOLUME -> when (system) {
                 UnitSystem.METRIC -> formatMetric(scaled, unit)
-                UnitSystem.IMPERIAL -> "${formatImperialNumber(scaled)} ${unitLabel(unit)}".trim()
+                UnitSystem.IMPERIAL -> "${formatImperialNumber(scaled)} ${unitLabel(unit, scaled)}".trim()
             }
         }
     }
@@ -73,7 +73,7 @@ object QuantityFormatter {
             UnitCode.ML -> if (value >= 1000.0) value / 1000.0 to UnitCode.L else value to UnitCode.ML
             else -> value to unit
         }
-        return "${roundMetric(displayValue)} ${unitLabel(displayUnit)}".trim()
+        return "${roundMetric(displayValue)} ${unitLabel(displayUnit, displayValue)}".trim()
     }
 
     private fun roundMetric(value: Double): String = when {
@@ -82,10 +82,14 @@ object QuantityFormatter {
         else -> (((value / 5.0).roundToLong()) * 5).toString()
     }
 
+    /**
+     * Unités dénombrables (gousse, tranche, pincée…) : au ½, jamais « 0 » (une gousse pour six,
+     * ramenée à une personne, reste « ¼ gousse ») ; l'unité s'accorde (« 2 gousses »).
+     */
     private fun formatCount(value: Double, unit: UnitCode): String {
-        val rounded = if (unit == UnitCode.PIECE) roundTo(value, 2) else value.roundToLong().toDouble()
-        val number = if (unit == UnitCode.PIECE) formatHalf(rounded) else rounded.roundToLong().toString()
-        return "$number ${unitLabel(unit)}".trim()
+        val number = if (value > 0.0 && value < QUARTER_FLOOR) "¼" else formatHalf(value)
+        val shown = (value * 2.0).roundToInt() / 2.0
+        return "$number ${unitLabel(unit, shown)}".trim()
     }
 
     private fun formatPlainNumber(value: Double, system: UnitSystem): String = when {
@@ -162,6 +166,22 @@ object QuantityFormatter {
             String.format(Locale.ROOT, "%.1f", value).replace('.', ',')
         }
     }
+
+    /** Libellé de l'unité, au pluriel à partir de 2 pour les mots (« 2 gousses », « 3 tasses »). */
+    private fun unitLabel(unit: UnitCode, value: Double): String {
+        val label = unitLabel(unit)
+        return if (value >= 2.0 && unit in WORD_UNITS) label + "s" else label
+    }
+
+    private val WORD_UNITS = setOf(
+        UnitCode.CUP,
+        UnitCode.CLOVE,
+        UnitCode.SLICE,
+        UnitCode.PACKET,
+        UnitCode.BUNCH,
+        UnitCode.CAN,
+        UnitCode.PINCH
+    )
 
     private fun unitLabel(unit: UnitCode): String = when (unit) {
         UnitCode.G -> "g"

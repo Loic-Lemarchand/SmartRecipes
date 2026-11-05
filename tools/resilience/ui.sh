@@ -109,3 +109,44 @@ summary() {
   echo "== $PASS PASS, $FAIL FAIL"
   [ -n "$FAILED" ] && echo "$FAILED" | tr '|' '\n' | sed '/^$/d; s/^/   - /'
 }
+
+# Textes et descriptions affichés (exploration d'un écran).
+texts() {
+  dump
+  grep -oE '(text|content-desc)="[^"]+"[^>]*bounds="[^"]+"' "$OUT/ui.txt" |
+    sed -E 's/^(text|content-desc)="([^"]*)".*bounds="([^"]*)"/\1: \2  \3/' | head -${1:-60}
+}
+
+# Touche un élément d'une liste, en faisant défiler l'écran jusqu'à lui (4 fois au plus).
+tap_scroll() {
+  local i c
+  for i in 0 1 2 3 4; do
+    dump
+    if c=$(center "$1"); then "$ADB" shell input tap $c; sleep "${2:-2}"; return 0; fi
+    scroll_down
+  done
+  ko "élément introuvable même en faisant défiler : $1"; return 1
+}
+
+# Vrai hors-ligne pour l'app : mode avion ET tunnel adb vers la pile locale coupé.
+offline() { "$ADB" shell cmd connectivity airplane-mode enable; "$ADB" reverse --remove tcp:55321 >/dev/null 2>&1; sleep 4; }
+online() { "$ADB" reverse tcp:55321 tcp:55321 >/dev/null; "$ADB" shell cmd connectivity airplane-mode disable; sleep 6; }
+
+# L'app au premier plan, sinon relancée (un retour de trop ne casse pas la suite du parcours).
+ensure_app() {
+  "$ADB" shell dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*com.smartrecipes" || app 4
+}
+# Onglet du bas, par son nom (« Recettes », « Courses »…), depuis n'importe où dans l'app.
+tab() {
+  local i c
+  for i in 1 2 3 4; do
+    ensure_app
+    dump
+    # Barre d'onglets visible (« Réglages » est toujours le dernier onglet).
+    if grep -qF 'text="Réglages"' "$OUT/ui.txt" && c=$(center "$1"); then
+      "$ADB" shell input tap $c; sleep 2; return 0
+    fi
+    back
+  done
+  ko "onglet introuvable : $1"; return 1
+}

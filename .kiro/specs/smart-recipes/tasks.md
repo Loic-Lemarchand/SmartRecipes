@@ -431,5 +431,26 @@
 
       Tests : `CookingRunTest` (6). Reproduit puis vérifié sur émulateur : retour à l'accueil pendant la cuisson, recette prête, notification, une seule recette sur le serveur.
 - [x] S5. Écran Importer, clavier ouvert : l'écran ne glisse plus (`windowSoftInputMode="adjustResize"`) et les sources s'effacent pendant la saisie ; le champ et « Lancer la cuisson » restent au-dessus du clavier (vérifié sur émulateur).
+- [x] S6. Campagne d'essais de résistance et d'interface (2026-11-05), sur émulateur contre la pile locale.
+      Outils :
+      - faux Gemini qui suit les schémas JSON et sait simuler lenteur, erreurs 500 et 429, réponse illisible ;
+      - `GEMINI_BASE_URL` pour les fonctions locales ;
+      - pilote d'interface et parcours d'utilisateur (`tools/resilience`).
+
+      Essayé : connexion, éditeur, fiche (portions, favori, étapes), mode cuisine et minuteur, rotation, courses, export de 314 recettes, hors ligne (création, cuisson par analyse locale, synchronisation au retour), tour de tous les écrans hors ligne, arrêt du processus (éditeur, cuisson), IA en panne, Doze, conflit entre deux appareils (la modification la plus récente gagne), 3 000 gestes au hasard (monkey), 300 recettes de plus.
+
+      Corrigé :
+      - plantage à l'ouverture d'une fiche hors ligne (`async` dans `RecipeCommunityViewModel.refresh`) ;
+      - saisie de l'éditeur perdue au retour arrière (confirmation) et à l'arrêt du processus (`EditorDraftStore`) ;
+      - recette jamais synchronisée si un champ dépassait les bornes de la base (`RecipeBounds`, titre limité à 200) ;
+      - import limité à 200 recettes d'un fichier qui en contenait 314 (limite commune de 1 000, refus plutôt que troncature, miniatures au-delà de 20 recettes) ;
+      - « 2 gousse » et « 0 gousse » (accord, ¼ au minimum) ;
+      - panneau de cuisine presque vide en paysage ;
+      - bouton « Importer » sans libellé pour TalkBack ;
+      - article de courses « 2 citrons » non découpé.
+
+      Tests : `QuantityFormatterTest`, `ShoppingUseCasesTest`, `EditorDraftStoreTest`, `RecipeBoundsTest`, `RecipeArchiveTest`.
+
+      Pas encore couvert par les parcours : publication et vérification dans la Communauté, montre, session expirée.
       Outil d'essai (S1, S2) : propriétés Gradle `-PSUPABASE_URL` / `-PSUPABASE_ANON_KEY`, HTTP vers `localhost` en débogage seulement, `http://` gardé par `SupabaseClientFactory.normalizeUrl` ; `seed.sql` corrigé (jetons GoTrue à `''`, sinon connexion impossible).
 ```

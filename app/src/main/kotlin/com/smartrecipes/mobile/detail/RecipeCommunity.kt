@@ -61,6 +61,7 @@ import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -133,9 +134,15 @@ class RecipeCommunityViewModel @Inject constructor(
         _state.update { it.copy(loading = true, unavailable = false) }
         viewModelScope.launch {
             try {
-                val publication = async { community.myPublication(recipeId) }
-                val quota = async { community.myQuota() }
-                _state.update { it.copy(loading = false, publication = publication.await(), quota = quota.await()) }
+                // coroutineScope : l'échec d'un des deux appels (hors ligne) est relancé ici et
+                // attrapé ; un `async` lancé directement dans viewModelScope faisait planter l'app
+                // à l'ouverture d'une fiche sans réseau.
+                val (publication, quota) = coroutineScope {
+                    val publication = async { community.myPublication(recipeId) }
+                    val quota = async { community.myQuota() }
+                    publication.await() to quota.await()
+                }
+                _state.update { it.copy(loading = false, publication = publication, quota = quota) }
             } catch (_: CommunityException) {
                 _state.update { it.copy(loading = false, unavailable = true) }
             }
