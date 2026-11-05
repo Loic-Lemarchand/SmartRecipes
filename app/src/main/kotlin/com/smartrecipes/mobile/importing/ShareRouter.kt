@@ -7,6 +7,9 @@ sealed interface ShareTarget {
     data class Url(val url: String) : ShareTarget
     data class Text(val text: String) : ShareTarget
     data class Images(val uris: List<String>) : ShareTarget
+
+    /** Fichier de recettes `.smartrecipes` (partagé ou ouvert). */
+    data class RecipeFile(val uri: String) : ShareTarget
     data object Unsupported : ShareTarget
 }
 

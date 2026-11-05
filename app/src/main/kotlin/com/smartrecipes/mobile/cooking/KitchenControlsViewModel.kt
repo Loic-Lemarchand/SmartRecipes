@@ -1,0 +1,24 @@
+package com.smartrecipes.mobile.cooking
+
+import androidx.lifecycle.ViewModel
+import com.smartrecipes.shared.domain.model.Recipe
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.StateFlow
+
+/** Accès des écrans (panneau, mini-barre, fiche) à la cuisine globale de l'application. */
+@HiltViewModel
+class KitchenControlsViewModel @Inject constructor(private val kitchen: CookingSessionManager) : ViewModel() {
+    val state: StateFlow<KitchenState> = kitchen.state
+
+    fun start(recipe: Recipe, stepIndex: Int) = kitchen.start(recipe, stepIndex)
+    fun openPanel() = kitchen.openPanel()
+    fun minimize() = kitchen.minimize()
+    fun goTo(stepIndex: Int) = kitchen.goTo(stepIndex)
+    fun finish(cooked: Boolean) = kitchen.finish(cooked)
+    fun startTimer(recipe: Recipe, stepIndex: Int, seconds: Int) =
+        kitchen.startTimer(recipe.id.toString(), recipe.title, stepIndex, seconds)
+    fun toggleTimer(id: String) = kitchen.toggleTimer(id)
+    fun addMinute(id: String) = kitchen.addMinute(id)
+    fun stopTimer(id: String) = kitchen.stopTimer(id)
+}

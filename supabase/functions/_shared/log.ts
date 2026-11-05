@@ -18,6 +18,8 @@ export interface LogFields {
   durationMs?: number;
   userHash?: string;
   extraction?: string;
+  /** Raison courte et sans contenu (ex. « gemini_http_400_INVALID_ARGUMENT »). */
+  reason?: string;
 }
 
 function emit(level: "info" | "warn", fields: LogFields): void {
@@ -26,6 +28,7 @@ function emit(level: "info" | "warn", fields: LogFields): void {
   if (fields.durationMs !== undefined) line.duration_ms = fields.durationMs;
   if (fields.userHash !== undefined) line.user_hash = fields.userHash;
   if (fields.extraction !== undefined) line.extraction = fields.extraction;
+  if (fields.reason !== undefined) line.reason = fields.reason;
   const out = JSON.stringify(line);
   if (level === "warn") console.warn(out);
   else console.log(out);

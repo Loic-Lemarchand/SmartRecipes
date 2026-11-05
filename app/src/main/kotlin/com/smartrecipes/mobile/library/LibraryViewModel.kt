@@ -1,35 +1,234 @@
 package com.smartrecipes.mobile.library
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.ai.AiMode
+import com.smartrecipes.shared.domain.ai.RecipeAi
+import com.smartrecipes.shared.domain.ai.withEnrichment
+import com.smartrecipes.shared.domain.model.CookingJob
+import com.smartrecipes.shared.domain.model.CookingStatus
+import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.normalization.TagVocabulary
+import com.smartrecipes.shared.domain.repository.CookingJobRepository
+import com.smartrecipes.shared.domain.repository.RecipeRepository
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.text.Normalizer
 import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-/** État de la bibliothèque (design §11.1). */
+/** Ordre d'affichage de la bibliothèque (EX-23). Ce n'est pas un filtre : il ne cache rien. */
+enum class LibrarySortOrder(val label: String) {
+    RECENT("Récentes"),
+    ALPHABETICAL("A → Z"),
+    MOST_COOKED("Les plus cuisinées"),
+    FASTEST("Les plus rapides")
+}
+
+enum class LibraryLayout { GRID, LIST }
+
+/** Une étiquette de la bibliothèque et le nombre de recettes qui la portent. */
+data class TagCount(val tag: String, val count: Int)
+
+/** Réglages de la bibliothèque choisis par l'utilisateur. */
+data class LibrarySettings(
+    val query: String = "",
+    /** Étiquettes choisies comme filtres (clés sans accents) : une recette doit toutes les porter. */
+    val selectedTags: Set<String> = emptySet(),
+    val sort: LibrarySortOrder = LibrarySortOrder.RECENT,
+    val layout: LibraryLayout = LibraryLayout.GRID
+)
+
+/** Étiquetage des recettes qui n'en ont pas (mode IA avancée). */
+data class TaggingProgress(val done: Int, val total: Int)
+
+/** État de la bibliothèque (design §11.1). Les filtres sont les étiquettes des recettes. */
 data class LibraryUiState(
     val recipes: List<Recipe> = emptyList(),
-    val loading: Boolean = true
+    val totalCount: Int = 0,
+    val query: String = "",
+    /** Toutes les étiquettes de la bibliothèque, les plus employées d'abord. */
+    val tags: List<TagCount> = emptyList(),
+    val selectedTags: Set<String> = emptySet(),
+    val sort: LibrarySortOrder = LibrarySortOrder.RECENT,
+    val layout: LibraryLayout = LibraryLayout.GRID,
+    /** Recettes sans aucune étiquette (invisibles dès qu'un filtre est choisi). */
+    val untaggedCount: Int = 0,
+    val heavyAi: Boolean = false,
+    val tagging: TaggingProgress? = null,
+    val loading: Boolean = true,
+    /** Recettes en cuisson ou ratées, affichées en tête de la bibliothèque. */
+    val cooking: List<CookingJob> = emptyList()
 ) {
-    val isEmpty: Boolean get() = !loading && recipes.isEmpty()
+    /** Bibliothèque vide (aucune recette du tout, pas seulement filtrée, et rien en cuisson). */
+    val isEmpty: Boolean get() = !loading && totalCount == 0 && cooking.isEmpty()
+
+    /** Recettes existantes, mais aucune ne correspond à la recherche ou aux étiquettes. */
+    val noMatch: Boolean get() = !loading && totalCount > 0 && recipes.isEmpty()
+
+    fun isSelected(tag: String): Boolean = TagVocabulary.key(tag) in selectedTags
+}
+
+/** Disposition et tri de la bibliothèque, mémorisés sur l'appareil. */
+@Singleton
+class LibraryPrefs @Inject constructor(@ApplicationContext context: Context) {
+    private val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
+
+    var layout: LibraryLayout
+        get() = runCatching { LibraryLayout.valueOf(prefs.getString("layout", null).orEmpty()) }
+            .getOrDefault(LibraryLayout.GRID)
+        set(value) = prefs.edit().putString("layout", value.name).apply()
+
+    var sort: LibrarySortOrder
+        get() = runCatching { LibrarySortOrder.valueOf(prefs.getString("sort", null).orEmpty()) }
+            .getOrDefault(LibrarySortOrder.RECENT)
+        set(value) = prefs.edit().putString("sort", value.name).apply()
 }
 
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
-    observeLibrary: ObserveLibrary
+    observeLibrary: ObserveLibrary,
+    cookingJobs: CookingJobRepository,
+    aiMode: AiMode,
+    private val recipes: RecipeRepository,
+    private val recipeAi: RecipeAi,
+    private val prefs: LibraryPrefs
 ) : ViewModel() {
 
+    private val settings = MutableStateFlow(LibrarySettings(sort = prefs.sort, layout = prefs.layout))
+    private val tagging = MutableStateFlow<TaggingProgress?>(null)
+
+    private val base = combine(observeLibrary(), cookingJobs.observeAll(), settings) { all, jobs, s ->
+        Triple(all, jobs, s)
+    }
+
     val state: StateFlow<LibraryUiState> =
-        observeLibrary()
-            .map { LibraryUiState(recipes = it, loading = false) }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = LibraryUiState()
+        combine(base, aiMode.heavyAiTask, tagging.asStateFlow()) { (all, jobs, s), heavy, progress ->
+            val visible = all.filter { matchesTags(it, s.selectedTags) && matchesQuery(it, s.query) }
+            LibraryUiState(
+                recipes = sorted(visible, s.sort),
+                totalCount = all.size,
+                query = s.query,
+                tags = tagCounts(all),
+                selectedTags = s.selectedTags,
+                sort = s.sort,
+                layout = s.layout,
+                untaggedCount = all.count { it.tags.isEmpty() },
+                heavyAi = heavy,
+                tagging = progress,
+                loading = false,
+                cooking = jobs.filter { it.status == CookingStatus.COOKING || it.status == CookingStatus.FAILED }
             )
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = LibraryUiState()
+        )
+
+    fun onQueryChanged(value: String) = settings.update { it.copy(query = value) }
+
+    /** Ajoute ou retire une étiquette des filtres. */
+    fun toggleTag(tag: String) = settings.update { s ->
+        val key = TagVocabulary.key(tag)
+        s.copy(selectedTags = if (key in s.selectedTags) s.selectedTags - key else s.selectedTags + key)
+    }
+
+    fun clearTags() = settings.update { it.copy(selectedTags = emptySet()) }
+
+    fun onSortSelected(value: LibrarySortOrder) {
+        prefs.sort = value
+        settings.update { it.copy(sort = value) }
+    }
+
+    fun toggleLayout() {
+        val next = if (settings.value.layout == LibraryLayout.GRID) LibraryLayout.LIST else LibraryLayout.GRID
+        prefs.layout = next
+        settings.update { it.copy(layout = next) }
+    }
+
+    /**
+     * Mode IA avancée : étiquette, une à une, les recettes qui n'en ont aucune (créées à la main ou
+     * importées avant les étiquettes), avec le vocabulaire de la bibliothèque.
+     */
+    fun tagUntagged() {
+        if (tagging.value != null) return
+        viewModelScope.launch {
+            val untagged = recipes.observeAll().first().filter { it.tags.isEmpty() }
+            if (untagged.isEmpty()) return@launch
+            tagging.value = TaggingProgress(0, untagged.size)
+            untagged.forEachIndexed { index, recipe ->
+                val known = TagVocabulary.byFrequency(recipes.observeAll().first().map { it.tags })
+                try {
+                    val enrichment = recipeAi.enrich(recipe, known)
+                    val latest = recipes.observeRecipe(recipe.id).first() ?: recipe
+                    recipes.save(latest.withEnrichment(enrichment))
+                } catch (_: ImportException) {
+                    // Quota ou IA indisponible : on s'arrête, les recettes restantes gardent leur état.
+                    tagging.value = null
+                    return@launch
+                }
+                tagging.value = TaggingProgress(index + 1, untagged.size)
+            }
+            tagging.value = null
+        }
+    }
+
+    companion object {
+        /** Durée affichée : temps total, sinon préparation + cuisson. */
+        fun totalMinutes(recipe: Recipe): Int? = recipe.totalTimeMin
+            ?: listOfNotNull(recipe.prepTimeMin, recipe.cookTimeMin).takeIf { it.isNotEmpty() }?.sum()
+
+        /** La recette porte toutes les étiquettes choisies (clés sans accents ni casse). */
+        fun matchesTags(recipe: Recipe, selected: Set<String>): Boolean {
+            if (selected.isEmpty()) return true
+            val keys = recipe.tags.map(TagVocabulary::key).toSet()
+            return keys.containsAll(selected)
+        }
+
+        /**
+         * Recherche locale sans accents ni casse : chaque mot doit se trouver dans le titre, les
+         * étiquettes, les ingrédients, la cuisine ou la source (« poulet curry » → les deux).
+         */
+        fun matchesQuery(recipe: Recipe, query: String): Boolean {
+            val words = fold(query.trim()).split(Regex("\\s+")).filter { it.isNotEmpty() }
+            if (words.isEmpty()) return true
+            val haystack = (
+                sequenceOf(recipe.title, recipe.cuisine.orEmpty(), recipe.sourceName.orEmpty()) +
+                    recipe.tags.asSequence() +
+                    recipe.ingredients.asSequence().map { it.name }
+                ).map(::fold).toList()
+            return words.all { word -> haystack.any { it.contains(word) } }
+        }
+
+        fun sorted(recipes: List<Recipe>, order: LibrarySortOrder): List<Recipe> = when (order) {
+            LibrarySortOrder.RECENT -> recipes.sortedByDescending { it.updatedAt }
+            LibrarySortOrder.ALPHABETICAL -> recipes.sortedBy { fold(it.title) }
+            LibrarySortOrder.MOST_COOKED -> recipes.sortedWith(
+                compareByDescending<Recipe> { it.cookedCount }.thenByDescending { it.updatedAt }
+            )
+            LibrarySortOrder.FASTEST -> recipes.sortedBy { totalMinutes(it) ?: Int.MAX_VALUE }
+        }
+
+        /** Étiquettes de la bibliothèque avec leur nombre de recettes, les plus employées d'abord. */
+        fun tagCounts(recipes: List<Recipe>): List<TagCount> {
+            val ordered = TagVocabulary.byFrequency(recipes.map { it.tags }, limit = Int.MAX_VALUE)
+            return ordered.map { tag -> TagCount(tag, recipes.count { TagVocabulary.has(it.tags, tag) }) }
+        }
+
+        private val MARKS = Regex("\\p{M}+")
+
+        fun fold(text: String): String = MARKS.replace(Normalizer.normalize(text, Normalizer.Form.NFD), "").lowercase()
+    }
 }

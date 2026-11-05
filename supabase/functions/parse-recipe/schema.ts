@@ -4,16 +4,36 @@
 import { z } from "zod";
 
 // --- Entrée ---
+/** Images par import (pages d'un livre, captures d'écran successives). */
+export const MAX_IMAGES = 6;
+/** Taille maximale d'une image : 2 Mo décodés (le téléphone envoie ~300 à 700 Ko). */
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
+const ImageSchema = z.object({
+  mime: z.enum(["image/jpeg", "image/png", "image/webp"]).default("image/jpeg"),
+  data_base64: z.string().min(16).max(Math.ceil(MAX_IMAGE_BYTES / 3) * 4).regex(/^[A-Za-z0-9+/]+=*$/),
+});
+
 export const InputSchema = z.object({
   kind: z.enum(["TEXT", "URL", "OCR"]),
   text: z.string().trim().min(20).max(20_000).optional(),
   url: z.string().max(2048).optional(),
-  image: z.object({ mime: z.literal("image/jpeg"), data_base64: z.string() }).optional(),
+  /** Ancien format d'une image unique (OCR) ; [images] est préféré. */
+  image: ImageSchema.optional(),
+  images: z.array(ImageSchema).max(MAX_IMAGES).optional(),
+  /** Étiquettes déjà employées par l'utilisateur : Gemini les reprend (filtres cohérents). */
+  known_tags: z.array(z.string().max(60)).max(200).optional(),
   locale: z.enum(["fr", "en"]).default("fr"),
   unit_system: z.enum(["METRIC", "IMPERIAL"]).default("METRIC"),
 }).refine(
-  (v) => (v.kind === "URL" ? !!v.url : !!v.text),
-  { message: "text requis pour TEXT/OCR, url requise pour URL" },
+  (v) => {
+    const images = (v.images?.length ?? 0) + (v.image ? 1 : 0);
+    if (images > MAX_IMAGES) return false;
+    if (v.kind === "URL") return !!v.url;
+    if (v.kind === "TEXT") return !!v.text && images === 0;
+    return !!v.text || images > 0; // OCR : images et/ou texte reconnu
+  },
+  { message: "text requis pour TEXT, url pour URL, images ou text pour OCR (6 images au plus)" },
 );
 
 export type ParseInput = z.infer<typeof InputSchema>;

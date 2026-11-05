@@ -1,6 +1,7 @@
 package com.smartrecipes.shared.data.mapping
 
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 
 /**
@@ -17,8 +18,11 @@ object TimeMapping {
     fun millisToInstant(millis: Long): Instant = Instant.ofEpochMilli(millis)
     fun millisToInstantOrNull(millis: Long?): Instant? = millis?.let(::millisToInstant)
 
-    /** ISO-8601 (ex. « 2026-03-01T10:00:00Z » ou avec fraction) → millisecondes epoch. */
-    fun isoToMillis(iso: String): Long = Instant.parse(iso).toEpochMilli()
+    /** ISO-8601 (« 2026-03-01T10:00:00Z », « …00.123456+00:00 » de PostgREST) → millisecondes epoch. */
+    fun isoToMillis(iso: String): Long = isoToInstant(iso).toEpochMilli()
+
+    /** ISO-8601 avec `Z` ou un décalage → [Instant], précision conservée (microsecondes). */
+    fun isoToInstant(iso: String): Instant = OffsetDateTime.parse(iso).toInstant()
     fun isoToMillisOrNull(iso: String?): Long? = iso?.let(::isoToMillis)
 
     /** Millisecondes epoch → ISO-8601 UTC. */

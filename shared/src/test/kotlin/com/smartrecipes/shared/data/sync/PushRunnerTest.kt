@@ -32,6 +32,10 @@ private class FakePendingDao : PendingWriteDao {
     override suspend fun deleteBySeq(seq: Long) {
         rows.removeAll { it.seq == seq }
     }
+    override suspend fun count(): Int = rows.size
+    override suspend fun deleteByRow(table: String, rowId: String) {
+        rows.removeAll { it.tableName == table && it.rowId == rowId }
+    }
     override suspend fun clear() {
         rows.clear()
     }

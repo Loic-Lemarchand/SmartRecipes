@@ -28,6 +28,7 @@ data class NormalizedRecipeContent(
 object RecipeNormalizer {
 
     private const val MAX_TAGS = 30
+    private const val MAX_CUSTOM_UNIT = 20
 
     fun normalize(
         parsed: ParsedRecipe,
@@ -63,6 +64,7 @@ object RecipeNormalizer {
         val unit: UnitCode?
         val name: String
         val parsedNote: String?
+        val customUnit: String?
 
         if (hasStructuredQuantity) {
             // Champs structurés (cas déjà séparés par la source).
@@ -72,6 +74,9 @@ object RecipeNormalizer {
             unit = UnitCatalog.resolve(raw.unit)
             name = TextNormalization.collapseSpaces(raw.name)
             parsedNote = null
+            // Unité fournie mais hors catalogue (« pots ») : gardée avec la quantité si elle est courte.
+            customUnit = raw.unit?.trim()?.lowercase()
+                ?.takeIf { unit == null && it.isNotEmpty() && it.length <= MAX_CUSTOM_UNIT }
         } else {
             // Cas JSON-LD : le nom commence par une quantité ; on le découpe.
             val parsed = QuantityParser.parse(raw.name)
@@ -80,11 +85,12 @@ object RecipeNormalizer {
             unit = parsed.unit
             name = parsed.name.ifBlank { TextNormalization.collapseSpaces(raw.name) }
             parsedNote = parsed.note
+            customUnit = parsed.customUnit
         }
 
         val converted = UnitConverter.convert(quantity, unit, targetSystem)
         // Unité fournie mais non reconnue : conservée en texte dans note (design §10.2 étape 4).
-        val note = buildNote(raw.note, raw.unit, unit, hasStructuredQuantity, parsedNote)
+        val note = buildNote(raw.note, raw.unit.takeIf { customUnit == null }, unit, hasStructuredQuantity, parsedNote)
 
         return Ingredient(
             id = id,
@@ -96,7 +102,8 @@ object RecipeNormalizer {
             name = name,
             note = note,
             originalText = raw.originalText ?: raw.name,
-            normalizedName = IngredientNameNormalizer.normalize(name)
+            normalizedName = IngredientNameNormalizer.normalize(name),
+            customUnit = customUnit
         )
     }
 
@@ -117,9 +124,5 @@ object RecipeNormalizer {
         return parts.distinct().joinToString(" ").ifBlank { null }
     }
 
-    private fun normalizeTags(tags: List<String>): List<String> =
-        tags.map { TextNormalization.collapseSpaces(it).lowercase() }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .take(MAX_TAGS)
+    private fun normalizeTags(tags: List<String>): List<String> = TagVocabulary.clean(tags, MAX_TAGS)
 }

@@ -81,6 +81,22 @@ object RemoteColumns {
         "deleted_at", "synced_at"
     )
 
+    /** Colonnes à lire pour une table du registre `SyncTable`, ou null si la table n'est pas tirée. */
+    fun forTable(table: String): List<String>? = when (table) {
+        "recipes" -> RECIPE
+        "ingredients" -> INGREDIENT
+        "steps" -> STEP
+        "collections" -> COLLECTION
+        "collection_recipes" -> COLLECTION_RECIPE
+        "shopping_lists" -> SHOPPING_LIST
+        "shopping_items" -> SHOPPING_ITEM
+        "user_recipe_state" -> USER_RECIPE_STATE
+        "cook_events" -> COOK_EVENT
+        "profiles" -> PROFILE
+        "user_preferences" -> USER_PREFERENCES
+        else -> null
+    }
+
     val DEVICE_SESSION = listOf(
         "id", "owner_id", "device_id", "device_name", "platform", "last_seen_at", "revoked_at",
         "created_at", "updated_at", "deleted_at", "synced_at"

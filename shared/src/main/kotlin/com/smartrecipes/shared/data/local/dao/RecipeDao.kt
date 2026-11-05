@@ -59,6 +59,12 @@ interface RecipeDao {
     @Query("DELETE FROM recipes WHERE id = :id")
     suspend fun deleteRecipe(id: String)
 
+    @Query("DELETE FROM ingredients WHERE id = :id")
+    suspend fun deleteIngredient(id: String)
+
+    @Query("DELETE FROM steps WHERE id = :id")
+    suspend fun deleteStep(id: String)
+
     @Query("DELETE FROM ingredients WHERE recipe_id = :recipeId")
     suspend fun deleteIngredientsOf(recipeId: String)
 

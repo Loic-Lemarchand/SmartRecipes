@@ -2,7 +2,9 @@ package com.smartrecipes.shared.domain.usecase.cooking
 
 import com.smartrecipes.shared.domain.model.IngredientId
 import com.smartrecipes.shared.domain.model.RecipeId
+import com.smartrecipes.shared.domain.model.UserRecipeState
 import com.smartrecipes.shared.domain.repository.UserStateRepository
+import kotlinx.coroutines.flow.Flow
 
 /** Marque une recette comme réalisée (insère un cook_event + last_cooked_at), design §11.3. */
 class MarkCooked(private val repository: UserStateRepository) {
@@ -30,4 +32,9 @@ class StartCookingOnWatch(private val repository: UserStateRepository) {
 class ToggleIngredientChecked(private val repository: UserStateRepository) {
     suspend operator fun invoke(recipeId: RecipeId, checked: List<IngredientId>) =
         repository.setCheckedIngredients(recipeId, checked)
+}
+
+/** État personnel d'une recette (progression de cuisson, favori…), design §11.3, §12.1. */
+class ObserveRecipeState(private val repository: UserStateRepository) {
+    operator fun invoke(recipeId: RecipeId): Flow<UserRecipeState?> = repository.observe(recipeId)
 }

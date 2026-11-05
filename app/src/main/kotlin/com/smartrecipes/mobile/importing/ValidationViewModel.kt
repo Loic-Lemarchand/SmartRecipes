@@ -22,6 +22,7 @@ data class ValidationUiState(
     val steps: List<Step> = emptyList(),
     val confidence: Double = 1.0,
     val duplicateOfId: String? = null,
+    val analyzedLocally: Boolean = false,
     val isDirty: Boolean = false,
     val saving: Boolean = false,
     val saved: Boolean = false
@@ -60,7 +61,8 @@ class ValidationViewModel @Inject constructor(
                 ingredients = draft.recipe.ingredients,
                 steps = draft.recipe.steps,
                 confidence = draft.confidence,
-                duplicateOfId = draft.duplicateOfId?.toString()
+                duplicateOfId = draft.duplicateOfId?.toString(),
+                analyzedLocally = draft.analyzedLocally
             )
         } ?: ValidationUiState()
     )

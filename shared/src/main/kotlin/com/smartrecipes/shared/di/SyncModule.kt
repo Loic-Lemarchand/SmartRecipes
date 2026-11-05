@@ -29,6 +29,8 @@ import com.smartrecipes.shared.domain.repository.UserStateRepository
 import com.smartrecipes.shared.domain.shopping.AisleClassifier
 import com.smartrecipes.shared.domain.shopping.ShoppingListMerger
 import com.smartrecipes.shared.domain.usecase.importing.SaveImportedRecipe
+import com.smartrecipes.shared.domain.usecase.importing.StartGeneratedRecipe
+import com.smartrecipes.shared.domain.usecase.importing.StartImageImport
 import com.smartrecipes.shared.domain.usecase.importing.StartTextImport
 import com.smartrecipes.shared.domain.usecase.importing.StartUrlImport
 import dagger.Module
@@ -84,6 +86,12 @@ object SyncModule {
     fun provideStartUrlImport(repo: ImportRepository): StartUrlImport = StartUrlImport(repo)
 
     @Provides
+    fun provideStartImageImport(repo: ImportRepository): StartImageImport = StartImageImport(repo)
+
+    @Provides
+    fun provideStartGeneratedRecipe(repo: ImportRepository): StartGeneratedRecipe = StartGeneratedRecipe(repo)
+
+    @Provides
     fun provideSaveImportedRecipe(repo: RecipeRepository): SaveImportedRecipe = SaveImportedRecipe(repo)
 
     @Provides
@@ -131,8 +139,11 @@ object SyncModule {
 
     @Provides
     @Singleton
-    fun provideShoppingRepository(db: SmartRecipesDatabase, localWriter: LocalWriter): ShoppingRepository =
-        ShoppingRepositoryImpl(db.shoppingDao(), localWriter)
+    fun provideShoppingRepository(
+        db: SmartRecipesDatabase,
+        localWriter: LocalWriter,
+        currentUser: CurrentUserProvider
+    ): ShoppingRepository = ShoppingRepositoryImpl(db.shoppingDao(), localWriter, currentUser)
 
     @Provides
     @Singleton

@@ -16,7 +16,9 @@ import kotlin.math.roundToLong
  * - METRIC : g ≥ 1000 → kg, ml ≥ 1000 → l ; arrondi < 10 → 1 décimale, < 100 → entier, sinon
  *   multiple de 5 ;
  * - IMPERIAL : fractions au ⅛ le plus proche ;
- * - COUNT : arrondi au ½ pour PIECE, à l'entier sinon.
+ * - COUNT : arrondi au ½ pour PIECE, à l'entier sinon ;
+ * - sans unité ou unité libre (« 3 œufs », « 2 pots ») : au ½ sous 10 (« 4 », pas « 3,8 »), ¼ au
+ *   minimum ; l'unité libre s'accorde (« 1 pot », « 2 pots »).
  */
 object QuantityFormatter {
 
@@ -39,13 +41,17 @@ object QuantityFormatter {
         unit: UnitCode?,
         system: UnitSystem,
         recipeServings: Int? = null,
-        requestedServings: Int? = null
+        requestedServings: Int? = null,
+        customUnit: String? = null
     ): String {
         if (quantity == null) return ""
         val factor = scaleFactor(recipeServings, requestedServings)
         val scaled = quantity * factor
 
-        if (unit == null) return formatPlainNumber(scaled, system)
+        if (unit == null) {
+            val number = formatPlainNumber(scaled, system)
+            return if (customUnit.isNullOrBlank()) number else "$number ${agree(customUnit.trim(), scaled)}"
+        }
 
         return when (unit.dimension) {
             Dimension.COUNT -> formatCount(scaled, unit)
@@ -82,10 +88,40 @@ object QuantityFormatter {
         return "$number ${unitLabel(unit)}".trim()
     }
 
-    private fun formatPlainNumber(value: Double, system: UnitSystem): String = when (system) {
-        UnitSystem.METRIC -> roundMetric(value)
-        UnitSystem.IMPERIAL -> formatImperialNumber(value)
+    private fun formatPlainNumber(value: Double, system: UnitSystem): String = when {
+        system == UnitSystem.IMPERIAL -> formatImperialNumber(value)
+        value >= PLAIN_HALVES_LIMIT -> roundMetric(value)
+        value > 0.0 && value < QUARTER_FLOOR -> "¼"
+        else -> formatHalf(value)
     }
+
+    /**
+     * Accorde une unité libre : pluriel à partir de 2 (« pot » → « pots », « morceau » →
+     * « morceaux »), singulier en dessous si l'unité est connue au pluriel (« pots » → « pot »).
+     */
+    internal fun agree(unit: String, value: Double): String {
+        val plural = unit.endsWith("s") || unit.endsWith("x")
+        return when {
+            value >= 2.0 && !plural -> if (unit.endsWith("eau") || unit.endsWith("al")) {
+                if (unit.endsWith("al")) unit.dropLast(2) + "aux" else unit + "x"
+            } else {
+                unit + "s"
+            }
+            value < 2.0 && plural && UnitCatalog.isCustomUnit(unit) -> when {
+                unit.endsWith("eaux") -> unit.dropLast(1)
+                unit.endsWith("aux") -> unit.dropLast(3) + "al"
+                unit.endsWith("s") && UnitCatalog.isCustomUnit(unit.dropLast(1)) -> unit.dropLast(1)
+                else -> unit
+            }
+            else -> unit
+        }
+    }
+
+    /** Sous cette valeur, une quantité sans unité est arrondie au ½. */
+    private const val PLAIN_HALVES_LIMIT = 10.0
+
+    /** En dessous, « ¼ » plutôt que « 0 ». */
+    private const val QUARTER_FLOOR = 0.25
 
     /** Arrondit au ⅛ le plus proche et rend la fraction en caractères Unicode. */
     private fun formatImperialNumber(value: Double): String {

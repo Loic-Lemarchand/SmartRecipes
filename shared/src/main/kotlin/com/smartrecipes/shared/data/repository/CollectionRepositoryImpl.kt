@@ -43,6 +43,33 @@ class CollectionRepositoryImpl(
         }
     }
 
+    override fun observeMemberships(): Flow<Map<CollectionId, List<RecipeId>>> = dao.observeAllLinks().map { links ->
+        links.groupBy({ UUID.fromString(it.collectionId) }, { UUID.fromString(it.recipeId) })
+    }
+
+    override suspend fun create(name: String, emoji: String?, color: String?): RecipeCollection? {
+        val ownerId = currentUser.currentUserId() ?: return null
+        return localWriter.write {
+            val now = TimeMapping.millisToInstant(updatedAt)
+            val collection = RecipeCollection(
+                id = UUID.randomUUID(),
+                ownerId = ownerId,
+                name = name.trim(),
+                emoji = emoji,
+                color = color,
+                coverRecipeId = null,
+                position = (dao.maxPosition() ?: 0.0) + 1.0,
+                smartFilter = null,
+                createdAt = now,
+                updatedAt = now
+            )
+            val entity = collection.toEntity(updatedAt)
+            dao.upsert(entity)
+            enqueue(SyncTable.COLLECTIONS, entity.id, WriteOp.UPSERT, collectionPayload(collection, updatedAt))
+            collection
+        }
+    }
+
     override suspend fun addRecipe(collectionId: CollectionId, recipeId: RecipeId) {
         val ownerId = currentUser.currentUserId() ?: return
         val linkId = DeterministicIds.collectionRecipe(collectionId, recipeId).toString()

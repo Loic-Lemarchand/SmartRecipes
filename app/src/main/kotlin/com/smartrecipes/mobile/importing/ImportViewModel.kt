@@ -1,10 +1,16 @@
 package com.smartrecipes.mobile.importing
 
+import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.files.RecipeFileInbox
+import com.smartrecipes.mobile.files.RecipeFiles
+import com.smartrecipes.mobile.kitchen.Kitchen
+import com.smartrecipes.shared.data.export.RecipeArchiveException
+import com.smartrecipes.shared.domain.model.CookingSource
 import com.smartrecipes.shared.domain.model.ImportError
-import com.smartrecipes.shared.domain.model.ImportException
-import com.smartrecipes.shared.domain.usecase.importing.StartTextImport
+import com.smartrecipes.shared.domain.normalization.UrlNormalizer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,62 +18,230 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-/** État de l'écran d'import texte (design §10.1). */
+/** Source d'import active (design §10.1) : texte collé, lien, photos ou captures d'écran. */
+enum class ImportSource { TEXT, LINK, IMAGES }
+
+/** État de l'écran d'import (design §10.1). */
 data class ImportUiState(
+    val source: ImportSource = ImportSource.TEXT,
     val text: String = "",
+    val url: String = "",
+    /** Images réduites, dans l'ordre de la recette (chemins dans le stockage privé). */
+    val images: List<String> = emptyList(),
+    /** Images en cours de réduction (une vignette d'attente chacune). */
+    val preparingImages: Int = 0,
+    val clipboardLink: String? = null,
     val importing: Boolean = false,
     val errorMessage: String? = null,
-    val readyToValidate: Boolean = false
+    /** Cuisson lancée : l'écran se ferme, la recette apparaît « en cuisson » dans la bibliothèque. */
+    val cookingStarted: Boolean = false,
+    /** Fichier de recettes en cours de lecture, puis lu (l'aperçu s'ouvre). */
+    val readingFile: Boolean = false,
+    val fileReady: Boolean = false
 ) {
-    val canImport: Boolean get() = text.trim().length >= MIN_TEXT && !importing
+    /** Lien saisi valide (http ou https). */
+    val urlValid: Boolean get() = UrlNormalizer.normalize(url) != null
+
+    /** Texte au-delà de la limite du serveur (`parse-recipe` refuse plus de [MAX_TEXT] caractères). */
+    val textTooLong: Boolean get() = text.trim().length > MAX_TEXT
+
+    /** Places restantes pour des images. */
+    val imageSlots: Int get() = (ImageSizing.MAX_IMAGES - images.size - preparingImages).coerceAtLeast(0)
+
+    val canImport: Boolean
+        get() = !importing && when (source) {
+            ImportSource.TEXT -> text.trim().length in MIN_TEXT..MAX_TEXT
+            ImportSource.LINK -> urlValid
+            ImportSource.IMAGES -> images.isNotEmpty() && preparingImages == 0
+        }
 
     companion object {
         const val MIN_TEXT = 20
+        const val MAX_TEXT = 20_000
     }
 }
 
 @HiltViewModel
 class ImportViewModel @Inject constructor(
-    private val startTextImport: StartTextImport,
-    private val draftHolder: ImportDraftHolder
+    private val kitchen: Kitchen,
+    private val draftHolder: ImportDraftHolder,
+    private val imageStore: ImportImageStore,
+    private val savedState: SavedStateHandle,
+    private val files: RecipeFiles,
+    private val inbox: RecipeFileInbox
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ImportUiState())
     val state: StateFlow<ImportUiState> = _state.asStateFlow()
 
+    /** Les images sont réduites une à une, dans l'ordre où elles ont été choisies. */
+    private val preparing = Mutex()
+    private var submitted = false
+
+    fun onSourceSelected(source: ImportSource) {
+        _state.update { it.copy(source = source, errorMessage = null) }
+    }
+
     fun onTextChanged(value: String) {
         _state.update { it.copy(text = value, errorMessage = null) }
     }
 
-    fun importText() {
-        val s = _state.value
-        if (!s.canImport) return
-        _state.update { it.copy(importing = true, errorMessage = null) }
+    fun onUrlChanged(value: String) {
+        _state.update { it.copy(url = value, errorMessage = null) }
+    }
+
+    /**
+     * Contenu du presse-papiers lu à l'ouverture de l'écran (EX-06). Un lien n'est proposé qu'une
+     * fois par lancement de l'application (hachage mémorisé dans [ImportDraftHolder]).
+     */
+    fun onClipboardRead(clipboardText: String?) {
+        val proposal = ClipboardDetector.detectLink(clipboardText, draftHolder.proposedLinkHashes) ?: return
+        draftHolder.proposedLinkHashes += proposal.hash
+        _state.update { it.copy(clipboardLink = proposal.url) }
+    }
+
+    /** « Importer le lien copié ? » → oui : bascule sur la source lien, pré-remplie. */
+    fun acceptClipboardLink() {
+        val link = _state.value.clipboardLink ?: return
+        _state.update { it.copy(source = ImportSource.LINK, url = link, clipboardLink = null, errorMessage = null) }
+    }
+
+    fun dismissClipboardLink() {
+        _state.update { it.copy(clipboardLink = null) }
+    }
+
+    // --- Photos et captures d'écran ---
+
+    /** Images choisies dans la galerie (dans l'ordre de sélection) ; au-delà des places : ignorées. */
+    fun addImages(uris: List<Uri>) = addAll(uris) { imageStore.add(it) }
+
+    /** Fichier à donner à l'appareil photo ; gardé si l'écran est recréé pendant la prise de vue. */
+    fun newCaptureUri(): Uri = imageStore.newCapture().also { savedState[KEY_CAPTURE] = it.toString() }
+
+    /** Retour de l'appareil photo. */
+    fun onCaptureResult(taken: Boolean) {
+        val uri = savedState.get<String>(KEY_CAPTURE)?.let(Uri::parse) ?: return
+        savedState.remove<String>(KEY_CAPTURE)
+        if (taken) addAll(listOf(uri)) { imageStore.addCapture(it) } else imageStore.discardCapture(uri)
+    }
+
+    fun onCameraUnavailable() {
+        savedState.get<String>(KEY_CAPTURE)?.let { imageStore.discardCapture(Uri.parse(it)) }
+        savedState.remove<String>(KEY_CAPTURE)
+        _state.update { it.copy(errorMessage = "Aucune application d’appareil photo. Choisissez une image.") }
+    }
+
+    fun removeImage(path: String) {
+        imageStore.delete(listOf(path))
+        _state.update { it.copy(images = it.images - path, errorMessage = null) }
+    }
+
+    private fun addAll(uris: List<Uri>, prepare: suspend (Uri) -> String?) {
+        val accepted = uris.take(_state.value.imageSlots)
+        val skipped = uris.size - accepted.size
+        _state.update {
+            it.copy(
+                source = ImportSource.IMAGES,
+                preparingImages = it.preparingImages + accepted.size,
+                errorMessage = if (skipped > 0) {
+                    "${ImageSizing.MAX_IMAGES} images au plus : $skipped ignorée(s)."
+                } else {
+                    null
+                }
+            )
+        }
+        if (accepted.isEmpty()) return
         viewModelScope.launch {
-            val result = runCatching { startTextImport(s.text.trim()) }
-            result.onSuccess { draft ->
-                draftHolder.draft = draft
-                _state.update { it.copy(importing = false, readyToValidate = true) }
-            }.onFailure { e ->
-                val message = (e as? ImportException)?.importError?.let(::messageFor)
-                    ?: "Une erreur est survenue. Réessayez."
-                _state.update { it.copy(importing = false, errorMessage = message) }
+            preparing.withLock {
+                accepted.forEach { uri ->
+                    val path = prepare(uri)
+                    _state.update {
+                        it.copy(
+                            images = if (path != null) it.images + path else it.images,
+                            preparingImages = it.preparingImages - 1,
+                            errorMessage = if (path == null) "Une image n’a pas pu être lue." else it.errorMessage
+                        )
+                    }
+                }
             }
         }
     }
 
-    /** Remet l'état à zéro après navigation vers la validation. */
-    fun consumeNavigation() {
-        _state.update { it.copy(readyToValidate = false) }
+    /**
+     * Lance la cuisson : l'analyse (IA, repli local pour un texte) se fait en arrière-plan et la
+     * recette est enregistrée quand elle est prête ; une fenêtre l'annonce alors.
+     */
+    fun submit() {
+        val s = _state.value
+        if (!s.canImport) return
+        _state.update { it.copy(importing = true, errorMessage = null) }
+        viewModelScope.launch {
+            when (s.source) {
+                ImportSource.TEXT -> kitchen.start(CookingSource.TEXT, s.text.trim())
+                ImportSource.LINK -> kitchen.start(CookingSource.LINK, s.url.trim())
+                ImportSource.IMAGES -> {
+                    // Les images appartiennent désormais à la tâche de cuisson.
+                    submitted = true
+                    kitchen.start(CookingSource.IMAGES, s.images.joinToString("\n"))
+                }
+            }
+            _state.update { it.copy(importing = false, cookingStarted = true) }
+        }
     }
 
-    private fun messageFor(error: ImportError): String = when (error) {
-        is ImportError.NoRecipeFound -> "Aucune recette trouvée dans ce texte."
-        is ImportError.QuotaExceeded -> "Quota d'imports atteint. Réessayez plus tard."
-        is ImportError.AiTimeout, is ImportError.AiUnavailable -> "Le service d'analyse est indisponible. Réessayez."
-        is ImportError.Unauthorized -> "Veuillez vous reconnecter."
-        is ImportError.Network -> "Pas de connexion. Vérifiez votre réseau."
-        else -> "Impossible d'importer ce texte. Réessayez."
+    /** Remet l'état à zéro après la fermeture de l'écran. */
+    fun consumeNavigation() {
+        _state.update { it.copy(cookingStarted = false, fileReady = false) }
+    }
+
+    /** « Fichier de recettes » (reçu d'un proche) : lu ici, puis ouvert dans l'aperçu. */
+    fun openRecipeFile(uri: Uri) {
+        if (_state.value.readingFile) return
+        _state.update { it.copy(readingFile = true, errorMessage = null) }
+        viewModelScope.launch {
+            try {
+                inbox.put(files.read(uri), open = false)
+                _state.update { it.copy(readingFile = false, fileReady = true) }
+            } catch (e: RecipeArchiveException) {
+                _state.update { it.copy(readingFile = false, errorMessage = RecipeFiles.message(e.problem)) }
+            }
+        }
+    }
+
+    /** Écran fermé sans lancer la cuisson : les images réduites ne servent plus. */
+    override fun onCleared() {
+        if (!submitted) imageStore.delete(_state.value.images)
+    }
+
+    companion object {
+        private const val KEY_CAPTURE = "pending_capture"
+
+        fun messageFor(error: ImportError, source: ImportSource): String = when (error) {
+            is ImportError.NoRecipeFound -> when (source) {
+                ImportSource.LINK -> "Aucune recette trouvée sur cette page."
+                ImportSource.IMAGES -> "Aucune recette trouvée sur ces images."
+                ImportSource.TEXT -> "Aucune recette trouvée dans ce texte."
+            }
+            is ImportError.SourceInaccessible ->
+                if (error.screenshotHint) {
+                    "Cette page n’est pas lisible. Essayez une capture d’écran de la recette."
+                } else {
+                    "Impossible d’ouvrir cette page. Vérifiez le lien."
+                }
+            is ImportError.QuotaExceeded -> "Quota d’imports atteint. Réessayez plus tard."
+            is ImportError.AiTimeout, is ImportError.AiUnavailable ->
+                "Le service d’analyse est indisponible. Réessayez."
+            is ImportError.Unauthorized -> "Veuillez vous reconnecter."
+            is ImportError.Network -> "Pas de connexion. Vérifiez votre réseau."
+            is ImportError.InvalidInput -> when (source) {
+                ImportSource.LINK -> "Ce lien n’est pas valide."
+                ImportSource.IMAGES -> "Ces images ne peuvent pas être lues."
+                ImportSource.TEXT -> "Ce texte ne peut pas être analysé."
+            }
+            else -> "Impossible d’importer cette recette. Réessayez."
+        }
     }
 }

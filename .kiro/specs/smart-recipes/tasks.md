@@ -156,12 +156,20 @@
       Design : §7.2, §7.3, §7.4. Exigences : Ex. 2.4 à 2.7, Ex. 3.4, Ex. 3.5, Ex. 4.4, Ex. 4.6, Ex. 4.7.
       Files: `shared/.../data/sync/{SyncEngine,PushWorker,SyncCursorStore}.kt`, `shared/.../di/SyncModule.kt`, tests associés
       Verify: `./gradlew :shared:test` — tests `SyncEngine`/`PushWorker` passent.
+      **État (2026-11-04) :** branché sur Supabase côté téléphone. Vérifié sur émulateur contre le projet hébergé : à l'ouverture, `SyncWorker` → SUCCESS, les 3 recettes locales en attente sont arrivées sur le serveur, le pull des 11 tables passe sans erreur ni rejet, la sync périodique est planifiée. Puis, données de test créées dans l'app et retrouvées sur le serveur : recette + 3 ingrédients + 2 étapes, collection + lien, « Ma liste » + 4 articles, cochage (PATCH) ; suppressions de la collection et des articles reçues en tombstones (le serveur a aussi supprimé le lien par cascade). Aucun push rejeté. Pas encore vérifié en conditions réelles : ENSURE_THEN_PATCH (pas d'UI favori/progression), réception de modifications faites sur un autre appareil.
+      - Push : `SupabaseRemoteWriter` (UPSERT groupé par jeu de colonnes, tombstones en UPDATE, PATCH, ENSURE_THEN_PATCH en deux requêtes, classes d'erreur §7.3, `synced_at` jamais envoyé).
+      - Pull : `PostgrestRemoteGateway` (filtre `(synced_at, id)`, curseur exact en microsecondes entre deux pages) et `RoomMergeApplier` (upsert/suppression Room par table, FTS, abandon de l'écriture perdante). `device_sessions` n'est pas tirée.
+      - `SyncCoordinator` : un seul passage à la fois, push jusqu'à vider la file puis pull, `SyncStatusStore` mis à jour.
+      - App : `PushWorker`/`SyncWorker`, `SyncScheduler` (push unique `KEEP` + backoff 30 s, sync périodique 6 h), `SyncTriggers` (connexion → sync, déconnexion → annulation, écriture en file → push, premier plan → sync si > 30 s).
+      - Corrigé au passage : `RecipeRepositoryImpl.save` n'enregistrait ni les ingrédients ni les étapes (ni en local, ni dans la file).
+      - Tests : `SupabaseSyncMappingTest`, `SyncCoordinatorTest`, `RecipeRepositorySaveRoomTest`.
+      - Reste : relecture de la ligne serveur après un rejet définitif ou un LWW ignoré, `attempts` / « bloquée » (≥ 20), resynchronisation complète à 80 jours, sync de la montre (tâche 45), Realtime (tâche 25).
 
 - [ ] 25. Implémenter `RealtimeSync` (abonnement `ON_START`/désabonnement `ON_STOP`, canal `user:{uid}`, merge sans avancer le curseur, backoff), `PeriodicSyncWorker` (6 h téléphone / 12 h montre), `SyncStatusStore` (`StateFlow<SyncStatus>`, `Pending(count)`, `Offline`, `Error(cause)`), `UnsentWritesVault` + `SignOutCoordinator` + `LocalDataWiper`. Tests : `TrustedClock` croissant, `SignOutCoordinator`/vault (push réussi/échec, réinjection, autre utilisateur, expiration), `InstallationId` conservé après wipe.
       Design : §7.5, §7.6, §7.7, §7.8, §7.9. Exigences : Ex. 4.1 à 4.3, Ex. 4.5, Ex. 4.8, Ex. 6.1 à 6.5, Ex. 11.2.
       Files: `shared/.../data/sync/{RealtimeSync,PeriodicSyncWorker,SyncStatusStore,UnsentWritesVault,SignOutCoordinator,LocalDataWiper}.kt`, tests associés
       Verify: `./gradlew :shared:test` — tests sync périodique / vault passent.
-      **État :** Partiel. Fait : `SyncStatusStore`, `UnsentWritesVault`, `SignOutCoordinator`, `LocalDataWiper`. Reste : `RealtimeSync`, `PeriodicSyncWorker`.
+      **État (2026-11-04) :** Partiel. Fait : `SyncStatusStore` (alimenté par `SyncCoordinator`), `UnsentWritesVault`, `SignOutCoordinator`, `LocalDataWiper`, sync périodique 6 h du téléphone (`SyncWorker` périodique, voir tâche 24). Reste : `RealtimeSync`, sync périodique 12 h de la montre, annulation des workers par `LocalDataWiper`.
 
 - [ ] 26. Implémenter l'auth téléphone (`AuthRepository` : Credential Manager Google avec nonce, e-mail/mot de passe, reset) et l'écran de connexion `app` (bibliothèque navigation Compose à routes typées, pilotage par `SessionStatus`), avec le squelette d'app `app` (`MainActivity`, `SmartRecipesApp` `Configuration.Provider`, thème M3). Tests Compose : écran de connexion (validation locale, messages génériques).
       Design : §8, §2.2, §13.1. Exigences : Ex. 31.1 à 31.4, Ex. 32.
@@ -180,6 +188,14 @@
       Design : §10.1, §10.2, §13 (erreurs). Exigences : Ex. 13.3, Ex. 13.7, Ex. 19.1 à 19.4, Ex. 20.1, Ex. 20.8.
       Files: `app/.../importing/{ImportWorker.kt,ImportViewModel.kt}`, `app/.../ui/importing/*.kt`, `shared/.../data/repository/ImportRepositoryImpl.kt`, tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
+      **État (2026-11-04) :** vérifié en réel sur le projet hébergé (import texte → Gemini → écran de validation). Corrigé :
+      - le téléphone envoyait `"url": null` / `"image": null`, refusés par zod (`.optional()`) : tout import finissait en `INVALID_INPUT` (`FunctionsDataSource.FUNCTIONS_JSON`, `explicitNulls = false`) ;
+      - délais : 40 s côté client (requête et lecture OkHttp, 10 s par défaut) ; texte > 20 000 caractères signalé avant l'envoi.
+      Robustesse ajoutée :
+      - repli local `LocalRecipeTextParser` (rubriques fr/en, métadonnées, sections, sans rubrique) si l'IA échoue, bandeau « Analyse simplifiée » ;
+      - `parse-recipe` : modèles découverts par ListModels (cache 1 h) puis noms de repli, nouvel essai sans schéma strict sur 400, réponse nettoyée champ par champ (`sanitize.ts`), arrêt immédiat si clé refusée ou région non prise en charge, raison et trace des essais dans `hint` et les journaux ;
+      - titre manquant accepté (saisi à la validation).
+      Reste : un import a pris ≈ 20 s (essais successifs) ; mesurer le modèle retenu et raccourcir la chaîne.
 
 ## Bloc 6 — Écran de validation (SDD §10.3 étape 6)
 
@@ -196,11 +212,11 @@
       Verify: `deno test` — tests d'extraction URL passent.
       **État :** `deno test` vert (2026-11-03).
 
-- [ ] 31. Implémenter côté téléphone l'import URL : validation http(s) (`UrlNormalizer`), coller un lien, détection du presse-papiers (`onWindowFocusChanged`, SHA-256 déjà proposé), bannière « Importer le lien copié ? ». Tests : validation d'URL, non-reproposition.
+- [x] 31. Implémenter côté téléphone l'import URL : validation http(s) (`UrlNormalizer`), coller un lien, détection du presse-papiers (`onWindowFocusChanged`, SHA-256 déjà proposé), bannière « Importer le lien copié ? ». Tests : validation d'URL, non-reproposition.
       Design : §10.1 (presse-papiers), §10.2. Exigences : Ex. 13.5, Ex. 13.6, Ex. 13.12, Ex. 13.13.
       Files: `app/.../importing/{ClipboardDetector.kt}`, `app/.../ui/importing/*.kt`, tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
-      **État :** Partiel. Fait : `UrlNormalizer`, `ClipboardDetector`, `ImportRepository.parseUrl`. Reste : champ « coller un lien » et bannière presse-papiers dans l'écran d'import.
+      **État (2026-11-04) :** Fait. Source « Lien web » dans l'écran d'import (validation http(s), messages d'erreur propres au lien), bandeau « Importer le lien copié ? » lu à l'ouverture de l'écran. Tests `ImportUiStateTest`. Limite : les hachages déjà proposés sont gardés en mémoire (`ImportDraftHolder`), pas persistés ; un lien peut être reproposé après redémarrage de l'app.
 
 ## Bloc 8 — OCR ML Kit (SDD §10.3 étape 8)
 
@@ -208,6 +224,7 @@
       Design : §10.1, §10.2 (étape 1), §6.2 (OCR). Exigences : Ex. 13.4, Ex. 13.8 à 13.11, Ex. 14.5 à 14.7, Ex. 18.2.
       Files: `app/.../importing/{OcrProcessor,DocumentScannerLauncher}.kt`, `supabase/functions/parse-recipe/*` (OCR), tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` et `deno test` passent.
+      **État (2026-11-04) :** Fait autrement que prévu, à valider. Les images sont lues directement par Gemini (vision) au lieu d'un OCR ML Kit sur l'appareil : meilleure lecture des mises en page, de l'écriture manuscrite et des recettes sur plusieurs captures, sans dépendance ML Kit. Écran d'import : « Prendre en photo » (appareil photo du système via `FileProvider`, sans permission) et « Captures d'écran » (sélecteur de photos, 6 au plus), vignettes numérotées dans l'ordre, retrait. `ImportImageStore` réduit chaque image (côté long ≤ 2048 px, court ≤ 1536 px, rotation EXIF, JPEG 82) dans le stockage privé ; la cuisson `IMAGES` envoie `kind = OCR` + `images[]` à `parse-recipe` ; images supprimées quand la recette est prête ou la cuisson supprimée, gardées si elle rate (relance). `parse-recipe` : `images` (≤ 6, ≤ 2 Mo chacune, JPEG/PNG/WebP), texte facultatif pour OCR, images placées avant la consigne, délais 35 s / 50 s, `image_url` mis à null. Tests `ImportUiStateTest` (réduction, sous-échantillonnage) et `deno test` branche OCR (4 tests). Reste : pas d'analyse locale de repli sans IA (ML Kit), pas de scanner de documents (recadrage auto).
 
 ## Bloc 9 — Intent de partage Android (SDD §10.3 étape 9)
 
@@ -216,6 +233,7 @@
       Files: `app/.../ShareReceiverActivity.kt`, `app/src/main/AndroidManifest.xml`, `app/.../importing/ImportNotifications.kt`, tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
       **État :** Partiel. Fait : `ShareRouter` (+ tests). Reste : `ShareReceiverActivity`.
+      Cuisson (2026-11-04) : l'import ne fait plus attendre l'utilisateur. « Lancer la cuisson » crée une tâche locale (`import_jobs`, `CookingJobRepository`) et un `CookRecipeWorker` (WorkManager) analyse en arrière-plan (IA, repli local pour un texte), enregistre la recette puis marque la tâche prête. Carte « En cuisson… » avec marmite animée dans la bibliothèque, page `kitchen/{jobId}` (durée, aperçu, relancer/supprimer si ratée), fenêtre « Votre recette est prête ! » (Voir), notification système si l'application est en arrière-plan (permission demandée au premier lancement). L'écran de validation n'est plus utilisé : la recette se corrige avec « Modifier ». Vérifié sur émulateur (2 cuissons, ≈ 4 s côté Gemini).
 
 ## Bloc 10 — Bibliothèque et recherche (SDD §10.3 étape 10)
 
@@ -237,7 +255,7 @@
       Design : §11.4. Exigences : Ex. 25.1 à 25.11.
       Files: `app/.../collections/*.kt`, `shared/.../domain/usecase/collection/*.kt`, `shared/.../data/repository/CollectionRepositoryImpl.kt`, tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
-      **État :** Partiel. Fait : `CollectionRepositoryImpl` + use cases. Reste : écrans.
+      **État (2026-11-04) :** Partiel. Fait : onglet Collections (grille, création nom + emoji), écran d'une collection (recettes, ajout/retrait via une feuille de sélection, renommage, suppression sans toucher aux recettes), use cases `CreateCollection`/`RenameCollection`/`DeleteCollection`/`ObserveCollectionMemberships`. Tests `CollectionSummaryTest`. Reste : réordonnancement, appui long / sélection multiple, couverture, couleur, collections intelligentes, « Ajouter à une collection » depuis la fiche recette.
 
 ## Bloc 12 — Fiche recette et mode cuisine (SDD §10.3 étape 12)
 
@@ -245,12 +263,13 @@
       Design : §11.5, §10.5. Exigences : Ex. 26, Ex. 27.1, Ex. 28.1, Ex. 28.5.
       Files: `app/.../recipe/*.kt`, `app/.../editor/*.kt`, `app/.../export/{TextExporter,PdfExporter}.kt`, tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
-      **État :** Partiel. Fait : fiche simple, création manuelle (`origin = CREATED`), `EditRecipe`. Reste : portions/unités, édition dans l'UI, source, notes, partage texte/PDF.
+      **État (2026-11-04) :** Partiel. Fait : fiche (onglets ingrédients/étapes, ingrédients cochables), ajustement des portions avec quantités recalculées, création manuelle (`origin = CREATED`), `EditRecipe`. Reste : image (Coil), bascule d'unités, édition dans l'UI, source cliquable, notes, historique, favori, partage texte/PDF, suppression d'une recette. Fait le 2026-11-04 : éditeur commun à la création et à la modification (`RecipeEditorScreen`, bouton « Modifier » sur la fiche), ingrédients et étapes en listes de lignes (poignée de déplacement, suppression, Entrée ou collage de plusieurs lignes, puces et numéros retirés, sections « Pâte : »), lignes analysées par `QuantityParser` (quantité, unité, nom) et minuteurs détectés dans les étapes ; une ancienne ligne non analysée l'est au prochain enregistrement. Tests `RecipeEditorLogicTest`. Reste aussi : arrondi au ½ des quantités sans unité mises à l'échelle (« 3,8 » œufs), même éditeur sur l'écran de validation d'un import.
 
 - [ ] 38. Implémenter le mode cuisine téléphone (`CookingScreen` : une étape par page, `FLAG_KEEP_SCREEN_ON`, ingrédients de l'étape mis en évidence, cases d'ingrédients, `UpdateCookingProgress` anti-rebond 2 s, « Envoyer sur la montre » `StartCookingOnWatch`) et les minuteurs téléphone (`PhoneCookingTimerService` foreground `specialUse`, `PhoneTimerScheduler` AlarmManager, `TimerAlarmReceiver`, `BootReceiver`, canaux de notification). Tests : `TimerStateMachine`, anti-rebond, reprise après boot.
       Design : §12.1, §12.2, §11.5 (envoi montre), §16 D-5. Exigences : Ex. 27.2 à 27.9, Ex. 28.2.
       Files: `app/.../cooking/*.kt`, `app/.../timers/*.kt`, `app/src/main/AndroidManifest.xml` (permissions), tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
+      **État (2026-11-04) :** Partiel. Fait : mode cuisine en panneau (`CookingPanel`, feuille aux 2/3 de l'écran au-dessus de la fiche, une étape par page avec balayage, segments d'avancement cliquables, ingrédients de l'étape, écran maintenu allumé), `CookingSessionManager` (singleton : recette en cours, étape enregistrée via `UpdateCookingProgress` anti-rebond 2 s, « Reprendre · étape N/M » sur la fiche, même après réinstallation), minuteurs en temps absolu qui continuent en changeant d'étape ou d'écran (plusieurs à la fois, pause, +1 min, arrêt), mini-barre au-dessus de la navigation sur tous les écrans, service au premier plan `KitchenTimerService` (`specialUse`, notification avec décompte système et boutons), alarme de fin (canal `timer_alarm`, son d'alarme + vibration, « +1 min » / « Arrêter »). Tests `CookingClockTest`. Vérifié sur émulateur (minuteur gardé en changeant d'étape et d'onglet, notification, alarme). Reste : envoi sur la montre, alarme exacte `AlarmManager` si le processus est tué, `BootReceiver`.
 
 ## Bloc 13 — Liste de courses (SDD §10.3 étape 13)
 
@@ -258,7 +277,8 @@
       Design : §11.6. Exigences : Ex. 29.1 à 29.5, Ex. 30.1 à 30.9.
       Files: `app/.../shopping/*.kt`, `shared/.../domain/usecase/shopping/*.kt`, `shared/.../data/repository/ShoppingRepositoryImpl.kt`, tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
-      **État :** Partiel. Fait : `GenerateShoppingList`, `ShoppingListMerger`, `AisleClassifier`, `ShoppingRepositoryImpl`. Reste : écrans.
+      **État (2026-11-04) :** Partiel. Fait : onglet Courses sur une liste par défaut « Ma liste » (`EnsureShoppingList`), ajout de recettes avec cumul sur les lignes existantes (`AddRecipesToShoppingList`), article manuel classé par rayon, cochage, suppression, « Retirer » les articles cochés, affichage par rayon. Tests `ShoppingUseCasesTest`, `ShoppingGroupingTest`. Reste : choix des portions à l'ajout (portions de la recette utilisées), « déjà dans le placard » / `pantry_staples`, plusieurs listes, partage texte, édition d'un article.
+      Rangement IA (2026-11-04) : fonction `tidy-shopping-list` (Gemini via le moteur partagé `_shared/gemini.ts`, une unité du quota IA, remboursée en cas d'échec) qui regroupe doublons et variantes, nettoie les noms (produit à acheter, sans préparation), additionne les quantités et range par rayon ; chaque article d'entrée revient exactement une fois. Côté téléphone : rangement automatique après « Ajouter des recettes » et bouton « Ranger avec l'IA » (`TidyShoppingList`, articles cochés et manuels exclus ; échec = liste inchangée). Tests Deno `tidy.test.ts`, Kotlin `TidyShoppingListTest`. Non essayé sur appareil (la liste de l'émulateur est la vraie liste de l'utilisateur).
 
 ## Bloc 14 — Compte, préférences et RGPD (SDD §10.3 étape 14)
 
@@ -316,4 +336,100 @@
       Files: `docs/manual-tests.md`, corrections éventuelles transverses
       Verify: `./gradlew assembleDebug check` && `supabase test db` && `deno test` réussissent intégralement.
       **État :** Partiel (2026-11-03). Fait : `assembleDebug check` vert, `deno test` 23/23, `supabase test db` 36/36. Reste : `docs/manual-tests.md`, budgets de performance.
+
+## Bloc 17 — Évolutions demandées le 2026-11-04
+
+> Mode **IA avancée** (`heavyAiTask`) : réglage qui active les fonctions IA lourdes, ajoutées par-dessus
+> l'analyse des imports. Activé par défaut pour l'instant ; il deviendra l'offre payante. Toute l'UI
+> suit ce réglage (boutons masqués quand il est désactivé), et les fonctions serveur consomment le
+> quota IA comme `parse-recipe`.
+
+- [ ] 49. Mode IA avancée : réglage `heavyAiTask` (préférence locale, activée par défaut), interrupteur dans Compte, `AiModeRepository` observable ; les écrans masquent les fonctions IA lourdes quand il est désactivé. Edge Function `recipe-ai` (actions `illustrate`, `ask`, `enrich`, `nutrition`) sur le moteur Gemini partagé, quota consommé et remboursé en cas d'échec. Tests `deno test` par action.
+      Files: `shared/.../domain/ai/*.kt`, `app/.../account/AccountScreen.kt`, `supabase/functions/recipe-ai/*`, tests
+      **État (2026-11-04) :** Fait, non vérifié sur appareil. `AiMode` (préférence locale, activée par défaut), interrupteur « IA avancée » dans Compte ; `recipe-ai` (illustrate via les modèles Gemini « image » découverts, ask, enrich, nutrition) + `RecipeAi` / `FunctionsRecipeAi`. `deno test` 8 tests. `recipe-ai` pas encore déployée.
+
+- [ ] 50. Affichage des ingrédients : unité non reconnue (« pot », « pots ») gardée avec la quantité (« 3 pots de farine ») au lieu d'être collée au nom ; quantités sans unité mises à l'échelle arrondies au ½ (« 4 œufs », pas « 3,8 »). Étiquettes de régime tirées de l'import conservées. Tests `QuantityFormatter` / mise à l'échelle.
+      Files: `shared/.../domain/normalization/*.kt`, `shared/.../data/repository/ImportRepositoryImpl.kt`, `app/.../detail/RecipeDetailScreen.kt`, tests
+      **État (2026-11-04) :** Fait. `Ingredient.customUnit` (colonne `unit` en texte libre, anciennes lignes « farine, pots » réparées à la lecture), unités libres reconnues à la saisie (« 3 pots de farine »), accord singulier/pluriel, ½ sous 10, `IngredientText` ; l'éditeur affiche les quantités des recettes importées ; régimes de l'IA conservés. Tests `IngredientDisplayTest`.
+
+- [ ] 51. « Partager → SmartRecipes » (complète la tâche 33) : `ShareReceiverActivity` (`ACTION_SEND` texte/lien/image, `ACTION_SEND_MULTIPLE` images), routage `ShareRouter`, cuisson lancée directement sans ouvrir l'application (confirmation brève puis retour à l'application d'origine), écran de connexion si nécessaire. Tests : routage.
+      Files: `app/.../share/ShareReceiverActivity.kt`, `AndroidManifest.xml`, tests
+      **État (2026-11-04) :** Fait, non vérifié sur appareil. Carte « La recette est en cuisson » puis retour automatique à l'application d'origine. Tests `ShareIntentsTest`.
+
+- [ ] 52. Photos des recettes : `RecipeImageRepository` (envoi WebP dans le bucket privé `recipe-images/{uid}/{recipeId}.webp` + miniature, téléchargement authentifié avec cache disque et mémoire), photo d'une recette depuis l'appareil photo ou la galerie (fiche et éditeur), image de la page pour un import de lien, couverture choisie parmi les images d'un import photo. Cartes de la bibliothèque et fiche avec l'image. En mode IA avancée : illustration générée par Gemini (dessin simple, façon logo, selon la recette) pour une recette sans photo, à la demande et après un import. Tests : chemins, redimensionnement.
+      Files: `shared/.../data/image/*.kt`, `app/.../ui/components/RecipeImage.kt`, `app/.../detail/*`, `app/.../library/*`, tests
+      **État (2026-11-04) :** Fait, non vérifié sur appareil. `RecipePhotos` (WebP 1600 px + miniature 480 px, `{uid}/{recipeId}/…`), `RecipeImageLoader` (mémoire + disque, téléchargement authentifié), photo de la fiche (appareil photo, galerie, illustration IA, retrait), image de la page pour un import de lien, illustration automatique après un import sans photo (IA avancée). Pas encore dans l'éditeur.
+
+- [ ] 53. Bibliothèque et « Mon frigo » (complète la tâche 34) : recherche plein texte (FTS Room : titre, ingrédients, tags), filtres combinés (favoris, temps, difficulté, régimes, étiquettes, réalisées), tris, grille ou liste ; écran « Mon frigo » (ingrédients saisis en puces, recettes classées par ingrédients manquants, liste des manquants, « ajouter les manquants aux courses »). Tests use cases.
+      Files: `app/.../library/*`, `app/.../fridge/*`, `shared/.../domain/usecase/library/*.kt`, tests
+      **État (2026-11-04) :** Fait, non vérifié sur appareil. Filtres = étiquettes des recettes (plus de filtres codés en dur) : Gemini pose 4 à 10 étiquettes à la cuisson avec un vocabulaire commun (`_shared/tags.ts` : type de plat, ingrédient principal, régimes, « rapide », cuisine, occasion, technique) et reprend les étiquettes déjà employées (`known_tags`) ; « rapide » et régimes déduits sans IA ; recettes lues en JSON-LD étiquetées aussi. Puces d'étiquettes combinables, feuille « Étiquettes et tri », étiquetage des anciennes recettes (IA avancée), recherche multi-mots, grille ou liste, favori sur la fiche ; étiquettes modifiables dans l'éditeur. « Mon frigo » : puces gardées, suggestions, manquants ajoutés aux courses. Tests `LibraryFilteringTest`, `deno test` étiquettes. FTS Room non utilisé (recherche locale suffisante). `parse-recipe` à redéployer.
+      Ajout (2026-11-04, IA avancée) : photo du frigo ou des placards (appareil photo ou jusqu'à 4 photos de la galerie) → `recipe-ai` « pantry » (Gemini vision) remplit la liste ; aliments douteux en orange, chaque puce se corrige ou se retire. Si aucune recette ne convient (au plus 2 manquants et 60 % des ingrédients), « Inventer » : `recipe-ai` « generate » crée une recette (format ParsedRecipe, étiquettes du vocabulaire) qui cuit en arrière-plan (`CookingSource.GENERATED`) et arrive dans la bibliothèque. Tests `deno test` (4), `GeneratedRecipeInputTest`.
+
+- [ ] 54. Planning de la semaine : 7 jours, une ou plusieurs recettes par jour avec le nombre de personnes, « Créer la liste de courses » (fusion `GenerateShoppingList` puis rangement IA si disponible). Plan stocké sur l'appareil. Tests : construction de la liste.
+      Files: `app/.../planning/*`, `shared/.../domain/usecase/planning/*.kt`, tests
+      **État (2026-11-04) :** Fait, non vérifié sur appareil. Bouton calendrier dans Courses, semaine lundi–dimanche, personnes par repas, liste créée puis rangée par l'IA. Tests `WeekPlanTest`.
+
+- [ ] 55. Fonctions IA lourdes (mode IA avancée) : assistant dans le mode cuisine (« Je n'ai pas de beurre ? », question libre sur l'étape en cours, réponse courte), estimation nutritionnelle par personne sur la fiche, étiquettes et régimes proposés pour une recette créée à la main. Tests : contrats `recipe-ai`.
+      Files: `app/.../cooking/CookingAssistant*.kt`, `app/.../detail/*`, `supabase/functions/recipe-ai/*`, tests
+      **État (2026-11-04) :** Fait, non vérifié sur appareil. Assistant dans le panneau de cuisine (questions proposées, réponse courte), carte IA avancée de la fiche (nutrition par personne, étiquettes). Dépend du déploiement de `recipe-ai`.
+
+- [ ] 56. Cuisine sur la montre (avance la tâche 46) : le téléphone publie la recette en cours (étape, texte, minuteurs en temps absolu) par la Data Layer ; la montre affiche l'étape et les minuteurs avec décompte, étape précédente/suivante, pause/+1 min/arrêt renvoyés au téléphone ; s'ouvre quand la cuisine commence. Tests : sérialisation du contrat.
+      Files: `shared/.../wearcooking/*.kt`, `app/.../wear/WearCookingPublisher.kt`, `wear/.../cooking/*.kt`, tests
+      **État (2026-11-04) :** Fait, compilé et testé (contrat, correspondance), non vérifié sur montre. Le téléphone publie `/cooking/state` à chaque changement ; la montre affiche l'écran cuisine dès qu'une recette cuit (à l'ouverture de l'application : pas de lancement automatique). Tests `WearCookingCodecTest`, `WearCookingMapperTest`.
+
+## Bloc 18 — Communauté (conception : `community.md`)
+
+> Recettes publiques en **copie** de la recette privée, vérifiées par l'IA **et** 3 relecteurs avant
+> d'être montrées ; les non vérifiées seulement sur recherche explicite. Plats regroupés en familles
+> (une carte par plat, variantes accessibles depuis la recette officielle ou depuis une recette
+> privée). Limite de publication selon la confiance (5 par semaine → 30 par jour). Tout est gratuit.
+
+- [ ] C1. Schéma, règles et fonctions de base : `profiles.role` / `trust`, `community_config` (paliers, seuils, relecteurs), familles, variantes, versions, avis, étoiles, signalements, événements ; RLS (lecture seule, aucune écriture directe) ; fonctions `community_submit_version` (rôle service), `community_review`, `community_rate`, `community_report`, `community_save`, `community_record`, limites (`community_my_quota`), éligibilité des relecteurs, familles proches d'un titre, masquage administrateur. Tests pgTAP.
+      Files: `supabase/migrations/20261104000001_community.sql`, `supabase/tests/community.test.sql`
+      Verify: `supabase db reset --local` puis `supabase test db`.
+      **État (2026-11-04) :** Fait en local : migration appliquée, `supabase test db` 74/74 (dont 38 nouveaux : publication, limites par palier, revue IA, avis pondérés et administrateur, éligibilité, étoiles après ajout ou cuisine, signalements, visibilité, compte supprimé, pseudo). Appliqué en production le 2026-11-04 (8 tables sous RLS, 17 fonctions, configuration) ; compte du propriétaire passé administrateur.
+
+- [ ] C2. Edge Function `community-publish` : lit la recette privée, contrôle la limite, revue IA (qualité, contenu complet, droits) et rattachement à une famille (`community_family_candidates` puis Gemini), copie de la photo dans le bucket public `community-images`, appel de `community_submit_version`. Tests `deno test`.
+      Files: `supabase/functions/community-publish/*`, `supabase/functions/_shared/errors.ts`, `supabase/migrations/20261104000002_community_publish.sql`, `supabase/tests/community_publish.test.sql`
+      **État (2026-11-04) :** Fait en local. Entrée `{recipe_id, forked_from_variant_id?, updated_at?}`. Contrôles avant l'IA : pseudo (`PSEUDO_REQUIRED`), recette de l'utilisateur (`NOT_FOUND`), copie serveur à jour (`NOT_SYNCED`), 3 ingrédients et 2 étapes (`CONTENT_INCOMPLETE`), limite (`PUBLISH_LIMIT` + `retry_after_s`). Un appel Gemini : score, raisons pour l'auteur, plat (choisi parmi les titres proches, ou nouveau nom générique, réutilisé s'il existe déjà), étiquettes publiques du vocabulaire (les étiquettes personnelles ne sont pas publiées) ; pas de quota IA personnel. Photo + miniature copiées dans `community-images/v/{uuid}` (jamais le fichier d'un autre, seulement si la revue passe, nettoyées si la soumission échoue). Migration : bucket public, `next_at` dans la limite, statut `SUPERSEDED`. `deno test` 10 nouveaux (79 au total), `supabase test db` 84/84, essai bout-en-bout sur la pile locale (Gemini simulé) 14/14. Déployé en production le 2026-11-04 (migration appliquée : bucket public, `SUPERSEDED`, `next_at` ; fonction démarrée, répond `UNAUTHORIZED` sans session). Revue IA pas encore essayée avec Gemini réel (au premier « Publier », C3) ; l'app doit synchroniser la recette avant d'appeler.
+
+- [ ] C3. App : pseudo public, « Publier » sur la fiche, statut de la publication, publications restantes, « Variantes » depuis une recette privée.
+      Files: `supabase/migrations/20261104000003_community_app.sql`, `supabase/tests/community_app.test.sql`, `shared/.../domain/community/*`, `shared/.../data/community/*`, `shared/.../di/CommunityModule.kt`, `app/.../community/{CommunityMessages,PseudoDialog}.kt`, `app/.../detail/RecipeCommunity.kt`, `app/.../account/AccountScreen.kt`
+      **État (2026-11-05) :** Fait, testé en local, non déployé. RPC `community_set_pseudo` (format, mots réservés, unicité sans casse, horloge du téléphone en avance tolérée), `community_my_publication`, `community_recipe_variants`. Réglages : « Pseudo public ». Fiche : carte « Communauté » (statut, avis 1/3, remarques de l'IA, publications restantes ou date de la prochaine, « Publier » / « Mettre à jour la version publique » / « Renvoyer », « Variantes ») ; premier « Publier » : pseudo + règles ; les modifications en attente sont envoyées avant la publication. Le serveur garde la date de modification de la recette publiée (`source_updated_at`) pour savoir si elle a changé.
+
+- [ ] C4. App : onglet Communauté — Rechercher (barre, filtres, ~30 catégories, « non vérifiées » sur demande), fiche publique, ajouter à mes recettes, noter (après ajout ou cuisine), signaler, variantes. RPC `community_search`, `community_variants`.
+      Files: `supabase/migrations/20261104000004_community_browse.sql`, `supabase/tests/community_browse.test.sql`, `app/.../community/{CommunityScreen,PublicRecipeScreen,PublicContentItems,CommunityCards,CommunitySaver,CommunityViewModels}.kt`, `app/.../photos/RecipeImageLoader.kt`, `app/.../ui/navigation/Navigation.kt`
+      **État (2026-11-05) :** Fait, testé en local, non déployé. Recherche plein texte des versions (titre, étiquettes, ingrédients, description ; préfixes, sans accents), filtres (étiquette, 30 min, facile, ★ 4+, non vérifiées), une carte par plat ; accueil : les 30 catégories (configuration serveur) non vides. Fiche publique (photo publique, plat et variantes, auteur, étoiles, badges, source) ; « Ajouter à mes recettes » = copie `FORKED` « D'après @pseudo » + photo recopiée + lien serveur (`community_saves`) : la copie retrouve ses variantes et, republiée, rejoint le plat d'origine ; note après l'ajout ; signalement (5 raisons + précisions). Onglet « Communauté » entre Courses et Réglages.
+
+- [ ] C5. App : Découvrir (pour vous d'après mes étiquettes, populaires du jour et de la semaine, nouveautés) et « À vérifier ». RPC `community_discover`.
+      Files: même migration et écrans que C4, `app/.../community/ReviewScreen.kt`
+      **État (2026-11-05) :** Fait, testé en local, non déployé. Pour vous (6 étiquettes les plus présentes dans ma bibliothèque, hors mes plats et ceux déjà ajoutés), populaires aujourd'hui / cette semaine, nouvelles vérifiées. « À vérifier » (si éligible, avec le nombre en attente) : une recette à la fois sans l'auteur, « Oui, cohérente » / « Non » + raisons / « Passer ».
+
+- [ ] C6. Tâche planifiée (horaire) : popularité, scores, variante officielle (avec marge), confiance des utilisateurs ; écran administrateur (signalements, masquage).
+      Files: `supabase/migrations/20261104000005_community_scores.sql`, `app/.../community/AdminScreen.kt`
+      **État (2026-11-05) :** Fait, testé en local, non déployé. `community_refresh_scores` toutes les heures (pg_cron, :07) : popularité (vue 1, ajout 5, cuisine 8, note 3), score (IA, étoiles bayésiennes, approbations, confiance de l'auteur, signalements), variante officielle changée seulement au-delà de 0,05 d'écart, confiance 0,05–0,95 (départ 0,3, éléments plafonnés). Administration (Réglages, administrateur seulement) : signalements et recettes masquées, masquer / rétablir, changer de plat. Tests : `supabase test db` 127/127 (30 nouveaux pour C4–C6), essai bout-en-bout local avec de vrais comptes de test et les paramètres exacts de l'app 27/27, `./gradlew assembleDebug check` vert (tests `CommunityDtosTest`, `CommunityBrowseDtosTest`, `CommunityMessagesTest`). Déployé en production le 2026-11-05 (migrations 3 à 5, `community-publish` ; 15 fonctions, 30 catégories, tâche horaire exécutée avec succès à 10 h 07 UTC). Premier essai sur téléphone : « ça a l'air de marcher ».
+
+## Bloc 19 — Sélection, suppression et partage privé par fichier (demandé le 2026-11-05)
+
+- [ ] S1. Bibliothèque : appui long (ou « Sélectionner ») → mode sélection (cases sur les vignettes, « Tout », retour pour quitter) ; actions **Supprimer** (confirmation ; recettes et photos, sur tous les appareils ; ce qui est publié reste dans la Communauté), **Publier** (pseudo et règles d'abord, une recette après l'autre, les recettes déjà publiées sans changement sont sautées, arrêt possible, bilan par recette ; la limite de publication arrête la suite), **Exporter**. Fiche recette : menu « ⋮ » avec « Exporter (partage privé) » et « Supprimer ».
+      Files: `app/.../library/{LibraryScreen,LibraryActions,LibrarySelection,LibraryFiltersSheet}.kt`, `app/.../files/RecipeFileActions.kt`, `app/.../detail/RecipeDetailScreen.kt`, `app/.../photos/{RecipePhotos,RecipeImageLoader}.kt`
+      **État (2026-11-05) :** Fait, essayé sur émulateur contre la pile locale : sélection (appui long, « Sélectionner », « Tout »), suppression d'une et de plusieurs recettes (confirmation, message, tombstone reçu par le serveur), menu « ⋮ » de la fiche, publication (pseudo et règles, progression, bilan ; la publication elle-même n'a pas été essayée en local, sans fonctions ni Gemini). L'onglet « Communauté » tient sur une ligne.
+
+- [ ] S2. Fichier de recettes `.smartrecipes` : archive ZIP avec `recipes.json` (`format: "smartrecipes/recipes"`, `version: 1`, contenu des recettes sans identifiants, propriétaire ni historique) et les photos (`photos/n.webp`). Export : feuille « Partager… » (messagerie, e-mail, Drive) ou « Enregistrer sur le téléphone ». Import : Importer → « Fichier de recettes », ou « Ouvrir avec / Partager → SmartRecipes » depuis une autre application ; aperçu des recettes à cocher (celles déjà présentes, même titre et mêmes ingrédients, sont décochées), puis ajout en recettes privées `IMPORTED` (photos envoyées ensuite en arrière-plan). Lecture bornée (taille du fichier, des photos, nombre de recettes) et champs nettoyés selon les contraintes de la base.
+      Files: `shared/.../data/export/RecipeArchive.kt`, `shared/src/test/.../RecipeArchiveTest.kt`, `app/.../files/{RecipeFiles,ExportSheet,RecipeFileScreen}.kt`, `app/.../importing/{ImportScreen,ImportViewModel,ShareRouter}.kt`, `app/.../share/ShareReceiverActivity.kt`, `app/src/main/AndroidManifest.xml`, `app/src/main/res/xml/import_paths.xml`
+      **État (2026-11-05) :** Fait. Tests : `RecipeArchiveTest` (8 : aller-retour avec photo, nouveaux identifiants, fichiers refusés, version plus récente, photo trop lourde, champs nettoyés, empreinte, nom de fichier), `ShareIntentsTest` (fichier partagé ou ouvert). Essayé sur émulateur : export de 2 recettes et d'une recette avec photo (`photos/1.webp` dans l'archive), enregistrement dans Téléchargements sous le nom `.smartrecipes`, import par le sélecteur et par « Ouvrir avec » (aperçu, recettes déjà présentes décochées, recette importée `IMPORTED` et sa photo reçues par le serveur), fichier invalide refusé avec un message clair. Pas encore essayé : la feuille « Partager… » vers une vraie messagerie, sur téléphone.
+- [x] S3. Pas de limite IA pour l'administrateur : `consume_ai_quota` compte ses appels mais ne le bloque ni par la limite quotidienne ni par le garde-fou global (`supabase/migrations/20261105000001_admin_ai_quota.sql`, `supabase/tests/ai_quota_admin.test.sql`, 5 tests). Déployé en production le 2026-11-05.
+- [x] S4. Cuisson par l'IA quand l'application passe en arrière-plan (signalé le 2026-11-05 : « Cuisson ratée » et recette en double).
+      Causes :
+      - supabase-kt remettait la session « en chargement » dès la sortie de l'application, donc l'analyse partait sans utilisateur (`Unauthorized`, « Veuillez vous reconnecter ») ;
+      - un échec après l'enregistrement (photo de la page, illustration, notification) rendait « ratée » une recette déjà enregistrée, et « Relancer la cuisson » la créait une seconde fois.
+
+      Corrections :
+      - `enableLifecycleCallbacks = false` (`SupabaseClientFactory`) ;
+      - `CookingRun` : tâche déjà terminée non refaite, recette enregistrée sous l'identifiant de la tâche (une relance l'écrase), seules l'analyse et l'enregistrement peuvent échouer, coupure réseau retentée 4 fois ;
+      - tâche WorkManager accélérée (processus gardé actif hors de l'application).
+
+      Tests : `CookingRunTest` (6). Reproduit puis vérifié sur émulateur : retour à l'accueil pendant la cuisson, recette prête, notification, une seule recette sur le serveur.
+- [x] S5. Écran Importer, clavier ouvert : l'écran ne glisse plus (`windowSoftInputMode="adjustResize"`) et les sources s'effacent pendant la saisie ; le champ et « Lancer la cuisson » restent au-dessus du clavier (vérifié sur émulateur).
+      Outil d'essai (S1, S2) : propriétés Gradle `-PSUPABASE_URL` / `-PSUPABASE_ANON_KEY`, HTTP vers `localhost` en débogage seulement, `http://` gardé par `SupabaseClientFactory.normalizeUrl` ; `seed.sql` corrigé (jetons GoTrue à `''`, sinon connexion impossible).
 ```

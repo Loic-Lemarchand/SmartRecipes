@@ -15,7 +15,13 @@ export type ErrorCode =
   | "CODE_INVALID"
   | "RATE_LIMITED"
   | "AUTH_UNAVAILABLE"
-  | "DELETE_FAILED";
+  | "DELETE_FAILED"
+  | "NOT_FOUND"
+  | "NOT_SYNCED"
+  | "PSEUDO_REQUIRED"
+  | "CONTENT_INCOMPLETE"
+  | "PUBLISH_LIMIT"
+  | "PUBLISH_FAILED";
 
 const HTTP: Record<ErrorCode, number> = {
   INVALID_INPUT: 400,
@@ -31,6 +37,12 @@ const HTTP: Record<ErrorCode, number> = {
   RATE_LIMITED: 429,
   AUTH_UNAVAILABLE: 503,
   DELETE_FAILED: 500,
+  NOT_FOUND: 404,
+  NOT_SYNCED: 409,
+  PSEUDO_REQUIRED: 409,
+  CONTENT_INCOMPLETE: 422,
+  PUBLISH_LIMIT: 429,
+  PUBLISH_FAILED: 500,
 };
 
 const RETRYABLE: Record<ErrorCode, boolean> = {
@@ -47,6 +59,12 @@ const RETRYABLE: Record<ErrorCode, boolean> = {
   RATE_LIMITED: true,
   AUTH_UNAVAILABLE: true,
   DELETE_FAILED: true,
+  NOT_FOUND: false,
+  NOT_SYNCED: true,
+  PSEUDO_REQUIRED: false,
+  CONTENT_INCOMPLETE: false,
+  PUBLISH_LIMIT: false,
+  PUBLISH_FAILED: true,
 };
 
 const JSON_HEADERS = {

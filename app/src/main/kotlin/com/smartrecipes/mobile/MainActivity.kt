@@ -4,10 +4,17 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
+import com.smartrecipes.mobile.files.RecipeFileInbox
+import com.smartrecipes.mobile.kitchen.AppVisibility
+import com.smartrecipes.mobile.kitchen.CookRecipeWorker
+import com.smartrecipes.mobile.kitchen.PendingRecipeOpen
+import com.smartrecipes.mobile.sync.SyncTriggers
 import com.smartrecipes.mobile.ui.navigation.SmartRecipesNavHost
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.mobile.wear.WatchAuthCoordinator
+import com.smartrecipes.mobile.wear.WearCookingPublisher
 import com.smartrecipes.shared.data.auth.CurrentUserProvider
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -22,14 +29,44 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var currentUser: CurrentUserProvider
 
+    @Inject
+    lateinit var syncTriggers: SyncTriggers
+
+    @Inject
+    lateinit var appVisibility: AppVisibility
+
+    @Inject
+    lateinit var pendingRecipeOpen: PendingRecipeOpen
+
+    @Inject
+    lateinit var wearCooking: WearCookingPublisher
+
+    @Inject
+    lateinit var recipeFileInbox: RecipeFileInbox
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        // Cuisine en cours publiée pour la montre (étape, minuteurs) ; sans effet si déjà démarré.
+        wearCooking.start()
         setContent {
             SmartRecipesTheme {
-                SmartRecipesNavHost()
+                SmartRecipesNavHost(pendingRecipeOpen = pendingRecipeOpen, recipeFileInbox = recipeFileInbox)
             }
         }
         if (savedInstanceState == null) handleDeepLink(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Ouverture ou retour au premier plan (Ex. 4.4).
+        syncTriggers.onForeground()
+        appVisibility.set(true)
+    }
+
+    override fun onStop() {
+        appVisibility.set(false)
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -43,6 +80,8 @@ class MainActivity : ComponentActivity() {
      * paramètres sont ignorés ; aucun n'est interprété comme une écriture.
      */
     private fun handleDeepLink(intent: Intent?) {
+        // Notification « recette prête » : ouvrir la fiche.
+        intent?.getStringExtra(CookRecipeWorker.EXTRA_RECIPE_ID)?.let { pendingRecipeOpen.request(it) }
         val data = intent?.data ?: return
         if (data.scheme != DEEP_LINK_SCHEME || data.host != HOST_OPEN) return
         if (data.getQueryParameter("from") == "wear" && currentUser.currentUserId() != null) {

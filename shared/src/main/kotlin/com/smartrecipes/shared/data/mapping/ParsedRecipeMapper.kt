@@ -3,6 +3,7 @@ package com.smartrecipes.shared.data.mapping
 import com.smartrecipes.shared.data.remote.dto.ParsedIngredientDto
 import com.smartrecipes.shared.data.remote.dto.ParsedRecipeDto
 import com.smartrecipes.shared.data.remote.dto.ParsedStepDto
+import com.smartrecipes.shared.domain.model.DietFlag
 import com.smartrecipes.shared.domain.model.Difficulty
 import com.smartrecipes.shared.domain.model.ParsedIngredient
 import com.smartrecipes.shared.domain.model.ParsedRecipe
@@ -27,7 +28,8 @@ object ParsedRecipeMapper {
         tags = dto.tags,
         ingredients = dto.ingredients.map(::ingredient),
         steps = dto.steps.sortedBy { it.order }.map(::step),
-        confidence = dto.confidence
+        confidence = dto.confidence,
+        dietFlags = dto.dietFlags.mapNotNull { runCatching { DietFlag.valueOf(it) }.getOrNull() }.toSet()
     )
 
     private fun ingredient(dto: ParsedIngredientDto): ParsedIngredient = ParsedIngredient(

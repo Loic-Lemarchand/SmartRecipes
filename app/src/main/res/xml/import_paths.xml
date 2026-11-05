@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fichiers partagés avec d'autres applications : prises de vue d'un import (appareil photo du
+     système) et fichiers de recettes exportés (partage). -->
+<paths>
+    <cache-path name="captures" path="captures/" />
+    <cache-path name="exports" path="exports/" />
+</paths>

@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.smartrecipes.shared.data.local.dao.CollectionDao
 import com.smartrecipes.shared.data.local.dao.CookEventDao
+import com.smartrecipes.shared.data.local.dao.ImportJobDao
 import com.smartrecipes.shared.data.local.dao.PendingWriteDao
 import com.smartrecipes.shared.data.local.dao.PreferencesDao
 import com.smartrecipes.shared.data.local.dao.ProfileDao
@@ -79,6 +80,7 @@ abstract class SmartRecipesDatabase : RoomDatabase() {
     abstract fun shoppingDao(): ShoppingDao
     abstract fun preferencesDao(): PreferencesDao
     abstract fun profileDao(): ProfileDao
+    abstract fun importJobDao(): ImportJobDao
 
     companion object {
         const val VERSION = 1

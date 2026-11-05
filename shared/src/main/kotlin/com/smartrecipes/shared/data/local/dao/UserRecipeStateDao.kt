@@ -22,6 +22,10 @@ interface UserRecipeStateDao {
     @Query("SELECT * FROM user_recipe_state WHERE recipe_id = :recipeId AND deleted_at IS NULL")
     fun observeByRecipe(recipeId: String): Flow<UserRecipeStateEntity?>
 
+    /** Tous les états personnels actifs (favoris, réalisées) pour filtrer la bibliothèque. */
+    @Query("SELECT * FROM user_recipe_state WHERE deleted_at IS NULL")
+    fun observeAll(): Flow<List<UserRecipeStateEntity>>
+
     /** Crée la ligne par défaut si absente, sans jamais écraser une ligne existante (§7.2). */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(entity: UserRecipeStateEntity): Long
@@ -31,6 +35,9 @@ interface UserRecipeStateDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: UserRecipeStateEntity)
+
+    @Query("DELETE FROM user_recipe_state WHERE id = :id")
+    suspend fun deleteById(id: String)
 
     @Query("DELETE FROM user_recipe_state WHERE recipe_id = :recipeId")
     suspend fun deleteByRecipe(recipeId: String)

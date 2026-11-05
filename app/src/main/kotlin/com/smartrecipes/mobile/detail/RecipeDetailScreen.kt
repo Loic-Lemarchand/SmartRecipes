@@ -1,74 +1,636 @@
 package com.smartrecipes.mobile.detail
 
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.community.PseudoDialog
+import com.smartrecipes.mobile.cooking.CookingPanel
+import com.smartrecipes.mobile.cooking.KitchenControlsViewModel
+import com.smartrecipes.mobile.files.DeleteRecipeDialog
+import com.smartrecipes.mobile.files.ExportSheet
+import com.smartrecipes.mobile.files.RecipeFileActionsViewModel
+import com.smartrecipes.mobile.files.RecipeMoreMenu
+import com.smartrecipes.mobile.ui.components.CircleIconButton
+import com.smartrecipes.mobile.ui.components.MetaTile
+import com.smartrecipes.mobile.ui.components.PrimaryButton
+import com.smartrecipes.mobile.ui.components.RecipeThumb
+import com.smartrecipes.mobile.ui.components.ScreenPadding
+import com.smartrecipes.mobile.ui.components.SecondaryButton
+import com.smartrecipes.mobile.ui.components.SectionLabel
+import com.smartrecipes.mobile.ui.components.formatDuration
+import com.smartrecipes.shared.domain.model.Difficulty
+import com.smartrecipes.shared.domain.model.Ingredient
+import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.model.UnitSystem
+import com.smartrecipes.shared.domain.normalization.QuantityFormatter
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class DetailTab { INGREDIENTS, STEPS }
+
+/** Fiche recette (design §11.5) : portions ajustables, ingrédients cochables, étapes. */
 @Composable
-fun RecipeDetailScreen(modifier: Modifier = Modifier, viewModel: RecipeDetailViewModel = hiltViewModel()) {
+fun RecipeDetailScreen(
+    onBack: () -> Unit,
+    onEdit: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenCommunityRecipe: (String) -> Unit = {},
+    viewModel: RecipeDetailViewModel = hiltViewModel(),
+    controls: KitchenControlsViewModel = hiltViewModel(),
+    community: RecipeCommunityViewModel = hiltViewModel(),
+    fileActions: RecipeFileActionsViewModel = hiltViewModel()
+) {
+    val fileState by fileActions.state.collectAsStateWithLifecycle()
+    LaunchedEffect(fileState.deleted) { if (fileState.deleted) onBack() }
+    val communityState by community.state.collectAsStateWithLifecycle()
+    val variants by community.variants.collectAsStateWithLifecycle()
+    val pseudo by community.pseudo.collectAsStateWithLifecycle()
+    val communityMessage by community.message.collectAsStateWithLifecycle()
     val recipe by viewModel.recipe.collectAsStateWithLifecycle()
+    val savedStep by viewModel.savedStep.collectAsStateWithLifecycle()
+    val kitchen by controls.state.collectAsStateWithLifecycle()
+    val heavyAi by viewModel.heavyAi.collectAsStateWithLifecycle()
+    val favorite by viewModel.favorite.collectAsStateWithLifecycle()
+    val photoBusy by viewModel.photoBusy.collectAsStateWithLifecycle()
+    val illustrating by viewModel.illustrating.collectAsStateWithLifecycle()
+    val nutrition by viewModel.nutrition.collectAsStateWithLifecycle()
+    val enriching by viewModel.enriching.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(message) {
+        message?.let {
+            snackbar.showSnackbar(it)
+            viewModel.consumeMessage()
+        }
+    }
+    LaunchedEffect(communityMessage) {
+        communityMessage?.let {
+            snackbar.showSnackbar(it)
+            community.consumeMessage()
+        }
+    }
+    LaunchedEffect(fileState.message) {
+        fileState.message?.let {
+            snackbar.showSnackbar(it)
+            fileActions.consumeMessage()
+        }
+    }
+    var photoSheet by remember { mutableStateOf(false) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), viewModel::onCaptureResult)
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let(viewModel::setPhoto)
+    }
+    val takePhoto: () -> Unit = {
+        try {
+            camera.launch(viewModel.newCaptureUri())
+        } catch (_: ActivityNotFoundException) {
+            viewModel.onCameraUnavailable()
+        }
+    }
+    val pickPhoto: () -> Unit = {
+        gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+    val r = recipe
+    if (r == null) {
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
+
+    var tab by rememberSaveable { mutableStateOf(DetailTab.INGREDIENTS) }
+    var servings by rememberSaveable(r.id) { mutableIntStateOf(r.servings ?: 0) }
+    val checked = remember(r.id) { List(r.ingredients.size) { false }.toMutableStateList() }
 
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text(recipe?.title ?: "Recette") }) }
-    ) { padding ->
-        val r = recipe
-        if (r == null) {
-            Text("Chargement…", modifier = Modifier.padding(padding).padding(16.dp))
-            return@Scaffold
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                CookingActions(
+                    recipe = r,
+                    liveStep = kitchen.session?.takeIf { it.recipeId == r.id.toString() }?.stepIndex,
+                    savedStep = savedStep,
+                    onStart = { step -> controls.start(r, step) },
+                    onResumeLive = controls::openPanel,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = ScreenPadding, vertical = 14.dp)
+                )
+            }
         }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            r.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-
-            val info = buildList {
-                r.servings?.let { add("$it portions") }
-                r.totalTimeMin?.let { add("$it min") }
-                r.difficulty?.let { add(it.name) }
-            }.joinToString(" · ")
-            if (info.isNotBlank()) Text(info, style = MaterialTheme.typography.labelLarge)
-
-            if (r.ingredients.isNotEmpty()) {
-                Text("Ingrédients", style = MaterialTheme.typography.titleMedium)
-                r.ingredients.forEach { ing ->
-                    val qty = ing.quantity
-                        ?.let { q -> "${formatQty(q)} ${ing.unit?.name.orEmpty()} ".trim() + " " }
-                        ?: ""
-                    Text("• $qty${ing.name}", style = MaterialTheme.typography.bodyMedium)
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                item {
+                    val hasPhoto = r.imagePath != null || r.thumbPath != null
+                    Box(Modifier.fillMaxWidth().height(280.dp)) {
+                        RecipeThumb(
+                            seed = r.id.toString(),
+                            modifier = Modifier.fillMaxSize(),
+                            iconSize = 72.dp,
+                            cornerRadius = 0.dp,
+                            imagePath = r.imagePath ?: r.thumbPath
+                        )
+                        if (photoBusy) {
+                            PhotoBusyOverlay(ai = illustrating)
+                        } else if (!hasPhoto && heavyAi) {
+                            IllustrateShortcut(
+                                onIllustrate = viewModel::illustrate,
+                                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 44.dp)
+                            )
+                        }
+                    }
+                }
+                item { Summary(r, modifier = Modifier.offset(y = (-28).dp)) }
+                if (heavyAi) {
+                    item {
+                        AiToolsCard(
+                            nutrition = nutrition,
+                            enriching = enriching,
+                            onEstimate = viewModel::estimateNutrition,
+                            onSuggestTags = viewModel::suggestTags,
+                            modifier = Modifier.offset(y = (-20).dp).padding(horizontal = ScreenPadding)
+                        )
+                    }
+                }
+                item {
+                    TabsAndServings(
+                        tab = tab,
+                        stepsCount = r.steps.size,
+                        onTab = { tab = it },
+                        servings = servings,
+                        onServings = { servings = it.coerceIn(1, MAX_SERVINGS) },
+                        modifier = Modifier.offset(y = (-16).dp)
+                    )
+                }
+                when (tab) {
+                    DetailTab.INGREDIENTS -> itemsIndexed(
+                        r.ingredients,
+                        key = { _, ing -> ing.id.toString() }
+                    ) { index, ing ->
+                        val previousGroup = r.ingredients.getOrNull(index - 1)?.group
+                        IngredientRow(
+                            ingredient = ing,
+                            groupHeader = ing.group?.takeIf { it != previousGroup },
+                            quantity = QuantityFormatter.format(
+                                ing.quantity,
+                                ing.unit,
+                                UnitSystem.METRIC,
+                                r.servings,
+                                servings.takeIf { it > 0 },
+                                customUnit = ing.customUnit
+                            ),
+                            checked = checked.getOrElse(index) { false },
+                            onToggle = { if (index < checked.size) checked[index] = !checked[index] }
+                        )
+                    }
+                    DetailTab.STEPS -> itemsIndexed(r.steps, key = { _, step -> step.id.toString() }) { index, step ->
+                        StepRow(number = index + 1, text = step.text, timerSeconds = step.timerSeconds)
+                    }
+                }
+                val emptyList = if (tab == DetailTab.INGREDIENTS) r.ingredients.isEmpty() else r.steps.isEmpty()
+                if (emptyList) {
+                    item {
+                        Text(
+                            if (tab == DetailTab.INGREDIENTS) {
+                                "Aucun ingrédient pour l’instant."
+                            } else {
+                                "Aucune étape pour l’instant."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 16.dp)
+                        )
+                    }
+                }
+                r.sourceName?.let { source ->
+                    item {
+                        Text(
+                            "Source : $source",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 16.dp)
+                        )
+                    }
+                }
+                item {
+                    CommunityCard(
+                        state = communityState,
+                        outdated = communityState.publication?.outdatedBy(r.updatedAt) == true,
+                        onPublish = community::publish,
+                        onVariants = community::openVariants,
+                        onRetry = community::refresh,
+                        modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp)
+                    )
                 }
             }
+            CircleIconButton(
+                Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Retour",
+                onClick = onBack,
+                bordered = false,
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(start = 16.dp, top = 8.dp)
+            )
+            CircleIconButton(
+                if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                contentDescription = if (favorite) "Retirer des favoris" else "Ajouter aux favoris",
+                onClick = viewModel::toggleFavorite,
+                bordered = false,
+                contentColor = if (favorite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(end = 184.dp, top = 8.dp)
+            )
+            CircleIconButton(
+                Icons.Outlined.CameraAlt,
+                contentDescription = "Photo de la recette",
+                onClick = { photoSheet = true },
+                bordered = false,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(end = 128.dp, top = 8.dp)
+            )
+            CircleIconButton(
+                Icons.Rounded.Edit,
+                contentDescription = "Modifier la recette",
+                onClick = { onEdit(r.id.toString()) },
+                bordered = false,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(end = 72.dp, top = 8.dp)
+            )
+            RecipeMoreMenu(
+                onExport = fileActions::export,
+                onDelete = fileActions::askDelete,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(end = 16.dp, top = 8.dp)
+            )
+        }
+    }
 
-            if (r.steps.isNotEmpty()) {
-                Text("Étapes", style = MaterialTheme.typography.titleMedium)
-                r.steps.forEachIndexed { i, step ->
-                    Text("${i + 1}. ${step.text}", style = MaterialTheme.typography.bodyMedium)
-                }
+    if (fileState.confirmDelete) {
+        DeleteRecipeDialog(
+            deleting = fileState.deleting,
+            onConfirm = fileActions::delete,
+            onDismiss = fileActions::dismissDelete
+        )
+    }
+    fileState.exported?.let {
+        ExportSheet(file = it, onSave = fileActions::saveExport, onDismiss = fileActions::dismissExport)
+    }
+
+    if (photoSheet) {
+        PhotoSheet(
+            hasPhoto = r.imagePath != null || r.thumbPath != null,
+            heavyAi = heavyAi,
+            onDismiss = { photoSheet = false },
+            onTakePhoto = takePhoto,
+            onPick = pickPhoto,
+            onIllustrate = viewModel::illustrate,
+            onRemove = viewModel::removePhoto
+        )
+    }
+
+    VariantsSheet(
+        ui = variants,
+        onDismiss = community::closeVariants,
+        onOpen = { id ->
+            community.closeVariants()
+            onOpenCommunityRecipe(id.toString())
+        }
+    )
+    if (communityState.askPseudo) {
+        PseudoDialog(
+            initial = pseudo,
+            askRules = true,
+            saving = communityState.savingPseudo,
+            error = communityState.pseudoError,
+            onConfirm = community::confirmPseudo,
+            onDismiss = community::dismissPseudo
+        )
+    }
+
+    // Panneau de cuisine (2/3 de l'écran) quand la cuisine de cette recette est ouverte.
+    CookingPanel(recipe = r, controls = controls)
+}
+
+/**
+ * Bouton principal de la fiche : commencer, ou reprendre là où l'on s'était arrêté (étape en cours
+ * sur cet appareil, ou enregistrée depuis un autre), avec « Recommencer » à côté.
+ */
+@Composable
+private fun CookingActions(
+    recipe: Recipe,
+    liveStep: Int?,
+    savedStep: Int?,
+    onStart: (step: Int) -> Unit,
+    onResumeLive: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val count = recipe.steps.size
+    val resumeStep = (liveStep ?: savedStep)?.takeIf { count > 0 }?.coerceIn(0, count - 1)
+    if (resumeStep == null) {
+        PrimaryButton(
+            "Commencer la cuisine",
+            onClick = { onStart(0) },
+            enabled = count > 0,
+            icon = Icons.Rounded.PlayArrow,
+            modifier = modifier
+        )
+        return
+    }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SecondaryButton("Recommencer", onClick = { onStart(0) })
+        PrimaryButton(
+            "Reprendre · étape ${resumeStep + 1}/$count",
+            onClick = { if (liveStep != null) onResumeLive() else onStart(resumeStep) },
+            icon = Icons.Rounded.PlayArrow,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun Summary(r: Recipe, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(start = ScreenPadding, end = ScreenPadding, top = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        val origin = listOfNotNull(
+            r.sourceName,
+            r.cookedCount.takeIf { it > 0 }?.let { if (it == 1) "cuisinée 1 fois" else "cuisinée $it fois" }
+        ).joinToString(" · ")
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (origin.isNotEmpty()) {
+                Text(
+                    origin,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-
-            r.sourceName?.let { Text("Source : $it", style = MaterialTheme.typography.labelSmall) }
+            Text(r.title, style = MaterialTheme.typography.headlineMedium)
+            TagsRow(r, modifier = Modifier.padding(top = 4.dp))
+        }
+        val tiles = listOfNotNull(
+            r.prepTimeMin?.let { "Préparation" to formatDuration(it) },
+            r.cookTimeMin?.let { "Cuisson" to formatDuration(it) },
+            r.totalTimeMin
+                ?.takeIf { r.prepTimeMin == null && r.cookTimeMin == null }
+                ?.let { "Durée" to formatDuration(it) },
+            r.difficulty?.let { "Difficulté" to difficultyLabel(it) }
+        )
+        if (tiles.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                tiles.forEach { (label, value) -> MetaTile(label, value, modifier = Modifier.weight(1f)) }
+            }
+        }
+        r.description?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
-private fun formatQty(q: Double): String = if (q == q.toLong().toDouble()) q.toLong().toString() else q.toString()
+@Composable
+private fun TabsAndServings(
+    tab: DetailTab,
+    stepsCount: Int,
+    onTab: (DetailTab) -> Unit,
+    servings: Int,
+    onServings: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = ScreenPadding, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(4.dp)
+        ) {
+            Segment("Ingrédients", selected = tab == DetailTab.INGREDIENTS) { onTab(DetailTab.INGREDIENTS) }
+            Segment("Étapes · $stepsCount", selected = tab == DetailTab.STEPS) { onTab(DetailTab.STEPS) }
+        }
+        Box(Modifier.weight(1f))
+        if (servings > 0) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp)),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { onServings(servings - 1) }, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        Icons.Rounded.Remove,
+                        contentDescription = "Moins de personnes",
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Text(
+                    "$servings pers.",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.widthIn(min = 52.dp)
+                )
+                IconButton(onClick = { onServings(servings + 1) }, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Rounded.Add, contentDescription = "Plus de personnes", modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Segment(label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) colors.surfaceContainerLowest else colors.surfaceContainer,
+        contentColor = if (selected) colors.onSurface else colors.onSurfaceVariant,
+        shadowElevation = if (selected) 1.dp else 0.dp
+    ) {
+        Text(
+            label,
+            style = if (selected) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+        )
+    }
+}
+
+@Composable
+private fun IngredientRow(
+    ingredient: Ingredient,
+    groupHeader: String?,
+    quantity: String,
+    checked: Boolean,
+    onToggle: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.padding(horizontal = ScreenPadding)) {
+        groupHeader?.let { SectionLabel(it, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)) }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .clickable(onClick = onToggle),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = { onToggle() },
+                colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
+            )
+            val name = listOfNotNull(ingredient.name, ingredient.note).joinToString(", ")
+            Text(
+                name,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (checked) colors.onSurfaceVariant else colors.onSurface,
+                textDecoration = if (checked) TextDecoration.LineThrough else null
+            )
+            if (quantity.isNotEmpty()) {
+                Text(
+                    quantity,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (checked) colors.onSurfaceVariant else colors.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@Composable
+private fun StepRow(number: Int, text: String, timerSeconds: Int?) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ScreenPadding, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                "$number",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text, style = MaterialTheme.typography.bodyLarge)
+            timerSeconds?.let {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Outlined.Timer,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Text(
+                        formatDuration((it + 59) / 60),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun difficultyLabel(d: Difficulty): String = when (d) {
+    Difficulty.EASY -> "Facile"
+    Difficulty.MEDIUM -> "Moyenne"
+    Difficulty.HARD -> "Difficile"
+}
+
+private const val MAX_SERVINGS = 50

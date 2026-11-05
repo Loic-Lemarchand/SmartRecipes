@@ -1,41 +1,53 @@
 package com.smartrecipes.mobile.devices
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.ui.components.EmptyState
+import com.smartrecipes.mobile.ui.components.ScreenHeader
+import com.smartrecipes.mobile.ui.components.ScreenPadding
 
 object ConnectedDevicesTestTags {
     const val LIST = "devices_list"
     const val EMPTY = "devices_empty"
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** « Appareils connectés » (design §9.5) : montres actives, « Déconnecter ». */
 @Composable
 fun ConnectedDevicesScreen(
     onBack: () -> Unit,
@@ -55,9 +67,10 @@ fun ConnectedDevicesScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(
-                title = { Text("Appareils connectés") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Retour") } }
+            ScreenHeader(
+                title = "Appareils connectés",
+                onBack = onBack,
+                modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -69,8 +82,10 @@ fun ConnectedDevicesScreen(
         ) {
             when {
                 state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                state.devices.isEmpty() -> Text(
-                    text = "Aucune montre connectée.",
+                state.devices.isEmpty() -> EmptyState(
+                    icon = Icons.Outlined.Watch,
+                    title = "Aucune montre connectée",
+                    message = "Ouvrez SmartRecipes sur votre montre Wear OS : elle se connecte via ce téléphone.",
                     modifier = Modifier
                         .align(Alignment.Center)
                         .testTag(ConnectedDevicesTestTags.EMPTY)
@@ -79,7 +94,8 @@ fun ConnectedDevicesScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .testTag(ConnectedDevicesTestTags.LIST),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(state.devices, key = { it.id }) { device ->
                         DeviceCard(
@@ -96,23 +112,47 @@ fun ConnectedDevicesScreen(
 
 @Composable
 private fun DeviceCard(device: DeviceRow, isDisconnecting: Boolean, onDisconnect: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(device.name, style = MaterialTheme.typography.titleMedium)
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Outlined.Watch,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(device.name, style = MaterialTheme.typography.titleSmall)
                 device.lastSeen?.let {
-                    Text("Vue le $it", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "Vue le $it",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             TextButton(onClick = onDisconnect, enabled = !isDisconnecting) {
-                Text("Déconnecter")
+                Text(
+                    "Déconnecter",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
         }
     }

@@ -3,6 +3,7 @@ package com.smartrecipes.mobile
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.smartrecipes.mobile.sync.SyncTriggers
 import com.smartrecipes.mobile.wear.WatchAuthCoordinator
 import com.smartrecipes.shared.logging.AppLogger
 import dagger.Lazy
@@ -34,6 +35,9 @@ class SmartRecipesApp : Application(), Configuration.Provider {
     @Inject
     lateinit var watchAuthCoordinator: Lazy<WatchAuthCoordinator>
 
+    @Inject
+    lateinit var syncTriggers: Lazy<SyncTriggers>
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override val workManagerConfiguration: Configuration
@@ -43,6 +47,7 @@ class SmartRecipesApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        syncTriggers.get().start(appScope)
         // Connexion automatique des montres après une connexion réussie sur le téléphone (design
         // §9.3, Ex. 10.1). Une session restaurée ou rafraîchie (isNew = false) ne déclenche rien.
         appScope.launch {

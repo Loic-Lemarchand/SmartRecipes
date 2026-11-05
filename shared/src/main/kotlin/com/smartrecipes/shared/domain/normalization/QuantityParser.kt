@@ -10,13 +10,15 @@ import com.smartrecipes.shared.domain.model.UnitCode
  * @param unit unité canonique détectée, sinon null.
  * @param name reste du texte (nom de l'ingrédient), nettoyé des articles de tête.
  * @param note mention non quantifiable conservée (« selon le goût »), sinon null.
+ * @param customUnit unité libre (« pots » dans « 3 pots de farine »), si [unit] est nul.
  */
 data class ParsedQuantity(
     val quantity: Double?,
     val quantityMax: Double?,
     val unit: UnitCode?,
     val name: String,
-    val note: String?
+    val note: String?,
+    val customUnit: String? = null
 )
 
 /**
@@ -50,6 +52,9 @@ object QuantityParser {
     )
 
     private val RANGE_SEPARATOR = Regex("\\s*(?:a|to|-|–|/)\\s*")
+
+    /** Un ou deux mots suivis d'un mot de liaison : « pots de », « tasse à café de ». */
+    private val CUSTOM_UNIT_LEAD = Regex("^(\\p{L}+(?: \\p{L}+)?)\\s+(?:de |d'|d’|of )", RegexOption.IGNORE_CASE)
 
     /** Analyse [raw] et renvoie la quantité, l'unité et le nom restant. */
     fun parse(raw: String): ParsedQuantity {
@@ -86,6 +91,11 @@ object QuantityParser {
         // Un mot de liaison en tête (« de », « of ») est ignoré avant la recherche d'unité.
         rest = dropLeadingLiaison(rest)
         val (unit, afterUnit) = extractUnit(rest)
+        if (unit == null && quantity != null) {
+            customUnit(afterUnit)?.let { (custom, remaining) ->
+                return ParsedQuantity(quantity, quantityMax, null, cleanName(remaining), null, custom)
+            }
+        }
         val name = cleanName(afterUnit)
 
         // « une pincée » => quantity 1, unit PINCH, name vide (le nom réel suit éventuellement).
@@ -169,6 +179,19 @@ object QuantityParser {
             }
         }
         return null to text
+    }
+
+    /**
+     * Unité libre en tête (« pots de farine » → « pots », « farine ») : seulement si un mot de
+     * liaison suit, pour ne pas prendre « 3 feuilles » ou « 2 cubes » seuls pour une unité.
+     */
+    private fun customUnit(text: String): Pair<String, String>? {
+        val match = CUSTOM_UNIT_LEAD.find(text) ?: return null
+        val word = match.groupValues[1]
+        val candidates = listOf(word, word.substringBefore(" "))
+        val unit = candidates.firstOrNull { UnitCatalog.isCustomUnit(it) } ?: return null
+        val remaining = text.substring(unit.length).trimStart()
+        return unit.lowercase() to remaining
     }
 
     /** Retire un éventuel mot de liaison en tête (« de la », « d' », « of »…) une seule passe. */

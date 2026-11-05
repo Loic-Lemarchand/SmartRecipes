@@ -27,3 +27,35 @@ class RemoveRecipeFromCollection(private val repository: CollectionRepository) {
     suspend operator fun invoke(collectionId: CollectionId, recipeId: RecipeId) =
         repository.removeRecipe(collectionId, recipeId)
 }
+
+/** Recettes de chaque collection, pour les compteurs et le contenu (design §11.4). */
+class ObserveCollectionMemberships(private val repository: CollectionRepository) {
+    operator fun invoke(): Flow<Map<CollectionId, List<RecipeId>>> = repository.observeMemberships()
+}
+
+/** Crée une collection manuelle ; nom ramené à 1–60 caractères (contrainte serveur). */
+class CreateCollection(private val repository: CollectionRepository) {
+    suspend operator fun invoke(name: String, emoji: String?): RecipeCollection? {
+        val clean = name.trim().take(MAX_NAME)
+        if (clean.isEmpty()) return null
+        return repository.create(clean, emoji?.takeIf { it.isNotBlank() }, color = null)
+    }
+
+    companion object {
+        const val MAX_NAME = 60
+    }
+}
+
+/** Renomme une collection (ou change son emoji). */
+class RenameCollection(private val repository: CollectionRepository) {
+    suspend operator fun invoke(collection: RecipeCollection, name: String, emoji: String?) {
+        val clean = name.trim().take(CreateCollection.MAX_NAME)
+        if (clean.isEmpty()) return
+        repository.save(collection.copy(name = clean, emoji = emoji?.takeIf { it.isNotBlank() }))
+    }
+}
+
+/** Supprime une collection ; les recettes sont conservées (design §11.4). */
+class DeleteCollection(private val repository: CollectionRepository) {
+    suspend operator fun invoke(id: CollectionId) = repository.softDelete(id)
+}

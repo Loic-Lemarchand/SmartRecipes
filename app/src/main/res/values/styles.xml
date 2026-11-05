@@ -1,3 +1,11 @@
 <resources>
     <style name="Theme.SmartRecipes" parent="android:style/Theme.Material.Light.NoActionBar" />
+
+    <!-- Réception d'un partage : fenêtre transparente, la carte « en cuisson » est dessinée en bas. -->
+    <style name="Theme.SmartRecipes.Share" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Translucent</item>
+    </style>
 </resources>

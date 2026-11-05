@@ -9,7 +9,9 @@ import com.smartrecipes.shared.domain.normalization.TitleSimilarity
 data class FridgeMatch(
     val recipeId: RecipeId,
     val matchedCount: Int,
-    val missingCount: Int
+    val missingCount: Int,
+    /** Ingrédients manquants (position dans la recette), à ajouter aux courses. */
+    val missingIngredientIds: List<java.util.UUID> = emptyList()
 )
 
 /**
@@ -42,12 +44,18 @@ class FridgeMatcher(
         return recipes.mapNotNull { recipe ->
             var matched = 0
             var missing = 0
+            val missingIds = mutableListOf<java.util.UUID>()
             for (ingredient in recipe.ingredients) {
                 val name = ingredient.normalizedName ?: IngredientNameNormalizer.normalize(ingredient.name)
                 if (name.isBlank()) continue
-                if (isAvailable(name, available)) matched++ else missing++
+                if (isAvailable(name, available)) {
+                    matched++
+                } else {
+                    missing++
+                    missingIds += ingredient.id
+                }
             }
-            if (matched == 0) null else FridgeMatch(recipe.id, matched, missing)
+            if (matched == 0) null else FridgeMatch(recipe.id, matched, missing, missingIds)
         }.sortedWith(compareBy({ it.missingCount }, { -it.matchedCount }))
     }
 

@@ -1,104 +1,396 @@
 package com.smartrecipes.mobile.ui.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.ShoppingCart
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.smartrecipes.mobile.account.AccountScreen
 import com.smartrecipes.mobile.auth.LoginScreen
-import com.smartrecipes.mobile.create.CreateRecipeScreen
+import com.smartrecipes.mobile.collections.CollectionDetailScreen
+import com.smartrecipes.mobile.collections.CollectionsScreen
+import com.smartrecipes.mobile.community.AdminScreen
+import com.smartrecipes.mobile.community.CommunityScreen
+import com.smartrecipes.mobile.community.PublicRecipeScreen
+import com.smartrecipes.mobile.community.ReviewScreen
+import com.smartrecipes.mobile.cooking.CookingMiniBar
+import com.smartrecipes.mobile.cooking.KitchenControlsViewModel
+import com.smartrecipes.mobile.create.RecipeEditorScreen
 import com.smartrecipes.mobile.detail.RecipeDetailScreen
 import com.smartrecipes.mobile.devices.ConnectedDevicesScreen
+import com.smartrecipes.mobile.files.RecipeFileInbox
+import com.smartrecipes.mobile.files.RecipeFileScreen
+import com.smartrecipes.mobile.fridge.FridgeScreen
 import com.smartrecipes.mobile.importing.ImportScreen
 import com.smartrecipes.mobile.importing.ValidationScreen
+import com.smartrecipes.mobile.kitchen.KitchenPopup
+import com.smartrecipes.mobile.kitchen.KitchenScreen
+import com.smartrecipes.mobile.kitchen.PendingRecipeOpen
 import com.smartrecipes.mobile.library.LibraryScreen
+import com.smartrecipes.mobile.planning.PlanningScreen
+import com.smartrecipes.mobile.shopping.ShoppingScreen
 
 /** Routes de l'application téléphone (design §13.1). */
+private val TAB_LABEL_MIN = 8.sp
+
 object Routes {
     const val LOGIN = "login"
     const val LIBRARY = "library"
+    const val COLLECTIONS = "collections"
+    const val SHOPPING = "shopping"
+    const val ACCOUNT = "account"
     const val CREATE = "create"
     const val IMPORT = "import"
+    const val RECIPE_FILE = "import/file"
     const val VALIDATION = "validation"
     const val DEVICES = "devices"
+    const val FRIDGE = "fridge"
+    const val PLANNING = "planning"
     const val DETAIL = "detail/{recipeId}"
+    const val COLLECTION = "collection/{collectionId}"
+    const val EDIT = "edit/{recipeId}"
+    const val KITCHEN = "kitchen/{jobId}"
+    const val COMMUNITY = "community"
+    const val COMMUNITY_RECIPE = "community/recipe/{variantId}"
+    const val COMMUNITY_REVIEW = "community/review"
+    const val COMMUNITY_ADMIN = "community/admin"
     fun detail(recipeId: String) = "detail/$recipeId"
+    fun collection(collectionId: String) = "collection/$collectionId"
+    fun edit(recipeId: String) = "edit/$recipeId"
+    fun kitchen(jobId: String) = "kitchen/$jobId"
+    fun communityRecipe(variantId: String) = "community/recipe/$variantId"
+}
+
+/** Onglets de la barre de navigation du bas. */
+private enum class Tab(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
+    LIBRARY(Routes.LIBRARY, "Recettes", Icons.AutoMirrored.Outlined.MenuBook, Icons.AutoMirrored.Rounded.MenuBook),
+    COLLECTIONS(Routes.COLLECTIONS, "Collections", Icons.Outlined.GridView, Icons.Rounded.GridView),
+    SHOPPING(Routes.SHOPPING, "Courses", Icons.Outlined.ShoppingCart, Icons.Rounded.ShoppingCart),
+    COMMUNITY(Routes.COMMUNITY, "Communauté", Icons.Outlined.Groups, Icons.Rounded.Groups),
+    ACCOUNT(Routes.ACCOUNT, "Réglages", Icons.Outlined.Settings, Icons.Rounded.Settings)
 }
 
 /**
  * Racine de navigation pilotée par la session (design §8). Déconnecté → connexion ; connecté →
- * bibliothèque, création, import, validation, fiche.
+ * onglets (bibliothèque, collections, courses, compte) et écrans de détail sans barre.
  */
 @Composable
 fun SmartRecipesNavHost(
     navController: NavHostController = rememberNavController(),
-    sessionViewModel: SessionViewModel = hiltViewModel()
+    pendingRecipeOpen: PendingRecipeOpen? = null,
+    recipeFileInbox: RecipeFileInbox? = null,
+    sessionViewModel: SessionViewModel = hiltViewModel(),
+    kitchenControls: KitchenControlsViewModel = hiltViewModel()
 ) {
-    val isSignedIn by sessionViewModel.isSignedIn.collectAsStateWithLifecycle()
+    val session by sessionViewModel.isSignedIn.collectAsStateWithLifecycle()
+    val isSignedIn = session == true
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
 
-    LaunchedEffect(isSignedIn) {
-        val target = if (isSignedIn) Routes.LIBRARY else Routes.LOGIN
-        navController.navigate(target) {
-            popUpTo(navController.graph.startDestinationId) { inclusive = true }
-            launchSingleTop = true
+    // Ne naviguer que si l'écran contredit la session : connecté sur l'écran de connexion → accueil ;
+    // déconnecté ailleurs → connexion (pile vidée). Sinon la pile reste intacte (retour de
+    // l'appareil photo, de la galerie ou d'une autre application).
+    LaunchedEffect(session) {
+        val signedIn = session ?: return@LaunchedEffect // inconnu (session en cours de lecture) : ne rien faire
+        val onLogin = navController.currentDestination?.route.let { it == null || it == Routes.LOGIN }
+        if (signedIn && onLogin) {
+            navController.navigate(Routes.LIBRARY) {
+                popUpTo(Routes.LOGIN) { inclusive = true }
+                launchSingleTop = true
+            }
+        } else if (!signedIn && !onLogin) {
+            navController.navigate(Routes.LOGIN) {
+                popUpTo(navController.graph.id) { inclusive = true }
+                launchSingleTop = true
+            }
         }
     }
 
-    NavHost(navController = navController, startDestination = Routes.LOGIN) {
-        composable(Routes.LOGIN) { LoginScreen() }
+    // Ouvrir une fiche sans l'empiler deux fois si elle est déjà affichée.
+    val openRecipe: (String) -> Unit = { id ->
+        val shown = currentRoute == Routes.DETAIL && backStackEntry?.arguments?.getString("recipeId") == id
+        if (!shown) navController.navigate(Routes.detail(id)) { launchSingleTop = true }
+    }
 
-        composable(Routes.LIBRARY) {
-            LibraryScreen(
-                onCreate = { navController.navigate(Routes.CREATE) },
-                onImport = { navController.navigate(Routes.IMPORT) },
-                onOpenDevices = { navController.navigate(Routes.DEVICES) },
-                onOpenRecipe = { id -> navController.navigate(Routes.detail(id)) }
-            )
+    // Notification touchée (recette prête, minuteur) : ouvrir la fiche, et le panneau si la
+    // cuisine de cette recette est en cours.
+    val pendingRecipe = pendingRecipeOpen?.recipeId?.collectAsStateWithLifecycle()?.value
+    LaunchedEffect(pendingRecipe, isSignedIn) {
+        if (pendingRecipe != null && isSignedIn) {
+            if (kitchenControls.state.value.session?.recipeId == pendingRecipe) kitchenControls.openPanel()
+            openRecipe(pendingRecipe)
+            pendingRecipeOpen?.consume()
         }
+    }
 
-        composable(Routes.DEVICES) {
-            ConnectedDevicesScreen(onBack = { navController.popBackStack() })
+    // Fichier de recettes ouvert ou partagé depuis une autre application : son aperçu.
+    val recipeFileRequested = recipeFileInbox?.openRequested?.collectAsStateWithLifecycle()?.value == true
+    LaunchedEffect(recipeFileRequested, isSignedIn) {
+        if (recipeFileRequested && isSignedIn) {
+            navController.navigate(Routes.RECIPE_FILE) { launchSingleTop = true }
+            recipeFileInbox?.consumeOpen()
         }
+    }
 
-        composable(Routes.CREATE) {
-            CreateRecipeScreen(
-                onSaved = { navController.popBackStack() },
-                onBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(Routes.IMPORT) {
-            ImportScreen(
-                onParsed = {
-                    navController.navigate(Routes.VALIDATION) {
-                        popUpTo(Routes.IMPORT) { inclusive = true }
+    Scaffold(
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = {
+            Column {
+                // Cuisine en cours et minuteurs, sur tous les écrans (sauf la connexion).
+                if (isSignedIn) CookingMiniBar(onOpenRecipe = openRecipe)
+                if (Tab.entries.any { it.route == currentRoute }) {
+                    BottomBar(currentRoute = currentRoute) { tab ->
+                        navController.navigate(tab.route) {
+                            popUpTo(Routes.LIBRARY) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
                 }
-            )
+            }
         }
+    ) { innerPadding ->
+        Box(Modifier.fillMaxSize()) {
+            NavHost(
+                navController = navController,
+                startDestination = Routes.LOGIN,
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+            ) {
+                composable(Routes.LOGIN) { LoginScreen() }
 
-        composable(Routes.VALIDATION) {
-            ValidationScreen(
-                onSaved = {
-                    navController.navigate(Routes.LIBRARY) {
-                        popUpTo(Routes.LIBRARY) { inclusive = true }
-                    }
+                composable(Routes.LIBRARY) {
+                    LibraryScreen(
+                        onCreate = { navController.navigate(Routes.CREATE) },
+                        onImport = { navController.navigate(Routes.IMPORT) },
+                        onOpenRecipe = { id -> navController.navigate(Routes.detail(id)) },
+                        onOpenKitchen = { id -> navController.navigate(Routes.kitchen(id)) },
+                        onOpenFridge = { navController.navigate(Routes.FRIDGE) }
+                    )
+                }
+
+                composable(Routes.FRIDGE) {
+                    FridgeScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenRecipe = { id -> navController.navigate(Routes.detail(id)) }
+                    )
+                }
+
+                composable(Routes.COLLECTIONS) {
+                    CollectionsScreen(onOpenCollection = { id -> navController.navigate(Routes.collection(id)) })
+                }
+
+                composable(
+                    route = Routes.COLLECTION,
+                    arguments = listOf(navArgument("collectionId") { type = NavType.StringType })
+                ) {
+                    CollectionDetailScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenRecipe = { id -> navController.navigate(Routes.detail(id)) }
+                    )
+                }
+
+                composable(
+                    Routes.SHOPPING
+                ) { ShoppingScreen(onOpenPlanning = { navController.navigate(Routes.PLANNING) }) }
+
+                composable(Routes.PLANNING) {
+                    PlanningScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenRecipe = { id -> navController.navigate(Routes.detail(id)) },
+                        onListCreated = { navController.popBackStack() }
+                    )
+                }
+
+                composable(Routes.ACCOUNT) {
+                    AccountScreen(
+                        onOpenDevices = { navController.navigate(Routes.DEVICES) },
+                        onOpenAdmin = { navController.navigate(Routes.COMMUNITY_ADMIN) }
+                    )
+                }
+
+                composable(Routes.COMMUNITY) {
+                    CommunityScreen(
+                        onOpenRecipe = { id -> navController.navigate(Routes.communityRecipe(id)) },
+                        onOpenReview = { navController.navigate(Routes.COMMUNITY_REVIEW) }
+                    )
+                }
+
+                composable(
+                    route = Routes.COMMUNITY_RECIPE,
+                    arguments = listOf(navArgument("variantId") { type = NavType.StringType })
+                ) {
+                    PublicRecipeScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenCopy = { id -> navController.navigate(Routes.detail(id)) },
+                        onOpenVariant = { id -> navController.navigate(Routes.communityRecipe(id)) }
+                    )
+                }
+
+                composable(Routes.COMMUNITY_REVIEW) { ReviewScreen(onBack = { navController.popBackStack() }) }
+
+                composable(Routes.COMMUNITY_ADMIN) {
+                    AdminScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenRecipe = { id -> navController.navigate(Routes.communityRecipe(id)) }
+                    )
+                }
+
+                composable(Routes.DEVICES) {
+                    ConnectedDevicesScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.CREATE) {
+                    RecipeEditorScreen(
+                        onSaved = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = Routes.EDIT,
+                    arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
+                ) {
+                    RecipeEditorScreen(
+                        onSaved = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(Routes.IMPORT) {
+                    ImportScreen(
+                        onCookingStarted = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
+                        onOpenRecipeFile = {
+                            navController.navigate(Routes.RECIPE_FILE) { popUpTo(Routes.IMPORT) { inclusive = true } }
+                        }
+                    )
+                }
+
+                composable(Routes.RECIPE_FILE) {
+                    RecipeFileScreen(
+                        onBack = { navController.popBackStack() },
+                        onDone = {
+                            navController.navigate(Routes.LIBRARY) { popUpTo(Routes.LIBRARY) { inclusive = true } }
+                        }
+                    )
+                }
+
+                composable(Routes.VALIDATION) {
+                    ValidationScreen(
+                        onSaved = {
+                            navController.navigate(Routes.LIBRARY) {
+                                popUpTo(Routes.LIBRARY) { inclusive = true }
+                            }
+                        },
+                        onAbandon = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = Routes.DETAIL,
+                    arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
+                ) {
+                    RecipeDetailScreen(
+                        onBack = { navController.popBackStack() },
+                        onEdit = { id -> navController.navigate(Routes.edit(id)) },
+                        onOpenCommunityRecipe = { id -> navController.navigate(Routes.communityRecipe(id)) }
+                    )
+                }
+
+                composable(
+                    route = Routes.KITCHEN,
+                    arguments = listOf(navArgument("jobId") { type = NavType.StringType })
+                ) {
+                    KitchenScreen(
+                        onBack = { navController.popBackStack() },
+                        onReady = { id ->
+                            navController.navigate(Routes.detail(id)) {
+                                popUpTo(Routes.KITCHEN) { inclusive = true }
+                            }
+                        }
+                    )
+                }
+            }
+
+            // Fenêtre « recette prête », par-dessus tout l'écran (sauf la connexion).
+            if (isSignedIn) {
+                KitchenPopup(
+                    onOpenRecipe = { id -> navController.navigate(Routes.detail(id)) },
+                    onOpenKitchen = { id -> navController.navigate(Routes.kitchen(id)) },
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(currentRoute: String?, onSelect: (Tab) -> Unit) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
+        Tab.entries.forEach { tab ->
+            val selected = tab.route == currentRoute
+            NavigationBarItem(
+                selected = selected,
+                onClick = { if (!selected) onSelect(tab) },
+                icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
+                label = {
+                    // Une seule ligne : « Communauté » rétrécit un peu plutôt que de passer à la ligne.
+                    val style = MaterialTheme.typography.labelSmall
+                    BasicText(
+                        tab.label,
+                        style = style.copy(color = LocalContentColor.current),
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = TAB_LABEL_MIN, maxFontSize = style.fontSize)
+                    )
                 },
-                onAbandon = { navController.popBackStack() }
+                colors = NavigationBarItemDefaults.colors(
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             )
-        }
-
-        composable(
-            route = Routes.DETAIL,
-            arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
-        ) {
-            RecipeDetailScreen()
         }
     }
 }

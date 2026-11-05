@@ -1,91 +1,61 @@
 // functions/parse-recipe/gemini.ts
-// Appel Gemini avec sortie JSON contrainte et timeout 8 s (design §6.2). Les erreurs sont
-// converties en AppError ; le remboursement du quota est géré par l'appelant (index.ts).
+// Extraction d'une recette par Gemini (design §6.2) : prompt et schéma de recette, nettoyage
+// tolérant de la réponse (sanitize.ts). Le moteur robuste (modèles, réglages, délais, diagnostic)
+// est partagé : ../_shared/gemini.ts.
 
-import { AppError } from "../_shared/errors.ts";
+import { callGeminiJson, type GeminiHttp, type InlineImage, type Validation } from "../_shared/gemini.ts";
 import { GEMINI_JSON_SCHEMA, ParsedRecipe, ParsedRecipeSchema } from "./schema.ts";
 import { systemPrompt, userMessage, type UserMessageParts } from "./prompt.ts";
+import { sanitizeRecipe } from "./sanitize.ts";
 
-const TIMEOUT_MS = 8_000;
+export * from "../_shared/gemini.ts";
 
 export interface GeminiParams {
   locale: string;
+  /** Étiquettes déjà employées par l'utilisateur (cohérence des filtres). */
+  knownTags?: string[];
   parts: UserMessageParts;
-  imageBase64?: string;
+  /** Photos ou captures d'écran de la recette, dans l'ordre. */
+  images?: InlineImage[];
 }
 
-/** Interface d'appel réseau, injectable pour les tests (branche IA mockée). */
-export interface GeminiHttp {
-  (url: string, init: RequestInit): Promise<Response>;
+// Lire des images prend plus de temps qu'un texte : 35 s par essai, 50 s au total (le téléphone
+// attend 60 s, la fonction peut tourner 150 s).
+const IMAGE_ATTEMPT_TIMEOUT_MS = 35_000;
+const IMAGE_BUDGET_MS = 50_000;
+
+/** Recette et trace des essais (« d:… » modèles découverts, puis « modèle:résultat@ms »). */
+export interface GeminiOutcome {
+  recipe: ParsedRecipe;
+  trace: string;
+}
+
+/** Réponse quelconque → recette valide (nettoyée champ par champ), ou raison du refus. */
+export function validateRecipe(raw: unknown): Validation<ParsedRecipe> {
+  const recipe = sanitizeRecipe(raw);
+  if (!recipe) return { ok: false, reason: "schema_not_object" };
+  const result = ParsedRecipeSchema.safeParse(recipe);
+  if (result.success) return { ok: true, value: result.data };
+  const issue = result.error.issues[0];
+  return { ok: false, reason: `schema_${issue?.path.join(".") || "root"}_${issue?.code ?? "unknown"}` };
 }
 
 export async function callGemini(
   params: GeminiParams,
   http: GeminiHttp = fetch,
-): Promise<ParsedRecipe> {
-  const apiKey = Deno.env.get("GEMINI_API_KEY");
-  const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
-  if (!apiKey) throw new AppError("AI_UNAVAILABLE", { retryAfterS: 60 });
-
-  const contentParts: unknown[] = [
-    { text: `${systemPrompt(params.locale)}\n\n${userMessage(params.parts)}` },
-  ];
-  if (params.imageBase64) {
-    contentParts.push({ inline_data: { mime_type: "image/jpeg", data: params.imageBase64 } });
-  }
-
-  const body = {
-    contents: [{ role: "user", parts: contentParts }],
-    generationConfig: {
-      responseMimeType: "application/json",
-      responseJsonSchema: GEMINI_JSON_SCHEMA,
-      temperature: 0.2,
-      maxOutputTokens: 4096,
-      thinkingConfig: { thinkingBudget: 0 },
+  now: () => number = Date.now,
+): Promise<GeminiOutcome> {
+  const { value, trace } = await callGeminiJson(
+    {
+      prompt: `${systemPrompt(params.locale, params.knownTags)}\n\n${userMessage(params.parts)}`,
+      schema: GEMINI_JSON_SCHEMA,
+      validate: validateRecipe,
+      ...(params.images?.length
+        ? { images: params.images, attemptTimeoutMs: IMAGE_ATTEMPT_TIMEOUT_MS, budgetMs: IMAGE_BUDGET_MS }
+        : {}),
     },
-  };
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  let response: Response;
-  try {
-    response = await http(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      },
-    );
-  } catch (e) {
-    if (e instanceof DOMException && e.name === "AbortError") throw new AppError("AI_TIMEOUT");
-    throw new AppError("AI_UNAVAILABLE", { retryAfterS: 60 });
-  } finally {
-    clearTimeout(timer);
-  }
-
-  if (response.status === 429) throw new AppError("AI_UNAVAILABLE", { retryAfterS: 60 });
-  if (response.status >= 500) throw new AppError("AI_UNAVAILABLE", { retryAfterS: 60 });
-  if (!response.ok) throw new AppError("AI_INVALID_RESPONSE");
-
-  const json = await response.json().catch(() => null);
-  const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-  const finishReason = json?.candidates?.[0]?.finishReason;
-  if (typeof text !== "string" || (finishReason && finishReason !== "STOP")) {
-    throw new AppError("AI_INVALID_RESPONSE");
-  }
-
-  const parsed = parseJson(text);
-  const result = ParsedRecipeSchema.safeParse(parsed);
-  if (!result.success) throw new AppError("AI_INVALID_RESPONSE");
-  return result.data;
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new AppError("AI_INVALID_RESPONSE");
-  }
+    http,
+    now,
+  );
+  return { recipe: value, trace };
 }

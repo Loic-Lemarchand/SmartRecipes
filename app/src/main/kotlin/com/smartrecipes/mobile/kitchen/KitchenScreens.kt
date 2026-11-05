@@ -1,0 +1,347 @@
+package com.smartrecipes.mobile.kitchen
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.importing.ImportImageStore
+import com.smartrecipes.mobile.importing.ImportImageThumbnail
+import com.smartrecipes.mobile.ui.components.CookingPot
+import com.smartrecipes.mobile.ui.components.PrimaryButton
+import com.smartrecipes.mobile.ui.components.ScreenHeader
+import com.smartrecipes.mobile.ui.components.ScreenPadding
+import com.smartrecipes.mobile.ui.components.SecondaryButton
+import com.smartrecipes.mobile.ui.components.tintFor
+import com.smartrecipes.shared.domain.model.CookingJob
+import com.smartrecipes.shared.domain.model.CookingSource
+import com.smartrecipes.shared.domain.model.CookingStatus
+import kotlinx.coroutines.delay
+
+object KitchenTestTags {
+    const val CARD = "kitchen_card"
+    const val POPUP = "kitchen_popup"
+    const val POPUP_OPEN = "kitchen_popup_open"
+}
+
+/** Carte de bibliothèque d'une recette en cuisson (ou ratée), même gabarit qu'une recette. */
+@Composable
+fun CookingCard(job: CookingJob, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val tint = tintFor(job.id.toString())
+    val failed = job.status == CookingStatus.FAILED
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = modifier.testTag(KitchenTestTags.CARD)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(128.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(tint.background),
+                contentAlignment = Alignment.Center
+            ) {
+                if (failed) {
+                    Icon(
+                        Icons.Rounded.ErrorOutline,
+                        contentDescription = null,
+                        tint = tint.content,
+                        modifier = Modifier.size(44.dp)
+                    )
+                } else {
+                    CookingPot(size = 92.dp)
+                }
+            }
+            Text(
+                job.previewTitle(),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                if (failed) "Cuisson ratée" else "En cuisson…",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/**
+ * Page d'une recette en cuisson : marmite animée, durée écoulée, aperçu de la source. Quand la
+ * recette est prête, la fiche s'ouvre d'elle-même ; en cas d'échec : réessayer ou supprimer.
+ */
+@Composable
+fun KitchenScreen(
+    onBack: () -> Unit,
+    onReady: (recipeId: String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: KitchenViewModel = hiltViewModel()
+) {
+    val job by viewModel.job.collectAsStateWithLifecycle()
+    var loaded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(job) {
+        val current = job
+        if (current != null) loaded = true
+        if (current == null && loaded) onBack() // supprimée
+        val readyRecipe = current?.recipeId?.takeIf { current.status in DONE }
+        if (readyRecipe != null) {
+            viewModel.markSeen()
+            onReady(readyRecipe.toString())
+        }
+    }
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            ScreenHeader(
+                title = if (job?.status == CookingStatus.FAILED) "Cuisson ratée" else "En cuisson",
+                onBack = onBack,
+                modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
+            )
+        }
+    ) { padding ->
+        val current = job ?: return@Scaffold
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ScreenPadding, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (current.status == CookingStatus.FAILED) {
+                FailedContent(current, onRetry = viewModel::retry, onDelete = viewModel::delete)
+            } else {
+                CookingContent(current)
+            }
+            SourcePreview(current)
+        }
+    }
+}
+
+@Composable
+private fun CookingContent(job: CookingJob) {
+    var elapsed by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(job.createdAt) {
+        while (true) {
+            elapsed = (System.currentTimeMillis() - job.createdAt.toEpochMilli()) / 1000
+            delay(1_000)
+        }
+    }
+    CookingPot(size = 180.dp)
+    Text(job.previewTitle(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+    Text(
+        "L’IA lit la recette et sépare les ingrédients et les étapes. Vous pouvez quitter cet écran : " +
+            "une fenêtre vous préviendra quand ce sera prêt.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center
+    )
+    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(0.6f).padding(top = 4.dp))
+    Text(
+        "${elapsed}s",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun FailedContent(job: CookingJob, onRetry: () -> Unit, onDelete: () -> Unit) {
+    Icon(
+        Icons.Rounded.ErrorOutline,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.error,
+        modifier = Modifier.size(72.dp)
+    )
+    Text(job.previewTitle(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+    Text(job.failureMessage(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+    PrimaryButton("Relancer la cuisson", onClick = onRetry, modifier = Modifier.fillMaxWidth())
+    SecondaryButton("Supprimer", onClick = onDelete, modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun SourcePreview(job: CookingJob) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                when (job.source) {
+                    CookingSource.LINK -> "LIEN"
+                    CookingSource.TEXT -> "TEXTE COLLÉ"
+                    CookingSource.IMAGES -> "IMAGES"
+                    CookingSource.GENERATED -> "INGRÉDIENTS DISPONIBLES"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (job.source == CookingSource.IMAGES) {
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ImportImageStore.paths(job.input).forEach { path ->
+                        ImportImageThumbnail(
+                            path,
+                            Modifier.size(PREVIEW_THUMB_WIDTH, PREVIEW_THUMB_HEIGHT).clip(RoundedCornerShape(10.dp)),
+                            maxPx = 240
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    job.input.lineSequence().take(PREVIEW_LINES).joinToString("\n"),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = PREVIEW_LINES,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+private const val PREVIEW_LINES = 8
+private val PREVIEW_THUMB_WIDTH = 72.dp
+private val PREVIEW_THUMB_HEIGHT = 96.dp
+private val DONE = setOf(CookingStatus.READY, CookingStatus.SEEN)
+private const val POPUP_MILLIS = 8_000L
+
+/**
+ * Fenêtre « recette prête » en haut de l'écran : glisse depuis le haut, se ferme seule au bout de
+ * quelques secondes ; « Voir » ouvre la fiche (ou la page de la cuisson ratée).
+ */
+@Composable
+fun KitchenPopup(
+    onOpenRecipe: (String) -> Unit,
+    onOpenKitchen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: KitchenPopupViewModel = hiltViewModel()
+) {
+    val announcement by viewModel.announcement.collectAsStateWithLifecycle()
+    var shown by remember { mutableStateOf<KitchenAnnouncement?>(null) }
+    LaunchedEffect(announcement) {
+        announcement?.let { shown = it }
+        val current = announcement ?: return@LaunchedEffect
+        delay(POPUP_MILLIS)
+        viewModel.dismiss(current)
+    }
+    AnimatedVisibility(
+        visible = announcement != null,
+        enter = slideInVertically { -it } + fadeIn(),
+        exit = slideOutVertically { -it } + fadeOut(),
+        modifier = modifier
+    ) {
+        val item = shown ?: return@AnimatedVisibility
+        PopupCard(
+            item = item,
+            onOpen = {
+                viewModel.dismiss(item)
+                if (item.ready) item.recipeId?.let(onOpenRecipe) else onOpenKitchen(item.jobId.toString())
+            },
+            onClose = { viewModel.dismiss(item) }
+        )
+    }
+}
+
+@Composable
+private fun PopupCard(item: KitchenAnnouncement, onOpen: () -> Unit, onClose: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = if (item.ready) colors.primaryContainer else colors.errorContainer,
+        contentColor = if (item.ready) colors.onPrimaryContainer else colors.onErrorContainer,
+        shadowElevation = 8.dp,
+        modifier = Modifier
+            .statusBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .fillMaxWidth()
+            .testTag(KitchenTestTags.POPUP)
+    ) {
+        Row(
+            Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(colors.surface.copy(alpha = 0.6f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(if (item.ready) Icons.Rounded.Check else Icons.Rounded.ErrorOutline, contentDescription = null)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (item.ready) "Votre recette est prête !" else "La cuisson a raté",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    when {
+                        !item.ready -> item.failure.orEmpty()
+                        item.analyzedLocally -> "${item.title} · analyse simplifiée, vérifiez-la"
+                        else -> item.title
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            TextButton(onClick = onOpen, modifier = Modifier.testTag(KitchenTestTags.POPUP_OPEN)) { Text("Voir") }
+            IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Rounded.Close, contentDescription = "Fermer", modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}

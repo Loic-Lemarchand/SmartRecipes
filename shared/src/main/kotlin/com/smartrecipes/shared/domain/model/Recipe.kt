@@ -45,7 +45,9 @@ data class Ingredient(
     val name: String,
     val note: String?,
     val originalText: String?,
-    val normalizedName: String? = null
+    val normalizedName: String? = null,
+    /** Unité hors catalogue gardée telle quelle (« pot », « verre », « poignée »), si [unit] est nul. */
+    val customUnit: String? = null
 )
 
 /** Étape d'une recette (design §3.1). `timerSeconds` détecté par TimerDetector si absent. */

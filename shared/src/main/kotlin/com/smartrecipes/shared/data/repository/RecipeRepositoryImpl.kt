@@ -6,7 +6,9 @@ import com.smartrecipes.shared.data.local.entity.RecipeFtsEntity
 import com.smartrecipes.shared.data.local.entity.WriteOp
 import com.smartrecipes.shared.data.mapping.RecipeMappers
 import com.smartrecipes.shared.data.mapping.TimeMapping
+import com.smartrecipes.shared.data.remote.dto.IngredientDto
 import com.smartrecipes.shared.data.remote.dto.RecipeDto
+import com.smartrecipes.shared.data.remote.dto.StepDto
 import com.smartrecipes.shared.data.sync.LocalWriter
 import com.smartrecipes.shared.data.sync.SyncTable
 import com.smartrecipes.shared.domain.model.Recipe
@@ -48,12 +50,46 @@ class RecipeRepositoryImpl(
         }
     }
 
+    /**
+     * Enregistre la recette ET ses enfants (design §7.2) : la recette est enfilée avant ses
+     * ingrédients et étapes (ordre parent → enfant) ; un enfant retiré part en tombstone.
+     */
     override suspend fun save(recipe: Recipe) {
         localWriter.write {
             val entity = RecipeMappers.toEntity(recipe, updatedAt)
             recipeDao.upsert(entity)
             refreshFts(entity.id, entity.title, recipe)
             enqueue(SyncTable.RECIPES, entity.id, WriteOp.UPSERT, recipePayload(recipe, updatedAt))
+
+            val ingredients = recipe.ingredients.map { RecipeMappers.toEntity(it, recipe, updatedAt) }
+            val steps = recipe.steps.map { RecipeMappers.toEntity(it, recipe, updatedAt) }
+
+            val keptIngredientIds = ingredients.map { it.id }.toSet()
+            recipeDao.ingredientsOf(entity.id).filter { it.id !in keptIngredientIds }.forEach { removed ->
+                recipeDao.deleteIngredient(removed.id)
+                enqueue(SyncTable.INGREDIENTS, removed.id, WriteOp.UPSERT, deletePayload(removed.id, updatedAt))
+            }
+            val keptStepIds = steps.map { it.id }.toSet()
+            recipeDao.stepsOf(entity.id).filter { it.id !in keptStepIds }.forEach { removed ->
+                recipeDao.deleteStep(removed.id)
+                enqueue(SyncTable.STEPS, removed.id, WriteOp.UPSERT, deletePayload(removed.id, updatedAt))
+            }
+
+            recipeDao.upsertIngredients(ingredients)
+            ingredients.forEach {
+                val dto = RecipeMappers.toDto(it, entity.createdAt)
+                enqueue(
+                    SyncTable.INGREDIENTS,
+                    it.id,
+                    WriteOp.UPSERT,
+                    json.encodeToString(IngredientDto.serializer(), dto)
+                )
+            }
+            recipeDao.upsertSteps(steps)
+            steps.forEach {
+                val dto = RecipeMappers.toDto(it, entity.createdAt)
+                enqueue(SyncTable.STEPS, it.id, WriteOp.UPSERT, json.encodeToString(StepDto.serializer(), dto))
+            }
         }
     }
 

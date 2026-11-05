@@ -1,0 +1,122 @@
+package com.smartrecipes.mobile.collections
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartrecipes.shared.domain.model.CollectionId
+import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.model.RecipeCollection
+import com.smartrecipes.shared.domain.model.RecipeId
+import com.smartrecipes.shared.domain.usecase.collection.AddRecipeToCollection
+import com.smartrecipes.shared.domain.usecase.collection.CreateCollection
+import com.smartrecipes.shared.domain.usecase.collection.DeleteCollection
+import com.smartrecipes.shared.domain.usecase.collection.ObserveCollectionMemberships
+import com.smartrecipes.shared.domain.usecase.collection.ObserveCollections
+import com.smartrecipes.shared.domain.usecase.collection.RemoveRecipeFromCollection
+import com.smartrecipes.shared.domain.usecase.collection.RenameCollection
+import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** Emojis proposés pour une collection. */
+val CollectionEmojis = listOf("🍝", "🥗", "🍰", "🍲", "🥘", "🍪", "🥐", "🍹", "🌮", "🍣", "🥩", "🌱")
+
+/** Collection et ses recettes encore présentes dans la bibliothèque. */
+data class CollectionSummary(val collection: RecipeCollection, val recipes: List<Recipe>)
+
+/** Associe collections, appartenances et bibliothèque (une recette supprimée n'est plus comptée). */
+internal fun summarize(
+    collections: List<RecipeCollection>,
+    memberships: Map<CollectionId, List<RecipeId>>,
+    library: List<Recipe>
+): List<CollectionSummary> {
+    val byId = library.associateBy { it.id }
+    return collections.map { c ->
+        CollectionSummary(c, memberships[c.id].orEmpty().mapNotNull { byId[it] })
+    }
+}
+
+data class CollectionsUiState(val collections: List<CollectionSummary> = emptyList(), val loading: Boolean = true) {
+    val isEmpty: Boolean get() = !loading && collections.isEmpty()
+}
+
+/** Onglet Collections (design §11.4). */
+@HiltViewModel
+class CollectionsViewModel @Inject constructor(
+    observeCollections: ObserveCollections,
+    observeMemberships: ObserveCollectionMemberships,
+    observeLibrary: ObserveLibrary,
+    private val createCollection: CreateCollection
+) : ViewModel() {
+
+    val state: StateFlow<CollectionsUiState> =
+        combine(observeCollections(), observeMemberships(), observeLibrary()) { cols, members, recipes ->
+            CollectionsUiState(collections = summarize(cols, members, recipes), loading = false)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CollectionsUiState())
+
+    fun create(name: String, emoji: String?) {
+        viewModelScope.launch { createCollection(name, emoji) }
+    }
+}
+
+data class CollectionDetailUiState(
+    val summary: CollectionSummary? = null,
+    val library: List<Recipe> = emptyList(),
+    val loading: Boolean = true,
+    val deleted: Boolean = false
+) {
+    val memberIds: Set<RecipeId> get() = summary?.recipes?.map { it.id }?.toSet().orEmpty()
+}
+
+/** Contenu d'une collection : recettes, ajout/retrait, renommage, suppression (design §11.4). */
+@HiltViewModel
+class CollectionDetailViewModel @Inject constructor(
+    observeCollections: ObserveCollections,
+    observeMemberships: ObserveCollectionMemberships,
+    observeLibrary: ObserveLibrary,
+    private val addRecipe: AddRecipeToCollection,
+    private val removeRecipe: RemoveRecipeFromCollection,
+    private val renameCollection: RenameCollection,
+    private val deleteCollection: DeleteCollection,
+    savedStateHandle: SavedStateHandle
+) : ViewModel() {
+
+    private val collectionId: CollectionId = UUID.fromString(requireNotNull(savedStateHandle["collectionId"]))
+    private val deleted = MutableStateFlow(false)
+
+    val state: StateFlow<CollectionDetailUiState> =
+        combine(observeCollections(), observeMemberships(), observeLibrary(), deleted) { cols, members, recipes, gone ->
+            CollectionDetailUiState(
+                summary = summarize(cols.filter { it.id == collectionId }, members, recipes).firstOrNull(),
+                library = recipes,
+                loading = false,
+                deleted = gone
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CollectionDetailUiState())
+
+    fun toggle(recipe: Recipe) {
+        val member = recipe.id in state.value.memberIds
+        viewModelScope.launch {
+            if (member) removeRecipe(collectionId, recipe.id) else addRecipe(collectionId, recipe.id)
+        }
+    }
+
+    fun rename(name: String, emoji: String?) {
+        val collection = state.value.summary?.collection ?: return
+        viewModelScope.launch { renameCollection(collection, name, emoji) }
+    }
+
+    fun delete() {
+        viewModelScope.launch {
+            deleteCollection(collectionId)
+            deleted.value = true
+        }
+    }
+}

@@ -11,11 +11,14 @@ plugins {
 }
 
 // Lit les clés publiques depuis local.properties (git-ignored). Clé absente → chaîne vide.
+// Une propriété Gradle du même nom l'emporte (`-PSUPABASE_URL=http://localhost:55321 …`) : essai de
+// l'app contre la pile locale sans toucher local.properties.
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-fun localProperty(key: String): String = localProperties.getProperty(key).orEmpty()
+fun localProperty(key: String): String =
+    providers.gradleProperty(key).orNull ?: localProperties.getProperty(key).orEmpty()
 
 android {
     namespace = "com.smartrecipes.shared"

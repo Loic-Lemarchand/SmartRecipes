@@ -11,6 +11,9 @@ data class ParseRequestDto(
     @SerialName("text") val text: String? = null,
     @SerialName("url") val url: String? = null,
     @SerialName("image") val image: ParseImageDto? = null,
+    @SerialName("images") val images: List<ParseImageDto>? = null,
+    // Étiquettes déjà employées par l'utilisateur : Gemini les reprend (filtres cohérents).
+    @SerialName("known_tags") val knownTags: List<String>? = null,
     @SerialName("locale") val locale: String = "fr",
     @SerialName("unit_system") val unitSystem: String = "METRIC"
 )
@@ -26,7 +29,9 @@ data class ParseImageDto(
 data class ParseResponseDto(
     @SerialName("recipe") val recipe: ParsedRecipeDto,
     @SerialName("extraction") val extraction: String,
-    @SerialName("quota") val quota: QuotaDto? = null
+    @SerialName("quota") val quota: QuotaDto? = null,
+    /** Trace des essais Gemini (modèle, résultat, durée), sans contenu : diagnostic seulement. */
+    @SerialName("diagnostics") val diagnostics: String? = null
 )
 
 @Serializable
@@ -80,4 +85,38 @@ data class FunctionErrorDto(
     @SerialName("retryable") val retryable: Boolean = false,
     @SerialName("retry_after_s") val retryAfterS: Int? = null,
     @SerialName("hint") val hint: String? = null
+)
+
+/** Article envoyé à `tidy-shopping-list`. */
+@Serializable
+data class TidyItemDto(
+    @SerialName("id") val id: String,
+    @SerialName("name") val name: String,
+    @SerialName("quantity") val quantity: Double? = null,
+    @SerialName("unit") val unit: String? = null,
+    @SerialName("aisle") val aisle: String? = null,
+    @SerialName("note") val note: String? = null
+)
+
+@Serializable
+data class TidyRequestDto(
+    @SerialName("items") val items: List<TidyItemDto>,
+    @SerialName("locale") val locale: String = "fr"
+)
+
+/** Groupe renvoyé par `tidy-shopping-list` : articles remplacés et article rangé. */
+@Serializable
+data class TidyGroupDto(
+    @SerialName("ids") val ids: List<String>,
+    @SerialName("name") val name: String,
+    @SerialName("quantity") val quantity: Double? = null,
+    @SerialName("unit") val unit: String? = null,
+    @SerialName("aisle") val aisle: String = "OTHER",
+    @SerialName("note") val note: String? = null
+)
+
+@Serializable
+data class TidyResponseDto(
+    @SerialName("groups") val groups: List<TidyGroupDto>,
+    @SerialName("diagnostics") val diagnostics: String? = null
 )

@@ -8,5 +8,9 @@ package com.smartrecipes.shared.domain.model
 data class ImportDraft(
     val recipe: Recipe,
     val confidence: Double,
-    val duplicateOfId: RecipeId?
+    val duplicateOfId: RecipeId?,
+    /** Analyse locale de repli (IA indisponible) : à vérifier plus attentivement. */
+    val analyzedLocally: Boolean = false,
+    /** Photo du plat trouvée sur la page (import de lien), à télécharger comme couverture. */
+    val imageUrl: String? = null
 )

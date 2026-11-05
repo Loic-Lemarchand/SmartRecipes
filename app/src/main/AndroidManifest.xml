@@ -20,10 +20,13 @@
         android:label="SmartRecipes"
         android:icon="@drawable/ic_launcher"
         android:theme="@style/Theme.SmartRecipes">
+        <!-- adjustResize : le clavier ne fait plus glisser tout l'écran ; chaque écran garde sa place
+             au-dessus du clavier (imePadding). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -40,6 +43,50 @@
             </intent-filter>
         </activity>
 
+        <!-- « Partager → SmartRecipes » depuis n'importe quelle application (texte, lien, images) :
+             la recette part en cuisson sans ouvrir l'application. -->
+        <activity
+            android:name=".share.ShareReceiverActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:label="Importer dans SmartRecipes"
+            android:theme="@style/Theme.SmartRecipes.Share">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <!-- Fichier de recettes (.smartrecipes, archive ZIP) partagé ou ouvert depuis une
+                 messagerie, un e-mail ou les fichiers : aperçu puis ajout à la bibliothèque. Les
+                 stockages le décrivent souvent comme un fichier binaire quelconque. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity>
+
         <!-- Data Layer montre (design §9.1) : uniquement /auth/request. -->
         <service
             android:name=".wear.AuthRequestListenerService"
@@ -53,6 +100,29 @@
             </intent-filter>
         </service>
 
+        <!-- Montre : commandes du mode cuisine (étape suivante, minuteurs), /cooking/command. -->
+        <service
+            android:name=".wear.CookingCommandListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/cooking/"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
+        <!-- Minuteurs de cuisine (design §12.2) : décompte et alarme pendant que la recette cuit. -->
+        <service
+            android:name=".cooking.KitchenTimerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Minuteurs de cuisine lancés par l'utilisateur, avec alarme à la fin" />
+        </service>
+
         <!-- Configuration.Provider personnalisée : désactiver l'initialiseur WorkManager par défaut. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
@@ -63,6 +133,17 @@
                 android:name="androidx.work.WorkManagerInitializer"
                 android:value="androidx.startup"
                 tools:node="remove" />
+        </provider>
+
+        <!-- Import photo : fichier où l'appareil photo du système enregistre la prise de vue. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/import_paths" />
         </provider>
     </application>
 </manifest>

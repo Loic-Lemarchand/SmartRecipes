@@ -31,6 +31,12 @@ interface CollectionRepository {
     suspend fun addRecipe(collectionId: com.smartrecipes.shared.domain.model.CollectionId, recipeId: RecipeId)
     suspend fun removeRecipe(collectionId: com.smartrecipes.shared.domain.model.CollectionId, recipeId: RecipeId)
     suspend fun softDelete(id: com.smartrecipes.shared.domain.model.CollectionId)
+
+    /** Recettes de chaque collection (associations actives), par collection. */
+    fun observeMemberships(): Flow<Map<com.smartrecipes.shared.domain.model.CollectionId, List<RecipeId>>>
+
+    /** Crée une collection en fin de liste ; null si aucun utilisateur n'est connecté. */
+    suspend fun create(name: String, emoji: String?, color: String?): RecipeCollection?
 }
 
 interface ShoppingRepository {
@@ -38,10 +44,19 @@ interface ShoppingRepository {
     fun observeItems(listId: ShoppingListId): Flow<List<ShoppingItem>>
     suspend fun saveItems(items: List<ShoppingItem>)
     suspend fun setChecked(itemId: com.smartrecipes.shared.domain.model.ShoppingItemId, checked: Boolean)
+
+    /** Crée une liste ; null si aucun utilisateur n'est connecté. */
+    suspend fun createList(name: String): ShoppingList?
+
+    /** Supprime des articles (soft delete, PATCH `deleted_at`). */
+    suspend fun deleteItems(ids: List<com.smartrecipes.shared.domain.model.ShoppingItemId>)
 }
 
 interface UserStateRepository {
     fun observe(recipeId: RecipeId): Flow<UserRecipeState?>
+
+    /** États de toutes les recettes (favoris, réalisées). */
+    fun observeAll(): Flow<List<UserRecipeState>>
     suspend fun setFavorite(recipeId: RecipeId, favorite: Boolean)
     suspend fun setPersonalRating(recipeId: RecipeId, rating: Int?)
     suspend fun setPersonalNotes(recipeId: RecipeId, notes: String?)
@@ -64,9 +79,31 @@ interface PreferencesRepository {
     suspend fun update(preferences: UserPreferences)
 }
 
+/** Recettes en cuisson (imports analysés en arrière-plan), local à l'appareil. */
+interface CookingJobRepository {
+    fun observeAll(): Flow<List<com.smartrecipes.shared.domain.model.CookingJob>>
+    fun observe(id: java.util.UUID): Flow<com.smartrecipes.shared.domain.model.CookingJob?>
+    suspend fun get(id: java.util.UUID): com.smartrecipes.shared.domain.model.CookingJob?
+    suspend fun create(
+        source: com.smartrecipes.shared.domain.model.CookingSource,
+        input: String
+    ): com.smartrecipes.shared.domain.model.CookingJob
+    suspend fun markReady(id: java.util.UUID, recipeId: RecipeId, analyzedLocally: Boolean)
+    suspend fun markFailed(id: java.util.UUID, code: String)
+    suspend fun markSeen(id: java.util.UUID)
+    suspend fun restart(id: java.util.UUID)
+    suspend fun delete(id: java.util.UUID)
+}
+
 interface ImportRepository {
     suspend fun parseText(text: String): ImportDraft
     suspend fun parseUrl(url: String): ImportDraft
+
+    /** Photos ou captures d'écran (JPEG), dans l'ordre : lues par l'IA (design §10.1). */
+    suspend fun parseImages(jpegs: List<ByteArray>): ImportDraft
+
+    /** Recette inventée par l'IA avec les ingrédients disponibles (« Mon frigo »), mode IA avancée. */
+    suspend fun generateFromIngredients(ingredients: List<String>, servings: Int): ImportDraft
 }
 
 interface AuthRepository {

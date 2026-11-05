@@ -19,7 +19,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.remote.interactions.RemoteActivityHelper
@@ -29,12 +28,16 @@ import com.smartrecipes.shared.wearauth.WatchAuthManager.WatchAuthState
 import com.smartrecipes.shared.wearauth.WatchSession
 import com.smartrecipes.shared.wearauth.WatchSessionRedeemer
 import com.smartrecipes.shared.wearauth.WearAuthPaths
+import com.smartrecipes.shared.wearcooking.WearCookingCommand
+import com.smartrecipes.shared.wearcooking.WearCookingState
 import com.smartrecipes.wear.auth.PhoneAuthEvent
 import com.smartrecipes.wear.auth.PhoneAuthEvents
 import com.smartrecipes.wear.auth.PlayServicesPhoneMessenger
 import com.smartrecipes.wear.auth.WatchAuthScreen
 import com.smartrecipes.wear.auth.WatchAuthViewModel
 import com.smartrecipes.wear.auth.WatchCodeRedeemer
+import com.smartrecipes.wear.cooking.WatchCookingRepository
+import com.smartrecipes.wear.cooking.WatchCookingScreen
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -51,6 +54,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var sessionRedeemer: WatchSessionRedeemer
 
     @Inject lateinit var phoneEvents: PhoneAuthEvents
+
+    @Inject lateinit var cooking: WatchCookingRepository
 
     private val authViewModel: WatchAuthViewModel by viewModels {
         viewModelFactory {
@@ -85,8 +90,13 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val state by authViewModel.state.collectAsStateWithLifecycle()
+            val cookingState by cooking.state.collectAsStateWithLifecycle()
             WearApp(
                 state = state,
+                cooking = cookingState,
+                onCookingCommand = { command ->
+                    lifecycleScope.launch { if (!cooking.send(command)) toastUnreachable() }
+                },
                 onSignedIn = { sessionRedeemer.retryPendingRegistration(WatchCodeRedeemer.deviceName()) },
                 onOpenOnPhone = { openOnPhone(Uri.parse(OPEN_ON_PHONE_URI), requirePhoneApp = true) },
                 onOpenPlayStore = {
@@ -102,6 +112,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Cuisine commencée sur le téléphone pendant que l'application était fermée.
+        lifecycleScope.launch { cooking.refresh() }
         Wearable.getCapabilityClient(this).addListener(phoneCapabilityListener, WearAuthPaths.CAPABILITY_PHONE)
     }
 
@@ -139,14 +151,19 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun WearApp(
     state: WatchAuthState,
+    cooking: WearCookingState,
+    onCookingCommand: (WearCookingCommand) -> Unit,
     onSignedIn: suspend () -> Unit,
     onOpenOnPhone: () -> Unit,
     onOpenPlayStore: () -> Unit,
     onRetry: () -> Unit
 ) {
-    MaterialTheme {
+    SmartRecipesWearTheme {
         AppScaffold {
-            if (state is WatchAuthState.SignedIn) {
+            if (cooking.active) {
+                // Cuisine en cours sur le téléphone : étape et minuteurs (tâche 56).
+                WatchCookingScreen(cooking, onCookingCommand)
+            } else if (state is WatchAuthState.SignedIn) {
                 LaunchedEffect(Unit) { onSignedIn() }
                 // Écrans de consultation : étape suivante de FEAT-008 (design §11, tasks.md 45).
                 ScreenScaffold {

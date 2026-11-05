@@ -32,10 +32,16 @@ Node.js isn't needed: the functions' `npm:` imports are resolved by Deno.
 
 6. ✅ Gemini key as a **server secret** (never in the app or `local.properties`):
    `supabase secrets set GEMINI_API_KEY=<your AIza… key>`
-7. ➖ Defaults shown: `supabase secrets set AI_DAILY_LIMIT_PER_USER=20 AI_DAILY_LIMIT_GLOBAL=200 GEMINI_MODEL=gemini-2.5-flash`
-8. ✅ Deploy the four functions (each one's `verify_jwt` comes from `supabase/config.toml`):
-   `supabase functions deploy` (add `--use-api` if the CLI complains that Docker isn't running).
-9. ⬜ Test: in the app, Import → paste a recipe text → it comes back parsed.
+7. ➖ Optional: `supabase secrets set AI_DAILY_LIMIT_PER_USER=20 AI_DAILY_LIMIT_GLOBAL=200`.
+   `GEMINI_MODEL` is optional too: the function asks Google which "flash" models the key can use
+   and tries them in turn. Set it (comma-separated) only to force a model first.
+8. ✅ Deploy the four functions (each one's `verify_jwt` comes from `supabase/config.toml`). The
+   import map must be passed, otherwise bundling fails on `@supabase/supabase-js`:
+   `supabase functions deploy --import-map supabase/functions/deno.json`
+   (add `--use-api` if the CLI complains that Docker isn't running).
+9. ✅ Test: in the app, Import → paste a recipe text → it comes back parsed (verified 2026-11-04).
+   If Gemini fails, the app falls back to a local analysis and says so on the check screen; the
+   reason is in logcat (`parse_recipe_failed … hint=…`) and in the function logs.
 
 ## 4. Google Sign-In ➖ (email/password already works)
 
@@ -80,3 +86,18 @@ Watch sign-in requires `app` and `wear` to share the applicationId (`com.smartre
 The local stack listens on ports **5532x** (API `55321`, DB `55322`, Studio `55323`) instead of
 Supabase's default 5432x: Windows reserves 54241–54340 on this machine (see `netsh int ipv4 show
 excludedportrange protocol=tcp`). Stop it with `supabase stop` when you're done.
+
+### Trying the app against the local stack
+
+Useful to try a change on the emulator without touching production data.
+
+1. `adb reverse tcp:55321 tcp:55321` (the emulator's `localhost:55321` then reaches the local stack).
+2. Build with the local address and the local anon key shown by `supabase status`. Gradle properties override
+   `local.properties`:
+   `.\gradlew.bat :app:assembleDebug -PSUPABASE_URL=http://localhost:55321 -PSUPABASE_ANON_KEY=<local anon key>`
+   Only debug builds allow plain HTTP, and only to `localhost` (`app/src/debug`).
+3. Sign in with a test user from `supabase/seed.sql`.
+4. What doesn't work locally: edge functions aren't served and there's no Gemini key, so AI imports and
+   "Publier" fail with a 503.
+5. Afterwards, rebuild **without** `-P` before installing on a phone. On the emulator, run
+   `adb shell pm clear com.smartrecipes`: local data isn't wiped when the account changes without a sign-out.

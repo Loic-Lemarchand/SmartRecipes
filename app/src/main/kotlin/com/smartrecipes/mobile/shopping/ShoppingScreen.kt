@@ -1,0 +1,372 @@
+package com.smartrecipes.mobile.shopping
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.ui.components.CircleIconButton
+import com.smartrecipes.mobile.ui.components.EmptyState
+import com.smartrecipes.mobile.ui.components.PrimaryButton
+import com.smartrecipes.mobile.ui.components.RecipePickerSheet
+import com.smartrecipes.mobile.ui.components.ScreenPadding
+import com.smartrecipes.mobile.ui.components.SectionLabel
+import com.smartrecipes.shared.domain.model.RecipeId
+import com.smartrecipes.shared.domain.model.ShoppingItem
+import com.smartrecipes.shared.domain.model.UnitSystem
+import com.smartrecipes.shared.domain.normalization.QuantityFormatter
+
+object ShoppingTestTags {
+    const val LIST = "shopping_list"
+    const val EMPTY = "shopping_empty"
+    const val ADD_FIELD = "shopping_add_field"
+    const val ADD_RECIPES = "shopping_add_recipes"
+    const val CLEAR_CHECKED = "shopping_clear_checked"
+    const val TIDY = "shopping_tidy"
+}
+
+/** Onglet Courses (design §11.6). */
+@Composable
+fun ShoppingScreen(
+    modifier: Modifier = Modifier,
+    onOpenPlanning: () -> Unit = {},
+    viewModel: ShoppingViewModel = hiltViewModel()
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(emptySet<RecipeId>()) }
+    val snackbar = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            snackbar.showSnackbar(it)
+            viewModel.consumeMessage()
+        }
+    }
+
+    Scaffold(modifier = modifier, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .testTag(ShoppingTestTags.LIST),
+            contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item {
+                Header(
+                    toBuy = state.toBuyCount,
+                    tidying = state.tidying,
+                    onTidy = viewModel::tidyNow,
+                    onPlanning = onOpenPlanning,
+                    onAddRecipes = {
+                        picked = emptySet()
+                        picking = true
+                    }
+                )
+            }
+            if (state.tidying) item(key = "tidying") { TidyingBanner() }
+            item { AddItemField(onAdd = viewModel::addItem) }
+
+            if (state.isEmpty) {
+                item {
+                    EmptyState(
+                        icon = Icons.Outlined.ShoppingCart,
+                        title = "Liste vide",
+                        message = "Ajoutez des recettes : leurs ingrédients sont regroupés et rangés par rayon.",
+                        modifier = Modifier.fillMaxWidth().padding(top = 48.dp).testTag(ShoppingTestTags.EMPTY)
+                    ) {
+                        PrimaryButton(
+                            "Ajouter des recettes",
+                            onClick = {
+                                picked = emptySet()
+                                picking = true
+                            },
+                            icon = Icons.AutoMirrored.Rounded.PlaylistAdd
+                        )
+                    }
+                }
+            }
+
+            state.sections.forEach { section ->
+                item(key = "aisle-${section.aisle}") {
+                    SectionLabel(section.aisle.label, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
+                }
+                items(section.items, key = { it.id.toString() }) { item ->
+                    ItemRow(item, onToggle = { viewModel.toggle(item) }, onDelete = { viewModel.delete(item) })
+                }
+            }
+
+            if (state.checked.isNotEmpty()) {
+                item(key = "checked-header") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SectionLabel("Dans le panier · ${state.checked.size}", modifier = Modifier.weight(1f))
+                        TextButton(
+                            onClick = viewModel::clearChecked,
+                            modifier = Modifier.testTag(ShoppingTestTags.CLEAR_CHECKED)
+                        ) { Text("Retirer") }
+                    }
+                }
+                items(state.checked, key = { it.id.toString() }) { item ->
+                    ItemRow(item, onToggle = { viewModel.toggle(item) }, onDelete = { viewModel.delete(item) })
+                }
+            }
+        }
+    }
+
+    if (picking) {
+        RecipePickerSheet(
+            title = "Ajouter des recettes",
+            recipes = state.library,
+            selected = picked,
+            onToggle = { recipe -> picked = if (recipe.id in picked) picked - recipe.id else picked + recipe.id },
+            onDismiss = { picking = false },
+            confirmLabel = when (picked.size) {
+                0 -> "Choisissez des recettes"
+                1 -> "Ajouter 1 recette"
+                else -> "Ajouter ${picked.size} recettes"
+            },
+            onConfirm = {
+                viewModel.addRecipes(picked)
+                picking = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun Header(toBuy: Int, tidying: Boolean, onTidy: () -> Unit, onPlanning: () -> Unit, onAddRecipes: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                when (toBuy) {
+                    0 -> "Rien à acheter"
+                    1 -> "1 article à acheter"
+                    else -> "$toBuy articles à acheter"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text("Courses", style = MaterialTheme.typography.headlineLarge)
+        }
+        if (toBuy >= 2) {
+            CircleIconButton(
+                Icons.Rounded.AutoAwesome,
+                contentDescription = "Ranger avec l’IA",
+                onClick = { if (!tidying) onTidy() },
+                modifier = Modifier.testTag(ShoppingTestTags.TIDY)
+            )
+        }
+        CircleIconButton(
+            Icons.Outlined.CalendarMonth,
+            contentDescription = "Planning de la semaine",
+            onClick = onPlanning
+        )
+        CircleIconButton(
+            Icons.AutoMirrored.Rounded.PlaylistAdd,
+            contentDescription = "Ajouter des recettes",
+            onClick = onAddRecipes,
+            modifier = Modifier.testTag(ShoppingTestTags.ADD_RECIPES)
+        )
+    }
+}
+
+@Composable
+private fun AddItemField(onAdd: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    val submit = {
+        if (text.isNotBlank()) {
+            onAdd(text)
+            text = ""
+        }
+    }
+    TextField(
+        value = text,
+        onValueChange = { text = it },
+        placeholder = { Text("Ajouter un article…") },
+        singleLine = true,
+        leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+        trailingIcon = if (text.isNotBlank()) {
+            { TextButton(onClick = submit) { Text("Ajouter") } }
+        } else {
+            null
+        },
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+            imeAction = ImeAction.Done
+        ),
+        keyboardActions = KeyboardActions(onDone = { submit() }),
+        shape = RoundedCornerShape(16.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent
+        ),
+        modifier = Modifier.fillMaxWidth().testTag(ShoppingTestTags.ADD_FIELD)
+    )
+}
+
+@Composable
+private fun ItemRow(item: ShoppingItem, onToggle: () -> Unit, onDelete: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val quantity = QuantityFormatter.format(item.quantity, item.unit, UnitSystem.METRIC)
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = if (item.isChecked) colors.surfaceContainerLow else colors.surfaceContainerLowest
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(onClick = onToggle)
+                .padding(start = 4.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(checked = item.isChecked, onCheckedChange = { onToggle() })
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                Text(
+                    item.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (item.isChecked) colors.onSurfaceVariant else colors.onSurface,
+                    textDecoration = if (item.isChecked) TextDecoration.LineThrough else null,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                item.note?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            if (quantity.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (item.isChecked) colors.surfaceContainer else colors.primaryContainer)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        quantity,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (item.isChecked) colors.onSurfaceVariant else colors.onPrimaryContainer
+                    )
+                }
+            }
+            IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = "Supprimer ${item.name}",
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+/** Bandeau pendant le rangement par l'IA : étincelles qui pulsent et barre de progression. */
+@Composable
+private fun TidyingBanner() {
+    val colors = MaterialTheme.colorScheme
+    val pulse by rememberInfiniteTransition(label = "tidy").animateFloat(
+        initialValue = 0.85f,
+        targetValue = 1.15f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 700), RepeatMode.Reverse),
+        label = "tidy_pulse"
+    )
+    Surface(shape = RoundedCornerShape(16.dp), color = colors.secondaryContainer) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(
+                    Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    tint = colors.onSecondaryContainer,
+                    modifier = Modifier.size(22.dp).graphicsLayer {
+                        scaleX = pulse
+                        scaleY = pulse
+                    }
+                )
+                Text(
+                    "L’IA range votre liste : doublons, noms et rayons…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSecondaryContainer
+                )
+            }
+            LinearProgressIndicator(
+                color = colors.onSecondaryContainer,
+                trackColor = colors.secondaryContainer,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+            )
+        }
+    }
+}

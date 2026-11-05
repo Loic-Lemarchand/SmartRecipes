@@ -3,6 +3,10 @@ package com.smartrecipes.shared.data.remote
 import com.smartrecipes.shared.data.remote.dto.FunctionErrorDto
 import com.smartrecipes.shared.data.remote.dto.ParseRequestDto
 import com.smartrecipes.shared.data.remote.dto.ParseResponseDto
+import com.smartrecipes.shared.data.remote.dto.RecipeAiRequestDto
+import com.smartrecipes.shared.data.remote.dto.RecipeAiResponseDto
+import com.smartrecipes.shared.data.remote.dto.TidyRequestDto
+import com.smartrecipes.shared.data.remote.dto.TidyResponseDto
 import com.smartrecipes.shared.domain.model.ImportError
 import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.logging.AppLogger
@@ -39,11 +43,23 @@ sealed interface FunctionCallResult {
 /** Appel des Edge Functions (parse-recipe, create-device-session…), design §6. */
 class FunctionsDataSource(
     private val client: SupabaseClient,
-    private val json: Json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
+    private val json: Json = FUNCTIONS_JSON
 ) {
+
+    companion object {
+        private const val HTTP_UNAUTHORIZED = 401
+
+        /**
+         * Les valeurs par défaut sont envoyées (`locale`, `unit_system`), mais jamais les champs
+         * nuls : le schéma zod des fonctions accepte un champ ABSENT (`.optional()`), pas `null`.
+         * Un `"url": null` faisait rejeter tout import texte en `INVALID_INPUT`.
+         */
+        val FUNCTIONS_JSON: Json = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+            explicitNulls = false
+        }
+    }
 
     /**
      * Invoque [functionName] avec un corps JSON. supabase-kt lève [RestException] sur une réponse
@@ -79,15 +95,69 @@ class FunctionsDataSource(
     suspend fun parseRecipe(request: ParseRequestDto): ParseResponseDto {
         val body = json.encodeToJsonElement(ParseRequestDto.serializer(), request).jsonObject
         val error = when (val result = call("parse-recipe", body)) {
-            is FunctionCallResult.Ok ->
-                return decodeOrNull(ParseResponseDto.serializer(), result.body) ?: throw ImportException(
-                    ImportError.AiInvalidResponse
+            is FunctionCallResult.Ok -> {
+                val decoded = runCatching { json.decodeFromString(ParseResponseDto.serializer(), result.body) }
+                decoded.onSuccess { AppLogger.info("parse_recipe_ok trace=${it.diagnostics}") }
+                // Type d'erreur seul : son message citerait le contenu de la recette.
+                decoded.onFailure { AppLogger.warn("parse_recipe_undecodable type=${it::class.simpleName}") }
+                return decoded.getOrNull() ?: throw ImportException(ImportError.AiInvalidResponse)
+            }
+            is FunctionCallResult.Failed -> {
+                // Codes seuls (le `hint` serveur ne contient ni texte ni secret).
+                AppLogger.warn(
+                    "parse_recipe_failed http=${result.status} code=${result.error?.error} hint=${result.error?.hint}"
                 )
-            is FunctionCallResult.Failed ->
                 result.error?.let { ImportErrorMapper.map(it.error, it.hint, it.retryAfterS) } ?: ImportError.Unknown
+            }
             FunctionCallResult.Network -> ImportError.Network
         }
         throw ImportException(error)
+    }
+
+    /**
+     * Appelle `recipe-ai` (mode IA avancée). En cas d'erreur, lève [ImportException] portant
+     * l'[ImportError] mappé (mêmes codes que parse-recipe). Seuls des codes sont journalisés.
+     */
+    suspend fun recipeAi(request: RecipeAiRequestDto): RecipeAiResponseDto {
+        val body = json.encodeToJsonElement(RecipeAiRequestDto.serializer(), request).jsonObject
+        val error = when (val result = call("recipe-ai", body)) {
+            is FunctionCallResult.Ok -> {
+                val decoded = runCatching { json.decodeFromString(RecipeAiResponseDto.serializer(), result.body) }
+                decoded.onSuccess { AppLogger.info("recipe_ai_ok action=${it.action} trace=${it.diagnostics}") }
+                decoded.onFailure { AppLogger.warn("recipe_ai_undecodable type=${it::class.simpleName}") }
+                return decoded.getOrNull() ?: throw ImportException(ImportError.AiInvalidResponse)
+            }
+            is FunctionCallResult.Failed -> {
+                AppLogger.warn(
+                    "recipe_ai_failed action=${request.action} http=${result.status} " +
+                        "code=${result.error?.error} hint=${result.error?.hint}"
+                )
+                result.error?.let { ImportErrorMapper.map(it.error, it.hint, it.retryAfterS) } ?: ImportError.Unknown
+            }
+            FunctionCallResult.Network -> ImportError.Network
+        }
+        throw ImportException(error)
+    }
+
+    /**
+     * Appelle `tidy-shopping-list`. Null en cas d'échec (IA indisponible, quota, réseau) : la liste
+     * reste telle quelle. Seuls des codes sont journalisés.
+     */
+    suspend fun tidyShoppingList(request: TidyRequestDto): TidyResponseDto? {
+        val body = json.encodeToJsonElement(TidyRequestDto.serializer(), request).jsonObject
+        return when (val result = call("tidy-shopping-list", body)) {
+            is FunctionCallResult.Ok -> runCatching { json.decodeFromString(TidyResponseDto.serializer(), result.body) }
+                .onSuccess { AppLogger.info("tidy_ok groups=${it.groups.size} trace=${it.diagnostics}") }
+                .onFailure { AppLogger.warn("tidy_undecodable type=${it::class.simpleName}") }
+                .getOrNull()
+            is FunctionCallResult.Failed -> {
+                AppLogger.warn(
+                    "tidy_failed http=${result.status} code=${result.error?.error} hint=${result.error?.hint}"
+                )
+                null
+            }
+            FunctionCallResult.Network -> null
+        }
     }
 
     /**
@@ -131,10 +201,6 @@ class FunctionsDataSource(
             FunctionCallResult.Network -> RedeemDeviceCodeResult.Offline
         }
     }
-
-    private companion object {
-        const val HTTP_UNAUTHORIZED = 401
-    }
 }
 
 /** Issue de `create-device-session` (design §9.3 ; statuts `/auth/token` §9.1). */
@@ -177,8 +243,15 @@ class StorageDataSource(
 
     /** Téléverse une image WebP (≤ 2 MiB imposé par le bucket). */
     suspend fun upload(path: String, bytes: ByteArray, upsert: Boolean = false) {
-        client.storage.from(bucket).upload(path, bytes) { this.upsert = upsert }
+        client.storage.from(bucket).upload(path, bytes) {
+            this.upsert = upsert
+            // Le bucket n'accepte que image/webp : ne pas laisser deviner le type.
+            contentType = io.ktor.http.ContentType("image", "webp")
+        }
     }
+
+    /** Télécharge une image du bucket privé avec la session courante. */
+    suspend fun download(path: String): ByteArray = client.storage.from(bucket).downloadAuthenticated(path)
 
     /** Supprime un ou plusieurs fichiers. */
     suspend fun delete(paths: List<String>) {

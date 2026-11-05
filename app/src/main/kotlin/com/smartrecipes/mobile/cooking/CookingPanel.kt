@@ -1,0 +1,468 @@
+package com.smartrecipes.mobile.cooking
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.ui.components.ScreenPadding
+import com.smartrecipes.mobile.ui.components.SectionLabel
+import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
+import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.normalization.TimerDetector
+import kotlinx.coroutines.launch
+
+object CookingPanelTestTags {
+    const val PANEL = "cooking_panel"
+    const val NEXT = "cooking_next"
+    const val START_TIMER = "cooking_start_timer"
+}
+
+/** Part de l'écran occupée par le panneau : la fiche reste visible au-dessus. */
+private const val PANEL_HEIGHT = 0.68f
+
+/**
+ * Panneau de cuisine sur les deux tiers de l'écran (design §12.1) : une étape par page (glisser à
+ * gauche/droite ou boutons), ingrédients de l'étape, minuteur de l'étape et pastilles des autres
+ * minuteurs en cours. Le replier (glisser vers le bas) ne termine rien : la mini-barre prend le
+ * relais. L'écran reste allumé tant que le panneau est ouvert.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
+    val state by controls.state.collectAsStateWithLifecycle()
+    val session = state.session ?: return
+    if (session.recipeId != recipe.id.toString() || !state.panelOpen || recipe.steps.isEmpty()) return
+
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val pager = rememberPagerState(initialPage = session.stepIndex) { recipe.steps.size }
+
+    // Page ↔ étape de la session (boutons, pastilles, glissement).
+    LaunchedEffect(session.stepIndex) {
+        if (pager.currentPage != session.stepIndex) pager.animateScrollToPage(session.stepIndex)
+    }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.collect { controls.goTo(it) }
+    }
+
+    val requestTimer = rememberTimerStarter { step, seconds -> controls.startTimer(recipe, step, seconds) }
+
+    ModalBottomSheet(
+        onDismissRequest = controls::minimize,
+        sheetState = sheetState,
+        modifier = Modifier.testTag(CookingPanelTestTags.PANEL)
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(PANEL_HEIGHT)
+                .navigationBarsPadding()
+        ) {
+            PanelHeader(
+                title = recipe.title,
+                step = pager.currentPage,
+                count = recipe.steps.size,
+                onMinimize = { scope.launch { sheetState.hide() }.invokeOnCompletion { controls.minimize() } },
+                onFinish = { controls.finish(cooked = false) }
+            )
+            StepProgress(count = recipe.steps.size, current = pager.currentPage, onSelect = controls::goTo)
+            OtherTimers(
+                state = state,
+                currentRecipeId = session.recipeId,
+                currentStep = pager.currentPage,
+                onSelect = controls::goTo,
+                onToggle = controls::toggleTimer
+            )
+            HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
+                StepPage(
+                    recipe = recipe,
+                    index = page,
+                    state = state,
+                    onStartTimer = { seconds -> requestTimer(page, seconds) },
+                    controls = controls
+                )
+            }
+            // Mode IA avancée : question libre sur l'étape affichée.
+            CookingAssistant(recipe = recipe, stepIndex = pager.currentPage)
+            PanelFooter(
+                index = pager.currentPage,
+                count = recipe.steps.size,
+                onPrevious = { controls.goTo(pager.currentPage - 1) },
+                onNext = { controls.goTo(pager.currentPage + 1) },
+                onDone = { controls.finish(cooked = true) }
+            )
+        }
+    }
+}
+
+/** Démarre un minuteur, après avoir demandé une fois la permission des notifications (alarme). */
+@Composable
+private fun rememberTimerStarter(start: (step: Int, seconds: Int) -> Unit): (Int, Int) -> Unit {
+    val context = LocalContext.current
+    var pending by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        pending?.let { (step, seconds) -> start(step, seconds) }
+        pending = null
+    }
+    return { step, seconds ->
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            pending = step to seconds
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            start(step, seconds)
+        }
+    }
+}
+
+@Composable
+private fun PanelHeader(title: String, step: Int, count: Int, onMinimize: () -> Unit, onFinish: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onMinimize) {
+            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Replier le panneau")
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text("Étape ${step + 1} sur $count", style = MaterialTheme.typography.titleMedium)
+        }
+        TextButton(onClick = onFinish) { Text("Arrêter") }
+    }
+}
+
+/** Segments cliquables : aller directement à une étape. */
+@Composable
+private fun StepProgress(count: Int, current: Int, onSelect: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        repeat(count) { i ->
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(18.dp)
+                    .clickable { onSelect(i) },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(if (i <= current) colors.primary else colors.outlineVariant)
+                )
+            }
+        }
+    }
+}
+
+/** Minuteurs des autres étapes (ou recettes) : pastilles ; toucher = aller à l'étape. */
+@Composable
+private fun OtherTimers(
+    state: KitchenState,
+    currentRecipeId: String,
+    currentStep: Int,
+    onSelect: (Int) -> Unit,
+    onToggle: (String) -> Unit
+) {
+    val others = state.timers.filterNot { it.recipeId == currentRecipeId && it.stepIndex == currentStep }
+    if (others.isEmpty()) return
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = ScreenPadding),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        others.forEach { timer ->
+            TimerPill(
+                timer = timer,
+                now = state.now,
+                onClick = { if (timer.recipeId == currentRecipeId) onSelect(timer.stepIndex) },
+                onToggle = { onToggle(timer.id) }
+            )
+        }
+    }
+}
+
+/** Pastille de minuteur : étape, temps restant, pause/reprise. Terminé : couleur d'alerte. */
+@Composable
+fun TimerPill(
+    timer: KitchenTimer,
+    now: Long,
+    onClick: () -> Unit,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val finished = timer.finished(now)
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (finished) colors.errorContainer else colors.secondaryContainer)
+            .clickable(onClick = onClick)
+            .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        val content = if (finished) colors.onErrorContainer else colors.onSecondaryContainer
+        Text(timer.label, style = MaterialTheme.typography.labelMedium, color = content)
+        Text(
+            if (finished) "Terminé" else TimerMath.formatClock(timer.remainingSeconds(now)),
+            style = MaterialTheme.typography.labelLarge,
+            color = content
+        )
+        if (!finished) {
+            IconButton(onClick = onToggle, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    if (timer.running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (timer.running) "Mettre en pause" else "Reprendre",
+                    tint = content,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        } else {
+            Box(Modifier.width(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun StepPage(
+    recipe: Recipe,
+    index: Int,
+    state: KitchenState,
+    onStartTimer: (Int) -> Unit,
+    controls: KitchenControlsViewModel
+) {
+    val step = recipe.steps[index]
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = ScreenPadding, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Text(step.text, style = MaterialTheme.typography.headlineSmall)
+        // Durée enregistrée, sinon lue dans le texte (« cuire 20 min ») : vaut aussi pour les anciennes recettes.
+        val seconds = step.timerSeconds ?: TimerDetector.detect(step.text)
+        val timer = state.timerFor(recipe.id.toString(), index)
+        when {
+            timer != null -> TimerCard(
+                timer = timer,
+                now = state.now,
+                onToggle = { controls.toggleTimer(timer.id) },
+                onAddMinute = { controls.addMinute(timer.id) },
+                onStop = { controls.stopTimer(timer.id) }
+            )
+            seconds != null && seconds > 0 -> Button(
+                onClick = { onStartTimer(seconds) },
+                modifier = Modifier.fillMaxWidth().height(52.dp).testTag(CookingPanelTestTags.START_TIMER),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SmartRecipesTheme.brand.accent,
+                    contentColor = SmartRecipesTheme.brand.onAccent
+                )
+            ) {
+                Icon(Icons.Outlined.Timer, contentDescription = null, modifier = Modifier.size(20.dp))
+                Box(Modifier.width(8.dp))
+                Text(
+                    "Lancer le minuteur · ${TimerMath.formatClock(seconds)}",
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        }
+        val stepIngredients = recipe.ingredients.filter { step.text.contains(it.name, ignoreCase = true) }
+        if (stepIngredients.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionLabel("Pour cette étape")
+                stepIngredients.forEach { ingredient ->
+                    Text(
+                        ingredient.originalText ?: ingredient.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimerCard(
+    timer: KitchenTimer,
+    now: Long,
+    onToggle: () -> Unit,
+    onAddMinute: () -> Unit,
+    onStop: () -> Unit
+) {
+    val brand = SmartRecipesTheme.brand
+    val colors = MaterialTheme.colorScheme
+    val finished = timer.finished(now)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(if (finished) colors.errorContainer else colors.surfaceContainer)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    when {
+                        finished -> "Minuteur terminé !"
+                        timer.running -> "Minuteur"
+                        else -> "Minuteur en pause"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant
+                )
+                Text(
+                    TimerMath.formatClock(timer.remainingSeconds(now)),
+                    style = MaterialTheme.typography.displaySmall
+                )
+            }
+            if (!finished) {
+                FilledTonalIconButton(onClick = onToggle, modifier = Modifier.size(56.dp)) {
+                    Icon(
+                        if (timer.running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = if (timer.running) "Mettre en pause" else "Reprendre",
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        }
+        LinearProgressIndicator(
+            progress = { timer.progress(now) },
+            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+            color = brand.accent,
+            trackColor = colors.outlineVariant,
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {}
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = onAddMinute, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
+                Text("+1 min")
+            }
+            OutlinedButton(onClick = onStop, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
+                Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                Box(Modifier.width(6.dp))
+                Text(if (finished) "Arrêter l’alarme" else "Arrêter")
+            }
+        }
+    }
+}
+
+@Composable
+private fun PanelFooter(index: Int, count: Int, onPrevious: () -> Unit, onNext: () -> Unit, onDone: () -> Unit) {
+    val isLast = index == count - 1
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        OutlinedButton(
+            onClick = onPrevious,
+            enabled = index > 0,
+            modifier = Modifier.height(56.dp),
+            shape = RoundedCornerShape(18.dp)
+        ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Étape précédente") }
+        Button(
+            onClick = { if (isLast) onDone() else onNext() },
+            modifier = Modifier.weight(1f).height(56.dp).testTag(CookingPanelTestTags.NEXT),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Text(if (isLast) "Terminer la recette" else "Étape suivante", style = MaterialTheme.typography.labelLarge)
+            if (!isLast) {
+                Box(Modifier.width(8.dp))
+                Icon(
+                    Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}

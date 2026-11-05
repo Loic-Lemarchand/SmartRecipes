@@ -16,6 +16,11 @@ object AppLogger {
     private const val TAG = "SmartRecipes"
     private const val MAX_CAUSE = 120
 
+    /** Diagnostic sans contenu (ex. modèle IA retenu et durées). */
+    fun info(code: String) {
+        emit { Log.i(TAG, format(code, null)) }
+    }
+
     fun warn(code: String, cause: Throwable? = null) {
         emit { Log.w(TAG, format(code, cause)) }
     }

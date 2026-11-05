@@ -15,6 +15,17 @@ class StartUrlImport(private val repository: ImportRepository) {
     suspend operator fun invoke(url: String): ImportDraft = repository.parseUrl(url)
 }
 
+/** Lance l'import d'une recette depuis des photos ou captures d'écran JPEG (design §10.1). */
+class StartImageImport(private val repository: ImportRepository) {
+    suspend operator fun invoke(jpegs: List<ByteArray>): ImportDraft = repository.parseImages(jpegs)
+}
+
+/** Recette inventée avec les ingrédients disponibles (« Mon frigo »), mode IA avancée. */
+class StartGeneratedRecipe(private val repository: ImportRepository) {
+    suspend operator fun invoke(ingredients: List<String>, servings: Int): ImportDraft =
+        repository.generateFromIngredients(ingredients, servings)
+}
+
 /** Enregistre une recette importée (origine IMPORTED, visibilité PRIVATE), design §10.3. */
 class SaveImportedRecipe(private val repository: RecipeRepository) {
     suspend operator fun invoke(recipe: Recipe) = repository.save(recipe)

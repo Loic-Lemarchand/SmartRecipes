@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ktlint)
@@ -87,6 +88,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.androidx.navigation.compose)
@@ -99,6 +101,8 @@ dependencies {
 
     // WorkManager + Hilt worker
     implementation(libs.androidx.work.runtime)
+    // Illustrations de repli dessinées en SVG par l'IA, converties en image.
+    implementation(libs.androidsvg)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
 

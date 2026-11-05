@@ -14,10 +14,14 @@ import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.Step
 import com.smartrecipes.shared.domain.model.UnitCode
 import com.smartrecipes.shared.domain.model.Visibility
+import com.smartrecipes.shared.domain.normalization.UnitCatalog
 import java.util.UUID
 
 /** Mappers Recipe/Ingredient/Step entre entités Room, DTO Supabase et modèles de domaine (§4.1). */
 object RecipeMappers {
+
+    /** Longueur maximale de la colonne `unit` (contrainte serveur). */
+    private const val MAX_UNIT_LENGTH = 20
 
     // --- Entité Room → Domaine ---
     fun toDomain(recipe: RecipeEntity, ingredients: List<IngredientEntity>, steps: List<StepEntity>): Recipe = Recipe(
@@ -41,25 +45,36 @@ object RecipeMappers {
         tags = recipe.tags,
         dietFlags = recipe.dietFlags.mapNotNull { runCatching { DietFlag.valueOf(it) }.getOrNull() }.toSet(),
         language = recipe.language,
-        ingredients = ingredients.sortedBy { it.position }.map(::ingredientToDomain),
+        ingredients = ingredients.sortedBy { it.position }.map(::ingredientFromEntity),
         steps = steps.sortedBy { it.position }.map(::stepToDomain),
         cookedCount = recipe.cookedCount,
         createdAt = TimeMapping.millisToInstant(recipe.createdAt),
         updatedAt = TimeMapping.millisToInstant(recipe.updatedAt)
     )
 
-    private fun ingredientToDomain(e: IngredientEntity): Ingredient = Ingredient(
-        id = UUID.fromString(e.id),
-        position = e.position,
-        group = e.group,
-        quantity = e.quantity,
-        quantityMax = e.quantityMax,
-        unit = e.unit?.let { runCatching { UnitCode.valueOf(it) }.getOrNull() },
-        name = e.name,
-        note = e.note,
-        originalText = e.originalText,
-        normalizedName = e.normalizedName
-    )
+    /**
+     * La colonne `unit` porte un [UnitCode] ou une unité libre (« pots »). Les anciennes lignes dont
+     * l'unité libre était rangée dans la note (« farine, pots ») sont réparées à la lecture.
+     */
+    fun ingredientFromEntity(e: IngredientEntity): Ingredient {
+        val code = e.unit?.let { runCatching { UnitCode.valueOf(it) }.getOrNull() }
+        val storedCustom = e.unit?.takeIf { code == null && it.isNotBlank() }
+        val legacyCustom = e.note?.takeIf { code == null && storedCustom == null && e.quantity != null }
+            ?.takeIf { UnitCatalog.isCustomUnit(it) }
+        return Ingredient(
+            id = UUID.fromString(e.id),
+            position = e.position,
+            group = e.group,
+            quantity = e.quantity,
+            quantityMax = e.quantityMax,
+            unit = code,
+            name = e.name,
+            note = if (legacyCustom != null) null else e.note,
+            originalText = e.originalText,
+            normalizedName = e.normalizedName,
+            customUnit = storedCustom ?: legacyCustom?.trim()
+        )
+    }
 
     private fun stepToDomain(e: StepEntity): Step = Step(
         id = UUID.fromString(e.id),
@@ -95,6 +110,63 @@ object RecipeMappers {
         createdAt = TimeMapping.instantToMillis(recipe.createdAt),
         updatedAt = updatedAtMillis,
         deletedAt = deletedAtMillis
+    )
+
+    fun toEntity(ingredient: Ingredient, recipe: Recipe, updatedAtMillis: Long): IngredientEntity = IngredientEntity(
+        id = ingredient.id.toString(),
+        recipeId = recipe.id.toString(),
+        ownerId = recipe.ownerId.toString(),
+        position = ingredient.position,
+        group = ingredient.group,
+        quantity = ingredient.quantity,
+        quantityMax = ingredient.quantityMax,
+        unit = ingredient.unit?.name ?: ingredient.customUnit?.take(MAX_UNIT_LENGTH),
+        name = ingredient.name,
+        normalizedName = ingredient.normalizedName,
+        note = ingredient.note,
+        originalText = ingredient.originalText,
+        updatedAt = updatedAtMillis,
+        deletedAt = null
+    )
+
+    fun toEntity(step: Step, recipe: Recipe, updatedAtMillis: Long): StepEntity = StepEntity(
+        id = step.id.toString(),
+        recipeId = recipe.id.toString(),
+        ownerId = recipe.ownerId.toString(),
+        position = step.position,
+        text = step.text,
+        timerSeconds = step.timerSeconds,
+        updatedAt = updatedAtMillis,
+        deletedAt = null
+    )
+
+    // --- Entité Room → DTO Supabase (payload UPSERT de la file, §7.2) ---
+    fun toDto(e: IngredientEntity, createdAtMillis: Long): IngredientDto = IngredientDto(
+        id = e.id,
+        recipeId = e.recipeId,
+        ownerId = e.ownerId,
+        position = e.position,
+        groupName = e.group,
+        quantity = e.quantity,
+        quantityMax = e.quantityMax,
+        unit = e.unit,
+        name = e.name,
+        normalizedName = e.normalizedName.orEmpty(),
+        note = e.note,
+        originalText = e.originalText,
+        createdAt = TimeMapping.millisToIso(createdAtMillis),
+        updatedAt = TimeMapping.millisToIso(e.updatedAt)
+    )
+
+    fun toDto(e: StepEntity, createdAtMillis: Long): StepDto = StepDto(
+        id = e.id,
+        recipeId = e.recipeId,
+        ownerId = e.ownerId,
+        position = e.position,
+        text = e.text,
+        timerSeconds = e.timerSeconds,
+        createdAt = TimeMapping.millisToIso(createdAtMillis),
+        updatedAt = TimeMapping.millisToIso(e.updatedAt)
     )
 
     // --- DTO Supabase → Entité Room (synced_at ignoré ici : géré par le curseur) ---

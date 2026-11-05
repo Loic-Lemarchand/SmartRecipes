@@ -1,33 +1,57 @@
 package com.smartrecipes.mobile.importing
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.ui.components.PrimaryButton
+import com.smartrecipes.mobile.ui.components.ScreenHeader
+import com.smartrecipes.mobile.ui.components.ScreenPadding
+import com.smartrecipes.mobile.ui.components.SecondaryButton
+import com.smartrecipes.mobile.ui.components.SectionLabel
+import com.smartrecipes.shared.domain.model.Ingredient
+import com.smartrecipes.shared.domain.model.UnitSystem
+import com.smartrecipes.shared.domain.normalization.QuantityFormatter
 
 object ValidationTestTags {
     const val TITLE = "validation_title"
@@ -38,7 +62,6 @@ object ValidationTestTags {
 }
 
 /** Écran de validation d'un import (design §10.3). Formulaire pré-rempli éditable. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ValidationScreen(
     onSaved: () -> Unit,
@@ -48,58 +71,135 @@ fun ValidationScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showAbandonDialog by remember { mutableStateOf(false) }
+    var titleTouched by rememberSaveable { mutableStateOf(false) }
+    val requestAbandon = { if (state.isDirty) showAbandonDialog = true else onAbandon() }
 
     LaunchedEffect(state.saved) {
         if (state.saved) onSaved()
     }
 
     Scaffold(
-        modifier = modifier,
-        topBar = { TopAppBar(title = { Text("Valider la recette") }) }
+        modifier = modifier.imePadding(),
+        topBar = {
+            ScreenHeader(
+                title = "Vérifiez avant d’enregistrer",
+                subtitle = "Recette importée",
+                onBack = requestAbandon,
+                modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
+            )
+        },
+        bottomBar = {
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        modifier = Modifier
+                            .navigationBarsPadding()
+                            .padding(horizontal = ScreenPadding, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SecondaryButton("Abandonner", onClick = requestAbandon)
+                        PrimaryButton(
+                            "Enregistrer la recette",
+                            onClick = { viewModel.onEvent(ValidationEvent.Save) },
+                            enabled = state.canSave,
+                            loading = state.saving,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag(ValidationTestTags.SAVE)
+                        )
+                    }
+                }
+            }
+        }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ScreenPadding, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (state.showLowConfidenceBanner) {
-                Card(modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.CONFIDENCE_BANNER)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .padding(14.dp)
+                        .testTag(ValidationTestTags.CONFIDENCE_BANNER),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Rounded.WarningAmber,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                     Text(
-                        "Vérifiez attentivement : l'extraction est peu fiable.",
-                        modifier = Modifier.padding(12.dp),
-                        style = MaterialTheme.typography.bodyMedium
+                        if (state.analyzedLocally) {
+                            "Analyse simplifiée (IA indisponible) : vérifiez les ingrédients et les étapes."
+                        } else {
+                            "Vérifiez attentivement : l’extraction est peu fiable."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
             }
 
+            val fieldColors = OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+            )
             OutlinedTextField(
                 value = state.title,
-                onValueChange = { viewModel.onEvent(ValidationEvent.TitleChanged(it)) },
+                onValueChange = {
+                    titleTouched = true
+                    viewModel.onEvent(ValidationEvent.TitleChanged(it))
+                },
                 label = { Text("Titre") },
                 singleLine = true,
-                isError = state.title.isBlank(),
+                isError = titleTouched && state.title.isBlank(),
+                supportingText = if (titleTouched && state.title.isBlank()) {
+                    { Text("Le titre est obligatoire") }
+                } else {
+                    null
+                },
+                shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
+                textStyle = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.TITLE)
             )
             OutlinedTextField(
                 value = state.description,
                 onValueChange = { viewModel.onEvent(ValidationEvent.DescriptionChanged(it)) },
                 label = { Text("Description") },
+                shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.DESCRIPTION)
             )
 
-            Text("${state.ingredients.size} ingrédient(s), ${state.steps.size} étape(s)")
+            SectionLabel("Ingrédients · ${state.ingredients.size}")
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.ingredients.forEach { IngredientLine(it) }
+            }
 
-            Button(
-                onClick = { viewModel.onEvent(ValidationEvent.Save) },
-                enabled = state.canSave,
-                modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.SAVE)
-            ) { Text("Enregistrer") }
-
-            TextButton(onClick = { if (state.isDirty) showAbandonDialog = true else onAbandon() }) {
-                Text("Abandonner")
+            SectionLabel("Étapes · ${state.steps.size}")
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                state.steps.forEachIndexed { i, step ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            "${i + 1}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.widthIn(min = 20.dp)
+                        )
+                        Text(step.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
@@ -108,10 +208,53 @@ fun ValidationScreen(
         AlertDialog(
             modifier = Modifier.testTag(ValidationTestTags.ABANDON_DIALOG),
             onDismissRequest = { showAbandonDialog = false },
-            title = { Text("Abandonner l'import ?") },
+            title = { Text("Abandonner l’import ?") },
             text = { Text("Les modifications seront perdues.") },
             confirmButton = { TextButton(onClick = onAbandon) { Text("Abandonner") } },
             dismissButton = { TextButton(onClick = { showAbandonDialog = false }) { Text("Continuer") } }
         )
+    }
+}
+
+/** Ligne d'ingrédient : pastille de quantité (lue par l'IA) puis nom. */
+@Composable
+private fun IngredientLine(ingredient: Ingredient) {
+    val quantity = QuantityFormatter.format(ingredient.quantity, ingredient.unit, UnitSystem.METRIC)
+    val missing = quantity.isEmpty()
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .widthIn(min = 72.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (missing) colors.surfaceContainer else colors.primaryContainer)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (missing) "—" else quantity,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (missing) colors.onSurfaceVariant else colors.onPrimaryContainer,
+                    textAlign = TextAlign.Center
+                )
+            }
+            Text(
+                listOfNotNull(ingredient.name, ingredient.note).joinToString(", "),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }

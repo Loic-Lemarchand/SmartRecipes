@@ -28,5 +28,17 @@
                     android:scheme="wear" />
             </intent-filter>
         </service>
+        <!-- Data Layer : cuisine en cours publiée par le téléphone (/cooking/state). -->
+        <service
+            android:name=".cooking.CookingDataListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/cooking/"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

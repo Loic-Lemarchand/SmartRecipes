@@ -43,6 +43,9 @@ class UserStateRepositoryImpl(
     override fun observe(recipeId: RecipeId): Flow<UserRecipeState?> =
         stateDao.observeByRecipe(recipeId.toString()).map { it?.toDomain() }
 
+    override fun observeAll(): Flow<List<UserRecipeState>> =
+        stateDao.observeAll().map { list -> list.map { it.toDomain() } }
+
     override suspend fun setFavorite(recipeId: RecipeId, favorite: Boolean) {
         patchState(
             recipeId

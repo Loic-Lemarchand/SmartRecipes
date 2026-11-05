@@ -48,6 +48,24 @@ object UnitCatalog {
         putAll(UnitCode.PINCH, "pincee", "pincees", "pinch", "pinches")
     }
 
+    /**
+     * Unités de cuisine hors catalogue, gardées telles quelles avec la quantité (« 3 pots de
+     * farine », « 1 poignée de roquette ») : contenants et portions sans conversion possible.
+     */
+    private val customUnits: Set<String> = setOf(
+        "pot", "pots", "verre", "verres", "bol", "bols", "tasse a cafe", "poignee", "poignees",
+        "filet", "filets", "brin", "brins", "morceau", "morceaux", "feuille", "feuilles",
+        "barquette", "barquettes", "paquet", "paquets", "cube", "cubes", "noisette", "noisettes",
+        "baton", "batons", "tablette", "tablettes", "rouleau", "rouleaux", "carre", "carres",
+        "boule", "boules", "branche", "branches", "tige", "tiges", "louche", "louches",
+        "cuillere", "cuilleres", "quartier", "quartiers", "rondelle", "rondelles", "bocal", "bocaux",
+        "brique", "briques", "gobelet", "gobelets", "mug", "mugs", "glass", "glasses",
+        "handful", "handfuls", "sprig", "sprigs", "stick", "sticks", "jar", "jars", "bowl", "bowls"
+    ).map(::normalizeKey).toSet()
+
+    /** Vrai si [raw] est une unité libre connue (« pots », « poignée »). */
+    fun isCustomUnit(raw: String?): Boolean = !raw.isNullOrBlank() && normalizeKey(raw) in customUnits
+
     /** Résout une unité textuelle en [UnitCode] canonique, ou `null` si inconnue. */
     fun resolve(raw: String?): UnitCode? {
         if (raw.isNullOrBlank()) return null

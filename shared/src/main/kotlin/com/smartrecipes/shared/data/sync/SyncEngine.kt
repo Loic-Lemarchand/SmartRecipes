@@ -65,6 +65,13 @@ class SyncEngine(
         }
     }
 
+    /** Pull seul de toutes les tables, dans l'ordre parent → enfant (le push est fait par l'appelant). */
+    suspend fun pull() = mutex.withLock {
+        for (table in tables) {
+            pullTable(table)
+        }
+    }
+
     /** Pull paginé d'une table, avançant le curseur à chaque page (transaction côté applier). */
     suspend fun pullTable(table: String) {
         val stored = cursors.get(table)

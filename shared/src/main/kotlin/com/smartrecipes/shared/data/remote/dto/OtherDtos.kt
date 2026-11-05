@@ -2,6 +2,7 @@ package com.smartrecipes.shared.data.remote.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /** DTO Supabase de `collections`. */
 @Serializable
@@ -13,7 +14,7 @@ data class CollectionDto(
     @SerialName("color") val color: String? = null,
     @SerialName("cover_image_path") val coverImagePath: String? = null,
     @SerialName("position") val position: Double = 0.0,
-    @SerialName("smart_filter") val smartFilter: String? = null,
+    @SerialName("smart_filter") val smartFilter: JsonElement? = null,
     @SerialName("visibility") val visibility: String = "PRIVATE",
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,

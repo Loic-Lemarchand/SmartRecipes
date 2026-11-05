@@ -24,6 +24,9 @@ interface CookEventDao {
             "ORDER BY cooked_at DESC"
     )
     fun observeByRecipe(recipeId: String): Flow<List<CookEventEntity>>
+
+    @Query("DELETE FROM cook_events WHERE id = :id")
+    suspend fun deleteById(id: String)
 }
 
 /** Collections et appartenance (design §11.4). */
@@ -53,6 +56,12 @@ interface CollectionDao {
     )
     fun observeLinks(collectionId: String): Flow<List<CollectionRecipeEntity>>
 
+    @Query("SELECT * FROM collection_recipes WHERE deleted_at IS NULL ORDER BY position ASC")
+    fun observeAllLinks(): Flow<List<CollectionRecipeEntity>>
+
+    @Query("SELECT MAX(position) FROM collections WHERE deleted_at IS NULL")
+    suspend fun maxPosition(): Double?
+
     @Query("DELETE FROM collection_recipes WHERE id = :id")
     suspend fun deleteLink(id: String)
 }
@@ -80,6 +89,15 @@ interface ShoppingDao {
 
     @Query("SELECT * FROM shopping_items WHERE id = :id AND deleted_at IS NULL")
     suspend fun findItem(id: String): ShoppingItemEntity?
+
+    @Query("DELETE FROM shopping_lists WHERE id = :id")
+    suspend fun deleteList(id: String)
+
+    @Query("DELETE FROM shopping_items WHERE id = :id")
+    suspend fun deleteItem(id: String)
+
+    @Query("UPDATE shopping_items SET deleted_at = :at, updated_at = :at WHERE id = :id")
+    suspend fun softDeleteItem(id: String, at: Long)
 
     @Query("UPDATE shopping_items SET is_checked = :checked, updated_at = :updatedAt WHERE id = :id")
     suspend fun setChecked(id: String, checked: Boolean, updatedAt: Long)

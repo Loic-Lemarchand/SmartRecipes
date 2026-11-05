@@ -57,7 +57,7 @@ class RecipeNormalizerTest {
     }
 
     @Test
-    fun `conserve une unite inconnue en note`() {
+    fun `conserve une unite inconnue avec la quantite, pas dans la note`() {
         val parsed = baseRecipe(
             ParsedIngredient(
                 group = null,
@@ -72,7 +72,9 @@ class RecipeNormalizerTest {
         val ingredient = result.ingredients.single()
         assertEquals("lait", ingredient.name)
         assertNull(ingredient.unit)
-        assertEquals("verres", ingredient.note)
+        assertEquals("verres", ingredient.customUnit)
+        assertNull(ingredient.note, "« lait, verres » n'est plus affiché")
+        assertEquals("2 verres de lait", IngredientText.line(ingredient))
     }
 
     @Test

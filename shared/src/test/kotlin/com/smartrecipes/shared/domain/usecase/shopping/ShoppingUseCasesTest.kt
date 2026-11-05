@@ -1,0 +1,165 @@
+package com.smartrecipes.shared.domain.usecase.shopping
+
+import com.smartrecipes.shared.domain.model.Aisle
+import com.smartrecipes.shared.domain.model.Difficulty
+import com.smartrecipes.shared.domain.model.Ingredient
+import com.smartrecipes.shared.domain.model.Origin
+import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.model.ShoppingItem
+import com.smartrecipes.shared.domain.model.ShoppingItemId
+import com.smartrecipes.shared.domain.model.ShoppingList
+import com.smartrecipes.shared.domain.model.ShoppingListId
+import com.smartrecipes.shared.domain.model.UnitCode
+import com.smartrecipes.shared.domain.model.Visibility
+import com.smartrecipes.shared.domain.normalization.IngredientNameNormalizer
+import com.smartrecipes.shared.domain.repository.ShoppingRepository
+import com.smartrecipes.shared.domain.shopping.AisleClassifier
+import com.smartrecipes.shared.domain.shopping.RecipeSelection
+import com.smartrecipes.shared.domain.shopping.ShoppingListMerger
+import java.time.Instant
+import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/** Tests des use cases de liste de courses (design §11.6). */
+class ShoppingUseCasesTest {
+
+    private val classifier = AisleClassifier.fromResources()
+    private val merger = ShoppingListMerger(classifier)
+
+    private class FakeShoppingRepository : ShoppingRepository {
+        val lists = MutableStateFlow<List<ShoppingList>>(emptyList())
+        val items = MutableStateFlow<Map<ShoppingItemId, ShoppingItem>>(emptyMap())
+
+        override fun observeLists(): Flow<List<ShoppingList>> = lists
+
+        override fun observeItems(listId: ShoppingListId): Flow<List<ShoppingItem>> =
+            items.map { all -> all.values.filter { it.listId == listId } }
+
+        override suspend fun saveItems(items: List<ShoppingItem>) {
+            this.items.value = this.items.value + items.associateBy { it.id }
+        }
+
+        override suspend fun setChecked(itemId: ShoppingItemId, checked: Boolean) {
+            val item = items.value.getValue(itemId)
+            items.value = items.value + (itemId to item.copy(isChecked = checked))
+        }
+
+        override suspend fun createList(name: String): ShoppingList {
+            val list = ShoppingList(UUID.randomUUID(), OWNER, name, Instant.EPOCH, Instant.EPOCH)
+            lists.value = lists.value + list
+            return list
+        }
+
+        override suspend fun deleteItems(ids: List<ShoppingItemId>) {
+            items.value = items.value - ids.toSet()
+        }
+    }
+
+    @Test
+    fun `cree Ma liste une seule fois`() = runTest {
+        val repo = FakeShoppingRepository()
+        val ensure = EnsureShoppingList(repo)
+        val first = ensure()
+        val second = ensure()
+        assertEquals(EnsureShoppingList.DEFAULT_NAME, first?.name)
+        assertEquals(first?.id, second?.id)
+        assertEquals(1, repo.lists.value.size)
+    }
+
+    @Test
+    fun `deux recettes cumulent la farine sur une seule ligne`() = runTest {
+        val repo = FakeShoppingRepository()
+        val list = repo.createList("Ma liste")
+        val add = AddRecipesToShoppingList(repo, merger)
+
+        add(list, listOf(selection(ingredient("farine", 200.0, UnitCode.G))))
+        add(list, listOf(selection(ingredient("farine", 300.0, UnitCode.G))))
+
+        val items = repo.items.value.values.toList()
+        assertEquals(1, items.size)
+        assertEquals(500.0, items.single().quantity!!, 1e-9)
+        assertEquals(UnitCode.G, items.single().unit)
+        assertEquals(2, items.single().sourceRecipeIds.size)
+    }
+
+    @Test
+    fun `un article deja coche recoit une nouvelle ligne pour le complement`() = runTest {
+        val repo = FakeShoppingRepository()
+        val list = repo.createList("Ma liste")
+        val add = AddRecipesToShoppingList(repo, merger)
+
+        add(list, listOf(selection(ingredient("lait", 500.0, UnitCode.ML))))
+        val first = repo.items.value.values.single()
+        repo.setChecked(first.id, true)
+        add(list, listOf(selection(ingredient("lait", 250.0, UnitCode.ML))))
+
+        val items = repo.items.value.values.sortedBy { it.isChecked }
+        assertEquals(2, items.size)
+        assertEquals(250.0, items[0].quantity!!, 1e-9)
+        assertTrue(items[1].isChecked)
+        assertNotEquals(items[0].id, items[1].id)
+    }
+
+    @Test
+    fun `un article manuel n est jamais fusionne`() = runTest {
+        val repo = FakeShoppingRepository()
+        val list = repo.createList("Ma liste")
+        AddManualShoppingItem(repo, classifier)(list, "  tomates ")
+        AddRecipesToShoppingList(repo, merger)(list, listOf(selection(ingredient("tomates", 3.0, UnitCode.PIECE))))
+
+        val items = repo.items.value.values.toList()
+        assertEquals(2, items.size)
+        val manual = items.single { it.isManual }
+        assertEquals("tomates", manual.name)
+        assertNull(manual.quantity)
+        assertEquals(Aisle.PRODUCE, manual.aisle)
+    }
+
+    @Test
+    fun `un article manuel vide est ignore`() = runTest {
+        val repo = FakeShoppingRepository()
+        val list = repo.createList("Ma liste")
+        assertNull(AddManualShoppingItem(repo, classifier)(list, "   "))
+        assertTrue(repo.items.value.isEmpty())
+    }
+
+    @Test
+    fun `les portions mettent les quantites a l echelle`() = runTest {
+        val repo = FakeShoppingRepository()
+        val list = repo.createList("Ma liste")
+        val recipe = recipe(ingredient("sucre", 100.0, UnitCode.G), servings = 4)
+        AddRecipesToShoppingList(repo, merger)(list, listOf(RecipeSelection(recipe, servings = 8)))
+        assertEquals(200.0, repo.items.value.values.single().quantity!!, 1e-9)
+    }
+
+    private fun ingredient(name: String, quantity: Double?, unit: UnitCode?) = Ingredient(
+        id = UUID.randomUUID(), position = 0, group = null, quantity = quantity,
+        quantityMax = null, unit = unit, name = name, note = null, originalText = null,
+        normalizedName = IngredientNameNormalizer.normalize(name)
+    )
+
+    private fun selection(ingredient: Ingredient, servings: Int = 4) =
+        RecipeSelection(recipe(ingredient, servings), servings)
+
+    private fun recipe(ingredient: Ingredient, servings: Int) = Recipe(
+        id = UUID.randomUUID(), ownerId = OWNER,
+        visibility = Visibility.PRIVATE, origin = Origin.CREATED, forkedFromId = null,
+        sourceUrl = null, sourceName = null, title = "R", description = null, servings = servings,
+        prepTimeMin = null, cookTimeMin = null, totalTimeMin = null, difficulty = Difficulty.EASY,
+        cuisine = null, imagePath = null, thumbPath = null, tags = emptyList(),
+        dietFlags = emptySet(), language = "fr", ingredients = listOf(ingredient), steps = emptyList(),
+        cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH
+    )
+
+    private companion object {
+        val OWNER: UUID = UUID.fromString("00000000-0000-0000-0000-000000000009")
+    }
+}

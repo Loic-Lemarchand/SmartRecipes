@@ -4,7 +4,9 @@ import com.smartrecipes.shared.data.auth.CurrentUserProvider
 import com.smartrecipes.shared.data.local.dao.RecipeDao
 import com.smartrecipes.shared.data.mapping.ParsedRecipeMapper
 import com.smartrecipes.shared.data.remote.FunctionsDataSource
+import com.smartrecipes.shared.data.remote.dto.ParseImageDto
 import com.smartrecipes.shared.data.remote.dto.ParseRequestDto
+import com.smartrecipes.shared.data.remote.dto.RecipeAiRequestDto
 import com.smartrecipes.shared.domain.model.ImportDraft
 import com.smartrecipes.shared.domain.model.ImportError
 import com.smartrecipes.shared.domain.model.ImportException
@@ -14,11 +16,15 @@ import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.model.UnitSystem
 import com.smartrecipes.shared.domain.model.Visibility
+import com.smartrecipes.shared.domain.normalization.LocalRecipeTextParser
 import com.smartrecipes.shared.domain.normalization.RecipeNormalizer
+import com.smartrecipes.shared.domain.normalization.TagVocabulary
 import com.smartrecipes.shared.domain.normalization.TitleSimilarity
 import com.smartrecipes.shared.domain.normalization.UrlNormalizer
 import com.smartrecipes.shared.domain.repository.ImportRepository
+import com.smartrecipes.shared.logging.AppLogger
 import java.time.Instant
+import java.util.Base64
 import java.util.UUID
 
 /**
@@ -36,18 +42,79 @@ class ImportRepositoryImpl(
     private val idProvider: () -> UUID = { UUID.randomUUID() }
 ) : ImportRepository {
 
+    /**
+     * Texte collé : analyse par l'IA, et si elle échoue (indisponible, quota, réseau, réponse
+     * invalide…), analyse locale [LocalRecipeTextParser] pour ne jamais bloquer l'import. L'erreur
+     * d'origine est relancée si l'analyse locale ne trouve rien non plus.
+     */
     override suspend fun parseText(text: String): ImportDraft {
-        val dto = functions.parseRecipe(
-            ParseRequestDto(kind = "TEXT", text = text, locale = locale(), unitSystem = unitSystem().name)
-        )
+        val dto = try {
+            functions.parseRecipe(
+                ParseRequestDto(
+                    kind = "TEXT",
+                    text = text,
+                    locale = locale(),
+                    unitSystem = unitSystem().name,
+                    knownTags = knownTags()
+                )
+            )
+        } catch (e: ImportException) {
+            if (e.importError == ImportError.Unauthorized) throw e
+            val local = LocalRecipeTextParser.parse(text) ?: throw e
+            AppLogger.warn("import_local_fallback cause=${e.importError::class.simpleName}")
+            return toDraft(local).copy(analyzedLocally = true)
+        }
         return toDraft(ParsedRecipeMapper.toDomain(dto.recipe))
     }
 
     override suspend fun parseUrl(url: String): ImportDraft {
         val dto = functions.parseRecipe(
-            ParseRequestDto(kind = "URL", url = url, locale = locale(), unitSystem = unitSystem().name)
+            ParseRequestDto(
+                kind = "URL",
+                url = url,
+                locale = locale(),
+                unitSystem = unitSystem().name,
+                knownTags = knownTags()
+            )
         )
         return toDraft(ParsedRecipeMapper.toDomain(dto.recipe))
+    }
+
+    /**
+     * Photos ou captures d'écran : l'IA lit les images elles-mêmes (mise en page, écriture
+     * manuscrite, recette sur plusieurs captures). Pas d'analyse locale de repli : sans IA, la
+     * cuisson échoue et peut être relancée.
+     */
+    override suspend fun parseImages(jpegs: List<ByteArray>): ImportDraft {
+        if (jpegs.isEmpty()) throw ImportException(ImportError.InvalidInput)
+        val encoder = Base64.getEncoder()
+        val images = jpegs.map { ParseImageDto(mime = "image/jpeg", dataBase64 = encoder.encodeToString(it)) }
+        val dto = functions.parseRecipe(
+            ParseRequestDto(
+                kind = "OCR",
+                images = images,
+                locale = locale(),
+                unitSystem = unitSystem().name,
+                knownTags = knownTags()
+            )
+        )
+        return toDraft(ParsedRecipeMapper.toDomain(dto.recipe))
+    }
+
+    /** Recette inventée avec les ingrédients disponibles : enregistrée comme les imports (privée). */
+    override suspend fun generateFromIngredients(ingredients: List<String>, servings: Int): ImportDraft {
+        if (ingredients.isEmpty()) throw ImportException(ImportError.InvalidInput)
+        val response = functions.recipeAi(
+            RecipeAiRequestDto(
+                action = "generate",
+                ingredients = ingredients.take(MAX_GENERATE_INGREDIENTS),
+                servings = servings,
+                knownTags = knownTags(),
+                locale = locale()
+            )
+        )
+        val dto = response.recipe ?: throw ImportException(ImportError.AiInvalidResponse)
+        return toDraft(ParsedRecipeMapper.toDomain(dto).copy(sourceName = GENERATED_SOURCE))
     }
 
     private suspend fun toDraft(parsed: ParsedRecipe): ImportDraft {
@@ -75,7 +142,7 @@ class ImportRepositoryImpl(
             imagePath = null,
             thumbPath = null,
             tags = content.tags,
-            dietFlags = emptySet(),
+            dietFlags = parsed.dietFlags,
             language = parsed.language,
             ingredients = content.ingredients,
             steps = content.steps,
@@ -85,8 +152,21 @@ class ImportRepositoryImpl(
         )
 
         val duplicate = findDuplicate(parsed.sourceUrl, content.title)
-        return ImportDraft(recipe = recipe, confidence = parsed.confidence, duplicateOfId = duplicate)
+        return ImportDraft(
+            recipe = recipe,
+            confidence = parsed.confidence,
+            duplicateOfId = duplicate,
+            imageUrl = parsed.imageUrl?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+        )
     }
+
+    /**
+     * Étiquettes déjà employées dans la bibliothèque, les plus fréquentes d'abord : Gemini les
+     * reprend pour que les filtres restent cohérents d'une recette à l'autre.
+     */
+    private suspend fun knownTags(): List<String> = TagVocabulary.byFrequency(
+        recipeDao.observeAllOnce().map { it.tags }
+    )
 
     /** Doublon = même URL source normalisée, sinon titre très proche (Jaro-Winkler ≥ 0,85). */
     private suspend fun findDuplicate(sourceUrl: String?, title: String): RecipeId? {
@@ -106,5 +186,11 @@ class ImportRepositoryImpl(
 
     companion object {
         const val DUPLICATE_THRESHOLD = 0.85
+
+        /** Limite du serveur (`recipe-ai` « generate »). */
+        const val MAX_GENERATE_INGREDIENTS = 80
+
+        /** Source affichée d'une recette inventée par l'IA. */
+        const val GENERATED_SOURCE = "Inventée par SmartRecipes"
     }
 }

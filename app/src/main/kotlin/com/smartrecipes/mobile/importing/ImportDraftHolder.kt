@@ -12,4 +12,8 @@ import javax.inject.Singleton
 class ImportDraftHolder @Inject constructor() {
     @Volatile
     var draft: ImportDraft? = null
+
+    /** Hachages des liens du presse-papiers déjà proposés (un lien n'est proposé qu'une fois). */
+    @Volatile
+    var proposedLinkHashes: Set<String> = emptySet()
 }

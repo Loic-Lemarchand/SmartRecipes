@@ -97,11 +97,14 @@ class ShoppingListMerger(private val aisleClassifier: AisleClassifier) {
         }
     }
 
-    private fun dimensionKey(unit: UnitCode?, quantity: Double?): String = when {
-        quantity == null || unit == null -> "NONE"
-        unit.dimension == Dimension.MASS -> "MASS"
-        unit.dimension == Dimension.VOLUME -> "VOLUME"
-        else -> "COUNT:${unit.name}"
+    companion object {
+        /** Clé de dimension d'un article : masse et volume se cumulent, les comptes par unité. */
+        fun dimensionKey(unit: UnitCode?, quantity: Double?): String = when {
+            quantity == null || unit == null -> "NONE"
+            unit.dimension == Dimension.MASS -> "MASS"
+            unit.dimension == Dimension.VOLUME -> "VOLUME"
+            else -> "COUNT:${unit.name}"
+        }
     }
 
     private fun baseValue(quantity: Double?, unit: UnitCode?): Double? {

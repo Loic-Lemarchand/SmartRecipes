@@ -1,7 +1,9 @@
 package com.smartrecipes.shared.data.repository
 
+import com.smartrecipes.shared.data.auth.CurrentUserProvider
 import com.smartrecipes.shared.data.local.dao.ShoppingDao
 import com.smartrecipes.shared.data.local.entity.ShoppingItemEntity
+import com.smartrecipes.shared.data.local.entity.ShoppingListEntity
 import com.smartrecipes.shared.data.local.entity.WriteOp
 import com.smartrecipes.shared.data.mapping.TimeMapping
 import com.smartrecipes.shared.data.sync.LocalWriter
@@ -17,6 +19,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -25,8 +28,68 @@ import kotlinx.serialization.json.buildJsonObject
 class ShoppingRepositoryImpl(
     private val dao: ShoppingDao,
     private val localWriter: LocalWriter,
+    private val currentUser: CurrentUserProvider,
     private val json: Json = Json { encodeDefaults = true }
 ) : ShoppingRepository {
+
+    private companion object {
+        /** Limite serveur de `shopping_items.note`. */
+        const val MAX_NOTE = 200
+    }
+
+    override suspend fun createList(name: String): ShoppingList? {
+        val ownerId = currentUser.currentUserId() ?: return null
+        return localWriter.write {
+            val entity = ShoppingListEntity(
+                id = UUID.randomUUID().toString(),
+                ownerId = ownerId.toString(),
+                name = name.trim(),
+                createdAt = updatedAt,
+                updatedAt = updatedAt,
+                deletedAt = null
+            )
+            dao.upsertList(entity)
+            val payload = buildJsonObject {
+                put("id", JsonPrimitive(entity.id))
+                put("owner_id", JsonPrimitive(entity.ownerId))
+                put("name", JsonPrimitive(entity.name))
+                put("updated_at", JsonPrimitive(TimeMapping.millisToIso(updatedAt)))
+            }
+            enqueue(
+                SyncTable.SHOPPING_LISTS,
+                entity.id,
+                WriteOp.UPSERT,
+                json.encodeToString(JsonObject.serializer(), payload)
+            )
+            ShoppingList(
+                id = UUID.fromString(entity.id),
+                ownerId = ownerId,
+                name = entity.name,
+                createdAt = TimeMapping.millisToInstant(updatedAt),
+                updatedAt = TimeMapping.millisToInstant(updatedAt)
+            )
+        }
+    }
+
+    override suspend fun deleteItems(ids: List<ShoppingItemId>) {
+        if (ids.isEmpty()) return
+        localWriter.write {
+            ids.forEach { id ->
+                dao.softDeleteItem(id.toString(), updatedAt)
+                val payload = buildJsonObject {
+                    put("id", JsonPrimitive(id.toString()))
+                    put("updated_at", JsonPrimitive(TimeMapping.millisToIso(updatedAt)))
+                    put("deleted_at", JsonPrimitive(TimeMapping.millisToIso(updatedAt)))
+                }
+                enqueue(
+                    SyncTable.SHOPPING_ITEMS,
+                    id.toString(),
+                    WriteOp.PATCH,
+                    json.encodeToString(JsonObject.serializer(), payload)
+                )
+            }
+        }
+    }
 
     override fun observeLists(): Flow<List<ShoppingList>> = dao.observeLists().map { list ->
         list.map {
@@ -84,6 +147,8 @@ class ShoppingRepositoryImpl(
             put("is_checked", JsonPrimitive(item.isChecked))
             put("in_pantry", JsonPrimitive(item.inPantry))
             put("is_manual", JsonPrimitive(item.isManual))
+            item.note?.let { put("note", JsonPrimitive(it.take(MAX_NOTE))) }
+            put("source_recipe_ids", JsonArray(item.sourceRecipeIds.map { JsonPrimitive(it.toString()) }))
             put("updated_at", JsonPrimitive(TimeMapping.millisToIso(updatedAt)))
         }
         return json.encodeToString(JsonObject.serializer(), obj)

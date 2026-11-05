@@ -9,15 +9,15 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 
-/** Expose l'état de session pour piloter la navigation (design §8). */
+/** Expose l'état de session pour piloter la navigation (design §8) ; null tant qu'il est inconnu. */
 @HiltViewModel
 class SessionViewModel @Inject constructor(
     authRepository: AuthRepository
 ) : ViewModel() {
 
-    val isSignedIn: StateFlow<Boolean> = authRepository.isSignedIn.stateIn(
+    val isSignedIn: StateFlow<Boolean?> = authRepository.isSignedIn.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = false
+        initialValue = null
     )
 }

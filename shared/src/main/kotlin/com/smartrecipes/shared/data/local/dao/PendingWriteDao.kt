@@ -31,7 +31,13 @@ interface PendingWriteDao {
     fun observeAll(): Flow<List<PendingWriteEntity>>
 
     @Query("SELECT COUNT(*) FROM pending_writes")
+    suspend fun count(): Int
+
+    @Query("SELECT COUNT(*) FROM pending_writes")
     fun observeCount(): Flow<Int>
+
+    @Query("DELETE FROM pending_writes WHERE table_name = :table AND row_id = :rowId")
+    suspend fun deleteByRow(table: String, rowId: String)
 
     @Query("DELETE FROM pending_writes WHERE seq = :seq")
     suspend fun deleteBySeq(seq: Long)

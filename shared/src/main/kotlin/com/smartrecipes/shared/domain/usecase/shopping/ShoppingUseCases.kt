@@ -1,17 +1,41 @@
 package com.smartrecipes.shared.domain.usecase.shopping
 
+import com.smartrecipes.shared.domain.model.ShoppingItem
 import com.smartrecipes.shared.domain.model.ShoppingItemId
 import com.smartrecipes.shared.domain.model.ShoppingList
 import com.smartrecipes.shared.domain.model.ShoppingListId
+import com.smartrecipes.shared.domain.normalization.IngredientNameNormalizer
 import com.smartrecipes.shared.domain.repository.ShoppingRepository
+import com.smartrecipes.shared.domain.shopping.AisleClassifier
+import com.smartrecipes.shared.domain.shopping.ExistingItem
 import com.smartrecipes.shared.domain.shopping.MergedItem
 import com.smartrecipes.shared.domain.shopping.RecipeSelection
 import com.smartrecipes.shared.domain.shopping.ShoppingListMerger
+import com.smartrecipes.shared.domain.shopping.ShoppingListTidier
+import com.smartrecipes.shared.domain.shopping.TidyGroup
+import java.time.Instant
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 /** Observe les listes de courses (design §11.6). */
 class ObserveShoppingLists(private val repository: ShoppingRepository) {
     operator fun invoke(): Flow<List<ShoppingList>> = repository.observeLists()
+}
+
+/** Observe les articles d'une liste (design §11.6). */
+class ObserveShoppingItems(private val repository: ShoppingRepository) {
+    operator fun invoke(listId: ShoppingListId): Flow<List<ShoppingItem>> = repository.observeItems(listId)
+}
+
+/** Renvoie la première liste, ou crée « Ma liste » s'il n'y en a aucune (design §11.6). */
+class EnsureShoppingList(private val repository: ShoppingRepository) {
+    suspend operator fun invoke(): ShoppingList? =
+        repository.observeLists().first().firstOrNull() ?: repository.createList(DEFAULT_NAME)
+
+    companion object {
+        const val DEFAULT_NAME = "Ma liste"
+    }
 }
 
 /** Génère (ou complète) une liste de courses à partir de recettes sélectionnées (design §11.6). */
@@ -20,9 +44,175 @@ class GenerateShoppingList(private val merger: ShoppingListMerger) {
         merger.merge(selections = selections, pantryStaples = pantryStaples)
 }
 
+/**
+ * Ajoute des recettes à une liste existante (design §11.6, étape 6) : les quantités d'un article
+ * non coché et non manuel de même nom et même dimension sont cumulées sur la même ligne ; sinon
+ * une nouvelle ligne est créée (y compris le complément d'un article déjà coché).
+ */
+class AddRecipesToShoppingList(
+    private val repository: ShoppingRepository,
+    private val merger: ShoppingListMerger
+) {
+    suspend operator fun invoke(
+        list: ShoppingList,
+        selections: List<RecipeSelection>,
+        pantryStaples: Set<String> = emptySet(),
+        now: Instant = Instant.now()
+    ): Int {
+        if (selections.isEmpty()) return 0
+        val existing = repository.observeItems(list.id).first()
+        val merged = merger.merge(selections, existing.map(::toExistingItem), pantryStaples)
+        val items = plan(list, existing, merged, now)
+        repository.saveItems(items)
+        return items.size
+    }
+
+    companion object {
+        /** Associe chaque article calculé à la ligne existante qu'il complète, ou à une nouvelle ligne. */
+        fun plan(
+            list: ShoppingList,
+            existing: List<ShoppingItem>,
+            merged: List<MergedItem>,
+            now: Instant,
+            newId: () -> ShoppingItemId = UUID::randomUUID
+        ): List<ShoppingItem> = merged.map { item ->
+            val target = existing.firstOrNull {
+                !it.isManual && !it.isChecked && it.normalizedName == item.normalizedName &&
+                    ShoppingListMerger.dimensionKey(it.unit, it.quantity) == item.dimKey
+            }
+            target?.copy(
+                quantity = item.quantity ?: target.quantity,
+                unit = item.unit ?: target.unit,
+                sourceRecipeIds = (target.sourceRecipeIds + item.sourceRecipeIds).distinct(),
+                updatedAt = now
+            ) ?: ShoppingItem(
+                id = newId(),
+                listId = list.id,
+                ownerId = list.ownerId,
+                name = item.name,
+                normalizedName = item.normalizedName,
+                quantity = item.quantity,
+                unit = item.unit,
+                aisle = item.aisle,
+                isChecked = false,
+                isManual = false,
+                inPantry = false,
+                note = item.note,
+                sourceRecipeIds = item.sourceRecipeIds,
+                createdAt = now,
+                updatedAt = now
+            )
+        }
+
+        private fun toExistingItem(item: ShoppingItem) = ExistingItem(
+            name = item.name,
+            normalizedName = item.normalizedName,
+            dimKey = ShoppingListMerger.dimensionKey(item.unit, item.quantity),
+            quantityBase = item.quantity?.let { q -> item.unit?.let { q * it.baseFactor } },
+            unit = item.unit,
+            aisle = item.aisle,
+            isChecked = item.isChecked,
+            isManual = item.isManual
+        )
+    }
+}
+
+/** Ajoute un article saisi à la main (jamais fusionné), classé dans son rayon (design §11.6). */
+class AddManualShoppingItem(
+    private val repository: ShoppingRepository,
+    private val aisleClassifier: AisleClassifier
+) {
+    suspend operator fun invoke(list: ShoppingList, name: String, now: Instant = Instant.now()): ShoppingItem? {
+        val clean = name.trim().take(MAX_NAME)
+        if (clean.isEmpty()) return null
+        val key = IngredientNameNormalizer.normalize(clean)
+        val item = ShoppingItem(
+            id = UUID.randomUUID(),
+            listId = list.id,
+            ownerId = list.ownerId,
+            name = clean,
+            normalizedName = key,
+            quantity = null,
+            unit = null,
+            aisle = aisleClassifier.classify(key),
+            isChecked = false,
+            isManual = true,
+            inPantry = false,
+            note = null,
+            sourceRecipeIds = emptyList(),
+            createdAt = now,
+            updatedAt = now
+        )
+        repository.saveItems(listOf(item))
+        return item
+    }
+
+    companion object {
+        const val MAX_NAME = 120
+    }
+}
+
+/** Bilan d'un rangement : articles fusionnés dans un autre, articles modifiés (nom, quantité…). */
+data class TidyResult(val merged: Int, val updated: Int)
+
+/**
+ * Range la liste par l'IA (design §11.6) : seuls les articles à acheter issus de recettes sont
+ * concernés (les cochés et les articles saisis à la main restent tels quels). Dans chaque groupe,
+ * le premier article est conservé et mis à jour, les autres sont supprimés. Null si l'IA est
+ * indisponible : la liste n'est pas modifiée.
+ */
+class TidyShoppingList(
+    private val repository: ShoppingRepository,
+    private val tidier: ShoppingListTidier
+) {
+    suspend operator fun invoke(list: ShoppingList, now: Instant = Instant.now()): TidyResult? {
+        val items = repository.observeItems(list.id).first().filter { !it.isChecked && !it.isManual }
+        if (items.size < 2) return TidyResult(merged = 0, updated = 0)
+        val groups = tidier.tidy(items) ?: return null
+        val (toSave, toDelete) = apply(items, groups, now)
+        repository.saveItems(toSave)
+        repository.deleteItems(toDelete)
+        return TidyResult(merged = toDelete.size, updated = toSave.size)
+    }
+
+    companion object {
+        /** Articles à réécrire et articles à supprimer pour appliquer les groupes. */
+        fun apply(
+            items: List<ShoppingItem>,
+            groups: List<TidyGroup>,
+            now: Instant
+        ): Pair<List<ShoppingItem>, List<ShoppingItemId>> {
+            val byId = items.associateBy { it.id }
+            val toSave = mutableListOf<ShoppingItem>()
+            val toDelete = mutableListOf<ShoppingItemId>()
+            for (group in groups) {
+                val members = group.ids.mapNotNull(byId::get)
+                val keep = members.firstOrNull() ?: continue
+                val updated = keep.copy(
+                    name = group.name,
+                    normalizedName = IngredientNameNormalizer.normalize(group.name),
+                    quantity = group.quantity,
+                    unit = group.unit,
+                    aisle = group.aisle,
+                    note = group.note,
+                    sourceRecipeIds = members.flatMap { it.sourceRecipeIds }.distinct()
+                )
+                if (updated != keep) toSave += updated.copy(updatedAt = now)
+                toDelete += members.drop(1).map { it.id }
+            }
+            return toSave to toDelete
+        }
+    }
+}
+
 /** Coche/décoche un article (PATCH is_checked), design §11.6. */
 class ToggleShoppingItemChecked(private val repository: ShoppingRepository) {
     suspend operator fun invoke(itemId: ShoppingItemId, checked: Boolean) = repository.setChecked(itemId, checked)
+}
+
+/** Supprime des articles (un article, ou tous les articles cochés). */
+class DeleteShoppingItems(private val repository: ShoppingRepository) {
+    suspend operator fun invoke(ids: List<ShoppingItemId>) = repository.deleteItems(ids)
 }
 
 /** Identifiant inutilisé ici mais réservé pour les écritures ciblées de liste. */
