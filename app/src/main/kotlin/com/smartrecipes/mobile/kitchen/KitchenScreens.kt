@@ -45,11 +45,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.importing.ImportImageStore
 import com.smartrecipes.mobile.importing.ImportImageThumbnail
 import com.smartrecipes.mobile.ui.components.CookingPot
@@ -57,6 +59,7 @@ import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SecondaryButton
+import com.smartrecipes.mobile.ui.components.asString
 import com.smartrecipes.mobile.ui.components.tintFor
 import com.smartrecipes.shared.domain.model.CookingJob
 import com.smartrecipes.shared.domain.model.CookingSource
@@ -101,13 +104,13 @@ fun CookingCard(job: CookingJob, onClick: () -> Unit, modifier: Modifier = Modif
                 }
             }
             Text(
-                job.previewTitle(),
+                job.previewTitle().asString(),
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                if (failed) "Cuisson ratée" else "En cuisson…",
+                stringResource(if (failed) R.string.job_failed else R.string.job_cooking_dots),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -144,7 +147,9 @@ fun KitchenScreen(
         modifier = modifier,
         topBar = {
             ScreenHeader(
-                title = if (job?.status == CookingStatus.FAILED) "Cuisson ratée" else "En cuisson",
+                title = stringResource(
+                    if (job?.status == CookingStatus.FAILED) R.string.job_failed else R.string.job_cooking
+                ),
                 onBack = onBack,
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
             )
@@ -180,10 +185,9 @@ private fun CookingContent(job: CookingJob) {
         }
     }
     CookingPot(size = 180.dp)
-    Text(job.previewTitle(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+    Text(job.previewTitle().asString(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
     Text(
-        "L’IA lit la recette et sépare les ingrédients et les étapes. Vous pouvez quitter cet écran : " +
-            "une fenêtre vous préviendra quand ce sera prêt.",
+        stringResource(R.string.job_cooking_detail),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
@@ -204,10 +208,10 @@ private fun FailedContent(job: CookingJob, onRetry: () -> Unit, onDelete: () -> 
         tint = MaterialTheme.colorScheme.error,
         modifier = Modifier.size(72.dp)
     )
-    Text(job.previewTitle(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-    Text(job.failureMessage(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-    PrimaryButton("Relancer la cuisson", onClick = onRetry, modifier = Modifier.fillMaxWidth())
-    SecondaryButton("Supprimer", onClick = onDelete, modifier = Modifier.fillMaxWidth())
+    Text(job.previewTitle().asString(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+    Text(job.failureMessage().asString(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+    PrimaryButton(stringResource(R.string.job_retry), onClick = onRetry, modifier = Modifier.fillMaxWidth())
+    SecondaryButton(stringResource(R.string.delete), onClick = onDelete, modifier = Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -221,10 +225,10 @@ private fun SourcePreview(job: CookingJob) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 when (job.source) {
-                    CookingSource.LINK -> "LIEN"
-                    CookingSource.TEXT -> "TEXTE COLLÉ"
-                    CookingSource.IMAGES -> "IMAGES"
-                    CookingSource.GENERATED -> "INGRÉDIENTS DISPONIBLES"
+                    CookingSource.LINK -> stringResource(R.string.job_source_link)
+                    CookingSource.TEXT -> stringResource(R.string.job_source_text)
+                    CookingSource.IMAGES -> stringResource(R.string.job_source_images)
+                    CookingSource.GENERATED -> stringResource(R.string.job_source_generated)
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -324,23 +328,29 @@ private fun PopupCard(item: KitchenAnnouncement, onOpen: () -> Unit, onClose: ()
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (item.ready) "Votre recette est prête !" else "La cuisson a raté",
+                    stringResource(if (item.ready) R.string.job_ready else R.string.job_failed_long),
                     style = MaterialTheme.typography.titleSmall
                 )
                 Text(
                     when {
-                        !item.ready -> item.failure.orEmpty()
-                        item.analyzedLocally -> "${item.title} · analyse simplifiée, vérifiez-la"
-                        else -> item.title
+                        !item.ready -> item.failure?.asString().orEmpty()
+                        item.analyzedLocally -> stringResource(R.string.job_ready_simplified, item.title.asString())
+                        else -> item.title.asString()
                     },
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            TextButton(onClick = onOpen, modifier = Modifier.testTag(KitchenTestTags.POPUP_OPEN)) { Text("Voir") }
+            TextButton(onClick = onOpen, modifier = Modifier.testTag(KitchenTestTags.POPUP_OPEN)) {
+                Text(stringResource(R.string.view))
+            }
             IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Rounded.Close, contentDescription = "Fermer", modifier = Modifier.size(18.dp))
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.close),
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
     }

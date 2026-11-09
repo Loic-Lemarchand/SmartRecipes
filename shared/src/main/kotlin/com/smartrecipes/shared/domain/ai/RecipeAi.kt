@@ -48,6 +48,12 @@ interface RecipeAi {
 
     /** Aliments vus sur des photos du frigo ou des placards (JPEG), sans doublon. */
     suspend fun scanPantry(jpegs: List<ByteArray>): List<PantryFinding>
+
+    /**
+     * Requêtes anglaises (de la plus précise à la plus générale) pour chercher une photo libre de
+     * droits du plat : le catalogue Openverse est indexé en anglais.
+     */
+    suspend fun imageKeywords(recipe: Recipe): List<String>
 }
 
 /**

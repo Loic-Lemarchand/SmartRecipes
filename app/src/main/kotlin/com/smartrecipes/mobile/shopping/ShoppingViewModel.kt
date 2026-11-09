@@ -1,7 +1,9 @@
 package com.smartrecipes.mobile.shopping
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
 import com.smartrecipes.shared.domain.model.Aisle
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeId
@@ -17,6 +19,7 @@ import com.smartrecipes.shared.domain.usecase.shopping.ObserveShoppingItems
 import com.smartrecipes.shared.domain.usecase.shopping.TidyResult
 import com.smartrecipes.shared.domain.usecase.shopping.TidyShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.ToggleShoppingItemChecked
+import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,18 +35,19 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Libellé d'un rayon, dans l'ordre d'un parcours de magasin (enum [Aisle]). */
-val Aisle.label: String
+@get:StringRes
+val Aisle.label: Int
     get() = when (this) {
-        Aisle.PRODUCE -> "Fruits et légumes"
-        Aisle.MEAT_FISH -> "Boucherie, poissonnerie"
-        Aisle.DAIRY -> "Crèmerie"
-        Aisle.BAKERY -> "Boulangerie"
-        Aisle.GROCERY -> "Épicerie"
-        Aisle.SPICES -> "Épices et condiments"
-        Aisle.FROZEN -> "Surgelés"
-        Aisle.DRINKS -> "Boissons"
-        Aisle.HOUSEHOLD -> "Maison"
-        Aisle.OTHER -> "Autres"
+        Aisle.PRODUCE -> R.string.aisle_produce
+        Aisle.MEAT_FISH -> R.string.aisle_meat_fish
+        Aisle.DAIRY -> R.string.aisle_dairy
+        Aisle.BAKERY -> R.string.aisle_bakery
+        Aisle.GROCERY -> R.string.aisle_grocery
+        Aisle.SPICES -> R.string.aisle_spices
+        Aisle.FROZEN -> R.string.aisle_frozen
+        Aisle.DRINKS -> R.string.aisle_drinks
+        Aisle.HOUSEHOLD -> R.string.aisle_household
+        Aisle.OTHER -> R.string.aisle_other
     }
 
 data class AisleSection(val aisle: Aisle, val items: List<ShoppingItem>)
@@ -64,7 +68,7 @@ data class ShoppingUiState(
     val checked: List<ShoppingItem> = emptyList(),
     val library: List<Recipe> = emptyList(),
     val loading: Boolean = true,
-    val message: String? = null,
+    val message: UiText? = null,
     /** Rangement par l'IA en cours (doublons, noms, rayons). */
     val tidying: Boolean = false
 ) {
@@ -87,7 +91,7 @@ class ShoppingViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val list = MutableStateFlow<ShoppingList?>(null)
-    private val message = MutableStateFlow<String?>(null)
+    private val message = MutableStateFlow<UiText?>(null)
     private val tidying = MutableStateFlow(false)
 
     init {
@@ -141,7 +145,7 @@ class ShoppingViewModel @Inject constructor(
         viewModelScope.launch {
             val count = addRecipes(current, selections)
             if (count == 0) {
-                message.value = "Ces recettes n’ont pas d’ingrédients."
+                message.value = UiText.of(R.string.shopping_no_ingredients)
                 return@launch
             }
             // La liste est déjà remplie (fusion locale) ; l'IA la range ensuite.
@@ -156,7 +160,7 @@ class ShoppingViewModel @Inject constructor(
         if (tidying.value) return
         viewModelScope.launch {
             message.value = when (val result = tidy(current)) {
-                null -> "Rangement indisponible pour le moment : la liste reste telle quelle."
+                null -> UiText.of(R.string.shopping_tidy_unavailable)
                 else -> tidiedMessage(result)
             }
         }
@@ -174,20 +178,20 @@ class ShoppingViewModel @Inject constructor(
     fun consumeMessage() = message.update { null }
 
     companion object {
-        private fun duplicates(n: Int) = if (n == 1) "1 doublon regroupé" else "$n doublons regroupés"
+        private fun duplicates(n: Int) = UiText.Plural(R.plurals.shopping_duplicates, n)
 
-        fun tidiedMessage(result: TidyResult): String = when {
-            result.merged > 0 -> "Liste rangée : ${duplicates(result.merged)}."
-            result.updated > 0 -> "Liste rangée : noms et rayons corrigés."
-            else -> "La liste est déjà rangée."
+        fun tidiedMessage(result: TidyResult): UiText = when {
+            result.merged > 0 -> UiText.of(R.string.shopping_tidied_merged, duplicates(result.merged))
+            result.updated > 0 -> UiText.of(R.string.shopping_tidied_updated)
+            else -> UiText.of(R.string.shopping_already_tidy)
         }
 
-        fun addedMessage(count: Int, tidied: TidyResult?): String {
-            val added = if (count == 1) "1 article ajouté" else "$count articles ajoutés"
+        fun addedMessage(count: Int, tidied: TidyResult?): UiText {
+            val added = UiText.Plural(R.plurals.shopping_added, count)
             return when {
-                tidied == null -> "$added à la liste."
-                tidied.merged > 0 -> "$added, ${duplicates(tidied.merged)} par l’IA."
-                else -> "$added et rangés par l’IA."
+                tidied == null -> UiText.of(R.string.shopping_added_to_list, added)
+                tidied.merged > 0 -> UiText.of(R.string.shopping_added_merged, added, duplicates(tidied.merged))
+                else -> UiText.of(R.string.shopping_added_tidied, added)
             }
         }
     }

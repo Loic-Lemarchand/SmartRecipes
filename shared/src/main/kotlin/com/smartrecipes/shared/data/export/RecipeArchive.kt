@@ -310,9 +310,10 @@ object RecipeArchive {
 
     /** Nom du fichier exporté : le titre pour une recette, sinon « Recettes SmartRecipes (n) ». */
     fun fileName(titles: List<String>): String {
-        val base = if (titles.size == 1) titles.first() else "Recettes SmartRecipes (${titles.size})"
+        val texts = com.smartrecipes.shared.i18n.ContentDefaults.current
+        val base = if (titles.size == 1) titles.first() else texts.smartRecipesFile(titles.size)
         val safe = TextNormalization.collapseSpaces(base.replace(UNSAFE_FILE_CHARS, " ")).take(FILE_NAME_MAX).trim()
-        return safe.ifEmpty { "Recettes" } + EXTENSION
+        return safe.ifEmpty { texts.recipes } + EXTENSION
     }
 
     private fun fold(text: String): String = TextNormalization.lowerNoAccents(TextNormalization.collapseSpaces(text))

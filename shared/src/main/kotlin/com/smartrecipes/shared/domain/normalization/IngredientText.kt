@@ -35,8 +35,12 @@ object IngredientText {
         return listOf(quantity, name, ingredient.note.orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
     }
 
-    /** « de farine », « d'huile » : liaison après une unité libre (« 3 pots de farine »). */
+    /**
+     * « de farine », « d'huile » : liaison après une unité libre (« 3 pots de farine ») ; en anglais
+     * « of flour » (« 3 jars of flour »).
+     */
     fun withLiaison(name: String): String {
+        if (!QuantityFormatter.isFrench()) return "of $name"
         val first = name.firstOrNull()?.lowercaseChar() ?: return name
         return if (first in VOWELS) "d'$name" else "de $name"
     }

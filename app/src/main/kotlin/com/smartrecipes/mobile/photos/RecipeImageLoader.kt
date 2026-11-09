@@ -42,6 +42,14 @@ class RecipeImageLoader @Inject constructor(
 
     fun cached(path: String): ImageBitmap? = memory.get(path)
 
+    /** Déconnexion (2026-11-08) : les photos du compte ne restent pas sur le téléphone. */
+    suspend fun clear() = withContext(Dispatchers.IO) {
+        downloads.withLock {
+            memory.evictAll()
+            File(context.cacheDir, DIR).deleteRecursively()
+        }
+    }
+
     suspend fun load(path: String): ImageBitmap? {
         memory.get(path)?.let { return it }
         return withContext(Dispatchers.IO) {

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="job_web_recipe">Web recipe</string>
+    <string name="job_new_recipe">New recipe</string>
+    <string name="job_photo_recipe">Recipe from a photo</string>
+    <string name="job_images_recipe">Recipe from %1$d images</string>
+    <string name="job_invented">Invented recipe</string>
+    <string name="job_idea_with">Idea with %1$s</string>
+    <string name="notif_channel_cooking">Recipes cooking</string>
+    <string name="notif_cooking">Recipe cooking…</string>
+    <string name="notif_channel_ready">Recipes ready</string>
+    <string name="notif_ready">Your recipe is ready</string>
+    <string name="job_fail_images">No readable recipe in these images. Try a sharper, well-lit photo.</string>
+    <string name="job_fail_generated">No recipe possible with these ingredients. Add a few more and try again.</string>
+    <string name="job_fail_page">Can’t open this page. Try a screenshot of the recipe.</string>
+    <string name="job_fail_quota">Today’s import quota is reached. Try again tomorrow.</string>
+    <string name="job_fail_network">No connection. Try again once you’re online.</string>
+    <string name="job_fail_images_invalid">These images can’t be read (too large or an unknown format).</string>
+    <string name="job_fail_generated_invalid">These ingredients can’t be used.</string>
+    <string name="job_fail_images_missing">The images are no longer on the device. Delete this job and import them again.</string>
+    <string name="job_fail_generic">Cooking failed. Try again.</string>
+    <string name="job_failed">Cooking failed</string>
+    <string name="job_cooking_dots">Cooking…</string>
+    <string name="job_cooking">Cooking</string>
+    <string name="job_cooking_detail">The AI reads the recipe and separates the ingredients from the steps. You can leave this screen: a pop-up will tell you when it’s ready.</string>
+    <string name="job_retry">Retry cooking</string>
+    <string name="job_source_link">LINK</string>
+    <string name="job_source_text">PASTED TEXT</string>
+    <string name="job_source_images">IMAGES</string>
+    <string name="job_source_generated">AVAILABLE INGREDIENTS</string>
+    <string name="job_ready">Your recipe is ready!</string>
+    <string name="job_failed_long">Cooking failed</string>
+    <string name="job_ready_simplified">%1$s · simplified analysis, check it</string>
+    <string name="view">View</string>
+</resources>

@@ -38,10 +38,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.CircleIconButton
+import com.smartrecipes.mobile.ui.components.asString
 
 /**
  * Vignette d'une recette de la bibliothèque, cochable en mode sélection ([selected] non nul) :
@@ -80,7 +84,7 @@ internal fun SelectableThumb(
                 if (selected) {
                     Icon(
                         Icons.Rounded.Check,
-                        contentDescription = "Sélectionnée",
+                        contentDescription = stringResource(R.string.selected),
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(16.dp)
                     )
@@ -94,17 +98,22 @@ internal fun SelectableThumb(
 @Composable
 internal fun SelectionHeader(count: Int, allSelected: Boolean, onClose: () -> Unit, onToggleAll: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        CircleIconButton(Icons.Rounded.Close, contentDescription = "Quitter la sélection", onClick = onClose)
+        CircleIconButton(
+            Icons.Rounded.Close,
+            contentDescription = stringResource(R.string.selection_exit),
+            onClick = onClose
+        )
         Text(
             when (count) {
-                0 -> "Touchez des recettes"
-                1 -> "1 sélectionnée"
-                else -> "$count sélectionnées"
+                0 -> stringResource(R.string.selection_hint)
+                else -> pluralStringResource(R.plurals.selection_count, count, count)
             },
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f)
         )
-        TextButton(onClick = onToggleAll) { Text(if (allSelected) "Aucune" else "Tout") }
+        TextButton(onClick = onToggleAll) {
+            Text(stringResource(if (allSelected) R.string.select_none else R.string.select_all))
+        }
     }
 }
 
@@ -128,21 +137,21 @@ internal fun SelectionActions(
         ) {
             ActionButton(
                 Icons.Outlined.DeleteOutline,
-                "Supprimer",
+                stringResource(R.string.delete),
                 MaterialTheme.colorScheme.error,
                 enabled = enabled,
                 onClick = onDelete
             )
             ActionButton(
                 Icons.Outlined.Groups,
-                "Publier",
+                stringResource(R.string.publish),
                 MaterialTheme.colorScheme.onSurface,
                 enabled = enabled,
                 onClick = onPublish
             )
             ActionButton(
                 Icons.Rounded.IosShare,
-                "Exporter",
+                stringResource(R.string.export),
                 MaterialTheme.colorScheme.onSurface,
                 enabled = enabled && !exporting,
                 loading = exporting,
@@ -181,19 +190,31 @@ internal fun DeleteRecipesDialog(count: Int, deleting: Boolean, onConfirm: () ->
     AlertDialog(
         onDismissRequest = { if (!deleting) onDismiss() },
         icon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
-        title = { Text(if (count == 1) "Supprimer cette recette ?" else "Supprimer ces $count recettes ?") },
+        title = {
+            Text(
+                if (count == 1) {
+                    stringResource(R.string.delete_recipe_title)
+                } else {
+                    pluralStringResource(R.plurals.delete_recipes_title, count, count)
+                }
+            )
+        },
         text = {
             Text(
-                "Elles disparaissent de votre bibliothèque sur tous vos appareils. " +
-                    "Ce qui a été publié dans la Communauté y reste."
+                stringResource(R.string.delete_recipes_detail)
             )
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = !deleting) {
-                Text("Supprimer", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !deleting) { Text("Annuler") } }
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !deleting
+            ) { Text(stringResource(R.string.cancel)) }
+        }
     )
 }
 
@@ -204,7 +225,7 @@ internal fun PublishProgressDialog(progress: BulkPublishing, onStop: () -> Unit)
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         icon = { Icon(Icons.Outlined.Groups, contentDescription = null) },
-        title = { Text("Publication dans la Communauté") },
+        title = { Text(stringResource(R.string.bulk_publish_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("${progress.done + 1} / ${progress.total} · ${progress.current.orEmpty()}")
@@ -213,7 +234,7 @@ internal fun PublishProgressDialog(progress: BulkPublishing, onStop: () -> Unit)
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    "L’IA relit chaque recette avant de la publier : quelques secondes par recette.",
+                    stringResource(R.string.bulk_publish_detail),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -221,7 +242,7 @@ internal fun PublishProgressDialog(progress: BulkPublishing, onStop: () -> Unit)
         },
         confirmButton = {
             TextButton(onClick = onStop, enabled = !progress.stopping) {
-                Text(if (progress.stopping) "Arrêt après celle-ci…" else "Arrêter")
+                Text(stringResource(if (progress.stopping) R.string.bulk_publish_stopping else R.string.stop))
             }
         }
     )
@@ -233,7 +254,15 @@ internal fun PublishReportDialog(lines: List<PublishLine>, onDismiss: () -> Unit
     val sent = lines.count { it.ok }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (sent == lines.size) "Publication terminée" else "Publication : $sent sur ${lines.size}") },
+        title = {
+            Text(
+                if (sent == lines.size) {
+                    stringResource(R.string.bulk_publish_done)
+                } else {
+                    stringResource(R.string.bulk_publish_partial, sent, lines.size)
+                }
+            )
+        },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -250,7 +279,7 @@ internal fun PublishReportDialog(lines: List<PublishLine>, onDismiss: () -> Unit
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(line.title, style = MaterialTheme.typography.titleSmall)
                             Text(
-                                line.message,
+                                line.message.asString(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

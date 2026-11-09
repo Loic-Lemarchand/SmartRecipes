@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.photos.PhotoResult
 import com.smartrecipes.mobile.photos.RecipeImageLoader
 import com.smartrecipes.mobile.photos.RecipePhotos
@@ -14,9 +15,12 @@ import com.smartrecipes.shared.data.export.ArchiveProblem
 import com.smartrecipes.shared.data.export.RecipeArchive
 import com.smartrecipes.shared.data.export.RecipeArchiveException
 import com.smartrecipes.shared.data.export.SharedRecipe
+import com.smartrecipes.shared.domain.model.ImageCredit
+import com.smartrecipes.shared.domain.model.ImageSource
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.repository.RecipeRepository
+import com.smartrecipes.shared.i18n.UiText
 import com.smartrecipes.shared.logging.AppLogger
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -140,8 +144,12 @@ class RecipeFiles @Inject constructor(
         AppLogger.info("recipes_imported_from_file count=${selected.size}")
         if (withPhotos.isNotEmpty()) {
             scope.launch {
+                // Photo reçue d'un autre utilisateur : origine inconnue, donc jamais republiée (comme un site).
+                val received = ImageCredit(ImageSource.WEB)
                 withPhotos.asReversed().forEach { (id, bytes) ->
-                    if (photos.setFromBytes(id, bytes) is PhotoResult.Failed) AppLogger.warn("shared_file_photo_failed")
+                    if (photos.setFromBytes(id, bytes, received) is PhotoResult.Failed) {
+                        AppLogger.warn("shared_file_photo_failed")
+                    }
                 }
             }
         }
@@ -188,27 +196,25 @@ class RecipeFiles @Inject constructor(
                 putExtra(Intent.EXTRA_SUBJECT, file.name.removeSuffix(RecipeArchive.EXTENSION))
                 putExtra(
                     Intent.EXTRA_TEXT,
-                    if (file.count == 1) {
-                        "Une recette pour toi ! Ouvre le fichier avec l’application SmartRecipes pour l’ajouter."
-                    } else {
-                        "${file.count} recettes pour toi ! Ouvre le fichier avec l’application SmartRecipes " +
-                            "pour les ajouter."
-                    }
+                    context.resources.getQuantityString(R.plurals.share_text, file.count, file.count)
                 )
                 clipData = ClipData.newRawUri(file.name, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            return Intent.createChooser(send, if (file.count == 1) "Partager la recette" else "Partager les recettes")
+            return Intent.createChooser(
+                send,
+                context.getString(if (file.count == 1) R.string.share_chooser_one else R.string.share_chooser_many)
+            )
         }
 
         /** Message d'un fichier illisible. */
-        fun message(problem: ArchiveProblem): String = when (problem) {
-            ArchiveProblem.NOT_RECIPES -> "Ce fichier n’est pas un fichier de recettes SmartRecipes."
+        fun message(problem: ArchiveProblem): UiText = when (problem) {
+            ArchiveProblem.NOT_RECIPES -> UiText.of(R.string.file_not_recipes)
             ArchiveProblem.NEWER_VERSION ->
-                "Ce fichier vient d’une version plus récente de SmartRecipes. Mettez l’application à jour."
-            ArchiveProblem.TOO_LARGE -> "Ce fichier est trop volumineux."
-            ArchiveProblem.EMPTY -> "Ce fichier ne contient aucune recette."
-            ArchiveProblem.UNREADABLE -> "Ce fichier n’a pas pu être ouvert."
+                UiText.of(R.string.file_newer_version)
+            ArchiveProblem.TOO_LARGE -> UiText.of(R.string.file_too_large)
+            ArchiveProblem.EMPTY -> UiText.of(R.string.file_empty)
+            ArchiveProblem.UNREADABLE -> UiText.of(R.string.file_unreadable)
         }
     }
 }

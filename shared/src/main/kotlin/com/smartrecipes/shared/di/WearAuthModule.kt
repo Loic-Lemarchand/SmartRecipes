@@ -40,7 +40,8 @@ object WearAuthModule {
         currentUser: CurrentUserProvider,
         functions: FunctionsDataSource
     ): PhoneAuthResponder = PhoneAuthResponder(
-        isSignedIn = { currentUser.currentUserId() != null },
+        // Invité (sans compte) : la montre demande un compte, comme si le téléphone était déconnecté.
+        isSignedIn = { currentUser.currentUserId() != null && !currentUser.isGuest() },
         createCode = functions::createDeviceSession
     )
 

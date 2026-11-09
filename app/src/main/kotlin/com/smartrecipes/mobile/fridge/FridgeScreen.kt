@@ -37,6 +37,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Kitchen
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -73,11 +74,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.safety.AiResultKind
+import com.smartrecipes.mobile.safety.ReportAiButton
 import com.smartrecipes.mobile.ui.components.AiThinking
 import com.smartrecipes.mobile.ui.components.EmptyState
 import com.smartrecipes.mobile.ui.components.PrimaryButton
@@ -86,6 +93,7 @@ import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SecondaryButton
 import com.smartrecipes.mobile.ui.components.SectionLabel
+import com.smartrecipes.mobile.ui.components.asString
 
 private val ChipIconSize = 16.dp
 
@@ -103,9 +111,10 @@ fun FridgeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var editing by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
     LaunchedEffect(state.message) {
         state.message?.let {
-            snackbar.showSnackbar(it)
+            snackbar.showSnackbar(it.resolve(context))
             viewModel.consumeMessage()
         }
     }
@@ -131,17 +140,25 @@ fun FridgeScreen(
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 ScreenHeader(
-                    title = "Mon frigo",
-                    subtitle = "Ce que j’ai sous la main",
+                    title = stringResource(R.string.fridge_title),
+                    subtitle = stringResource(R.string.fridge_subtitle),
                     onBack = onBack,
                     modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
                 ) {
                     if (state.heavyAi && state.entries.isNotEmpty()) {
                         IconButton(onClick = takePhoto, enabled = !state.scanning) {
-                            Icon(Icons.Outlined.CameraAlt, contentDescription = "Photographier le frigo")
+                            Icon(Icons.Outlined.CameraAlt, contentDescription = stringResource(R.string.fridge_photo))
+                        }
+                        // Ajouter des aliments depuis la galerie, aussi quand la liste en contient déjà.
+                        IconButton(onClick = pickPhotos, enabled = !state.scanning) {
+                            Icon(Icons.Outlined.PhotoLibrary, contentDescription = stringResource(R.string.gallery))
                         }
                     }
-                    if (state.entries.isNotEmpty()) TextButton(onClick = viewModel::clear) { Text("Vider") }
+                    if (state.entries.isNotEmpty()) {
+                        TextButton(
+                            onClick = viewModel::clear
+                        ) { Text(stringResource(R.string.fridge_clear)) }
+                    }
                 }
             }
         ) { padding ->
@@ -151,7 +168,14 @@ fun FridgeScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (state.heavyAi && state.entries.isEmpty()) {
-                    item { PhotoCard(scanning = state.scanning, onTakePhoto = takePhoto, onPick = pickPhotos) }
+                    item {
+                        PhotoCard(
+                            scanning = state.scanning,
+                            onTakePhoto = takePhoto,
+                            onPick = pickPhotos,
+                            onExample = viewModel::scanExample.takeIf { viewModel.exampleAvailable }
+                        )
+                    }
                 }
                 state.scanResult?.let { result ->
                     item {
@@ -174,10 +198,8 @@ fun FridgeScreen(
                     state.entries.isEmpty() -> item {
                         EmptyState(
                             icon = Icons.Outlined.Kitchen,
-                            title = "Qu’avez-vous sous la main ?",
-                            message = "Ajoutez quelques ingrédients : les recettes de votre bibliothèque " +
-                                "sont classées selon ce qui manque. Sel, poivre, huile, sucre et eau sont " +
-                                "toujours comptés.",
+                            title = stringResource(R.string.fridge_empty),
+                            message = stringResource(R.string.fridge_empty_detail),
                             modifier = Modifier.padding(top = 16.dp)
                         )
                     }
@@ -189,7 +211,7 @@ fun FridgeScreen(
                         if (state.results.isEmpty()) {
                             item {
                                 Text(
-                                    "Aucune recette de votre bibliothèque n’utilise ces ingrédients.",
+                                    stringResource(R.string.fridge_no_match),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -243,33 +265,36 @@ fun FridgeScreen(
 }
 
 @Composable
-private fun PhotoCard(scanning: Boolean, onTakePhoto: () -> Unit, onPick: () -> Unit) {
+private fun PhotoCard(scanning: Boolean, onTakePhoto: () -> Unit, onPick: () -> Unit, onExample: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     Surface(shape = RoundedCornerShape(20.dp), color = colors.primaryContainer) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.onPrimaryContainer)
                 Text(
-                    "Photographiez votre frigo",
+                    stringResource(R.string.fridge_photo_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onPrimaryContainer
                 )
             }
             Text(
-                "Frigo ouvert, placards, congélateur : l’IA repère les aliments et remplit la liste. " +
-                    "Vous corrigez ensuite ce qui ne va pas.",
+                stringResource(R.string.fridge_photo_detail),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onPrimaryContainer
             )
             if (!scanning) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PrimaryButton(
-                        "Photo",
+                        stringResource(R.string.photo),
                         onClick = onTakePhoto,
                         icon = Icons.Outlined.CameraAlt,
                         modifier = Modifier.weight(1f)
                     )
-                    SecondaryButton("Galerie", onClick = onPick, modifier = Modifier.weight(1f))
+                    SecondaryButton(stringResource(R.string.gallery), onClick = onPick, modifier = Modifier.weight(1f))
+                }
+                // Photo d'exemple fournie avec l'application : essayer l'analyse sans photographier son frigo.
+                onExample?.let { example ->
+                    TextButton(onClick = example) { Text(stringResource(R.string.fridge_try_example)) }
                 }
             }
         }
@@ -292,17 +317,19 @@ private fun ScanResultCard(result: ScanResult, onDismiss: () -> Unit, onTakePhot
                     tint = if (result.error) colors.onErrorContainer else colors.onSecondaryContainer
                 )
                 Text(
-                    result.text,
+                    result.text.asString(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (result.error) colors.onErrorContainer else colors.onSecondaryContainer,
                     modifier = Modifier.weight(1f).padding(start = 10.dp, top = 6.dp)
                 )
-                IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, contentDescription = "Fermer") }
+                IconButton(
+                    onClick = onDismiss
+                ) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close)) }
             }
             if (result.error) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = onTakePhoto) { Text("Reprendre une photo") }
-                    TextButton(onClick = onPick) { Text("Galerie") }
+                    TextButton(onClick = onTakePhoto) { Text(stringResource(R.string.fridge_retake)) }
+                    TextButton(onClick = onPick) { Text(stringResource(R.string.gallery)) }
                 }
             }
         }
@@ -356,10 +383,10 @@ private fun ScanningOverlay(preview: ImageBitmap?) {
                 }
                 AiThinking(
                     listOf(
-                        "L’IA regarde votre frigo…",
-                        "Elle repère les aliments…",
-                        "Elle lit les étiquettes…",
-                        "Elle prépare la liste…"
+                        stringResource(R.string.fridge_scanning_1),
+                        stringResource(R.string.fridge_scanning_2),
+                        stringResource(R.string.fridge_scanning_3),
+                        stringResource(R.string.fridge_scanning_4)
                     )
                 )
             }
@@ -375,10 +402,14 @@ private fun InputField(state: FridgeUiState, viewModel: FridgeViewModel) {
     OutlinedTextField(
         value = state.input,
         onValueChange = viewModel::onInput,
-        placeholder = { Text("Ajouter un ingrédient : œufs, tomates…") },
+        placeholder = { Text(stringResource(R.string.fridge_input_placeholder)) },
         singleLine = true,
         trailingIcon = {
-            if (state.input.isNotBlank()) TextButton(onClick = viewModel::submitInput) { Text("Ajouter") }
+            if (state.input.isNotBlank()) {
+                TextButton(
+                    onClick = viewModel::submitInput
+                ) { Text(stringResource(R.string.add)) }
+            }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { viewModel.submitInput() }),
@@ -418,7 +449,7 @@ private fun EntryChips(state: FridgeUiState, onEdit: (String) -> Unit, onRemove:
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (state.uncertain.isNotEmpty()) {
             Text(
-                "En orange : à vérifier. Touchez un aliment pour le corriger.",
+                stringResource(R.string.fridge_uncertain_hint),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant
             )
@@ -443,11 +474,19 @@ private fun EntryChips(state: FridgeUiState, onEdit: (String) -> Unit, onRemove:
                     },
                     trailingIcon = {
                         IconButton(onClick = { onRemove(entry) }, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Rounded.Close, "Retirer $entry", modifier = Modifier.size(ChipIconSize))
+                            Icon(
+                                Icons.Rounded.Close,
+                                stringResource(R.string.remove_item, entry),
+                                modifier = Modifier.size(ChipIconSize)
+                            )
                         }
                     }
                 )
             }
+        }
+        // Aliments lus sur la photo par l'IA : résultat signalable.
+        if (state.scanResult != null || state.uncertain.isNotEmpty()) {
+            ReportAiButton(AiResultKind.FRIDGE, excerpt = state.entries.joinToString(", "))
         }
     }
 }
@@ -464,7 +503,7 @@ private fun EditEntryDialog(
     var text by remember(entry) { mutableStateOf(entry) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (uncertain) "À vérifier" else "Corriger") },
+        title = { Text(stringResource(if (uncertain) R.string.fridge_to_check else R.string.fridge_fix)) },
         text = {
             OutlinedTextField(
                 value = text,
@@ -476,10 +515,10 @@ private fun EditEntryDialog(
         },
         confirmButton = {
             TextButton(onClick = { if (text.trim() == entry && uncertain) onConfirm() else onSave(text) }) {
-                Text(if (uncertain && text.trim() == entry) "C’est bon" else "Enregistrer")
+                Text(stringResource(if (uncertain && text.trim() == entry) R.string.fridge_ok else R.string.save))
             }
         },
-        dismissButton = { TextButton(onClick = onRemove) { Text("Retirer") } }
+        dismissButton = { TextButton(onClick = onRemove) { Text(stringResource(R.string.remove)) } }
     )
 }
 
@@ -496,28 +535,29 @@ private fun GenerateCard(state: FridgeUiState, viewModel: FridgeViewModel, promi
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.primary)
                 Text(
-                    if (prominent) "Rien ne convient ? L’IA invente une recette" else "Envie d’autre chose ?",
+                    stringResource(if (prominent) R.string.fridge_invent_prominent else R.string.fridge_invent_other),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f)
                 )
             }
             Text(
-                "Avec ce que vous avez (sel, poivre, huile, beurre, sucre, farine comptés). " +
-                    "Elle cuit en arrière-plan " +
-                    "et arrive dans votre bibliothèque.",
+                stringResource(R.string.fridge_invent_detail),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { viewModel.setServings(state.servings - 1) }) {
-                    Icon(Icons.Rounded.Remove, contentDescription = "Moins de personnes")
+                    Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.detail_fewer_servings))
                 }
-                Text("${state.servings} pers.", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    pluralStringResource(R.plurals.servings_short, state.servings, state.servings),
+                    style = MaterialTheme.typography.labelLarge
+                )
                 IconButton(onClick = { viewModel.setServings(state.servings + 1) }) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Plus de personnes")
+                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.detail_more_servings))
                 }
                 PrimaryButton(
-                    "Inventer",
+                    stringResource(R.string.fridge_invent),
                     onClick = viewModel::generate,
                     loading = state.generating,
                     icon = Icons.Rounded.AutoAwesome,
@@ -555,7 +595,12 @@ private fun FridgeCard(result: FridgeResult, onOpen: () -> Unit, onAddMissing: (
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        "${result.match.matchedCount} ingrédient(s) sur ${result.total}",
+                        pluralStringResource(
+                            R.plurals.fridge_matched,
+                            result.total,
+                            result.match.matchedCount,
+                            result.total
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant
                     )
@@ -568,18 +613,22 @@ private fun FridgeCard(result: FridgeResult, onOpen: () -> Unit, onAddMissing: (
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Rounded.CheckCircle, null, tint = colors.primary, modifier = Modifier.size(18.dp))
-                    Text("Vous avez tout !", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                    Text(
+                        stringResource(R.string.fridge_have_all),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.primary
+                    )
                 }
             } else {
                 Text(
-                    "Il manque : ${result.missingNames.joinToString(", ")}",
+                    stringResource(R.string.fridge_missing, result.missingNames.joinToString(", ")),
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
                 TextButton(onClick = onAddMissing, contentPadding = PaddingValues(horizontal = 4.dp)) {
                     Icon(Icons.Rounded.AddShoppingCart, null, modifier = Modifier.size(18.dp))
-                    Text("Ajouter les manquants aux courses", modifier = Modifier.padding(start = 6.dp))
+                    Text(stringResource(R.string.fridge_add_missing), modifier = Modifier.padding(start = 6.dp))
                 }
             }
         }

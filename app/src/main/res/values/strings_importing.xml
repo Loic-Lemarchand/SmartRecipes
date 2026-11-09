@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="import_images_skipped">
+        <item quantity="one">%1$d images max: %2$d ignored.</item>
+        <item quantity="other">%1$d images max: %2$d ignored.</item>
+    </plurals>
+    <string name="import_image_unreadable">An image couldn’t be read.</string>
+    <string name="import_none_link">No recipe found on this page.</string>
+    <string name="import_none_images">No recipe found in these images.</string>
+    <string name="import_none_text">No recipe found in this text.</string>
+    <string name="import_page_unreadable">This page can’t be read. Try a screenshot of the recipe.</string>
+    <string name="import_page_unreachable">Can’t open this page. Check the link.</string>
+    <string name="import_quota">Import quota reached. Try again later.</string>
+    <string name="import_ai_unavailable">The analysis service is unavailable. Try again.</string>
+    <string name="import_network">No connection. Check your network.</string>
+    <string name="import_invalid_link">This link isn’t valid.</string>
+    <string name="import_invalid_images">These images can’t be read.</string>
+    <string name="import_invalid_text">This text can’t be analysed.</string>
+    <string name="import_failed">Couldn’t import this recipe. Try again.</string>
+    <string name="import_start">Start cooking it</string>
+    <string name="import_reading_file">Reading the file…</string>
+    <string name="import_file">Recipe file</string>
+    <string name="import_file_detail">Received from someone (.smartrecipes): no AI, with photos</string>
+    <string name="import_text_too_long">Text too long: %1$d characters, %2$d max. Keep the title, ingredients and steps.</string>
+    <string name="import_hint_text">The recipe cooks in the background: the AI extracts the title, ingredients and steps, and you’re notified when it’s ready (at least %1$d characters).</string>
+    <string name="import_hint_link">The recipe cooks in the background: read from the page, or by the AI if the site doesn’t describe it. You’re notified when it’s ready.</string>
+    <string name="import_hint_images">Up to %1$d images, in recipe order: book pages, a handwritten card, successive screenshots of a website or a video. The AI reads them in the background and lets you know when the recipe is ready.</string>
+    <string name="import_source_text">Paste text</string>
+    <string name="import_source_text_detail">Note, message, PDF</string>
+    <string name="import_source_link">Web link</string>
+    <string name="import_source_link_detail">Blog, recipe site</string>
+    <string name="import_source_camera">Take a photo</string>
+    <string name="import_source_camera_detail">Book, card, screen</string>
+    <string name="import_source_screenshots">Screenshots</string>
+    <string name="import_source_screenshots_detail">Gallery, %1$d max</string>
+    <string name="import_text_label">Recipe text</string>
+    <string name="import_text_placeholder">Paste the recipe here: title, ingredients, steps…</string>
+    <string name="import_link_label">Recipe link</string>
+    <string name="import_link_invalid">The link must start with http:// or https://</string>
+    <string name="import_clipboard_link">Import the copied link?</string>
+    <string name="yes">Yes</string>
+    <string name="import_images_count">Images · %1$d of %2$d</string>
+    <string name="import_remove_image">Remove image %1$d</string>
+    <string name="import_images_empty">Photograph the recipe page, or choose screenshots from your gallery.</string>
+    <string name="validation_title">Check before saving</string>
+    <string name="abandon">Discard</string>
+    <string name="validation_save">Save recipe</string>
+    <string name="validation_fallback">Simplified analysis (AI unavailable): check the ingredients and steps.</string>
+    <string name="validation_low_confidence">Check carefully: the extraction is unreliable.</string>
+    <string name="title">Title</string>
+    <string name="title_required">A title is required</string>
+    <string name="description">Description</string>
+    <string name="ingredients_count">Ingredients · %1$d</string>
+    <string name="validation_abandon_title">Discard the import?</string>
+    <string name="changes_lost">Your changes will be lost.</string>
+    <string name="continue_action">Continue</string>
+</resources>

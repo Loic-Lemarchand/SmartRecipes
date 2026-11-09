@@ -21,7 +21,9 @@ data class UserPreferences(
     val pantryStaples: Set<String>,
     val smartCollectionsEnabled: Boolean,
     val clipboardImportEnabled: Boolean,
-    val updatedAt: Instant
+    val updatedAt: Instant,
+    /** « Mon frigo », dans l'ordre de saisie : suit le compte d'un appareil à l'autre. */
+    val fridgeItems: List<String> = emptyList()
 )
 
 /** Session d'un appareil lié (téléphone ou montre), design §3.3, §4.6. */

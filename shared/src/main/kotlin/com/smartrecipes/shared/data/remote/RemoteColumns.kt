@@ -11,7 +11,7 @@ object RemoteColumns {
         "id", "owner_id", "visibility", "origin", "forked_from_id", "source_url",
         "source_url_normalized", "source_name", "title", "description", "servings",
         "prep_time", "cook_time", "total_time", "difficulty", "cuisine", "image_path",
-        "thumb_path", "tags", "diet_flags", "language", "cooked_count",
+        "thumb_path", "image_credit", "tags", "diet_flags", "language", "cooked_count",
         "created_at", "updated_at", "deleted_at", "synced_at"
     )
 
@@ -77,7 +77,7 @@ object RemoteColumns {
 
     val USER_PREFERENCES = listOf(
         "id", "owner_id", "unit_system", "language", "default_servings", "diet_flags",
-        "pantry_staples", "smart_collections_enabled", "created_at", "updated_at",
+        "pantry_staples", "smart_collections_enabled", "fridge_items", "created_at", "updated_at",
         "deleted_at", "synced_at"
     )
 

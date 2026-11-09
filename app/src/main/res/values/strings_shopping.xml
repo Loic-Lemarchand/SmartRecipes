@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aisle_produce">Fruit &amp; vegetables</string>
+    <string name="aisle_meat_fish">Meat &amp; fish</string>
+    <string name="aisle_dairy">Dairy</string>
+    <string name="aisle_bakery">Bakery</string>
+    <string name="aisle_grocery">Grocery</string>
+    <string name="aisle_spices">Spices &amp; condiments</string>
+    <string name="aisle_frozen">Frozen</string>
+    <string name="aisle_drinks">Drinks</string>
+    <string name="aisle_household">Household</string>
+    <string name="aisle_other">Other</string>
+    <string name="shopping_no_ingredients">These recipes have no ingredients.</string>
+    <string name="shopping_tidy_unavailable">Tidying is unavailable right now: the list stays as it is.</string>
+    <plurals name="shopping_duplicates">
+        <item quantity="one">%d duplicate merged</item>
+        <item quantity="other">%d duplicates merged</item>
+    </plurals>
+    <string name="shopping_tidied_merged">List tidied: %1$s.</string>
+    <string name="shopping_tidied_updated">List tidied: names and aisles fixed.</string>
+    <string name="shopping_already_tidy">The list is already tidy.</string>
+    <plurals name="shopping_added">
+        <item quantity="one">%d item added</item>
+        <item quantity="other">%d items added</item>
+    </plurals>
+    <string name="shopping_added_to_list">%1$s to the list.</string>
+    <string name="shopping_added_merged">%1$s, %2$s by the AI.</string>
+    <string name="shopping_added_tidied">%1$s and tidied by the AI.</string>
+    <string name="shopping_empty">List is empty</string>
+    <string name="shopping_empty_detail">Add recipes: their ingredients are combined and sorted by aisle.</string>
+    <string name="shopping_add_recipes">Add recipes</string>
+    <string name="shopping_in_basket">In the basket · %1$d</string>
+    <string name="shopping_pick_recipes">Choose recipes</string>
+    <plurals name="shopping_add_n_recipes">
+        <item quantity="one">Add %d recipe</item>
+        <item quantity="other">Add %d recipes</item>
+    </plurals>
+    <string name="shopping_nothing_to_buy">Nothing to buy</string>
+    <plurals name="shopping_to_buy">
+        <item quantity="one">%d item to buy</item>
+        <item quantity="other">%d items to buy</item>
+    </plurals>
+    <string name="shopping_title">Shopping</string>
+    <string name="shopping_tidy">Tidy with AI</string>
+    <string name="planning_title">Weekly plan</string>
+    <string name="shopping_add_item">Add an item…</string>
+    <string name="delete_item">Delete %1$s</string>
+    <string name="shopping_tidying">The AI is tidying your list: duplicates, names and aisles…</string>
+</resources>

@@ -31,11 +31,21 @@ interface RecipeDao {
     @Query("SELECT * FROM recipes WHERE id = :id AND deleted_at IS NULL")
     suspend fun findById(id: String): RecipeEntity?
 
-    @Query("SELECT * FROM recipes WHERE id = :id AND deleted_at IS NULL")
+    /*
+     * Les sous-requêtes sur `ingredients` et `steps` ne filtrent rien : elles font suivre ces
+     * tables par Room. Sans elles, des ingrédients ou étapes arrivés après la recette (premier
+     * sync, montre) ne rafraîchissaient pas l'écran, qui gardait une recette vide.
+     */
+    @Query(
+        "SELECT * FROM recipes WHERE id = :id AND deleted_at IS NULL " +
+            "AND (SELECT COUNT(*) FROM ingredients WHERE recipe_id = :id) >= 0 " +
+            "AND (SELECT COUNT(*) FROM steps WHERE recipe_id = :id) >= 0"
+    )
     fun observeById(id: String): Flow<RecipeEntity?>
 
     @Query(
         "SELECT * FROM recipes WHERE deleted_at IS NULL " +
+            "AND (SELECT COUNT(*) FROM ingredients) >= 0 AND (SELECT COUNT(*) FROM steps) >= 0 " +
             "ORDER BY updated_at DESC"
     )
     fun observeAll(): Flow<List<RecipeEntity>>

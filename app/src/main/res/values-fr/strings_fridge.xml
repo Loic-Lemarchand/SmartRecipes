@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fridge_scan_none">Aucun aliment reconnu. Essayez une photo plus nette, porte grande ouverte.</string>
+    <string name="fridge_scan_nothing_new">Rien de nouveau : tout était déjà dans la liste.</string>
+    <plurals name="fridge_scan_added">
+        <item quantity="one">%d aliment ajouté. Retirez ou corrigez ce qui ne va pas.</item>
+        <item quantity="other">%d aliments ajoutés. Retirez ou corrigez ce qui ne va pas.</item>
+    </plurals>
+    <plurals name="fridge_scan_added_short">
+        <item quantity="one">%d aliment ajouté</item>
+        <item quantity="other">%d aliments ajoutés</item>
+    </plurals>
+    <string name="fridge_scan_added_check">%1$s, %2$d à vérifier (en pointillés).</string>
+    <string name="fridge_generating">La recette est en cuisson : elle arrivera dans votre bibliothèque.</string>
+    <plurals name="shopping_items_added">
+        <item quantity="one">%d article ajouté aux courses</item>
+        <item quantity="other">%d articles ajoutés aux courses</item>
+    </plurals>
+    <string name="fridge_scan_none_photo">Aucun aliment reconnu sur la photo.</string>
+    <string name="fridge_subtitle">Ce que j’ai sous la main</string>
+    <string name="fridge_photo">Photographier le frigo</string>
+    <string name="fridge_clear">Vider</string>
+    <string name="fridge_empty">Qu’avez-vous sous la main ?</string>
+    <string name="fridge_empty_detail">Ajoutez quelques ingrédients : les recettes de votre bibliothèque sont classées selon ce qui manque. Sel, poivre, huile, sucre et eau sont toujours comptés.</string>
+    <string name="fridge_no_match">Aucune recette de votre bibliothèque n’utilise ces ingrédients.</string>
+    <string name="fridge_photo_title">Photographiez votre frigo</string>
+    <string name="fridge_photo_detail">Frigo ouvert, placards, congélateur : l’IA repère les aliments et remplit la liste. Vous corrigez ensuite ce qui ne va pas.</string>
+    <string name="photo">Photo</string>
+    <string name="gallery">Galerie</string>
+    <string name="close">Fermer</string>
+    <string name="fridge_retake">Reprendre une photo</string>
+    <string name="fridge_scanning_1">L’IA regarde votre frigo…</string>
+    <string name="fridge_scanning_2">Elle repère les aliments…</string>
+    <string name="fridge_scanning_3">Elle lit les étiquettes…</string>
+    <string name="fridge_scanning_4">Elle prépare la liste…</string>
+    <string name="fridge_input_placeholder">Ajouter un ingrédient : œufs, tomates…</string>
+    <string name="add">Ajouter</string>
+    <string name="fridge_uncertain_hint">En orange : à vérifier. Touchez un aliment pour le corriger.</string>
+    <string name="remove_item">Retirer %1$s</string>
+    <string name="fridge_to_check">À vérifier</string>
+    <string name="fridge_fix">Corriger</string>
+    <string name="fridge_ok">C’est bon</string>
+    <string name="fridge_invent_prominent">Rien ne convient ? L’IA invente une recette</string>
+    <string name="fridge_invent_other">Envie d’autre chose ?</string>
+    <string name="fridge_invent_detail">Avec ce que vous avez (sel, poivre, huile, beurre, sucre, farine comptés). Elle cuit en arrière-plan et arrive dans votre bibliothèque.</string>
+    <string name="fridge_invent">Inventer</string>
+    <plurals name="fridge_matched">
+        <item quantity="one">%1$d ingrédient sur %2$d</item>
+        <item quantity="other">%1$d ingrédients sur %2$d</item>
+    </plurals>
+    <string name="fridge_have_all">Vous avez tout !</string>
+    <string name="fridge_missing">Il manque : %1$s</string>
+    <string name="fridge_add_missing">Ajouter les manquants aux courses</string>
+    <string name="fridge_try_example">Essayer avec une photo d’exemple</string>
+</resources>

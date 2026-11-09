@@ -3,11 +3,13 @@ package com.smartrecipes.mobile.kitchen
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
 import com.smartrecipes.shared.domain.model.CookingJob
 import com.smartrecipes.shared.domain.model.CookingSource
 import com.smartrecipes.shared.domain.model.CookingStatus
 import com.smartrecipes.shared.domain.repository.CookingJobRepository
 import com.smartrecipes.shared.domain.usecase.recipe.ObserveRecipe
+import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import java.util.UUID
@@ -24,26 +26,28 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Message d'échec d'une cuisson, selon le code enregistré par le worker. */
-fun CookingJob.failureMessage(): String = when (errorCode) {
-    "NoRecipeFound" -> when (source) {
-        CookingSource.LINK -> "Aucune recette trouvée sur cette page."
-        CookingSource.IMAGES -> "Aucune recette lisible sur ces images. Essayez une photo plus nette, bien éclairée."
-        CookingSource.GENERATED -> "Pas de recette possible avec ces ingrédients. Ajoutez-en quelques-uns et réessayez."
-        CookingSource.TEXT -> "Aucune recette trouvée dans ce texte."
+fun CookingJob.failureMessage(): UiText = UiText.of(
+    when (errorCode) {
+        "NoRecipeFound" -> when (source) {
+            CookingSource.LINK -> R.string.import_none_link
+            CookingSource.IMAGES -> R.string.job_fail_images
+            CookingSource.GENERATED -> R.string.job_fail_generated
+            CookingSource.TEXT -> R.string.import_none_text
+        }
+        "SourceInaccessible" -> R.string.job_fail_page
+        "QuotaExceeded" -> R.string.job_fail_quota
+        "Network" -> R.string.job_fail_network
+        "Unauthorized" -> R.string.error_sign_in_again
+        "InvalidInput" -> when (source) {
+            CookingSource.LINK -> R.string.import_invalid_link
+            CookingSource.IMAGES -> R.string.job_fail_images_invalid
+            CookingSource.GENERATED -> R.string.job_fail_generated_invalid
+            CookingSource.TEXT -> R.string.import_invalid_text
+        }
+        IMAGES_MISSING -> R.string.job_fail_images_missing
+        else -> R.string.job_fail_generic
     }
-    "SourceInaccessible" -> "Impossible d’ouvrir cette page. Essayez une capture d’écran de la recette."
-    "QuotaExceeded" -> "Quota d’imports du jour atteint. Réessayez demain."
-    "Network" -> "Pas de connexion. Réessayez quand vous serez en ligne."
-    "Unauthorized" -> "Veuillez vous reconnecter."
-    "InvalidInput" -> when (source) {
-        CookingSource.LINK -> "Ce lien n’est pas valide."
-        CookingSource.IMAGES -> "Ces images ne peuvent pas être lues (trop lourdes ou d’un format inconnu)."
-        CookingSource.GENERATED -> "Ces ingrédients ne peuvent pas être utilisés."
-        CookingSource.TEXT -> "Ce texte ne peut pas être analysé."
-    }
-    IMAGES_MISSING -> "Les images ne sont plus sur l’appareil. Supprimez cette cuisson et importez-les à nouveau."
-    else -> "La cuisson a raté. Réessayez."
-}
+)
 
 /** Page d'une recette en cuisson (route `kitchen/{jobId}`). */
 @HiltViewModel
@@ -78,9 +82,9 @@ data class KitchenAnnouncement(
     val jobId: UUID,
     val ready: Boolean,
     val recipeId: String?,
-    val title: String,
+    val title: UiText,
     val analyzedLocally: Boolean,
-    val failure: String?
+    val failure: UiText?
 )
 
 /**
@@ -111,7 +115,7 @@ class KitchenPopupViewModel @Inject constructor(
                     jobId = job.id,
                     ready = true,
                     recipeId = job.recipeId.toString(),
-                    title = recipe?.title?.ifBlank { null } ?: job.previewTitle(),
+                    title = recipe?.title?.ifBlank { null }?.let(UiText::Raw) ?: job.previewTitle(),
                     analyzedLocally = job.analyzedLocally,
                     failure = null
                 )

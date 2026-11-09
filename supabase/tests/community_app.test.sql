@@ -1,7 +1,7 @@
 -- community_app.test.sql — étape C3 (20261104000003) : pseudo public, ma publication, variantes
 -- du plat d'une recette privée. Ids au préfixe c2…/d2….
 begin;
-select plan(13);
+select plan(16);
 
 -- H : auteur ; I : autre auteur ; J : pseudo « Julie » déjà pris.
 insert into auth.users (id, aud, role, email, created_at) values
@@ -81,6 +81,23 @@ select is((select count(*)::int from public.community_recipe_variants('d2000000-
 select is((select count(*)::int from public.community_my_publication('d2000000-0000-4000-8000-000000000004'))
         + (select count(*)::int from public.community_recipe_variants('d2000000-0000-4000-8000-000000000004')), 0,
   'Recette d''un autre : rien');
+
+-- (5) Correspondance par mots (20261109000001) : plats proches, titre envoyé par le téléphone.
+reset role;
+select status from public.community_submit_version('c2000000-0000-4000-8000-00000000000b',
+  'd2000000-0000-4000-8000-000000000097', null, null, 'Crêpes Suzette', pg_temp.content('Crêpes Suzette'), null, 0.9);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c2000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+select is(public.community_dish_words('les vraies cookies ultimes aux eclats de chocolat'),
+  array['cookie', 'eclat', 'chocolat'], 'Mots du plat : mots vides et de présentation retirés, singulier');
+select results_eq(
+  $$select match_kind, count(*)::int from public.community_recipe_variants('d2000000-0000-4000-8000-000000000002')
+     group by match_kind order by match_kind$$,
+  $$values ('related'::text, 1), ('same'::text, 2)$$,
+  '« Crêpes à la bière » : plat « Crêpes », puis « Crêpes Suzette » en plat proche');
+select is((select count(*)::int from public.community_recipe_variants('d2000000-0000-4000-8000-000000000003',
+            p_title => 'Les vraies crêpes faciles') where match_kind = 'same'), 2,
+  'Titre du téléphone (recette pas encore envoyée ou renommée) : plat « Crêpes »');
 
 select finish();
 rollback;

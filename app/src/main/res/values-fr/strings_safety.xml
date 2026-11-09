@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_author">Masquer cet auteur</string>
+    <string name="block_author_title">Masquer @%1$s ?</string>
+    <string name="block_author_detail">Ses recettes n’apparaîtront plus dans la communauté sur ce téléphone. Vous pourrez les réafficher dans les Réglages.</string>
+    <string name="block_author_confirm">Masquer</string>
+    <string name="blocked_authors">Auteurs masqués</string>
+    <string name="blocked_authors_detail">%1$d masqué(s) · toucher pour les réafficher</string>
+    <string name="photo_credit">Photo : %1$s (%2$s)</string>
+    <string name="photo_credit_unknown">auteur inconnu</string>
+    <string name="ai_illustration_label">Illustration générée par l’IA</string>
+    <string name="ai_recipe_label">Recette inventée par l’IA : vérifiez les quantités, la cuisson et les allergènes.</string>
+    <string name="ai_report">Signaler ce résultat</string>
+    <string name="ai_report_title">Signaler ce résultat de l’IA</string>
+    <string name="ai_report_offensive">Choquant ou inapproprié</string>
+    <string name="ai_report_dangerous">Dangereux (sécurité alimentaire, allergènes)</string>
+    <string name="ai_report_wrong">Faux ou absurde</string>
+    <string name="ai_report_other">Autre</string>
+    <string name="ai_report_note">Précisions (facultatif)</string>
+    <string name="ai_report_send">Envoyer</string>
+    <string name="ai_report_sent">Merci, le signalement a été envoyé.</string>
+    <string name="ai_report_failed">Signalement non envoyé. Vérifiez la connexion.</string>
+    <string name="admin_ai_reports">Résultats de l’IA signalés</string>
+    <string name="admin_ai_reports_none">Aucun résultat de l’IA signalé.</string>
+    <string name="admin_ai_close">Traité</string>
+    <string name="admin_suspend">Suspendre l’auteur</string>
+    <string name="admin_suspend_confirm">Suspendre cet auteur ? Toutes ses recettes publiques seront masquées ; il ne pourra plus publier, noter ni signaler.</string>
+    <string name="admin_suspended">Auteur suspendu.</string>
+    <string name="admin_action_failed">L’action a échoué. Réessayez.</string>
+</resources>

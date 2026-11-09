@@ -44,7 +44,8 @@ data class RecipeEntity(
     @ColumnInfo(name = "cooked_count") val cookedCount: Int,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "image_credit") val imageCredit: String? = null
 )
 
 /** Entité Room de la table `ingredients` (design §7.1). Pas de `@ForeignKey` ; index sur le parent. */

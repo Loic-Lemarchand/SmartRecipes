@@ -1,5 +1,6 @@
 package com.smartrecipes.mobile.importing
 
+import com.smartrecipes.mobile.R
 import com.smartrecipes.shared.domain.model.ImportError
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -82,20 +83,20 @@ class ImportUiStateTest {
     @Test
     fun `message adapte a la source`() {
         assertEquals(
-            "Aucune recette trouvée sur ces images.",
+            R.string.import_none_images,
             ImportViewModel.messageFor(ImportError.NoRecipeFound, ImportSource.IMAGES)
         )
         assertEquals(
-            "Aucune recette trouvée sur cette page.",
+            R.string.import_none_link,
             ImportViewModel.messageFor(ImportError.NoRecipeFound, ImportSource.LINK)
         )
         assertEquals(
-            "Aucune recette trouvée dans ce texte.",
+            R.string.import_none_text,
             ImportViewModel.messageFor(ImportError.NoRecipeFound, ImportSource.TEXT)
         )
-        assertTrue(
+        assertEquals(
+            R.string.import_page_unreadable,
             ImportViewModel.messageFor(ImportError.SourceInaccessible(screenshotHint = true), ImportSource.LINK)
-                .contains("capture")
         )
     }
 }

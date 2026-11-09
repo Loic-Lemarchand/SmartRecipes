@@ -77,6 +77,15 @@ interface ProfileRepository {
 interface PreferencesRepository {
     fun observePreferences(): Flow<UserPreferences>
     suspend fun update(preferences: UserPreferences)
+
+    /**
+     * Remplace « Mon frigo » par `transform(liste actuelle)`, lu et écrit dans la même transaction
+     * (deux ajouts rapprochés ne s'écrasent pas). Renvoie la nouvelle liste, ou null sans utilisateur.
+     */
+    suspend fun updateFridge(transform: (List<String>) -> List<String>): List<String>?
+
+    /** Déconnexion : efface la copie locale ; la connexion suivante la relit depuis le compte. */
+    suspend fun clearLocalCopy()
 }
 
 /** Recettes en cuisson (imports analysés en arrière-plan), local à l'appareil. */
@@ -88,7 +97,18 @@ interface CookingJobRepository {
         source: com.smartrecipes.shared.domain.model.CookingSource,
         input: String
     ): com.smartrecipes.shared.domain.model.CookingJob
-    suspend fun markReady(id: java.util.UUID, recipeId: RecipeId, analyzedLocally: Boolean)
+
+    /**
+     * Recette enregistrée. [sourceText] : texte analysé sur l'appareil (analyse locale), gardé dans
+     * la tâche pour « Améliorer avec l'IA » ; il remplace alors l'entrée (photos comprises).
+     */
+    suspend fun markReady(id: java.util.UUID, recipeId: RecipeId, analyzedLocally: Boolean, sourceText: String? = null)
+
+    /** Tâche dont la recette [recipeId] vient d'une analyse locale (texte gardé), sinon null. */
+    fun observeLocalAnalysis(recipeId: RecipeId): Flow<com.smartrecipes.shared.domain.model.CookingJob?>
+
+    /** La recette [recipeId] a été relue par l'IA : plus d'analyse locale à améliorer. */
+    suspend fun clearLocalAnalysis(recipeId: RecipeId)
     suspend fun markFailed(id: java.util.UUID, code: String)
     suspend fun markSeen(id: java.util.UUID)
     suspend fun restart(id: java.util.UUID)
@@ -96,7 +116,17 @@ interface CookingJobRepository {
 }
 
 interface ImportRepository {
+    /** Texte collé : analyse par l'IA, analyse locale en repli si l'IA échoue. */
     suspend fun parseText(text: String): ImportDraft
+
+    /**
+     * Premier essai des imports gratuits (2026-11-09) : analyse sur l'appareil seulement, sans IA
+     * ni quota ; null si le résultat n'est pas assez complet (l'IA prend alors le relais).
+     */
+    suspend fun parseTextLocally(text: String): ImportDraft?
+
+    /** « Améliorer avec l'IA » : analyse par l'IA seulement, sans repli local (l'erreur remonte). */
+    suspend fun parseTextWithAi(text: String): ImportDraft
     suspend fun parseUrl(url: String): ImportDraft
 
     /** Photos ou captures d'écran (JPEG), dans l'ordre : lues par l'IA (design §10.1). */
@@ -108,6 +138,12 @@ interface ImportRepository {
 
 interface AuthRepository {
     val isSignedIn: Flow<Boolean>
+
+    /** Invité (session anonyme) ; faux pour un compte. Application utilisable sans compte (2026-11-07). */
+    val isGuest: Flow<Boolean>
+
+    /** Sans session, crée un invité (hors ligne : réessayé au prochain appel). */
+    suspend fun ensureSession()
     suspend fun signInWithGoogle(idToken: String)
     suspend fun signInWithEmail(email: String, password: String)
     suspend fun signOut()

@@ -32,9 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.library.RecipeCard
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.EmptyState
@@ -81,24 +83,29 @@ fun CollectionDetailScreen(
         topBar = {
             ScreenHeader(
                 title = listOfNotNull(collection.emoji, collection.name).joinToString(" "),
-                subtitle = countLabel(summary.recipes.size, "recette", "recettes"),
+                subtitle = countLabel(summary.recipes.size, R.string.recipes_count_zero, R.plurals.recipes_count),
                 onBack = onBack,
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
             ) {
                 Box {
                     CircleIconButton(
                         Icons.Rounded.MoreVert,
-                        contentDescription = "Plus d’options",
+                        contentDescription = stringResource(R.string.more_options),
                         onClick = { menuOpen = true },
                         modifier = Modifier.testTag(CollectionDetailTestTags.MENU)
                     )
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(text = { Text("Renommer") }, onClick = {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, onClick = {
                             menuOpen = false
                             renaming = true
                         })
                         DropdownMenuItem(
-                            text = { Text("Supprimer la collection", color = MaterialTheme.colorScheme.error) },
+                            text = {
+                                Text(
+                                    stringResource(R.string.collections_delete),
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            },
                             onClick = {
                                 menuOpen = false
                                 confirmDelete = true
@@ -111,7 +118,7 @@ fun CollectionDetailScreen(
         bottomBar = {
             if (summary.recipes.isNotEmpty()) {
                 PrimaryButton(
-                    "Ajouter des recettes",
+                    stringResource(R.string.shopping_add_recipes),
                     onClick = { picking = true },
                     icon = Icons.Rounded.Add,
                     modifier = Modifier
@@ -127,11 +134,11 @@ fun CollectionDetailScreen(
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 EmptyState(
                     icon = Icons.Outlined.GridView,
-                    title = "Collection vide",
-                    message = "Choisissez des recettes de votre bibliothèque à ranger ici."
+                    title = stringResource(R.string.collections_empty),
+                    message = stringResource(R.string.collections_empty_detail)
                 ) {
                     PrimaryButton(
-                        "Ajouter des recettes",
+                        stringResource(R.string.shopping_add_recipes),
                         onClick = { picking = true },
                         icon = Icons.Rounded.Add,
                         modifier = Modifier.testTag(CollectionDetailTestTags.ADD)
@@ -155,7 +162,7 @@ fun CollectionDetailScreen(
 
     if (picking) {
         RecipePickerSheet(
-            title = "Recettes de « ${collection.name} »",
+            title = stringResource(R.string.collections_recipes_of, collection.name),
             recipes = state.library,
             selected = state.memberIds,
             onToggle = viewModel::toggle,
@@ -165,8 +172,8 @@ fun CollectionDetailScreen(
 
     if (renaming) {
         CollectionEditorDialog(
-            title = "Renommer la collection",
-            confirmLabel = "Enregistrer",
+            title = stringResource(R.string.collections_rename),
+            confirmLabel = stringResource(R.string.save),
             initialName = collection.name,
             initialEmoji = collection.emoji,
             onConfirm = { name, emoji ->
@@ -181,15 +188,19 @@ fun CollectionDetailScreen(
         AlertDialog(
             modifier = Modifier.testTag(CollectionDetailTestTags.DELETE_DIALOG),
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Supprimer « ${collection.name} » ?") },
-            text = { Text("Les recettes restent dans votre bibliothèque.") },
+            title = { Text(stringResource(R.string.collections_delete_title, collection.name)) },
+            text = { Text(stringResource(R.string.collections_delete_detail)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     viewModel.delete()
-                }) { Text("Supprimer", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Annuler") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { confirmDelete = false }
+                ) { Text(stringResource(R.string.cancel)) }
+            }
         )
     }
 }

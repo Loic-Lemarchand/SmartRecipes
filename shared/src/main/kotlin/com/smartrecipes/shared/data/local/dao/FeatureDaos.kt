@@ -109,11 +109,20 @@ interface PreferencesDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(prefs: UserPreferencesEntity)
 
-    @Query("SELECT * FROM user_preferences WHERE deleted_at IS NULL LIMIT 1")
-    fun observe(): Flow<UserPreferencesEntity?>
+    /**
+     * Toutes les lignes : le dépôt garde celle de l'utilisateur courant. Corrigé le 2026-11-08 : « LIMIT 1 »
+     * renvoyait la première ligne venue (ancien invité, autre compte) ; « Mon frigo » affichait alors
+     * une autre liste que celle où il écrivait, et ajouts et photos semblaient sans effet.
+     */
+    @Query("SELECT * FROM user_preferences WHERE deleted_at IS NULL")
+    fun observeAll(): Flow<List<UserPreferencesEntity>>
 
     @Query("SELECT * FROM user_preferences WHERE owner_id = :ownerId AND deleted_at IS NULL")
     suspend fun find(ownerId: String): UserPreferencesEntity?
+
+    /** Déconnexion : la copie locale disparaît, la ligne du compte reste sur le serveur. */
+    @Query("DELETE FROM user_preferences")
+    suspend fun clear()
 }
 
 /** Profil public minimal (une ligne), design §13.1. */

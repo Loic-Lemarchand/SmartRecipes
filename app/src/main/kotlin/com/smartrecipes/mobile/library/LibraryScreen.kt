@@ -51,19 +51,24 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.community.PseudoDialog
 import com.smartrecipes.mobile.files.ExportSheet
 import com.smartrecipes.mobile.kitchen.CookingCard
@@ -97,6 +102,8 @@ fun LibraryScreen(
     actions: LibraryActionsViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Texte du champ tenu par Compose : chaque lettre s'affiche aussitôt, le filtrage suit en arrière-plan.
+    var searchText by rememberSaveable { mutableStateOf(viewModel.query.value) }
     val selection by actions.state.collectAsStateWithLifecycle()
     val pseudo by actions.pseudo.collectAsStateWithLifecycle()
     var filtersOpen by remember { mutableStateOf(false) }
@@ -104,12 +111,14 @@ fun LibraryScreen(
     val brand = SmartRecipesTheme.brand
     val snackbar = remember { SnackbarHostState() }
     val selecting = selection.selecting
+    val context = LocalContext.current
+    val importLabel = stringResource(R.string.import_recipe)
     val visibleIds = state.recipes.map { it.id }
 
     LaunchedEffect(state.recipes) { actions.onDisplayed(state.recipes) }
     LaunchedEffect(selection.message) {
         selection.message?.let {
-            snackbar.showSnackbar(it)
+            snackbar.showSnackbar(it.resolve(context))
             actions.consumeMessage()
         }
     }
@@ -134,14 +143,19 @@ fun LibraryScreen(
                 ExtendedFloatingActionButton(
                     onClick = onImport,
                     icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                    text = { Text("Importer", style = MaterialTheme.typography.labelLarge) },
+                    text = {
+                        Text(
+                            stringResource(R.string.import_action),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    },
                     containerColor = brand.accent,
                     contentColor = brand.onAccent,
                     shape = RoundedCornerShape(18.dp),
                     // Libellé explicite : le texte du bouton étendu n'était pas lu par TalkBack.
                     modifier = Modifier
                         .testTag(LibraryTestTags.FAB)
-                        .semantics { contentDescription = "Importer une recette" }
+                        .semantics { contentDescription = importLabel }
                 )
             }
         }
@@ -150,18 +164,28 @@ fun LibraryScreen(
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 EmptyState(
                     icon = Icons.AutoMirrored.Rounded.MenuBook,
-                    title = "Votre bibliothèque est vide",
-                    message = "Importez une recette depuis un texte, ou écrivez la vôtre.",
+                    title = stringResource(R.string.library_empty),
+                    message = stringResource(R.string.library_empty_detail),
                     modifier = Modifier.testTag(LibraryTestTags.EMPTY)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         PrimaryButton(
-                            "Importer une recette",
+                            stringResource(R.string.import_recipe),
                             onClick = onImport,
                             icon = Icons.Rounded.Add,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        SecondaryButton("Écrire une recette", onClick = onCreate, modifier = Modifier.fillMaxWidth())
+                        SecondaryButton(
+                            stringResource(R.string.write_recipe),
+                            onClick = onCreate,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        // Mon frigo ne dépend pas des recettes : accessible même bibliothèque vide (2026-11-09).
+                        SecondaryButton(
+                            stringResource(R.string.fridge_title),
+                            onClick = onOpenFridge,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }
@@ -198,7 +222,10 @@ fun LibraryScreen(
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                SearchField(query = state.query, onQueryChanged = viewModel::onQueryChanged)
+                SearchField(query = searchText, onQueryChanged = {
+                    searchText = it
+                    viewModel.onQueryChanged(it)
+                })
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 TagFilterRow(
@@ -212,8 +239,8 @@ fun LibraryScreen(
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     EmptyState(
                         icon = Icons.Rounded.SearchOff,
-                        title = "Aucune recette trouvée",
-                        message = "Essayez un autre mot ou retirez une étiquette.",
+                        title = stringResource(R.string.library_no_results),
+                        message = stringResource(R.string.library_no_results_detail),
                         modifier = Modifier.padding(top = 32.dp)
                     )
                 }
@@ -295,7 +322,7 @@ private fun Header(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (count == 1) "1 recette" else "$count recettes",
+                    pluralStringResource(R.plurals.recipes_count, count, count),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -306,7 +333,7 @@ private fun Header(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        "Sélectionner",
+                        stringResource(R.string.select),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
@@ -316,16 +343,26 @@ private fun Header(
                     )
                 }
             }
-            Text("Mes recettes", style = MaterialTheme.typography.headlineLarge)
+            Text(stringResource(R.string.library_title), style = MaterialTheme.typography.headlineLarge)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircleIconButton(Icons.Outlined.Kitchen, contentDescription = "Mon frigo", onClick = onFridge)
+            CircleIconButton(
+                Icons.Outlined.Kitchen,
+                contentDescription = stringResource(R.string.fridge_title),
+                onClick = onFridge
+            )
             CircleIconButton(
                 if (layout == LibraryLayout.GRID) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
-                contentDescription = if (layout == LibraryLayout.GRID) "Afficher en liste" else "Afficher en grille",
+                contentDescription = stringResource(
+                    if (layout == LibraryLayout.GRID) R.string.layout_list else R.string.layout_grid
+                ),
                 onClick = onToggleLayout
             )
-            CircleIconButton(Icons.Rounded.EditNote, contentDescription = "Écrire une recette", onClick = onCreate)
+            CircleIconButton(
+                Icons.Rounded.EditNote,
+                contentDescription = stringResource(R.string.write_recipe),
+                onClick = onCreate
+            )
         }
     }
 }
@@ -338,12 +375,12 @@ private fun SearchField(query: String, onQueryChanged: (String) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .testTag(LibraryTestTags.SEARCH),
-        placeholder = { Text("Recette, ingrédient, tag…") },
+        placeholder = { Text(stringResource(R.string.library_search_placeholder)) },
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChanged("") }) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Effacer la recherche")
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.search_clear))
                 }
             }
         },
@@ -376,7 +413,7 @@ private fun TagFilterRow(
     val ordered = state.tags.sortedByDescending { state.isSelected(it.tag) }.take(QUICK_TAGS)
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            TagChip("Tout", selected = state.selectedTags.isEmpty(), onClick = onClear)
+            TagChip(stringResource(R.string.select_all), selected = state.selectedTags.isEmpty(), onClick = onClear)
         }
         items(ordered, key = { it.tag }) { (tag, _) ->
             TagChip(tag, selected = state.isSelected(tag), onClick = { onToggle(tag) })
@@ -388,7 +425,9 @@ private fun TagFilterRow(
                 leadingIcon = { Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 label = {
                     Text(
-                        if (state.sort != LibrarySortOrder.RECENT) state.sort.label else "Étiquettes et tri",
+                        stringResource(
+                            if (state.sort != LibrarySortOrder.RECENT) state.sort.label else R.string.tags_and_sort
+                        ),
                         style = MaterialTheme.typography.labelMedium
                     )
                 },

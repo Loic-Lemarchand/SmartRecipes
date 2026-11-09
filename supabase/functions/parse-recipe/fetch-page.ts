@@ -58,7 +58,7 @@ export async function fetchPage(rawUrl: string, http: PageHttp = fetch): Promise
         redirect: "manual",
         signal: controller.signal,
         headers: {
-          "User-Agent": "Mozilla/5.0 (Linux; Android 14) SmartRecipesBot/1.0",
+          "User-Agent": "Mozilla/5.0 (Linux; Android 14) MijoteBot/1.0",
           "Accept-Language": "fr,en",
         },
       });

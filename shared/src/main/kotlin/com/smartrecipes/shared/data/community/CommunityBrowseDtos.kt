@@ -257,6 +257,14 @@ internal fun publicContent(element: JsonElement?, fallbackTitle: String): Public
         sourceName = obj["source_name"].text(),
         ingredients = (obj["ingredients"] as? JsonArray).orEmpty().mapNotNull(::publicIngredient),
         steps = (obj["steps"] as? JsonArray).orEmpty().mapNotNull(::publicStep),
-        thumbPath = obj["thumb_path"].text()
+        thumbPath = obj["thumb_path"].text(),
+        imageCredit = (obj["image_credit"] as? JsonObject)?.let { credit ->
+            com.smartrecipes.shared.domain.model.ImageCredit(
+                source = com.smartrecipes.shared.domain.model.ImageSource.FREE,
+                author = credit["author"].text(),
+                license = credit["license"].text(),
+                url = credit["url"].text()
+            )
+        }
     )
 }

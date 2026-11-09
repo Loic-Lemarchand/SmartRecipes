@@ -39,10 +39,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.RecipePickerSheet
 import com.smartrecipes.mobile.ui.components.RecipeThumb
@@ -53,10 +57,11 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val DAY_FORMAT = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)
-private val WEEK_FORMAT = DateTimeFormatter.ofPattern("d MMMM", Locale.FRENCH)
+/** « Lundi 9 novembre » / « Monday 9 November » (langue courante). */
+private fun dayTitle(day: LocalDate): String =
+    day.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault())).replaceFirstChar { it.uppercase() }
 
-private fun dayTitle(day: LocalDate): String = day.format(DAY_FORMAT).replaceFirstChar { it.uppercase() }
+private fun weekStart(day: LocalDate): String = day.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))
 
 /** Planning de la semaine : des recettes par jour, puis une liste de courses en un geste. */
 @Composable
@@ -72,9 +77,10 @@ fun PlanningScreen(
     var pickingFor by remember { mutableStateOf<LocalDate?>(null) }
     var picked by remember { mutableStateOf(emptySet<RecipeId>()) }
 
+    val context = LocalContext.current
     LaunchedEffect(state.message) {
         state.message?.let {
-            snackbar.showSnackbar(it)
+            snackbar.showSnackbar(it.resolve(context))
             viewModel.consumeMessage()
         }
     }
@@ -90,25 +96,30 @@ fun PlanningScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             ScreenHeader(
-                title = "Planning",
-                subtitle = "Semaine du ${state.monday.format(WEEK_FORMAT)}",
+                title = stringResource(R.string.planning_short),
+                subtitle = stringResource(R.string.planning_week_of, weekStart(state.monday)),
                 onBack = onBack,
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
             ) {
                 IconButton(onClick = viewModel::previousWeek) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Semaine précédente")
+                    Icon(
+                        Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                        contentDescription = stringResource(R.string.planning_previous_week)
+                    )
                 }
                 IconButton(onClick = viewModel::nextWeek) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Semaine suivante")
+                    Icon(
+                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.planning_next_week)
+                    )
                 }
             }
         },
         bottomBar = {
             PrimaryButton(
                 when (state.mealCount) {
-                    0 -> "Ajoutez des recettes à la semaine"
-                    1 -> "Créer la liste de courses · 1 recette"
-                    else -> "Créer la liste de courses · ${state.mealCount} recettes"
+                    0 -> stringResource(R.string.planning_add_to_week)
+                    else -> pluralStringResource(R.plurals.planning_create_list, state.mealCount, state.mealCount)
                 },
                 onClick = viewModel::createShoppingList,
                 enabled = state.mealCount > 0,
@@ -127,7 +138,7 @@ fun PlanningScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (state.monday != WeekPlan.mondayOf(LocalDate.now())) {
-                item { TextButton(onClick = viewModel::thisWeek) { Text("Revenir à cette semaine") } }
+                item { TextButton(onClick = viewModel::thisWeek) { Text(stringResource(R.string.planning_this_week)) } }
             }
             items(state.days, key = { it.date.toString() }) { day ->
                 DayCard(
@@ -151,7 +162,11 @@ fun PlanningScreen(
             selected = picked,
             onToggle = { recipe -> picked = if (recipe.id in picked) picked - recipe.id else picked + recipe.id },
             onDismiss = { pickingFor = null },
-            confirmLabel = if (picked.isEmpty()) "Choisissez des recettes" else "Ajouter au ${day.dayOfMonth}",
+            confirmLabel = if (picked.isEmpty()) {
+                stringResource(R.string.shopping_pick_recipes)
+            } else {
+                stringResource(R.string.planning_add_to_day, dayTitle(day))
+            },
             onConfirm = {
                 viewModel.add(day, state.library.filter { it.id in picked })
                 pickingFor = null
@@ -178,13 +193,13 @@ private fun DayCard(
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    dayTitle(day.date) + if (today) " · aujourd’hui" else "",
+                    dayTitle(day.date) + if (today) " · " + stringResource(R.string.today) else "",
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = onAdd) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("Ajouter", modifier = Modifier.padding(start = 4.dp))
+                    Text(stringResource(R.string.add), modifier = Modifier.padding(start = 4.dp))
                 }
             }
             day.meals.forEach { meal -> MealRow(meal, onOpenRecipe, onRemove, onServings) }
@@ -209,7 +224,7 @@ private fun MealRow(
             imagePath = recipe?.thumbPath ?: recipe?.imagePath
         )
         Text(
-            recipe?.title ?: "Recette supprimée",
+            recipe?.title ?: stringResource(R.string.recipe_deleted),
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -221,15 +236,15 @@ private fun MealRow(
         if (recipe != null) {
             val servings = meal.meal.servings
             IconButton(onClick = { onServings(meal.meal.id, servings - 1) }, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Rounded.Remove, contentDescription = "Moins de personnes")
+                Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.detail_fewer_servings))
             }
             Text("${meal.meal.servings} p.", style = MaterialTheme.typography.labelLarge)
             IconButton(onClick = { onServings(meal.meal.id, servings + 1) }, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Rounded.Add, contentDescription = "Plus de personnes")
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.detail_more_servings))
             }
         }
         IconButton(onClick = { onRemove(meal.meal.id) }, modifier = Modifier.size(32.dp)) {
-            Icon(Icons.Rounded.Close, contentDescription = "Retirer du planning")
+            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.planning_remove))
         }
     }
 }

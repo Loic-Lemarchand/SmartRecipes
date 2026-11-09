@@ -79,4 +79,30 @@ class LocalDataWiperRoomTest {
         assertEquals(idBefore, idAfter)
         assertTrue(true)
     }
+
+    private fun recipe(id: String, owner: String) = RecipeEntity(
+        id = id, ownerId = owner, visibility = "PRIVATE", origin = "CREATED",
+        forkedFromId = null, sourceUrl = null, sourceUrlNormalized = null, sourceName = null,
+        title = "Recette $id", description = null, servings = null, prepTimeMin = null,
+        cookTimeMin = null, totalTimeMin = null, difficulty = null, cuisine = null,
+        imagePath = null, thumbPath = null, tags = emptyList(), dietFlags = emptyList(),
+        language = null, cookedCount = 0, createdAt = 1, updatedAt = 1, deletedAt = null
+    )
+
+    @Test
+    fun `purgeForeign ne garde que les donnees de l'utilisateur courant`() = runBlocking {
+        db.recipeDao().upsert(recipe("mine", "me"))
+        db.recipeDao().upsert(recipe("theirs", "previous-account"))
+        val cursors = SyncCursorStore(db.syncCursorDao())
+        cursors.set("recipes", SyncCursor(42L, "x", null))
+        val wiper = LocalDataWiper(db, cursors, MemSessionStore())
+
+        val removed = wiper.purgeForeign("me")
+
+        assertTrue(removed >= 1)
+        assertNull("les recettes d'un autre compte disparaissent", db.recipeDao().findById("theirs"))
+        assertEquals("Recette mine", db.recipeDao().findById("mine")?.title)
+        assertEquals("curseurs oubliés : tout le compte sera relu", 0L, cursors.get("recipes").syncedAtMillis)
+        assertEquals("rien à faire la deuxième fois", 0, wiper.purgeForeign("me"))
+    }
 }

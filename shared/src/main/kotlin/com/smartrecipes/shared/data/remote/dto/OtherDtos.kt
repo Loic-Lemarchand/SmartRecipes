@@ -130,6 +130,7 @@ data class UserPreferencesDto(
     @SerialName("diet_flags") val dietFlags: List<String> = emptyList(),
     @SerialName("pantry_staples") val pantryStaples: List<String> = emptyList(),
     @SerialName("smart_collections_enabled") val smartCollectionsEnabled: Boolean = false,
+    @SerialName("fridge_items") val fridgeItems: List<String> = emptyList(),
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,

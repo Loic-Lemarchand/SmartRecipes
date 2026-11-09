@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collections_title">Collections</string>
+    <string name="collections_none">No collections</string>
+    <string name="collections_none_detail">Sort your recipes by theme: party food, desserts, batch cooking…</string>
+    <string name="collections_create">Create a collection</string>
+    <string name="collections_count_zero">No collections</string>
+    <plurals name="collections_count">
+        <item quantity="one">%d collection</item>
+        <item quantity="other">%d collections</item>
+    </plurals>
+    <string name="recipes_count_zero">No recipes</string>
+    <string name="collections_new">New collection</string>
+    <string name="create">Create</string>
+    <string name="name">Name</string>
+    <string name="collections_name_placeholder">Desserts, party food…</string>
+    <string name="more_options">More options</string>
+    <string name="rename">Rename</string>
+    <string name="collections_delete">Delete collection</string>
+    <string name="collections_empty">Empty collection</string>
+    <string name="collections_empty_detail">Choose recipes from your library to put here.</string>
+    <string name="collections_recipes_of">Recipes in “%1$s”</string>
+    <string name="collections_rename">Rename collection</string>
+    <string name="collections_delete_title">Delete “%1$s”?</string>
+    <string name="collections_delete_detail">The recipes stay in your library.</string>
+    <string name="planning_short">Planning</string>
+    <string name="planning_week_of">Week of %1$s</string>
+    <string name="planning_previous_week">Previous week</string>
+    <string name="planning_next_week">Next week</string>
+    <string name="planning_add_to_week">Add recipes to the week</string>
+    <plurals name="planning_create_list">
+        <item quantity="one">Create the shopping list · %d recipe</item>
+        <item quantity="other">Create the shopping list · %d recipes</item>
+    </plurals>
+    <string name="planning_this_week">Back to this week</string>
+    <string name="planning_add_to_day">Add to %1$s</string>
+    <string name="today">today</string>
+    <string name="recipe_deleted">Deleted recipe</string>
+    <string name="planning_remove">Remove from plan</string>
+</resources>

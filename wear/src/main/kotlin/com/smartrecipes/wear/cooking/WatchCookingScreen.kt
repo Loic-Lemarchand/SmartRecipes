@@ -1,169 +1,245 @@
 package com.smartrecipes.wear.cooking
 
+import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.FilledTonalIconButton
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.Text
-import com.smartrecipes.shared.wearcooking.WearCookingCommand
-import com.smartrecipes.shared.wearcooking.WearCookingCommand.Action
-import com.smartrecipes.shared.wearcooking.WearCookingState
-import com.smartrecipes.shared.wearcooking.WearTimer
-import kotlinx.coroutines.delay
+import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.normalization.IngredientText
+import com.smartrecipes.shared.domain.normalization.StepIngredients
+import com.smartrecipes.shared.domain.normalization.TimerDetector
+import com.smartrecipes.shared.i18n.UiText
+import com.smartrecipes.shared.kitchen.KitchenEngine
+import com.smartrecipes.shared.kitchen.KitchenState
+import com.smartrecipes.shared.kitchen.KitchenTimer
+import com.smartrecipes.shared.kitchen.TimerMath
+import com.smartrecipes.wear.R
+import com.smartrecipes.wear.ui.WatchList
+import com.smartrecipes.wear.ui.entry
+import com.smartrecipes.wear.ui.header
+import com.smartrecipes.wear.ui.note
 
-private const val TICK_MILLIS = 500L
-private const val SECONDS_PER_MINUTE = 60
-
-/** « 04:59 », « 1:05:00 ». */
-fun formatClock(seconds: Int): String {
-    val h = seconds / 3600
-    val m = (seconds % 3600) / SECONDS_PER_MINUTE
-    val s = seconds % SECONDS_PER_MINUTE
-    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
+/**
+ * Mode cuisine de la montre (EX-74) : étape en cours, ingrédients cités, minuteurs, étape
+ * précédente / suivante. La montre cuisine seule ; le téléphone, s'il est là, suit en direct (et
+ * inversement). [recipe] peut manquer un instant si le téléphone vient de lancer une recette que
+ * la montre n'a pas encore synchronisée.
+ */
+@Composable
+fun WatchCookingScreen(state: KitchenState, recipe: Recipe?, kitchen: KitchenEngine, onFinished: () -> Unit) {
+    KeepScreenOn()
+    val session = state.session
+    val steps = recipe?.steps?.sortedBy { it.position }.orEmpty()
+    val step = session?.let { steps.getOrNull(it.stepIndex) }
+    WatchList(resetKey = session?.stepIndex) {
+        if (session != null) {
+            item {
+                Column(Modifier.fillMaxWidth()) {
+                    Text(
+                        session.title,
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        stringResource(
+                            com.smartrecipes.shared.R.string.kitchen_step_of,
+                            session.stepIndex + 1,
+                            session.stepCount
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().semantics { heading() }
+                    )
+                }
+            }
+            if (step == null) {
+                note(UiText.of(R.string.watch_syncing_recipe))
+            } else {
+                item {
+                    Text(step.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth())
+                }
+                // Même recherche que le téléphone (pluriels, accents, « l'ail », « la crème »).
+                recipe?.ingredients
+                    ?.let { StepIngredients.inStep(step.text, it) }
+                    ?.forEach { ingredient ->
+                        item {
+                            Text(
+                                "• " + IngredientText.line(
+                                    ingredient,
+                                    recipeServings = recipe.servings,
+                                    requestedServings = session.servings
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                val seconds = step.timerSeconds ?: TimerDetector.detect(step.text)
+                if (seconds != null && state.timerFor(session.recipeId, session.stepIndex) == null) {
+                    item {
+                        FilledTonalButton(
+                            onClick = {
+                                kitchen.startTimer(session.recipeId, session.title, session.stepIndex, seconds)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            icon = { Icon(Icons.Rounded.Timer, contentDescription = null) },
+                            label = { Text(stringResource(R.string.watch_timer)) },
+                            secondaryLabel = { Text(TimerMath.formatClock(seconds)) }
+                        )
+                    }
+                }
+            }
+        } else {
+            header(UiText.of(R.string.watch_timers_running))
+        }
+        state.timers.forEach { timer -> item { TimerCard(timer, state.now, kitchen) } }
+        if (session != null) {
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilledTonalButton(
+                        onClick = { kitchen.goTo(session.stepIndex - 1) },
+                        enabled = session.stepIndex > 0,
+                        modifier = Modifier.weight(1f)
+                    ) { Text(stringResource(R.string.watch_previous)) }
+                    Button(
+                        onClick = { kitchen.goTo(session.stepIndex + 1) },
+                        enabled = session.stepIndex < session.stepCount - 1,
+                        modifier = Modifier.weight(1f)
+                    ) { Text(stringResource(R.string.watch_next)) }
+                }
+            }
+            val last = session.stepIndex == session.stepCount - 1
+            entry(UiText.of(if (last) R.string.watch_finish else R.string.watch_stop_cooking), tonal = !last) {
+                kitchen.finish(cooked = last)
+                onFinished()
+            }
+        } else if (state.timers.isEmpty()) {
+            note(UiText.of(R.string.watch_nothing_cooking))
+        }
+    }
 }
 
 /**
- * Mode cuisine sur la montre : étape en cours (texte, ingrédients), minuteurs avec décompte,
- * étape précédente / suivante. Tout est piloté par le téléphone : chaque bouton envoie une
- * commande, le téléphone republie l'état.
+ * Minuteur : anneau de progression et grand décompte, puis trois boutons icônes (pause / reprise,
+ * +1 min, arrêt). Terminé : carte rouge « Terminé ! » (l'alarme vibre jusqu'à l'arrêt ou +1 min).
  */
 @Composable
-fun WatchCookingScreen(state: WearCookingState, onCommand: (WearCookingCommand) -> Unit) {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(state.timers) {
-        while (state.timers.any { it.running }) {
-            now = System.currentTimeMillis()
-            delay(TICK_MILLIS)
-        }
-        now = System.currentTimeMillis()
+private fun TimerCard(timer: KitchenTimer, now: Long, kitchen: KitchenEngine) {
+    val colors = MaterialTheme.colorScheme
+    val finished = timer.finished(now)
+    val paused = !timer.running
+    val accent = when {
+        finished -> colors.error
+        paused -> colors.onSurfaceVariant
+        else -> colors.primary
     }
-    val listState = rememberTransformingLazyColumnState()
-    val stepTimer = state.timers.firstOrNull { it.stepIndex == state.stepIndex }
-
-    ScreenScaffold(scrollState = listState) { padding ->
-        TransformingLazyColumn(
-            state = listState,
-            contentPadding = padding,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            if (state.stepCount > 0) {
-                item {
-                    Column(Modifier.fillMaxWidth()) {
-                        Text(
-                            state.title,
-                            style = MaterialTheme.typography.labelSmall,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Text(
-                            "Étape ${state.stepIndex + 1} sur ${state.stepCount}",
-                            style = MaterialTheme.typography.titleMedium,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().semantics { heading() }
-                        )
-                    }
-                }
-                item {
-                    Text(
-                        state.stepText,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(if (finished) colors.errorContainer else colors.surfaceContainer)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            stringResource(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber) +
+                if (paused && !finished) stringResource(R.string.watch_paused_suffix) else "",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (finished) colors.onErrorContainer else colors.onSurfaceVariant
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CircularProgressIndicator(
+                progress = { if (finished) 1f else 1f - timer.progress(now) },
+                modifier = Modifier.size(34.dp),
+                strokeWidth = 4.dp,
+                colors = ProgressIndicatorDefaults.colors(indicatorColor = accent)
+            )
+            Text(
+                if (finished) {
+                    stringResource(
+                        R.string.watch_timer_done
                     )
-                }
-                state.stepIngredients.forEach { ingredient ->
-                    item {
-                        Text(
-                            "• $ingredient",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-                if (stepTimer == null && state.stepTimerSeconds != null) {
-                    item {
-                        Button(
-                            onClick = { onCommand(WearCookingCommand(Action.START_TIMER)) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Minuteur ${formatClock(state.stepTimerSeconds ?: 0)}")
-                        }
-                    }
-                }
-            } else {
-                item {
-                    Text(
-                        "Minuteurs en cours",
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
+                } else {
+                    TimerMath.formatClock(timer.remainingSeconds(now))
+                },
+                style = MaterialTheme.typography.numeralSmall.copy(fontFeatureSettings = "tnum"),
+                color = if (finished) colors.onErrorContainer else colors.onSurface,
+                maxLines = 1
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!finished) {
+                TimerButton(
+                    icon = if (timer.running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    description = stringResource(
+                        if (timer.running) R.string.watch_pause else R.string.watch_resume_timer
                     )
-                }
+                ) { kitchen.toggleTimer(timer.id) }
             }
-            state.timers.forEach { timer -> item { TimerCard(timer, now, onCommand) } }
-            if (state.stepCount > 0) {
-                item {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilledTonalButton(
-                            onClick = { onCommand(WearCookingCommand(Action.PREVIOUS)) },
-                            enabled = state.stepIndex > 0,
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Préc.") }
-                        Button(
-                            onClick = { onCommand(WearCookingCommand(Action.NEXT)) },
-                            enabled = state.stepIndex < state.stepCount - 1,
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Suiv.") }
-                    }
-                }
+            TimerButton(Icons.Rounded.Add, stringResource(R.string.watch_add_minute)) { kitchen.addMinute(timer.id) }
+            TimerButton(Icons.Rounded.Close, stringResource(R.string.watch_stop_timer), danger = finished) {
+                kitchen.stopTimer(timer.id)
             }
         }
     }
 }
 
 @Composable
-private fun TimerCard(timer: WearTimer, now: Long, onCommand: (WearCookingCommand) -> Unit) {
-    val remaining = timer.remainingSeconds(now)
-    val finished = timer.running && remaining == 0
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            "${timer.label} · ${if (finished) "Terminé !" else formatClock(remaining)}",
-            style = MaterialTheme.typography.titleSmall,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (!finished) {
-                FilledTonalButton(
-                    onClick = { onCommand(WearCookingCommand(Action.TOGGLE_TIMER, timer.id)) },
-                    modifier = Modifier.weight(1f)
-                ) { Text(if (timer.running) "Pause" else "Go") }
-            }
-            FilledTonalButton(
-                onClick = { onCommand(WearCookingCommand(Action.ADD_MINUTE, timer.id)) },
-                modifier = Modifier.weight(1f)
-            ) { Text("+1") }
-            FilledTonalButton(
-                onClick = { onCommand(WearCookingCommand(Action.STOP_TIMER, timer.id)) },
-                modifier = Modifier.weight(1f)
-            ) { Text("Stop") }
+private fun TimerButton(icon: ImageVector, description: String, danger: Boolean = false, onClick: () -> Unit) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        modifier = Modifier.size(40.dp),
+        colors = if (danger) {
+            IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.error)
+        } else {
+            IconButtonDefaults.filledTonalIconButtonColors()
         }
+    ) {
+        Icon(icon, contentDescription = description, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** Écran allumé pendant la cuisine (Ex. 35.6). */
+@Composable
+private fun KeepScreenOn() {
+    val window = LocalActivity.current?.window
+    DisposableEffect(window) {
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 }

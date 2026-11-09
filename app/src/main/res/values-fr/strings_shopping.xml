@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aisle_produce">Fruits et légumes</string>
+    <string name="aisle_meat_fish">Boucherie, poissonnerie</string>
+    <string name="aisle_dairy">Crèmerie</string>
+    <string name="aisle_bakery">Boulangerie</string>
+    <string name="aisle_grocery">Épicerie</string>
+    <string name="aisle_spices">Épices et condiments</string>
+    <string name="aisle_frozen">Surgelés</string>
+    <string name="aisle_drinks">Boissons</string>
+    <string name="aisle_household">Maison</string>
+    <string name="aisle_other">Autres</string>
+    <string name="shopping_no_ingredients">Ces recettes n’ont pas d’ingrédients.</string>
+    <string name="shopping_tidy_unavailable">Rangement indisponible pour le moment : la liste reste telle quelle.</string>
+    <plurals name="shopping_duplicates">
+        <item quantity="one">%d doublon regroupé</item>
+        <item quantity="other">%d doublons regroupés</item>
+    </plurals>
+    <string name="shopping_tidied_merged">Liste rangée : %1$s.</string>
+    <string name="shopping_tidied_updated">Liste rangée : noms et rayons corrigés.</string>
+    <string name="shopping_already_tidy">La liste est déjà rangée.</string>
+    <plurals name="shopping_added">
+        <item quantity="one">%d article ajouté</item>
+        <item quantity="other">%d articles ajoutés</item>
+    </plurals>
+    <string name="shopping_added_to_list">%1$s à la liste.</string>
+    <string name="shopping_added_merged">%1$s, %2$s par l’IA.</string>
+    <string name="shopping_added_tidied">%1$s et rangés par l’IA.</string>
+    <string name="shopping_empty">Liste vide</string>
+    <string name="shopping_empty_detail">Ajoutez des recettes : leurs ingrédients sont regroupés et rangés par rayon.</string>
+    <string name="shopping_add_recipes">Ajouter des recettes</string>
+    <string name="shopping_in_basket">Dans le panier · %1$d</string>
+    <string name="shopping_pick_recipes">Choisissez des recettes</string>
+    <plurals name="shopping_add_n_recipes">
+        <item quantity="one">Ajouter %d recette</item>
+        <item quantity="other">Ajouter %d recettes</item>
+    </plurals>
+    <string name="shopping_nothing_to_buy">Rien à acheter</string>
+    <plurals name="shopping_to_buy">
+        <item quantity="one">%d article à acheter</item>
+        <item quantity="other">%d articles à acheter</item>
+    </plurals>
+    <string name="shopping_title">Courses</string>
+    <string name="shopping_tidy">Ranger avec l’IA</string>
+    <string name="planning_title">Planning de la semaine</string>
+    <string name="shopping_add_item">Ajouter un article…</string>
+    <string name="delete_item">Supprimer %1$s</string>
+    <string name="shopping_tidying">L’IA range votre liste : doublons, noms et rayons…</string>
+</resources>

@@ -3,6 +3,7 @@ package com.smartrecipes.shared.data.remote
 import com.smartrecipes.shared.config.SupabaseConfig
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.MemoryCodeVerifierCache
 import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.functions.Functions
@@ -46,6 +47,9 @@ object SupabaseClientFactory {
                 // rafraîchissement automatique continue tant que le processus vit.
                 enableLifecycleCallbacks = false
                 this.sessionManager = sessionManager
+                // Sans valeur, supabase-kt crée un cache PKCE sur multiplatform-settings, qui dépend
+                // de l'initialiseur androidx.startup. Aucun flux PKCE ici (jeton Google, e-mail, OTP).
+                codeVerifierCache = MemoryCodeVerifierCache()
             }
             install(Postgrest)
             install(Storage)

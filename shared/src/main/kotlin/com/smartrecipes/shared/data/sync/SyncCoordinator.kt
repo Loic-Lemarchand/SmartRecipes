@@ -63,6 +63,35 @@ class SyncCoordinator(
         result
     }
 
+    /**
+     * Passage d'un invité à un compte (corrigé le 2026-11-08 : recettes et frigo de l'invité perdus à la
+     * connexion). Le verrou est tenu pendant tout [block] : aucun push ni pull en arrière-plan ne
+     * peut partir entre-temps. Avant, le sync lancé par la connexion envoyait les écritures de
+     * l'invité avec la session du compte ; le serveur les refusait (RLS 42501), elles étaient
+     * retirées de la file, puis la copie locale était effacée : tout était perdu.
+     */
+    suspend fun <T> whileSwitchingAccount(block: suspend AccountSwitch.() -> T): T =
+        mutex.withLock { AccountSwitch().block() }
+
+    /** Opérations permises pendant [whileSwitchingAccount] (le verrou est déjà tenu). */
+    inner class AccountSwitch internal constructor() {
+        private var rejected = 0
+
+        /** Vide la file ; `true` si tout est parti sans aucun refus du serveur. */
+        suspend fun pushAll(): Boolean {
+            val before = rejectedSinceLastReport
+            val result = pushUntilEmpty()
+            rejected += rejectedSinceLastReport - before
+            return result == SyncRunResult.SUCCESS && pendingDao.count() == 0 && rejected == 0
+        }
+
+        /** Écritures encore en file. */
+        suspend fun pendingCount(): Int = pendingDao.count()
+
+        /** Écritures refusées par le serveur pendant ce passage (perdues côté serveur). */
+        val rejectedCount: Int get() = rejected
+    }
+
     private var rejectedSinceLastReport = 0
 
     private suspend fun pushUntilEmpty(): SyncRunResult {

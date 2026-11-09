@@ -15,6 +15,7 @@ coreKtx = "1.17.0"
 lifecycleRuntimeKtx = "2.9.3"
 wearCompose = "1.5.0"
 playServicesWearable = "19.0.0"
+mlkitTextRecognition = "19.0.1"
 wearRemoteInteractions = "1.1.0"
 
 # Qualité de code
@@ -80,6 +81,8 @@ androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-mani
 androidx-wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wearCompose" }
 androidx-wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "wearCompose" }
 play-services-wearable = { module = "com.google.android.gms:play-services-wearable", version.ref = "playServicesWearable" }
+# Texte des photos lu sur le téléphone (modèle fourni par les services Google Play : APK inchangé).
+play-services-mlkit-text-recognition = { module = "com.google.android.gms:play-services-mlkit-text-recognition", version.ref = "mlkitTextRecognition" }
 androidx-wear-remote-interactions = { module = "androidx.wear:wear-remote-interactions", version.ref = "wearRemoteInteractions" }
 kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "kotlinxCoroutines" }
 

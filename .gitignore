@@ -23,3 +23,9 @@ supabase/.temp/
 
 # Captures des essais de résistance
 tools/resilience/out/
+
+# Jeton du test automatique de l IA (ai-selftest), jamais partagé
+supabase/.selftest-token
+# Images de test (captures du propriétaire, photos Wikimedia sous licence) : locales seulement
+supabase/selftest/images/
+supabase/selftest/*.json

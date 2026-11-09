@@ -81,3 +81,10 @@ object SyncTable {
         }
     }
 }
+
+/**
+ * Tables tirées par cet appareil, fournies par chaque application : le téléphone tire tout sauf
+ * `device_sessions` ; la montre se limite à ce qu'elle affiche (recettes, collections, courses,
+ * états personnels).
+ */
+class PulledTables(val tables: List<String>)

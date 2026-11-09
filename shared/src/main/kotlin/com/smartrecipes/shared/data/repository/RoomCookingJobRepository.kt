@@ -41,13 +41,33 @@ class RoomCookingJobRepository(
         return entity.toDomain()!!
     }
 
-    override suspend fun markReady(id: UUID, recipeId: RecipeId, analyzedLocally: Boolean) = dao.update(
-        id.toString(),
-        CookingStatus.READY.name,
-        if (analyzedLocally) CookingJob.LOCAL_ANALYSIS else null,
-        recipeId.toString(),
-        now()
-    )
+    override suspend fun markReady(id: UUID, recipeId: RecipeId, analyzedLocally: Boolean, sourceText: String?) {
+        val code = if (analyzedLocally) CookingJob.LOCAL_ANALYSIS else null
+        val job = dao.find(id.toString())
+        if (job == null || sourceText == null) {
+            dao.update(id.toString(), CookingStatus.READY.name, code, recipeId.toString(), now())
+            return
+        }
+        // Texte gardé pour « Améliorer avec l'IA » : il devient l'entrée (les photos sont effacées).
+        dao.upsert(
+            job.copy(
+                sourceType = CookingSource.TEXT.name,
+                status = CookingStatus.READY.name,
+                inputRef = sourceText,
+                errorCode = code,
+                resultRecipeId = recipeId.toString(),
+                updatedAt = now()
+            )
+        )
+    }
+
+    override fun observeLocalAnalysis(recipeId: RecipeId): Flow<CookingJob?> =
+        dao.observeByRecipe(recipeId.toString(), CookingJob.LOCAL_ANALYSIS).map { entity ->
+            entity?.toDomain()?.takeIf { it.source == CookingSource.TEXT && it.input.isNotBlank() }
+        }
+
+    override suspend fun clearLocalAnalysis(recipeId: RecipeId) =
+        dao.clearCode(recipeId.toString(), CookingJob.LOCAL_ANALYSIS, now())
 
     override suspend fun markFailed(id: UUID, code: String) =
         dao.update(id.toString(), CookingStatus.FAILED.name, code, null, now())

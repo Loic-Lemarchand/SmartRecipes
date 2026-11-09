@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_minutes">%d min</string>
+    <plurals name="watch_servings">
+        <item quantity="one">%d pers.</item>
+        <item quantity="other">%d pers.</item>
+    </plurals>
+    <string name="watch_cooking_now">En cours : %1$s</string>
+    <string name="watch_resume">Reprendre : %1$s</string>
+    <string name="watch_timers_running">Minuteurs en cours</string>
+    <string name="watch_my_recipes">Mes recettes</string>
+    <string name="watch_favorites">Favoris</string>
+    <string name="watch_recent">Réalisées récemment</string>
+    <string name="watch_recent_short">Récentes</string>
+    <string name="watch_shopping">Liste de courses</string>
+    <string name="watch_syncing_recipes">Synchronisation des recettes…</string>
+    <string name="watch_no_favorites">Aucun favori</string>
+    <string name="watch_no_recipes">Aucune recette</string>
+    <string name="watch_continue_cooking">Continuer la cuisine</string>
+    <string name="watch_cook">Cuisiner</string>
+    <string name="watch_favorite_remove">★ Retirer des favoris</string>
+    <string name="watch_favorite_add">☆ Ajouter aux favoris</string>
+    <string name="watch_ingredients">Ingrédients</string>
+    <string name="watch_steps">Étapes</string>
+    <string name="watch_loading">Chargement…</string>
+    <string name="watch_list_empty">Liste vide</string>
+    <string name="watch_auth_main">Ouvrez Mijote sur votre téléphone</string>
+    <string name="watch_auth_connecting">Connexion en cours…</string>
+    <string name="watch_auth_phone_absent">Téléphone introuvable. Rapprochez-le et activez le Bluetooth.</string>
+    <string name="watch_auth_install">Installez Mijote sur votre téléphone.</string>
+    <string name="watch_auth_sign_in_phone">Connectez-vous d’abord sur votre téléphone</string>
+    <string name="watch_auth_timeout">Le téléphone ne répond pas.</string>
+    <string name="watch_auth_phone_error">Le téléphone n’a pas pu se connecter. Réessayez dans un instant.</string>
+    <string name="watch_auth_failed">La connexion a échoué.</string>
+    <string name="watch_auth_offline">La montre n’a pas de connexion Internet.</string>
+    <string name="watch_auth_open_phone">Ouvrir sur le téléphone</string>
+    <string name="watch_auth_open_play_store">Ouvrir le Play Store sur le téléphone</string>
+    <string name="watch_retry_in">Réessayer (%1$d s)</string>
+    <string name="watch_retry">Réessayer</string>
+    <string name="watch_syncing_recipe">Synchronisation de la recette…</string>
+    <string name="watch_timer">Minuteur</string>
+    <string name="watch_previous">Préc.</string>
+    <string name="watch_next">Suiv.</string>
+    <string name="watch_finish">Terminer : c’est prêt !</string>
+    <string name="watch_stop_cooking">Arrêter la cuisine</string>
+    <string name="watch_nothing_cooking">Rien ne cuit</string>
+    <string name="watch_paused_suffix">" · en pause"</string>
+    <string name="watch_timer_done">Terminé !</string>
+    <string name="watch_pause">Mettre en pause</string>
+    <string name="watch_resume_timer">Reprendre</string>
+    <string name="watch_add_minute">Une minute de plus</string>
+    <string name="watch_stop_timer">Arrêter le minuteur</string>
+    <string name="watch_timer_finished">Minuteur terminé</string>
+    <string name="watch_channel_alarm">Fin des minuteurs</string>
+    <plurals name="watch_timers_running_count">
+        <item quantity="one">%d minuteur en cours</item>
+        <item quantity="other">%d minuteurs en cours</item>
+    </plurals>
+    <string name="watch_open">Ouvrir</string>
+    <string name="watch_channel_cooking">Cuisine en cours</string>
+    <string name="watch_phone_unreachable">Téléphone injoignable</string>
+    <string name="watch_device_default">Montre Wear OS</string>
+</resources>

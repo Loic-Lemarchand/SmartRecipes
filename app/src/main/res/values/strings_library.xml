@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="library_deleted">
+        <item quantity="one">Recipe deleted.</item>
+        <item quantity="other">%d recipes deleted.</item>
+    </plurals>
+    <string name="library_export_max">Export at most %1$d recipes at a time.</string>
+    <string name="file_saved">File saved.</string>
+    <string name="file_save_failed">The file couldn’t be saved.</string>
+    <string name="library_already_published">Already published, unchanged since: %1$s</string>
+    <string name="library_not_sent_limit">Not sent: publishing limit reached.</string>
+    <string name="library_not_sent">Not sent.</string>
+    <string name="sort_recent">Recent</string>
+    <string name="sort_alphabetical">A → Z</string>
+    <string name="sort_most_cooked">Most cooked</string>
+    <string name="sort_fastest">Quickest</string>
+    <string name="selected">Selected</string>
+    <string name="selection_exit">Exit selection</string>
+    <string name="selection_hint">Tap recipes</string>
+    <plurals name="selection_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="select_none">None</string>
+    <string name="select_all">All</string>
+    <string name="delete">Delete</string>
+    <string name="export">Export</string>
+    <plurals name="delete_recipes_title">
+        <item quantity="one">Delete this recipe?</item>
+        <item quantity="other">Delete these %d recipes?</item>
+    </plurals>
+    <string name="delete_recipes_detail">They disappear from your library on all your devices. Anything published in the Community stays there.</string>
+    <string name="bulk_publish_title">Publishing to the Community</string>
+    <string name="bulk_publish_detail">The AI reviews each recipe before publishing it: a few seconds per recipe.</string>
+    <string name="bulk_publish_stopping">Stopping after this one…</string>
+    <string name="bulk_publish_done">Publishing finished</string>
+    <string name="bulk_publish_partial">Publishing: %1$d of %2$d</string>
+    <string name="import_action">Import</string>
+    <string name="library_empty">Your library is empty</string>
+    <string name="library_empty_detail">Import a recipe from text, or write your own.</string>
+    <string name="import_recipe">Import a recipe</string>
+    <string name="write_recipe">Write a recipe</string>
+    <string name="library_no_results">No recipes found</string>
+    <string name="library_no_results_detail">Try another word or remove a tag.</string>
+    <plurals name="recipes_count">
+        <item quantity="one">%d recipe</item>
+        <item quantity="other">%d recipes</item>
+    </plurals>
+    <string name="select">Select</string>
+    <string name="library_title">My recipes</string>
+    <string name="fridge_title">My fridge</string>
+    <string name="layout_list">Show as list</string>
+    <string name="layout_grid">Show as grid</string>
+    <string name="library_search_placeholder">Recipe, ingredient, tag…</string>
+    <string name="tags_and_sort">Tags and sorting</string>
+    <string name="clear_all">Clear all</string>
+    <string name="tags_none">No tags yet. The AI adds some to every recipe it cooks; you can also add them in a recipe’s editor.</string>
+    <string name="sort_by">Sort by</string>
+    <plurals name="show_recipes">
+        <item quantity="one">Show %d recipe</item>
+        <item quantity="other">Show %d recipes</item>
+    </plurals>
+    <plurals name="untagged_recipes">
+        <item quantity="one">%d recipe without tags</item>
+        <item quantity="other">%d recipes without tags</item>
+    </plurals>
+    <string name="tag_action">Tag</string>
+    <string name="export_failed">Export failed. Free up some space and try again.</string>
+</resources>

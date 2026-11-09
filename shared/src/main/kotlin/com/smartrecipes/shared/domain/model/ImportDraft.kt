@@ -9,8 +9,12 @@ data class ImportDraft(
     val recipe: Recipe,
     val confidence: Double,
     val duplicateOfId: RecipeId?,
-    /** Analyse locale de repli (IA indisponible) : à vérifier plus attentivement. */
+    /** Analyse locale (import gratuit, ou repli si l'IA est indisponible) : à vérifier plus attentivement. */
     val analyzedLocally: Boolean = false,
+    /** Texte analysé sur l'appareil, gardé pour « Améliorer avec l'IA » ; null sinon. */
+    val sourceText: String? = null,
+    /** Repli dû à l'IA injoignable (panne, délai, réseau, quota) et non à une réponse « pas de recette ». */
+    val aiUnreachable: Boolean = false,
     /** Photo du plat trouvée sur la page (import de lien), à télécharger comme couverture. */
     val imageUrl: String? = null
 )

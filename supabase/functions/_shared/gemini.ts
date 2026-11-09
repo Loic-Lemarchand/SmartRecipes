@@ -1,8 +1,7 @@
 // functions/_shared/gemini.ts
 // Appel Gemini robuste et générique (design §6.2), partagé par parse-recipe et tidy-shopping-list.
 // Chaque tâche fournit son prompt, son schéma JSON et sa validation tolérante ; ce module gère :
-// - plusieurs modèles essayés dans l'ordre (GEMINI_MODEL, puis ceux que liste Google pour la clé,
-//   puis des valeurs sûres et l'alias « latest » de Google) : un modèle retiré (404), saturé (429)
+// - modèles FIGÉS par gamme et filtrés par model-guard.ts (garde-fou de coût, 2026-11-08) : un modèle retiré (404), saturé (429)
 //   ou en erreur (5xx) passe au suivant ;
 // - réflexion minimale adaptée à la famille (Gemini 3 : niveau « low », 2.5 : budget 0) ; si Google
 //   refuse un réglage (400), nouvel essai sans CE réglage (déduit du message), sinon d'abord sans la
@@ -14,6 +13,8 @@
 // Le remboursement du quota est géré par l'appelant.
 
 import { AppError } from "./errors.ts";
+import { addUsage, emptyUsage, type Usage } from "./usage.ts";
+import { allowedOnly, isAllowedModel } from "./model-guard.ts";
 
 /** Retire les clôtures Markdown (```json … ```) qu'un modèle ajoute parfois autour du JSON. */
 export function stripFences(text: string): string {
@@ -41,7 +42,15 @@ export interface JsonTask<T> {
   /** Délai par essai et budget total (ms) ; lire des images demande plus de temps que du texte. */
   attemptTimeoutMs?: number;
   budgetMs?: number;
+  /**
+   * Gamme de modèle (coût de l'IA, 2026-11-07) : « light » pour les petites tâches (étiquettes,
+   * mots-clés, nutrition, assistant, rangement des courses, dessin SVG) sur Flash-Lite, ~6 fois
+   * moins cher ; « standard » (défaut) pour lire une recette, des photos ou en inventer une.
+   */
+  tier?: Tier;
 }
+
+export type Tier = "light" | "standard";
 
 /** Image transmise telle quelle à Gemini (partie `inline_data`). */
 export interface InlineImage {
@@ -57,8 +66,14 @@ export function geminiBaseUrl(): string {
   return (Deno.env.get("GEMINI_BASE_URL") || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
 }
 
-/** Modèles essayés après GEMINI_MODEL, dans cet ordre. */
-export const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"];
+/**
+ * Modèles adaptés à chaque gamme, essayés dans l'ordre (figés le 2026-11-08, garde-fou de coût) :
+ * plus d'alias « latest » ni de modèles découverts chez Google, qui menaient à Gemini 3.x Flash
+ * (5 à 10 fois plus cher). Les replis sont tous MOINS chers que le premier choix.
+ * - « standard » : lire une recette (texte, page, photos), en inventer une, scanner le frigo ;
+ * - « light » : étiquettes, mots-clés, nutrition, questions, rangement des courses, dessin SVG.
+ */
+export const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-2.5-flash-lite"];
 // Gemini 3 répond en quelques secondes avec une réflexion « low », mais une longue recette peut
 // demander plus : 20 s par essai, 40 s au total (le téléphone attend 60 s).
 const ATTEMPT_TIMEOUT_MS = 20_000;
@@ -76,67 +91,29 @@ type Attempt<T = never> =
   | { kind: "next"; reason: string; transient: boolean } // passer au modèle suivant
   | { kind: "fatal"; error: AppError };
 
-/** Nombre de modèles découverts gardés en tête de liste. */
-const DISCOVERED_MAX = 3;
-const DISCOVERY_TIMEOUT_MS = 3_000;
-const DISCOVERY_TTL_MS = 60 * 60 * 1000;
-let discoveryCache: { at: number; models: string[] } | null = null;
+/** Plus de découverte de modèles chez Google (garde-fou de coût, 2026-11-08) ; gardé pour les tests. */
+export function resetModelDiscovery(): void {}
 
-/** Vide le cache de découverte (tests). */
-export function resetModelDiscovery(): void {
-  discoveryCache = null;
-}
+/** Petites tâches : Flash-Lite, puis équivalents aussi bon marché. */
+export const LIGHT_MODELS = ["gemini-2.5-flash-lite", "gemini-2.0-flash-lite", "gemini-3.1-flash-lite"];
 
 /**
- * Liste ordonnée et dédoublonnée : GEMINI_MODEL (plusieurs possibles, séparés par des virgules),
- * puis les modèles « flash » réellement proposés à la clé (ListModels), puis les valeurs de repli.
+ * Liste ordonnée et dédoublonnée, réservée aux modèles AUTORISÉS (model-guard.ts) :
+ * - « standard » : GEMINI_MODEL (s'il est autorisé), puis [FALLBACK_MODELS] ;
+ * - « light » : GEMINI_MODEL_LIGHT (s'il est autorisé), puis [LIGHT_MODELS] seuls : une petite
+ *   tâche ne monte jamais sur le modèle standard.
+ * Un secret qui nomme un modèle non autorisé est ignoré (journalisé), jamais appelé.
  */
-export function modelChain(env = Deno.env.get("GEMINI_MODEL"), discovered: string[] = []): string[] {
-  const configured = (env ?? "").split(",").map((m) => m.trim()).filter(Boolean);
-  return [...new Set([...configured, ...discovered.slice(0, DISCOVERED_MAX), ...FALLBACK_MODELS])];
-}
-
-/**
- * Classe les modèles d'une réponse ListModels : « flash » capables de generateContent, versions
- * stables les plus récentes d'abord, prévisualisations ensuite, alias « latest » en dernier.
- */
-export function rankModels(models: unknown): string[] {
-  if (!Array.isArray(models)) return [];
-  const excluded = /(lite|image|tts|audio|live|embedding|thinking|8b|exp|native|robotics|computer)/;
-  const score = (name: string): number => {
-    const version = Number(name.match(/gemini-(\d+(?:\.\d+)?)/)?.[1] ?? "0");
-    const preview = /preview/.test(name) ? 0.5 : 0;
-    return version > 0 ? version * 10 - preview : 0.1; // alias sans version : en dernier
-  };
-  return models
-    // deno-lint-ignore no-explicit-any
-    .filter((m: any) => typeof m?.name === "string" && m.supportedGenerationMethods?.includes?.("generateContent"))
-    // deno-lint-ignore no-explicit-any
-    .map((m: any) => String(m.name).replace(/^models\//, ""))
-    .filter((name: string) => name.includes("flash") && !excluded.test(name))
-    .sort((a: string, b: string) => score(b) - score(a));
-}
-
-/** Modèles disponibles pour la clé, mis en cache 1 h ; liste vide si la découverte échoue. */
-async function discoverModels(http: GeminiHttp, apiKey: string, now: () => number): Promise<string[]> {
-  if (discoveryCache && now() - discoveryCache.at < DISCOVERY_TTL_MS) return discoveryCache.models;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), DISCOVERY_TIMEOUT_MS);
-  try {
-    const response = await http(`${geminiBaseUrl()}/v1beta/models?pageSize=200`, {
-      method: "GET",
-      headers: { "x-goog-api-key": apiKey },
-      signal: controller.signal,
-    });
-    if (!response.ok) return [];
-    const models = rankModels((await response.json().catch(() => null))?.models);
-    if (models.length > 0) discoveryCache = { at: now(), models };
-    return models;
-  } catch {
-    return [];
-  } finally {
-    clearTimeout(timer);
-  }
+export function modelChain(
+  env = Deno.env.get("GEMINI_MODEL"),
+  tier: Tier = "standard",
+  lightEnv = Deno.env.get("GEMINI_MODEL_LIGHT"),
+): string[] {
+  const split = (value: string | undefined) => (value ?? "").split(",").map((m) => m.trim()).filter(Boolean);
+  const wanted = tier === "light" ? [...split(lightEnv), ...LIGHT_MODELS] : [...split(env), ...FALLBACK_MODELS];
+  const { allowed, blocked } = allowedOnly([...new Set(wanted)]);
+  if (blocked.length > 0) console.warn(JSON.stringify({ event: "model_blocked", models: blocked.slice(0, 5) }));
+  return allowed;
 }
 
 const shortName = (model: string): string => model.replace(/^gemini-/, "");
@@ -160,46 +137,62 @@ function answerProblem(mode: Mode, reason: string): Attempt {
   return mode.schema ? { kind: "relax", reason, drop: "schema" } : { kind: "next", reason, transient: false };
 }
 
-/** Recette et trace des essais (« d:… » modèles découverts, puis « modèle:résultat@ms »). */
+/**
+ * Recette et trace des essais (« d:… » modèles découverts, puis « modèle:résultat@ms ») ; jetons
+ * consommés par tous les essais (coût de l'IA).
+ */
 export interface JsonOutcome<T> {
   value: T;
   trace: string;
+  usage?: Usage;
 }
 
 export async function callGeminiJson<T>(
   task: JsonTask<T>,
   http: GeminiHttp = fetch,
   now: () => number = Date.now,
+  usage: Usage = emptyUsage("gemini"),
 ): Promise<JsonOutcome<T>> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) throw new AppError("AI_UNAVAILABLE", { retryAfterS: 60, hint: "gemini_key_missing" });
 
   const deadline = now() + (task.budgetMs ?? TOTAL_BUDGET_MS);
   const attemptTimeout = task.attemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS;
-  const discovered = await discoverModels(http, apiKey, now);
-  const chain = modelChain(Deno.env.get("GEMINI_MODEL"), discovered);
-  const trail: string[] = [`d:${discovered.slice(0, DISCOVERED_MAX).map(shortName).join("/") || "none"}`];
+  const chain = modelChain(Deno.env.get("GEMINI_MODEL"), task.tier ?? "standard");
+  const trail: string[] = [];
   let lastReason = "no_attempt";
   let allTransient = true;
 
-  for (const model of chain) {
+  // Modèles retirés par Google (404) récemment : sautés, sauf s'il ne reste qu'eux.
+  const usable = chain.filter((m) => (retiredUntil.get(m) ?? 0) <= now());
+  for (const model of usable.length > 0 ? usable : chain) {
     let mode: Mode | null = workingModes.get(model) ?? ladderFor(model)[0];
     const refused = new Set<keyof Mode>();
     for (let tries = 0; mode && tries < LADDER.length; tries++) {
       const remaining = deadline - now();
       if (remaining <= 0) break;
       const started = now();
-      const result: Attempt<T> = await attempt(http, apiKey, model, mode, task, Math.min(attemptTimeout, remaining));
+      const result: Attempt<T> = await attempt(
+        http,
+        apiKey,
+        model,
+        mode,
+        task,
+        Math.min(attemptTimeout, remaining),
+        usage,
+      );
       const ms = now() - started;
       if (result.kind === "ok") {
         trail.push(trailEntry(model, mode, "ok", ms));
         workingModes.set(model, mode);
-        return { value: result.value, trace: trail.join(",") };
+        usage.model = model;
+        return { value: result.value, trace: trail.join(","), usage };
       }
       if (result.kind === "fatal") throw result.error;
       lastReason = result.reason;
       trail.push(trailEntry(model, mode, result.reason, ms));
       if (result.kind === "next") {
+        if (result.reason.startsWith("gemini_http_404")) retiredUntil.set(model, now() + RETIRED_TTL_MS);
         allTransient &&= result.transient;
         mode = null; // modèle suivant
       } else {
@@ -252,9 +245,17 @@ export function ladderFor(model: string): readonly Mode[] {
 /** Réglages qui ont marché pour chaque modèle (instance chaude) : on y va directement ensuite. */
 const workingModes = new Map<string, Mode>();
 
-/** Vide la mémoire des réglages (tests). */
+/**
+ * Modèles retirés (404) mémorisés 6 h par instance (2026-11-08) : chaque appel perdait 150 à 300 ms
+ * par modèle retiré avant d'atteindre celui qui répond. L'ordre de la chaîne reste celui choisi.
+ */
+const RETIRED_TTL_MS = 6 * 60 * 60 * 1000;
+const retiredUntil = new Map<string, number>();
+
+/** Vide la mémoire des réglages et des modèles retirés (tests). */
 export function resetWorkingModes(): void {
   workingModes.clear();
+  retiredUntil.clear();
 }
 
 /**
@@ -304,6 +305,7 @@ async function attempt<T>(
   mode: Mode,
   task: JsonTask<T>,
   timeoutMs: number,
+  usage: Usage = emptyUsage("gemini"),
 ): Promise<Attempt<T>> {
   const prompt = task.prompt +
     (mode.schema ? "" : `\n\nSchéma JSON attendu (respecte exactement ces clés) :\n${JSON.stringify(task.schema)}`);
@@ -325,6 +327,8 @@ async function attempt<T>(
   const thinking = mode.thinking ? thinkingConfigFor(model) : undefined;
   if (thinking) generationConfig.thinkingConfig = thinking;
 
+  // Dernier rempart avant le réseau : un modèle non autorisé n'est jamais appelé.
+  if (!isAllowedModel(model)) return { kind: "next", reason: "model_blocked", transient: false };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
@@ -348,6 +352,7 @@ async function attempt<T>(
   if (!response.ok) return classifyHttpError(response.status, await response.json().catch(() => null));
 
   const json = await response.json().catch(() => null);
+  addUsage(usage, { model, ...geminiUsage(json) });
   const candidate = json?.candidates?.[0];
   const finishReason: string | undefined = candidate?.finishReason;
   const text = candidate?.content?.parts?.find((p: { text?: unknown }) => typeof p?.text === "string")?.text;
@@ -367,6 +372,19 @@ async function attempt<T>(
   }
   const result = task.validate(parsed);
   return result.ok ? { kind: "ok", value: result.value } : answerProblem(mode, result.reason);
+}
+
+/** Jetons d'une réponse Gemini (`usageMetadata`) ; zéros si absents. */
+export function geminiUsage(json: unknown): Partial<Usage> {
+  // deno-lint-ignore no-explicit-any
+  const meta = (json as any)?.usageMetadata;
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
+  return {
+    inputTokens: n(meta?.promptTokenCount),
+    cachedTokens: n(meta?.cachedContentTokenCount),
+    // La réflexion est facturée comme de la sortie.
+    outputTokens: n(meta?.candidatesTokenCount) + n(meta?.thoughtsTokenCount),
+  };
 }
 
 /**

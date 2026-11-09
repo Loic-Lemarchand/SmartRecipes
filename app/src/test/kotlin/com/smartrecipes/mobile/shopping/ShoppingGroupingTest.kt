@@ -42,6 +42,6 @@ class ShoppingGroupingTest {
 
     @Test
     fun `chaque rayon a un libelle`() {
-        Aisle.entries.forEach { assert(it.label.isNotBlank()) }
+        Aisle.entries.forEach { assert(it.label != 0) }
     }
 }

@@ -1585,6 +1585,8 @@ Même formulaire que la validation, vide (portions par défaut issues des préf�
 
 `FridgeMatcher` (pur) : entrées utilisateur normalisées (`IngredientNameNormalizer`). Un ingrédient de recette est « disponible » si son `normalized_name` est égal à une entrée, la contient comme mot entier, ou a une similarité Jaro-Winkler ≥ 0,92. Les ingrédients de base (`sel`, `poivre`, `eau`, `huile`, `sucre`, liste locale) et les `pantry_staples` de l'utilisateur sont réputés disponibles. Résultat : recettes avec au moins une correspondance (Ex. 23.1), triées par nombre d'ingrédients manquants croissant puis par nombre de correspondances décroissant (Ex. 23.2), avec le compte affiché (Ex. 23.3). Calcul local sur Room uniquement (Ex. 23.4).
 
+La liste « Mon frigo » est enregistrée dans le compte (`user_preferences.fridge_items`, synchronisée comme les autres préférences, 200 aliments au plus). À la déconnexion, elle est envoyée puis effacée du téléphone ; le curseur de `user_preferences` est remis à zéro pour que la connexion suivante la relise (2026-11-05).
+
 ### 11.3 Favoris, historique, notes (EX-25)
 
 `user_recipe_state` (une ligne par recette, id déterministe UUID v5) : `ToggleFavorite`, `SetPersonalRating(1..5 | null)` (refus hors bornes par `RecipeValidator`, Ex. 24.6), `SetPersonalNotes`. `MarkCooked` insère un `cook_event` (date = maintenant, `device`) et met à jour `last_cooked_at` ; `cooked_count` est incrémenté par le trigger serveur (§4.3) et, en attendant le sync, localement de façon optimiste (la valeur serveur l'écrase au pull). La fiche affiche l'historique « Réalisée le … » depuis `cook_events` (Ex. 24.4).
@@ -1662,6 +1664,7 @@ Exemples de tests : « 200 g farine » + « 0,5 kg farine » → « 700 g farine
 - Liste de courses (EX-77) : liste en cours (la plus récemment modifiée), articles groupés par rayon, cochage par appui (PATCH), cochés déplacés en bas.
 - Images : uniquement `thumb_path` (320 px) via `RecipeImageFetcher`, taille de cache disque Coil limitée à 20 Mo (Ex. 37.4).
 - Batterie : Realtime uniquement au premier plan (§7.5), sync périodique 12 h, aucune tâche de fond hors minuteurs (Ex. 37.6, 37.7).
+- Cuisine partagée (2026-11-06) : le téléphone et la montre utilisent le même moteur (`shared/kitchen/KitchenEngine`). Chacun publie son état (recette, étape, minuteurs en temps absolu, révision en ms) dans la Data Layer sous `/kitchen/state` et adopte celui de l'autre s'il est plus récent ; un état de plus de 12 h est ignoré. C'est la seule donnée métier de la Data Layer, en dérogation à §9.1. Sans l'autre appareil, la montre cuisine seule et l'étape passe par `user_recipe_state`. La montre ne tire que recettes, collections, courses, états personnels et `cook_events` (`PulledTables`).
 
 ### 12.4 Tile (EX-78)
 

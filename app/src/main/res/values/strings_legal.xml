@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_section_data">Your data</string>
+    <string name="account_section_legal">Legal information</string>
+    <string name="account_version">Mijote version %1$s</string>
+    <string name="data_export">Export my data</string>
+    <string name="data_exporting">Preparing the export…</string>
+    <string name="data_export_detail">Recipes, collections, shopping lists and settings in a file you can keep</string>
+    <string name="data_export_failed">Export failed. Check your connection and try again.</string>
+    <string name="data_export_chooser">Save or send my data</string>
+    <string name="data_delete_account">Delete my account</string>
+    <string name="data_delete_account_detail">Deletes your account, recipes, photos and lists for good</string>
+    <string name="data_delete_guest">Delete my data</string>
+    <string name="data_delete_guest_detail">Deletes everything saved on this phone and on the server</string>
+    <string name="data_delete_warning">Your account, recipes, photos, collections, shopping lists, fridge and ratings will be deleted on all your devices. Your watches will be disconnected. Community recipes others saved stay, without your name. This cannot be undone.</string>
+    <string name="data_delete_guest_warning">Your recipes, photos, collections, shopping lists and fridge will be deleted. This cannot be undone.</string>
+    <string name="data_delete_word">DELETE</string>
+    <string name="data_delete_type">Type %1$s to confirm</string>
+    <string name="data_delete_confirm">Delete for good</string>
+    <string name="data_deleting">Deleting…</string>
+    <string name="data_delete_failed">Deletion failed: nothing was deleted. Check your connection and try again.</string>
+    <string name="data_deleted">Your data has been deleted.</string>
+    <string name="legal_privacy">Privacy policy</string>
+    <string name="legal_privacy_detail">What data is used, why, and your rights</string>
+    <string name="legal_terms">Terms of use</string>
+    <string name="legal_terms_detail">Rules for using Mijote</string>
+    <string name="legal_notice">Legal notice</string>
+    <string name="legal_notice_detail">Publisher and hosting</string>
+    <string name="legal_community_rules">Community rules</string>
+    <string name="legal_community_rules_detail">What can be published, and how reports work</string>
+    <string name="legal_licenses">Open-source licences</string>
+    <string name="legal_licenses_detail">Software and fonts used by the app</string>
+    <string name="login_terms_notice">By creating an account or signing in, you accept the terms of use and the privacy policy.</string>
+    <string name="legal_notice_welcome_title">Welcome to Mijote</string>
+    <string name="legal_notice_welcome">No account needed: your recipes are saved on this phone and on our server. By using the app, you accept the terms of use. The privacy policy explains what is done with your data.</string>
+    <string name="legal_notice_ok">Got it</string>
+</resources>

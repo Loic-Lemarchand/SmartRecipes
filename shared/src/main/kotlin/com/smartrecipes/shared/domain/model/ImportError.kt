@@ -41,6 +41,11 @@ sealed interface ImportError {
     data object Network : ImportError {
         override val retryable = true
     }
+
+    /** Fonction réservée aux comptes (IA avancée) : un invité doit se connecter. */
+    data object AccountRequired : ImportError {
+        override val retryable = false
+    }
     data object Unknown : ImportError {
         override val retryable = true
     }

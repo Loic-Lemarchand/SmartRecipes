@@ -56,6 +56,30 @@ class UnsentWritesVault(
     }
 
     /**
+     * Ajoute [entries] au coffre de [userId] sans effacer ce qu'il contient déjà (2026-11-09) :
+     * écritures non envoyées d'un compte quitté sans déconnexion (session perdue), mises de côté avant
+     * le nettoyage du téléphone et réinjectées à sa prochaine connexion. Une même écriture (table,
+     * ligne, numéro) n'est gardée qu'une fois.
+     */
+    suspend fun append(userId: String, entries: List<VaultEntry>) {
+        if (entries.isEmpty()) return
+        val existing = read(userId).orEmpty()
+        val merged = (existing + entries).distinctBy { Triple(it.tableName, it.rowId, it.seq) }
+        store(userId, merged)
+    }
+
+    private suspend fun read(userId: String): List<VaultEntry>? {
+        val ciphertext = store.read(keyOf(userId)) ?: return null
+        return runCatching {
+            val plaintext = aead.decrypt(ciphertext, userId.toByteArray(Charsets.UTF_8))
+            json.decodeFromString(VaultPayload.serializer(), String(plaintext, Charsets.UTF_8)).entries
+        }.getOrElse {
+            logger.warn("vault_decrypt_failed", it)
+            null
+        }
+    }
+
+    /**
      * Réinjecte et vide le coffre de [userId]. Les entrées de plus de 90 jours (anti-résurrection,
      * §4.5) sont abandonnées. Renvoie les écritures à réinsérer dans `pending_writes`.
      */

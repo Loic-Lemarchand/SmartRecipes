@@ -36,16 +36,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.AiSpinner
 import com.smartrecipes.mobile.ui.components.EmptyState
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
+import com.smartrecipes.mobile.ui.components.asString
 import com.smartrecipes.shared.domain.community.CommunityCard
 import com.smartrecipes.shared.domain.community.SearchFilters
+import com.smartrecipes.shared.i18n.UiText
 
 private const val QUICK_MINUTES = 30
 private const val GOOD_STARS = 4.0
@@ -60,7 +64,11 @@ fun CommunityScreen(
 ) {
     val tab by viewModel.tab.collectAsStateWithLifecycle()
     Column(modifier.fillMaxSize().statusBarsPadding()) {
-        ScreenHeader(title = "Communauté", large = true, modifier = Modifier.padding(top = 12.dp))
+        ScreenHeader(
+            title = stringResource(R.string.community_title),
+            large = true,
+            modifier = Modifier.padding(top = 12.dp)
+        )
         Row(
             modifier = Modifier
                 .padding(horizontal = ScreenPadding)
@@ -68,8 +76,13 @@ fun CommunityScreen(
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .padding(4.dp)
         ) {
-            TabSegment("Rechercher", tab == CommunityTab.SEARCH) { viewModel.selectTab(CommunityTab.SEARCH) }
-            TabSegment("Découvrir", tab == CommunityTab.DISCOVER) { viewModel.selectTab(CommunityTab.DISCOVER) }
+            TabSegment(
+                stringResource(R.string.search),
+                tab == CommunityTab.SEARCH
+            ) { viewModel.selectTab(CommunityTab.SEARCH) }
+            TabSegment(stringResource(R.string.community_discover), tab == CommunityTab.DISCOVER) {
+                viewModel.selectTab(CommunityTab.DISCOVER)
+            }
         }
         when (tab) {
             CommunityTab.SEARCH -> SearchPane(viewModel, onOpenRecipe)
@@ -106,12 +119,12 @@ private fun SearchPane(viewModel: CommunityViewModel, onOpenRecipe: (String) -> 
         OutlinedTextField(
             value = query,
             onValueChange = viewModel::setQuery,
-            placeholder = { Text("Titre, ingrédient, étiquette…") },
+            placeholder = { Text(stringResource(R.string.community_search_placeholder)) },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
             trailingIcon = {
                 if (query.isNotEmpty()) {
                     IconButton(onClick = { viewModel.setQuery("") }) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Effacer la recherche")
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.search_clear))
                     }
                 }
             },
@@ -149,7 +162,7 @@ private fun FilterRow(filters: SearchFilters, viewModel: CommunityViewModel) {
                     selected = true,
                     onClick = { viewModel.setTag(null) },
                     label = { Text(tag.replaceFirstChar { it.uppercase() }) },
-                    trailingIcon = { Icon(Icons.Rounded.Close, contentDescription = "Retirer") }
+                    trailingIcon = { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.remove)) }
                 )
             }
         }
@@ -157,32 +170,32 @@ private fun FilterRow(filters: SearchFilters, viewModel: CommunityViewModel) {
             FilterChip(
                 selected = filters.maxMinutes != null,
                 onClick = { viewModel.setMaxMinutes(if (filters.maxMinutes == null) QUICK_MINUTES else null) },
-                label = { Text("30 min max") }
+                label = { Text(stringResource(R.string.community_filter_quick)) }
             )
         }
         item {
             FilterChip(
                 selected = filters.difficulty == "EASY",
                 onClick = { viewModel.setDifficulty(if (filters.difficulty == "EASY") null else "EASY") },
-                label = { Text("Facile") }
+                label = { Text(stringResource(R.string.difficulty_easy)) }
             )
         }
         item {
             FilterChip(
                 selected = filters.minStars != null,
                 onClick = { viewModel.setMinStars(if (filters.minStars == null) GOOD_STARS else null) },
-                label = { Text("★ 4 et plus") }
+                label = { Text(stringResource(R.string.community_filter_rating)) }
             )
         }
         item {
             FilterChip(
                 selected = filters.includeUnverified,
                 onClick = { viewModel.setIncludeUnverified(!filters.includeUnverified) },
-                label = { Text("Non vérifiées") }
+                label = { Text(stringResource(R.string.community_filter_unverified)) }
             )
         }
         if (!filters.isEmpty) {
-            item { TextButton(onClick = viewModel::clearFilters) { Text("Effacer") } }
+            item { TextButton(onClick = viewModel::clearFilters) { Text(stringResource(R.string.clear)) } }
         }
     }
 }
@@ -192,8 +205,8 @@ private fun ResultsList(results: List<CommunityCard>, loading: Boolean, onOpenRe
     if (results.isEmpty() && !loading) {
         EmptyState(
             icon = Icons.Rounded.Search,
-            title = "Aucune recette",
-            message = "Essayez d’autres mots, retirez un filtre ou ajoutez « Non vérifiées ».",
+            title = stringResource(R.string.community_empty_search),
+            message = stringResource(R.string.community_empty_search_detail),
             modifier = Modifier.padding(top = 24.dp)
         )
         return
@@ -214,9 +227,8 @@ private fun CategoriesList(
     if (rows.isEmpty()) {
         EmptyState(
             icon = Icons.Outlined.Groups,
-            title = "La communauté démarre",
-            message = "Aucune recette vérifiée pour l’instant. Publiez une de vos recettes depuis sa fiche, " +
-                "ou activez « Non vérifiées ».",
+            title = stringResource(R.string.community_starting),
+            message = stringResource(R.string.community_starting_detail),
             modifier = Modifier.padding(top = 24.dp)
         )
         return
@@ -227,7 +239,7 @@ private fun CategoriesList(
                 title = row.label,
                 cards = row.cards,
                 onOpenRecipe = onOpenRecipe,
-                action = { TextButton(onClick = { onShowAll(row.tag) }) { Text("Tout voir") } }
+                action = { TextButton(onClick = { onShowAll(row.tag) }) { Text(stringResource(R.string.see_all)) } }
             )
         }
     }
@@ -268,10 +280,10 @@ private fun DiscoverPane(viewModel: CommunityViewModel, onOpenRecipe: (String) -
             state.error != null -> ErrorState(state.error!!, onRetry = viewModel::refresh)
             feed != null -> {
                 val sections = listOf(
-                    "Pour vous" to feed.forYou,
-                    "Populaires aujourd’hui" to feed.popularToday,
-                    "Cette semaine" to feed.popularWeek,
-                    "Nouvelles recettes vérifiées" to feed.newest
+                    stringResource(R.string.community_for_you) to feed.forYou,
+                    stringResource(R.string.community_popular_today) to feed.popularToday,
+                    stringResource(R.string.community_this_week) to feed.popularWeek,
+                    stringResource(R.string.community_newest) to feed.newest
                 ).filter { it.second.isNotEmpty() }
                 LazyColumn(
                     contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
@@ -286,8 +298,8 @@ private fun DiscoverPane(viewModel: CommunityViewModel, onOpenRecipe: (String) -
                         item {
                             EmptyState(
                                 icon = Icons.Outlined.Groups,
-                                title = "Rien à découvrir pour l’instant",
-                                message = "Les recettes vérifiées, populaires et choisies pour vous apparaîtront ici.",
+                                title = stringResource(R.string.community_discover_empty),
+                                message = stringResource(R.string.community_discover_empty_detail),
                                 modifier = Modifier.padding(top = 12.dp)
                             )
                         }
@@ -317,9 +329,13 @@ private fun ReviewInvite(pending: Int, onOpen: () -> Unit) {
         ) {
             Icon(Icons.AutoMirrored.Rounded.FactCheck, contentDescription = null, tint = colors.onPrimaryContainer)
             Column(Modifier.weight(1f)) {
-                Text("À vérifier", style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer)
                 Text(
-                    "Aidez à vérifier 3 recettes · $pending en attente",
+                    stringResource(R.string.review_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.onPrimaryContainer
+                )
+                Text(
+                    stringResource(R.string.review_banner, pending),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onPrimaryContainer
                 )
@@ -329,13 +345,17 @@ private fun ReviewInvite(pending: Int, onOpen: () -> Unit) {
 }
 
 @Composable
-fun ErrorState(message: String, onRetry: () -> Unit) {
+fun ErrorState(message: UiText, onRetry: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = onRetry) { Text("Réessayer") }
+        Text(
+            message.asString(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
     }
 }

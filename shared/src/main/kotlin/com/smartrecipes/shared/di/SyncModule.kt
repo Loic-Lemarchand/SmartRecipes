@@ -1,5 +1,7 @@
 package com.smartrecipes.shared.di
 
+import android.content.Context
+import com.google.crypto.tink.Aead
 import com.smartrecipes.shared.data.auth.CurrentUserProvider
 import com.smartrecipes.shared.data.auth.SessionBlobStore
 import com.smartrecipes.shared.data.export.GdprExporter
@@ -15,10 +17,12 @@ import com.smartrecipes.shared.data.repository.ProfileRepositoryImpl
 import com.smartrecipes.shared.data.repository.RecipeRepositoryImpl
 import com.smartrecipes.shared.data.repository.ShoppingRepositoryImpl
 import com.smartrecipes.shared.data.repository.UserStateRepositoryImpl
+import com.smartrecipes.shared.data.sync.FileVaultStore
 import com.smartrecipes.shared.data.sync.LocalDataWiper
 import com.smartrecipes.shared.data.sync.LocalWriter
 import com.smartrecipes.shared.data.sync.SyncCursorStore
 import com.smartrecipes.shared.data.sync.SyncStatusStore
+import com.smartrecipes.shared.data.sync.UnsentWritesVault
 import com.smartrecipes.shared.domain.repository.CollectionRepository
 import com.smartrecipes.shared.domain.repository.ImportRepository
 import com.smartrecipes.shared.domain.repository.PreferencesRepository
@@ -28,15 +32,20 @@ import com.smartrecipes.shared.domain.repository.ShoppingRepository
 import com.smartrecipes.shared.domain.repository.UserStateRepository
 import com.smartrecipes.shared.domain.shopping.AisleClassifier
 import com.smartrecipes.shared.domain.shopping.ShoppingListMerger
+import com.smartrecipes.shared.domain.usecase.importing.ReanalyzeWithAi
 import com.smartrecipes.shared.domain.usecase.importing.SaveImportedRecipe
 import com.smartrecipes.shared.domain.usecase.importing.StartGeneratedRecipe
 import com.smartrecipes.shared.domain.usecase.importing.StartImageImport
+import com.smartrecipes.shared.domain.usecase.importing.StartLocalTextImport
 import com.smartrecipes.shared.domain.usecase.importing.StartTextImport
 import com.smartrecipes.shared.domain.usecase.importing.StartUrlImport
+import com.smartrecipes.shared.i18n.AppLocale
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
 import javax.inject.Singleton
 
 /** Fournit le moteur de synchronisation et les implémentations de dépôts (design §7). */
@@ -63,6 +72,12 @@ object SyncModule {
         sessionStore: SessionBlobStore
     ): LocalDataWiper = LocalDataWiper(db, cursors, sessionStore)
 
+    /** Coffre chiffré des écritures non envoyées à la déconnexion (design §7.9). */
+    @Provides
+    @Singleton
+    fun provideUnsentWritesVault(@ApplicationContext context: Context, aead: Aead): UnsentWritesVault =
+        UnsentWritesVault(aead, FileVaultStore(File(context.filesDir, "unsent")))
+
     @Provides
     @Singleton
     fun provideRecipeRepository(
@@ -77,13 +92,19 @@ object SyncModule {
         functions: FunctionsDataSource,
         recipeDao: RecipeDao,
         currentUser: CurrentUserProvider
-    ): ImportRepository = ImportRepositoryImpl(functions, recipeDao, currentUser)
+    ): ImportRepository = ImportRepositoryImpl(functions, recipeDao, currentUser, locale = AppLocale::contentLanguage)
 
     @Provides
     fun provideStartTextImport(repo: ImportRepository): StartTextImport = StartTextImport(repo)
 
     @Provides
     fun provideStartUrlImport(repo: ImportRepository): StartUrlImport = StartUrlImport(repo)
+
+    @Provides
+    fun provideStartLocalTextImport(repo: ImportRepository): StartLocalTextImport = StartLocalTextImport(repo)
+
+    @Provides
+    fun provideReanalyzeWithAi(repo: ImportRepository): ReanalyzeWithAi = ReanalyzeWithAi(repo)
 
     @Provides
     fun provideStartImageImport(repo: ImportRepository): StartImageImport = StartImageImport(repo)
@@ -162,8 +183,9 @@ object SyncModule {
     fun providePreferencesRepository(
         db: SmartRecipesDatabase,
         localWriter: LocalWriter,
-        currentUser: CurrentUserProvider
-    ): PreferencesRepository = PreferencesRepositoryImpl(db.preferencesDao(), localWriter, currentUser)
+        currentUser: CurrentUserProvider,
+        cursors: SyncCursorStore
+    ): PreferencesRepository = PreferencesRepositoryImpl(db.preferencesDao(), localWriter, currentUser, cursors)
 
     @Provides
     @Singleton

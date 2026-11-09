@@ -4,11 +4,11 @@
 import { assert, assertEquals, assertRejects } from "std/assert";
 
 Deno.env.set("GEMINI_API_KEY", "test-key");
-import { handleRecipeAi } from "./index.ts";
+import { ADVANCED_ACTIONS, handleRecipeAi, requireAdvancedAccess } from "./index.ts";
 import { AppError } from "../_shared/errors.ts";
 import { resetModelDiscovery, resetWorkingModes } from "../_shared/gemini.ts";
 import { extractImage, IMAGE_FALLBACK_MODELS, rankImageModels, resetImageModelDiscovery } from "../_shared/gemini-image.ts";
-import { illustratePrompt, InputSchema, validateEnrich } from "./tasks.ts";
+import { illustratePrompt, InputSchema, validateEnrich, validateKeywords } from "./tasks.ts";
 
 function fakeAdmin() {
   const calls: string[] = [];
@@ -141,6 +141,17 @@ Deno.test("nutrition : valeurs arrondies, personnes de la recette si absentes", 
   assertEquals(out.nutrition.protein_g, 7);
 });
 
+Deno.test("keywords : requêtes anglaises nettoyées, dédoublonnées, 3 mots au plus", async () => {
+  const result = validateKeywords({ queries: ["Chicken Stew, Peppers", "chicken stew peppers", "a very long query here", "chicken"] });
+  assert(result.ok);
+  if (result.ok) assertEquals(result.value, ["chicken stew peppers", "chicken"]);
+  assertEquals(validateKeywords({ queries: [] }).ok, false);
+  const { http } = gemini([jsonAnswer({ queries: ["chicken stew", "chicken"] })]);
+  const out = await handleRecipeAi({ action: "keywords", recipe: RECIPE }, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
+  assert("queries" in out);
+  assertEquals(out.queries, ["chicken stew", "chicken"]);
+});
+
 // --- Mon frigo : photos du frigo et recette inventée ---
 const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 
@@ -248,4 +259,45 @@ Deno.test("SVG nettoyé : ni script, ni lien externe, ni texte ; trop simple ref
   assert(clean.includes('href="#local"'), "référence interne gardée");
   assertEquals(sanitizeSvg("<svg><rect/></svg>"), null);
   assertEquals(sanitizeSvg("pas de svg"), null);
+});
+
+// --- IA avancée : vérifiée côté serveur (2026-11-08) ---
+
+function profilesAdmin(role: string | null, fail = false) {
+  return {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () => Promise.resolve(fail ? { data: null, error: { message: "x" } } : { data: role ? { role } : null, error: null }),
+        }),
+      }),
+    }),
+    // deno-lint-ignore no-explicit-any
+  } as any;
+}
+
+Deno.test("IA avancée : un invité est refusé, sans consommer de quota", async () => {
+  const admin = fakeAdmin();
+  const error = await assertRejects(
+    () => handleRecipeAi({ action: "nutrition", recipe: RECIPE }, { admin, userId: "g1", guest: true }),
+    AppError,
+  );
+  assertEquals(error.code, "ACCOUNT_REQUIRED");
+  assertEquals(admin.calls.includes("consume_ai_quota"), false);
+});
+
+Deno.test("IA avancée : chaque action lourde est protégée, les mots-clés restent ouverts", async () => {
+  for (const action of ADVANCED_ACTIONS) {
+    const error = await assertRejects(() => requireAdvancedAccess(action, { admin: fakeAdmin(), userId: "g", guest: true }, "accounts"), AppError);
+    assertEquals(error.code, "ACCOUNT_REQUIRED");
+  }
+  await requireAdvancedAccess("keywords", { admin: fakeAdmin(), userId: "g", guest: true }, "accounts");
+});
+
+Deno.test("IA avancée : politique « admins » — compte ordinaire refusé, admin accepté, erreur = refus", async () => {
+  await assertRejects(() => requireAdvancedAccess("ask", { admin: profilesAdmin("user"), userId: "u" }, "admins"), AppError);
+  await assertRejects(() => requireAdvancedAccess("ask", { admin: profilesAdmin(null, true), userId: "u" }, "admins"), AppError);
+  await requireAdvancedAccess("ask", { admin: profilesAdmin("admin"), userId: "u" }, "admins");
+  await requireAdvancedAccess("ask", { admin: fakeAdmin(), userId: "u", guest: false }, "accounts");
+  await requireAdvancedAccess("ask", { admin: fakeAdmin(), userId: "g", guest: true }, "everyone");
 });

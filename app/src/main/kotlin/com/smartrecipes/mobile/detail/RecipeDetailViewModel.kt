@@ -1,12 +1,17 @@
 package com.smartrecipes.mobile.detail
 
 import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ai.AiMessages
 import com.smartrecipes.mobile.ai.AiMode
 import com.smartrecipes.mobile.importing.ImportImageStore
+import com.smartrecipes.mobile.photos.FreeImage
+import com.smartrecipes.mobile.photos.FreeImageResults
+import com.smartrecipes.mobile.photos.FreeImageSearch
 import com.smartrecipes.mobile.photos.PhotoResult
 import com.smartrecipes.mobile.photos.RecipePhotos
 import com.smartrecipes.shared.domain.ai.NutritionEstimate
@@ -15,15 +20,23 @@ import com.smartrecipes.shared.domain.ai.withEnrichment
 import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.normalization.TagVocabulary
+import com.smartrecipes.shared.domain.repository.CookingJobRepository
 import com.smartrecipes.shared.domain.repository.RecipeRepository
 import com.smartrecipes.shared.domain.repository.UserStateRepository
 import com.smartrecipes.shared.domain.usecase.cooking.ObserveRecipeState
+import com.smartrecipes.shared.domain.usecase.importing.ReanalyzeWithAi
+import com.smartrecipes.shared.domain.usecase.importing.withAiReading
 import com.smartrecipes.shared.domain.usecase.recipe.ObserveRecipe
+import com.smartrecipes.shared.i18n.UiText
+import com.smartrecipes.shared.logging.AppLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -52,7 +65,25 @@ sealed interface NutritionUi {
     data object Idle : NutritionUi
     data object Loading : NutritionUi
     data class Ready(val estimate: NutritionEstimate) : NutritionUi
-    data class Failed(val message: String) : NutritionUi
+    data class Failed(val message: UiText) : NutritionUi
+}
+
+/** Choix d'une photo libre : requête affichée (modifiable, jamais reformulée) et résultats. */
+sealed interface FreeImagesUi {
+    val query: String
+
+    data class Loading(override val query: String) : FreeImagesUi
+
+    /** [page] : dernière page chargée de [query] ; [loadingMore] pendant « Plus de photos ». */
+    data class Ready(
+        override val query: String,
+        val images: List<FreeImage>,
+        val page: Int = 1,
+        val loadingMore: Boolean = false,
+        val endReached: Boolean = false
+    ) : FreeImagesUi
+
+    data class Failed(override val query: String) : FreeImagesUi
 }
 
 /** Détail d'une recette (design §11.5). L'id est passé par l'argument de navigation « recipeId ». */
@@ -62,11 +93,14 @@ class RecipeDetailViewModel @Inject constructor(
     observeRecipeState: ObserveRecipeState,
     aiMode: AiMode,
     private val photos: RecipePhotos,
+    private val freeImageSearch: FreeImageSearch,
     private val captures: ImportImageStore,
     private val recipeAi: RecipeAi,
     private val recipes: RecipeRepository,
     private val cache: AiResultsCache,
     private val userStates: UserStateRepository,
+    private val jobs: CookingJobRepository,
+    private val reanalyzeWithAi: ReanalyzeWithAi,
     private val savedState: SavedStateHandle
 ) : ViewModel() {
 
@@ -108,9 +142,17 @@ class RecipeDetailViewModel @Inject constructor(
     private val _enriching = MutableStateFlow(false)
     val enriching: StateFlow<Boolean> = _enriching.asStateFlow()
 
+    /** Recette analysée sur le téléphone, sans IA (import gratuit ou repli) : texte gardé pour l'IA. */
+    val analyzedLocally: StateFlow<Boolean> = jobs.observeLocalAnalysis(recipeId)
+        .map { it != null }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    private val _improving = MutableStateFlow(false)
+    val improving: StateFlow<Boolean> = _improving.asStateFlow()
+
     /** Message bref à afficher une fois (erreur ou confirmation). */
-    private val _message = MutableStateFlow<String?>(null)
-    val message: StateFlow<String?> = _message.asStateFlow()
+    private val _message = MutableStateFlow<UiText?>(null)
+    val message: StateFlow<UiText?> = _message.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -141,16 +183,105 @@ class RecipeDetailViewModel @Inject constructor(
     fun onCameraUnavailable() {
         savedState.get<String>(KEY_CAPTURE)?.let { captures.discardCapture(Uri.parse(it)) }
         savedState.remove<String>(KEY_CAPTURE)
-        _message.value = "Aucune application d’appareil photo. Choisissez une image."
+        _message.value = UiText.of(R.string.photo_error_no_camera)
     }
 
     fun illustrate() = launchPhoto { photos.illustrate(recipeId) }
 
     fun removePhoto() = launchPhoto { photos.remove(recipeId) }
 
+    // --- Photo libre de droits (Openverse) ---
+
+    private val _freeImages = MutableStateFlow<FreeImagesUi?>(null)
+    val freeImages: StateFlow<FreeImagesUi?> = _freeImages.asStateFlow()
+    private var freeSearch: Job? = null
+
+    /**
+     * Ouvre le choix sur le titre de la recette, tel quel : plus de reformulation (mots-clés de l'IA,
+     * traduction mot à mot), jugée très mauvaise et retirée le 2026-11-09.
+     */
+    fun openFreeImages() {
+        val r = recipe.value ?: return
+        runFreeSearch(r.title.trim()) { freeImageSearch.searchExact(r.title, r.language) }
+    }
+
+    fun searchFreeImages(query: String) {
+        if (query.isBlank()) return
+        runFreeSearch(query.trim()) { freeImageSearch.searchExact(query, recipe.value?.language) }
+    }
+
+    /** « Plus de photos » : page suivante de la requête affichée, ajoutée à la grille. */
+    fun moreFreeImages() {
+        val ready = _freeImages.value as? FreeImagesUi.Ready ?: return
+        if (ready.loadingMore || ready.endReached) return
+        _freeImages.value = ready.copy(loadingMore = true)
+        freeSearch = viewModelScope.launch {
+            val next = runCatching { freeImageSearch.searchExact(ready.query, page = ready.page + 1).images }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrDefault(emptyList())
+            val known = ready.images.mapTo(HashSet()) { it.id }
+            val added = next.filter { it.id !in known }
+            _freeImages.value = ready.copy(
+                images = ready.images + added,
+                page = ready.page + 1,
+                endReached = added.isEmpty()
+            )
+        }
+    }
+
+    fun closeFreeImages() {
+        freeSearch?.cancel()
+        _freeImages.value = null
+    }
+
+    fun useFreeImage(image: FreeImage) {
+        closeFreeImages()
+        launchPhoto { photos.setFromFreeImage(recipeId, image) }
+    }
+
+    suspend fun freeThumbnail(image: FreeImage): ImageBitmap? = freeImageSearch.thumbnail(image)
+
+    private fun runFreeSearch(query: String, block: suspend () -> FreeImageResults) {
+        freeSearch?.cancel()
+        _freeImages.value = FreeImagesUi.Loading(query)
+        freeSearch = viewModelScope.launch {
+            _freeImages.value = try {
+                // Toujours la requête affichée : le champ de recherche n'est jamais réécrit.
+                FreeImagesUi.Ready(query, block().images)
+            } catch (e: IOException) {
+                AppLogger.warn("free_images_failed type=${e::class.simpleName}")
+                FreeImagesUi.Failed(query)
+            }
+        }
+    }
+
     private fun launchPhoto(block: suspend () -> PhotoResult) {
         viewModelScope.launch {
             (block() as? PhotoResult.Failed)?.let { _message.value = it.message }
+        }
+    }
+
+    /**
+     * « Améliorer avec l'IA » : le texte analysé sur le téléphone est relu par l'IA (un import du
+     * quota du jour) ; ingrédients et étapes remplacés, titre, photo et réglages gardés
+     * ([withAiReading]).
+     */
+    fun improveWithAi() {
+        if (_improving.value) return
+        _improving.value = true
+        viewModelScope.launch {
+            try {
+                val text = jobs.observeLocalAnalysis(recipeId).first()?.input ?: return@launch
+                val reading = reanalyzeWithAi(text).recipe
+                val latest = recipe.value ?: return@launch
+                recipes.save(latest.withAiReading(reading))
+                jobs.clearLocalAnalysis(recipeId)
+                _message.value = UiText.of(R.string.detail_local_improved)
+            } catch (e: ImportException) {
+                _message.value = AiMessages.of(e.importError)
+            } finally {
+                _improving.value = false
+            }
         }
     }
 
@@ -182,7 +313,11 @@ class RecipeDetailViewModel @Inject constructor(
                 val enriched = latest.withEnrichment(enrichment)
                 val added = (enriched.tags - latest.tags.toSet()).size + (enriched.dietFlags - latest.dietFlags).size
                 recipes.save(enriched)
-                _message.value = if (added == 0) "Aucune étiquette à ajouter." else "$added étiquette(s) ajoutée(s)."
+                _message.value = if (added == 0) {
+                    UiText.of(R.string.ai_tags_none)
+                } else {
+                    UiText.Plural(R.plurals.ai_tags_added, added)
+                }
             } catch (e: ImportException) {
                 _message.value = AiMessages.of(e.importError)
             } finally {

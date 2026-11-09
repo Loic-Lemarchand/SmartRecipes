@@ -39,11 +39,15 @@ class WatchAuthWorker @AssistedInject constructor(
     override suspend fun getForegroundInfo(): ForegroundInfo {
         val manager = applicationContext.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Connexion de la montre", NotificationManager.IMPORTANCE_MIN)
+            NotificationChannel(
+                CHANNEL_ID,
+                applicationContext.getString(R.string.notif_watch_sign_in),
+                NotificationManager.IMPORTANCE_MIN
+            )
         )
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle("Connexion de la montre…")
+            .setContentTitle(applicationContext.getString(R.string.notif_watch_signing_in))
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .build()
         return ForegroundInfo(NOTIFICATION_ID, notification)

@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ai.AiMessages
 import com.smartrecipes.mobile.ai.AiMode
 import com.smartrecipes.mobile.importing.ImportImageStore
@@ -21,13 +22,16 @@ import com.smartrecipes.shared.domain.model.GeneratedRecipeInput
 import com.smartrecipes.shared.domain.model.ImportError
 import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.repository.PreferencesRepository
 import com.smartrecipes.shared.domain.shopping.RecipeSelection
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import com.smartrecipes.shared.domain.usecase.shopping.AddRecipesToShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.EnsureShoppingList
+import com.smartrecipes.shared.i18n.UiText
 import com.smartrecipes.shared.logging.AppLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -35,6 +39,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -54,7 +59,7 @@ data class FridgeResult(val recipe: Recipe, val match: FridgeMatch, val missingN
 }
 
 /** Résultat de la dernière analyse de photo, affiché jusqu'à ce qu'on le ferme. */
-data class ScanResult(val text: String, val error: Boolean)
+data class ScanResult(val text: com.smartrecipes.shared.i18n.UiText, val error: Boolean)
 
 /** État de l'écran « Mon frigo ». */
 data class FridgeUiState(
@@ -71,7 +76,7 @@ data class FridgeUiState(
     val scanResult: ScanResult? = null,
     val servings: Int = GeneratedRecipeInput.DEFAULT_SERVINGS,
     val generating: Boolean = false,
-    val message: String? = null
+    val message: UiText? = null
 ) {
     /** Aucune recette de la bibliothèque ne convient vraiment : proposer d'en inventer une. */
     val shouldSuggestGenerating: Boolean get() = entries.isNotEmpty() && results.none { it.goodMatch }
@@ -86,11 +91,12 @@ private data class FridgeExtras(
     val scanResult: ScanResult? = null,
     val servings: Int = GeneratedRecipeInput.DEFAULT_SERVINGS,
     val generating: Boolean = false,
-    val message: String? = null
+    val message: UiText? = null
 )
 
 /**
- * « Mon frigo » (design §11.2) : ce que l'on a sous la main, en puces (gardé sur l'appareil) ;
+ * « Mon frigo » (design §11.2) : ce que l'on a sous la main, en puces, enregistré dans le compte
+ * (préférences synchronisées : effacé du téléphone à la déconnexion, retrouvé à la connexion) ;
  * les recettes de la bibliothèque sont classées par ingrédients manquants (sel, poivre, eau,
  * huile et sucre toujours comptés), les manquants s'ajoutent aux courses. En mode IA avancée :
  * une photo du frigo ou des placards remplit la liste (les aliments douteux sont signalés, tout
@@ -107,12 +113,15 @@ class FridgeViewModel @Inject constructor(
     private val recipeAi: RecipeAi,
     private val captures: ImportImageStore,
     private val kitchen: Kitchen,
+    private val preferences: PreferencesRepository,
+    legacy: FridgeLegacyStore,
     private val savedState: SavedStateHandle
 ) : ViewModel() {
 
-    private val prefs = context.getSharedPreferences("fridge", Context.MODE_PRIVATE)
     private val matcher = FridgeMatcher()
-    private val entries = MutableStateFlow(loadEntries())
+    private val entries: StateFlow<List<String>> = preferences.observePreferences()
+        .map { it.fridgeItems }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private val input = MutableStateFlow("")
     private val extras = MutableStateFlow(FridgeExtras())
 
@@ -135,10 +144,16 @@ class FridgeViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FridgeUiState(entries = entries.value))
 
+    init {
+        // Liste d'avant la synchronisation, gardée sur le téléphone : versée une fois dans le compte.
+        viewModelScope.launch { legacy.migrate() }
+    }
+
     fun onInput(value: String) {
         // Une virgule ou un retour à la ligne valide l'entrée (« œufs, tomates »).
         if (value.contains(',') || value.contains('\n')) {
-            value.split(',', '\n').forEach(::add)
+            val parts = value.split(',', '\n')
+            edit { withAdded(it, parts) }
             input.value = ""
         } else {
             input.value = value
@@ -151,38 +166,36 @@ class FridgeViewModel @Inject constructor(
     }
 
     fun add(entry: String) {
-        val clean = entry.trim().lowercase()
-        if (clean.isEmpty()) return
-        entries.update { current ->
-            if (current.any { LibraryViewModel.fold(it) == LibraryViewModel.fold(clean) }) current else current + clean
-        }
-        save()
+        if (entry.isBlank()) return
+        edit { withAdded(it, listOf(entry)) }
     }
 
     fun remove(entry: String) {
-        entries.update { it - entry }
+        edit { it - entry }
         extras.update { it.copy(uncertain = it.uncertain - LibraryViewModel.fold(entry)) }
-        save()
     }
 
     /** Corrige un aliment (« yaourt » → « yaourt grec ») ; vide = retiré. Il n'est plus « à vérifier ». */
     fun rename(entry: String, value: String) {
         val clean = value.trim().lowercase()
         extras.update { it.copy(uncertain = it.uncertain - LibraryViewModel.fold(entry)) }
-        entries.update { current ->
+        edit { current ->
             val replaced = current.map { if (it == entry) clean else it }.filter { it.isNotEmpty() }
             replaced.distinctBy(LibraryViewModel::fold)
         }
-        save()
     }
 
     /** Confirme un aliment douteux tel quel. */
     fun confirm(entry: String) = extras.update { it.copy(uncertain = it.uncertain - LibraryViewModel.fold(entry)) }
 
     fun clear() {
-        entries.value = emptyList()
+        edit { emptyList() }
         extras.update { it.copy(uncertain = emptySet()) }
-        save()
+    }
+
+    /** Écrit dans le compte ; l'affichage suit par la base locale. */
+    private fun edit(transform: (List<String>) -> List<String>) {
+        viewModelScope.launch { preferences.updateFridge(transform) }
     }
 
     fun consumeMessage() = extras.update { it.copy(message = null) }
@@ -201,7 +214,26 @@ class FridgeViewModel @Inject constructor(
 
     fun onCameraUnavailable() {
         savedState.remove<String>(KEY_CAPTURE)
-        extras.update { it.copy(message = "Aucune application d’appareil photo. Choisissez une photo.") }
+        extras.update { it.copy(message = UiText.of(R.string.photo_error_no_camera)) }
+    }
+
+    /**
+     * Photo d'exemple fournie avec l'application (`assets/fridge_example.jpg`) pour essayer
+     * l'analyse sans photographier son frigo. Bouton masqué tant que la photo n'est pas fournie.
+     */
+    val exampleAvailable: Boolean = runCatching { context.assets.open(EXAMPLE_ASSET).close() }.isSuccess
+
+    fun scanExample() {
+        viewModelScope.launch {
+            val file = withContext(Dispatchers.IO) {
+                File(context.cacheDir, EXAMPLE_ASSET).also { target ->
+                    if (!target.exists()) {
+                        context.assets.open(EXAMPLE_ASSET).use { input -> target.outputStream().use(input::copyTo) }
+                    }
+                }
+            }
+            scan(listOf(Uri.fromFile(file)))
+        }
     }
 
     /** Lit les aliments sur les photos et les ajoute à la liste (les douteux sont signalés). */
@@ -226,25 +258,36 @@ class FridgeViewModel @Inject constructor(
             if (discardAfter) photos.forEach(captures::discardCapture)
             var failed = true
             val message = if (jpegs.isEmpty()) {
-                "Cette photo n’a pas pu être lue."
+                UiText.of(R.string.photo_error_unreadable)
             } else {
                 try {
                     val found = recipeAi.scanPantry(jpegs)
                     val before = entries.value.map(LibraryViewModel::fold).toSet()
-                    found.forEach { add(it.name) }
+                    preferences.updateFridge { current -> withAdded(current, found.map { it.name }) }
                     val added = found.filter { LibraryViewModel.fold(it.name) !in before }
                     val doubtful = added.filterNot { it.sure }.map { LibraryViewModel.fold(it.name) }
                     extras.update { it.copy(uncertain = it.uncertain + doubtful) }
                     failed = found.isEmpty()
                     when {
-                        found.isEmpty() -> "Aucun aliment reconnu. Essayez une photo plus nette, porte grande ouverte."
-                        added.isEmpty() -> "Rien de nouveau : tout était déjà dans la liste."
-                        doubtful.isEmpty() ->
-                            "${added.size} aliment(s) ajouté(s). Retirez ou corrigez ce qui ne va pas."
-                        else -> "${added.size} aliment(s) ajouté(s), ${doubtful.size} à vérifier (en pointillés)."
+                        found.isEmpty() -> UiText.of(R.string.fridge_scan_none)
+                        added.isEmpty() -> UiText.of(R.string.fridge_scan_nothing_new)
+                        doubtful.isEmpty() -> UiText.Plural(R.plurals.fridge_scan_added, added.size)
+                        else -> UiText.of(
+                            R.string.fridge_scan_added_check,
+                            UiText.Plural(R.plurals.fridge_scan_added_short, added.size),
+                            doubtful.size
+                        )
                     }
                 } catch (e: ImportException) {
                     aiMessage(e.importError)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    extras.update { it.copy(scanning = false, scanPreview = null) }
+                    throw e
+                } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                    // Durci le 2026-11-08 : une erreur imprévue laissait l'analyse muette ; elle est
+                    // maintenant journalisée et signalée, et l'écran redevient utilisable.
+                    AppLogger.warn("fridge_scan_failed type=${e::class.simpleName}", e)
+                    UiText.of(R.string.ai_error_generic)
                 }
             }
             // L'animation reste visible au moins un instant, même si la réponse est immédiate.
@@ -268,7 +311,7 @@ class FridgeViewModel @Inject constructor(
             extras.update {
                 it.copy(
                     generating = false,
-                    message = "La recette est en cuisson : elle arrivera dans votre bibliothèque."
+                    message = UiText.of(R.string.fridge_generating)
                 )
             }
         }
@@ -280,18 +323,17 @@ class FridgeViewModel @Inject constructor(
         if (missing.isEmpty()) return
         viewModelScope.launch {
             val list = ensureShoppingList() ?: run {
-                extras.update { it.copy(message = "Veuillez vous reconnecter.") }
+                extras.update { it.copy(message = UiText.of(R.string.error_sign_in_again)) }
                 return@launch
             }
             val recipe = result.recipe.copy(ingredients = missing)
             val count = addRecipes(list, listOf(RecipeSelection(recipe, recipe.servings ?: DEFAULT_SERVINGS)))
-            val text = if (count == 1) "1 article ajouté aux courses" else "$count articles ajoutés aux courses"
+            val text = UiText.Plural(R.plurals.shopping_items_added, count)
             extras.update { it.copy(message = text) }
         }
     }
 
-    private fun aiMessage(error: ImportError): String =
-        AiMessages.of(error, noResult = "Aucun aliment reconnu sur la photo.")
+    private fun aiMessage(error: ImportError): UiText = AiMessages.of(error, noResult = R.string.fridge_scan_none_photo)
 
     private fun results(recipes: List<Recipe>, fridge: List<String>): List<FridgeResult> {
         if (fridge.isEmpty()) return emptyList()
@@ -325,16 +367,14 @@ class FridgeViewModel @Inject constructor(
             .toList()
     }
 
-    private fun loadEntries(): List<String> =
-        prefs.getString(KEY, null).orEmpty().split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-
-    private fun save() {
-        prefs.edit().putString(KEY, entries.value.joinToString("\n")).apply()
-    }
-
     companion object {
+        const val EXAMPLE_ASSET = "fridge_example.jpg"
         const val MAX_PHOTOS = 4
-        private const val KEY = "entries"
+
+        /** Ajoute [added] à [current] en minuscules, sans entrée vide ni doublon (sans accents ni casse). */
+        fun withAdded(current: List<String>, added: List<String>): List<String> =
+            FridgeLegacyStore.merge(current, added.map { it.trim().lowercase() }.filter { it.isNotEmpty() })
+
         private const val KEY_CAPTURE = "fridge_capture"
         private const val SUGGESTIONS = 6
         private const val MAX_SUGGESTION = 40

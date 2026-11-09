@@ -1,5 +1,6 @@
 package com.smartrecipes.mobile.ui.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -32,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,7 +44,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.account.AccountScreen
+import com.smartrecipes.mobile.account.FirstLaunchLegalNotice
+import com.smartrecipes.mobile.account.LegalPage
+import com.smartrecipes.mobile.account.LegalScreen
+import com.smartrecipes.mobile.auth.AccountPromptDialog
 import com.smartrecipes.mobile.auth.LoginScreen
 import com.smartrecipes.mobile.collections.CollectionDetailScreen
 import com.smartrecipes.mobile.collections.CollectionsScreen
@@ -91,7 +98,9 @@ object Routes {
     const val COMMUNITY_RECIPE = "community/recipe/{variantId}"
     const val COMMUNITY_REVIEW = "community/review"
     const val COMMUNITY_ADMIN = "community/admin"
+    const val LEGAL = "legal/{page}"
     fun detail(recipeId: String) = "detail/$recipeId"
+    fun legal(page: LegalPage) = "legal/${page.name}"
     fun collection(collectionId: String) = "collection/$collectionId"
     fun edit(recipeId: String) = "edit/$recipeId"
     fun kitchen(jobId: String) = "kitchen/$jobId"
@@ -99,12 +108,22 @@ object Routes {
 }
 
 /** Onglets de la barre de navigation du bas. */
-private enum class Tab(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
-    LIBRARY(Routes.LIBRARY, "Recettes", Icons.AutoMirrored.Outlined.MenuBook, Icons.AutoMirrored.Rounded.MenuBook),
-    COLLECTIONS(Routes.COLLECTIONS, "Collections", Icons.Outlined.GridView, Icons.Rounded.GridView),
-    SHOPPING(Routes.SHOPPING, "Courses", Icons.Outlined.ShoppingCart, Icons.Rounded.ShoppingCart),
-    COMMUNITY(Routes.COMMUNITY, "Communauté", Icons.Outlined.Groups, Icons.Rounded.Groups),
-    ACCOUNT(Routes.ACCOUNT, "Réglages", Icons.Outlined.Settings, Icons.Rounded.Settings)
+private enum class Tab(
+    val route: String,
+    @StringRes val label: Int,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector
+) {
+    LIBRARY(
+        Routes.LIBRARY,
+        R.string.tab_recipes,
+        Icons.AutoMirrored.Outlined.MenuBook,
+        Icons.AutoMirrored.Rounded.MenuBook
+    ),
+    COLLECTIONS(Routes.COLLECTIONS, R.string.collections_title, Icons.Outlined.GridView, Icons.Rounded.GridView),
+    SHOPPING(Routes.SHOPPING, R.string.shopping_title, Icons.Outlined.ShoppingCart, Icons.Rounded.ShoppingCart),
+    COMMUNITY(Routes.COMMUNITY, R.string.community_title, Icons.Outlined.Groups, Icons.Rounded.Groups),
+    ACCOUNT(Routes.ACCOUNT, R.string.account_title, Icons.Outlined.Settings, Icons.Rounded.Settings)
 }
 
 /**
@@ -124,22 +143,14 @@ fun SmartRecipesNavHost(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    // Ne naviguer que si l'écran contredit la session : connecté sur l'écran de connexion → accueil ;
-    // déconnecté ailleurs → connexion (pile vidée). Sinon la pile reste intacte (retour de
-    // l'appareil photo, de la galerie ou d'une autre application).
-    LaunchedEffect(session) {
-        val signedIn = session ?: return@LaunchedEffect // inconnu (session en cours de lecture) : ne rien faire
-        val onLogin = navController.currentDestination?.route.let { it == null || it == Routes.LOGIN }
-        if (signedIn && onLogin) {
-            navController.navigate(Routes.LIBRARY) {
-                popUpTo(Routes.LOGIN) { inclusive = true }
-                launchSingleTop = true
-            }
-        } else if (!signedIn && !onLogin) {
-            navController.navigate(Routes.LOGIN) {
-                popUpTo(navController.graph.id) { inclusive = true }
-                launchSingleTop = true
-            }
+    // Application utilisable sans compte (2026-11-07) : l'accueil est la bibliothèque ; l'écran de
+    // connexion n'est ouvert qu'à la demande (Réglages, fonction réservée aux comptes) et se referme
+    // dès qu'un compte est connecté.
+    val accountPrompt = sessionViewModel.accountPrompt
+    val guest by sessionViewModel.isGuest.collectAsStateWithLifecycle()
+    LaunchedEffect(guest) {
+        if (guest == false && navController.currentDestination?.route == Routes.LOGIN) {
+            if (!navController.popBackStack()) navController.navigate(Routes.LIBRARY) { launchSingleTop = true }
         }
     }
 
@@ -190,12 +201,14 @@ fun SmartRecipesNavHost(
         Box(Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
-                startDestination = Routes.LOGIN,
+                startDestination = Routes.LIBRARY,
                 modifier = Modifier
                     .padding(innerPadding)
                     .consumeWindowInsets(innerPadding)
             ) {
-                composable(Routes.LOGIN) { LoginScreen() }
+                composable(Routes.LOGIN) {
+                    LoginScreen(onOpenLegal = { page -> navController.navigate(Routes.legal(page)) })
+                }
 
                 composable(Routes.LIBRARY) {
                     LibraryScreen(
@@ -242,15 +255,25 @@ fun SmartRecipesNavHost(
 
                 composable(Routes.ACCOUNT) {
                     AccountScreen(
-                        onOpenDevices = { navController.navigate(Routes.DEVICES) },
-                        onOpenAdmin = { navController.navigate(Routes.COMMUNITY_ADMIN) }
+                        onOpenDevices = {
+                            if (accountPrompt.requireAccount(R.string.account_required_watch)) {
+                                navController.navigate(Routes.DEVICES)
+                            }
+                        },
+                        onOpenAdmin = { navController.navigate(Routes.COMMUNITY_ADMIN) },
+                        onOpenLogin = { navController.navigate(Routes.LOGIN) { launchSingleTop = true } },
+                        onOpenLegal = { page -> navController.navigate(Routes.legal(page)) }
                     )
                 }
 
                 composable(Routes.COMMUNITY) {
                     CommunityScreen(
                         onOpenRecipe = { id -> navController.navigate(Routes.communityRecipe(id)) },
-                        onOpenReview = { navController.navigate(Routes.COMMUNITY_REVIEW) }
+                        onOpenReview = {
+                            if (accountPrompt.requireAccount(R.string.account_required_review)) {
+                                navController.navigate(Routes.COMMUNITY_REVIEW)
+                            }
+                        }
                     )
                 }
 
@@ -266,6 +289,13 @@ fun SmartRecipesNavHost(
                 }
 
                 composable(Routes.COMMUNITY_REVIEW) { ReviewScreen(onBack = { navController.popBackStack() }) }
+
+                composable(Routes.LEGAL) { entry ->
+                    LegalScreen(
+                        page = LegalPage.fromRoute(entry.arguments?.getString("page")),
+                        onBack = { navController.popBackStack() }
+                    )
+                }
 
                 composable(Routes.COMMUNITY_ADMIN) {
                     AdminScreen(
@@ -351,6 +381,9 @@ fun SmartRecipesNavHost(
                 }
             }
 
+            AccountPromptDialog(accountPrompt) { navController.navigate(Routes.LOGIN) { launchSingleTop = true } }
+            FirstLaunchLegalNotice { page -> navController.navigate(Routes.legal(page)) }
+
             // Fenêtre « recette prête », par-dessus tout l'écran (sauf la connexion).
             if (isSignedIn) {
                 KitchenPopup(
@@ -376,7 +409,7 @@ private fun BottomBar(currentRoute: String?, onSelect: (Tab) -> Unit) {
                     // Une seule ligne : « Communauté » rétrécit un peu plutôt que de passer à la ligne.
                     val style = MaterialTheme.typography.labelSmall
                     BasicText(
-                        tab.label,
+                        stringResource(tab.label),
                         style = style.copy(color = LocalContentColor.current),
                         maxLines = 1,
                         softWrap = false,

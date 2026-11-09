@@ -15,6 +15,7 @@ object ImportErrorMapper {
         "AI_INVALID_RESPONSE" -> ImportError.AiInvalidResponse
         "AI_UNAVAILABLE" -> ImportError.AiUnavailable
         "AI_TIMEOUT" -> ImportError.AiTimeout
+        "ACCOUNT_REQUIRED" -> ImportError.AccountRequired
         else -> ImportError.Unknown
     }
 }

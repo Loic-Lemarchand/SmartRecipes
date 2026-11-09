@@ -1,8 +1,10 @@
 package com.smartrecipes.mobile.library
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ai.AiMode
 import com.smartrecipes.shared.domain.ai.RecipeAi
 import com.smartrecipes.shared.domain.ai.withEnrichment
@@ -19,22 +21,27 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.text.Normalizer
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Ordre d'affichage de la bibliothèque (EX-23). Ce n'est pas un filtre : il ne cache rien. */
-enum class LibrarySortOrder(val label: String) {
-    RECENT("Récentes"),
-    ALPHABETICAL("A → Z"),
-    MOST_COOKED("Les plus cuisinées"),
-    FASTEST("Les plus rapides")
+enum class LibrarySortOrder(@StringRes val label: Int) {
+    RECENT(R.string.sort_recent),
+    ALPHABETICAL(R.string.sort_alphabetical),
+    MOST_COOKED(R.string.sort_most_cooked),
+    FASTEST(R.string.sort_fastest)
 }
 
 enum class LibraryLayout { GRID, LIST }
@@ -110,34 +117,79 @@ class LibraryViewModel @Inject constructor(
     private val settings = MutableStateFlow(LibrarySettings(sort = prefs.sort, layout = prefs.layout))
     private val tagging = MutableStateFlow<TaggingProgress?>(null)
 
-    private val base = combine(observeLibrary(), cookingJobs.observeAll(), settings) { all, jobs, s ->
-        Triple(all, jobs, s)
+    /**
+     * Texte tapé dans la recherche, affiché tel quel et tout de suite par le champ (signalé le
+     * 2026-11-08 : chaque lettre figeait l'application quand le champ attendait le filtrage).
+     */
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query.asStateFlow()
+
+    /**
+     * Bibliothèque préparée une fois par changement (texte de recherche sans accents, étiquettes),
+     * hors du fil principal : la frappe ne recalcule que le filtre.
+     */
+    private val indexed = observeLibrary()
+        .map { all -> IndexedLibrary.of(all) }
+        .flowOn(Dispatchers.Default)
+
+    /** Filtrage après une courte pause de frappe ; effacer la recherche est immédiat. */
+    @OptIn(FlowPreview::class)
+    private val searched = _query.debounce { if (it.isBlank()) 0L else QUERY_DEBOUNCE_MILLIS }
+
+    private val base = combine(indexed, cookingJobs.observeAll(), settings, searched) { lib, jobs, s, q ->
+        Base(lib, jobs, s.copy(query = q))
     }
 
     val state: StateFlow<LibraryUiState> =
-        combine(base, aiMode.heavyAiTask, tagging.asStateFlow()) { (all, jobs, s), heavy, progress ->
-            val visible = all.filter { matchesTags(it, s.selectedTags) && matchesQuery(it, s.query) }
+        combine(base, aiMode.heavyAiTask, tagging.asStateFlow()) { (lib, jobs, s), heavy, progress ->
+            val words = searchWords(s.query)
+            val visible = lib.recipes.filter {
+                matchesTags(it, s.selectedTags) && matchesWords(lib.haystacks.getValue(it.id), words)
+            }
             LibraryUiState(
                 recipes = sorted(visible, s.sort),
-                totalCount = all.size,
+                totalCount = lib.recipes.size,
                 query = s.query,
-                tags = tagCounts(all),
+                tags = lib.tags,
                 selectedTags = s.selectedTags,
                 sort = s.sort,
                 layout = s.layout,
-                untaggedCount = all.count { it.tags.isEmpty() },
+                untaggedCount = lib.untagged,
                 heavyAi = heavy,
                 tagging = progress,
                 loading = false,
                 cooking = jobs.filter { it.status == CookingStatus.COOKING || it.status == CookingStatus.FAILED }
             )
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = LibraryUiState()
-        )
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = LibraryUiState()
+            )
 
-    fun onQueryChanged(value: String) = settings.update { it.copy(query = value) }
+    fun onQueryChanged(value: String) {
+        _query.value = value
+    }
+
+    private data class Base(val lib: IndexedLibrary, val jobs: List<CookingJob>, val settings: LibrarySettings)
+
+    /** Recettes, texte de recherche de chacune, étiquettes comptées : calculés une fois par changement. */
+    private class IndexedLibrary(
+        val recipes: List<Recipe>,
+        val haystacks: Map<java.util.UUID, String>,
+        val tags: List<TagCount>,
+        val untagged: Int
+    ) {
+        companion object {
+            fun of(all: List<Recipe>) = IndexedLibrary(
+                recipes = all,
+                haystacks = all.associate { it.id to haystack(it) },
+                tags = tagCounts(all),
+                untagged = all.count { it.tags.isEmpty() }
+            )
+        }
+    }
 
     /** Ajoute ou retire une étiquette des filtres. */
     fun toggleTag(tag: String) = settings.update { s ->
@@ -201,16 +253,23 @@ class LibraryViewModel @Inject constructor(
          * Recherche locale sans accents ni casse : chaque mot doit se trouver dans le titre, les
          * étiquettes, les ingrédients, la cuisine ou la source (« poulet curry » → les deux).
          */
-        fun matchesQuery(recipe: Recipe, query: String): Boolean {
-            val words = fold(query.trim()).split(Regex("\\s+")).filter { it.isNotEmpty() }
-            if (words.isEmpty()) return true
-            val haystack = (
-                sequenceOf(recipe.title, recipe.cuisine.orEmpty(), recipe.sourceName.orEmpty()) +
-                    recipe.tags.asSequence() +
-                    recipe.ingredients.asSequence().map { it.name }
-                ).map(::fold).toList()
-            return words.all { word -> haystack.any { it.contains(word) } }
-        }
+        fun matchesQuery(recipe: Recipe, query: String): Boolean = matchesWords(haystack(recipe), searchWords(query))
+
+        /** Mots de la recherche, sans accents ni casse. */
+        fun searchWords(query: String): List<String> = fold(query.trim()).split(WHITESPACE).filter { it.isNotEmpty() }
+
+        /** Chaque mot apparaît dans le texte de recherche (champs séparés : pas de mot à cheval). */
+        fun matchesWords(haystack: String, words: List<String>): Boolean = words.all { haystack.contains(it) }
+
+        /** Titre, cuisine, source, étiquettes et ingrédients, sans accents ni casse, un champ par ligne. */
+        fun haystack(recipe: Recipe): String = (
+            sequenceOf(recipe.title, recipe.cuisine.orEmpty(), recipe.sourceName.orEmpty()) +
+                recipe.tags.asSequence() +
+                recipe.ingredients.asSequence().map { it.name }
+            ).joinToString("\n", transform = ::fold)
+
+        private const val QUERY_DEBOUNCE_MILLIS = 150L
+        private val WHITESPACE = Regex("\\s+")
 
         fun sorted(recipes: List<Recipe>, order: LibrarySortOrder): List<Recipe> = when (order) {
             LibrarySortOrder.RECENT -> recipes.sortedByDescending { it.updatedAt }

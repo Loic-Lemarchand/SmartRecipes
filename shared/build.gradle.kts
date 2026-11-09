@@ -83,6 +83,10 @@ dependencies {
     implementation(libs.supabase.functions)
     implementation(libs.ktor.client.okhttp)
 
+    // Cuisine partagée téléphone ↔ montre (Data Layer)
+    implementation(libs.play.services.wearable)
+    implementation(libs.kotlinx.coroutines.play.services)
+
     // Session chiffrée (Tink + Keystore) et DataStore
     implementation(libs.tink.android)
     implementation(libs.datastore)

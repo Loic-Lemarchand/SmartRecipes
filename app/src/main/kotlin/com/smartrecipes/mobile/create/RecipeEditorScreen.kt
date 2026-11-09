@@ -32,11 +32,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
@@ -73,15 +75,23 @@ fun RecipeEditorScreen(
     if (confirmLeave) {
         AlertDialog(
             onDismissRequest = { confirmLeave = false },
-            title = { Text(if (state.isEdit) "Abandonner les modifications ?" else "Abandonner la recette ?") },
-            text = { Text("Ce que vous avez saisi ne sera pas enregistré.") },
+            title = {
+                Text(
+                    stringResource(
+                        if (state.isEdit) R.string.editor_discard_changes else R.string.editor_discard_recipe
+                    )
+                )
+            },
+            text = { Text(stringResource(R.string.editor_discard_detail)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmLeave = false
                     onBack()
-                }) { Text("Abandonner", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.abandon), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Continuer la saisie") } }
+            dismissButton = {
+                TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.editor_keep_editing)) }
+            }
         )
     }
 
@@ -96,14 +106,14 @@ fun RecipeEditorScreen(
         modifier = modifier.imePadding(),
         topBar = {
             ScreenHeader(
-                title = if (state.isEdit) "Modifier la recette" else "Nouvelle recette",
+                title = stringResource(if (state.isEdit) R.string.detail_edit else R.string.job_new_recipe),
                 onBack = leave,
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
             )
         },
         bottomBar = {
             PrimaryButton(
-                "Enregistrer",
+                stringResource(R.string.save),
                 onClick = viewModel::save,
                 enabled = state.canSave,
                 loading = state.saving,
@@ -135,11 +145,11 @@ fun RecipeEditorScreen(
                     titleTouched = true
                     viewModel.onTitleChanged(it)
                 },
-                label = { Text("Titre") },
+                label = { Text(stringResource(R.string.title)) },
                 singleLine = true,
                 isError = titleTouched && state.title.isBlank(),
                 supportingText = if (titleTouched && state.title.isBlank()) {
-                    { Text("Le titre est obligatoire") }
+                    { Text(stringResource(R.string.title_required)) }
                 } else {
                     null
                 },
@@ -152,7 +162,7 @@ fun RecipeEditorScreen(
             OutlinedTextField(
                 value = state.description,
                 onValueChange = viewModel::onDescriptionChanged,
-                label = { Text("Description") },
+                label = { Text(stringResource(R.string.description)) },
                 minLines = 2,
                 shape = shape,
                 colors = colors,
@@ -162,7 +172,7 @@ fun RecipeEditorScreen(
             OutlinedTextField(
                 value = state.people,
                 onValueChange = viewModel::onPeopleChanged,
-                label = { Text("Personnes") },
+                label = { Text(stringResource(R.string.servings)) },
                 singleLine = true,
                 shape = shape,
                 colors = colors,
@@ -182,9 +192,9 @@ fun RecipeEditorScreen(
             )
 
             EditableLineList(
-                title = "Ingrédients",
-                hint = "Terminez une ligne par deux-points pour créer une section (« Pâte : »).",
-                placeholder = "Ajouter un ingrédient ou en coller plusieurs",
+                title = stringResource(R.string.detail_tab_ingredients),
+                hint = stringResource(R.string.editor_ingredients_hint),
+                placeholder = stringResource(R.string.editor_ingredients_placeholder),
                 lines = state.ingredients,
                 input = state.ingredientInput,
                 onInputChange = { viewModel.onInputChanged(EditorList.INGREDIENTS, it) },
@@ -196,9 +206,9 @@ fun RecipeEditorScreen(
             )
 
             EditableLineList(
-                title = "Étapes",
-                hint = "Les numéros et puces d’un texte collé sont retirés.",
-                placeholder = "Ajouter une étape ou en coller plusieurs",
+                title = stringResource(R.string.steps),
+                hint = stringResource(R.string.editor_steps_hint),
+                placeholder = stringResource(R.string.editor_steps_placeholder),
                 lines = state.steps,
                 input = state.stepInput,
                 onInputChange = { viewModel.onInputChanged(EditorList.STEPS, it) },

@@ -39,11 +39,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.EmptyState
 import com.smartrecipes.mobile.ui.components.PrimaryButton
@@ -73,16 +76,20 @@ fun CollectionsScreen(
     Scaffold(modifier = modifier) { padding ->
         if (state.isEmpty) {
             Column(Modifier.fillMaxSize().padding(padding)) {
-                ScreenHeader(title = "Collections", large = true, modifier = Modifier.padding(top = 8.dp))
+                ScreenHeader(
+                    title = stringResource(R.string.collections_title),
+                    large = true,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyState(
                         icon = Icons.Outlined.GridView,
-                        title = "Aucune collection",
-                        message = "Rangez vos recettes par thème : apéros, desserts, batch cooking…",
+                        title = stringResource(R.string.collections_none),
+                        message = stringResource(R.string.collections_none_detail),
                         modifier = Modifier.testTag(CollectionsTestTags.EMPTY)
                     ) {
                         PrimaryButton(
-                            "Créer une collection",
+                            stringResource(R.string.collections_create),
                             onClick = { creating = true },
                             icon = Icons.Rounded.Add,
                             modifier = Modifier.testTag(CollectionsTestTags.CREATE)
@@ -108,15 +115,22 @@ fun CollectionsScreen(
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                countLabel(state.collections.size, "collection", "collections"),
+                                countLabel(
+                                    state.collections.size,
+                                    R.string.collections_count_zero,
+                                    R.plurals.collections_count
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Text("Collections", style = MaterialTheme.typography.headlineLarge)
+                            Text(
+                                stringResource(R.string.collections_title),
+                                style = MaterialTheme.typography.headlineLarge
+                            )
                         }
                         CircleIconButton(
                             Icons.Rounded.Add,
-                            contentDescription = "Nouvelle collection",
+                            contentDescription = stringResource(R.string.collections_new),
                             onClick = { creating = true },
                             modifier = Modifier.testTag(CollectionsTestTags.CREATE)
                         )
@@ -131,8 +145,8 @@ fun CollectionsScreen(
 
     if (creating) {
         CollectionEditorDialog(
-            title = "Nouvelle collection",
-            confirmLabel = "Créer",
+            title = stringResource(R.string.collections_new),
+            confirmLabel = stringResource(R.string.create),
             onConfirm = { name, emoji ->
                 viewModel.create(name, emoji)
                 creating = false
@@ -170,7 +184,7 @@ private fun CollectionCard(summary: CollectionSummary, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    countLabel(summary.recipes.size, "recette", "recettes"),
+                    countLabel(summary.recipes.size, R.string.recipes_count_zero, R.plurals.recipes_count),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -179,11 +193,9 @@ private fun CollectionCard(summary: CollectionSummary, onClick: () -> Unit) {
 }
 
 /** « 1 recette », « 3 recettes », « Aucune recette ». */
-internal fun countLabel(count: Int, singular: String, plural: String): String = when (count) {
-    0 -> "Aucune $singular"
-    1 -> "1 $singular"
-    else -> "$count $plural"
-}
+@Composable
+internal fun countLabel(count: Int, zero: Int, plural: Int): String =
+    if (count == 0) stringResource(zero) else pluralStringResource(plural, count, count)
 
 /** Dialogue de création / renommage : nom (1–60 caractères) et emoji. */
 @Composable
@@ -205,8 +217,8 @@ internal fun CollectionEditorDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(CreateCollection.MAX_NAME) },
-                    label = { Text("Nom") },
-                    placeholder = { Text("Desserts, apéros…") },
+                    label = { Text(stringResource(R.string.name)) },
+                    placeholder = { Text(stringResource(R.string.collections_name_placeholder)) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().testTag(CollectionsTestTags.EDITOR_NAME)
@@ -238,6 +250,6 @@ internal fun CollectionEditorDialog(
                 modifier = Modifier.testTag(CollectionsTestTags.EDITOR_CONFIRM)
             ) { Text(confirmLabel) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }

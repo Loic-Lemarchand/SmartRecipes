@@ -3,6 +3,8 @@ package com.smartrecipes.mobile.library
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.auth.AccountPrompt
 import com.smartrecipes.mobile.community.CommunityMessages
 import com.smartrecipes.mobile.community.CommunityRules
 import com.smartrecipes.mobile.files.ExportedFile
@@ -16,6 +18,7 @@ import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.repository.ProfileRepository
 import com.smartrecipes.shared.domain.repository.RecipeRepository
+import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
@@ -30,7 +33,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Issue de la publication d'une des recettes choisies. */
-data class PublishLine(val title: String, val message: String, val ok: Boolean)
+data class PublishLine(val title: String, val message: UiText, val ok: Boolean)
 
 /** Publication en cours : [done] recettes traitées sur [total], [current] en relecture. */
 data class BulkPublishing(val done: Int, val total: Int, val current: String?, val stopping: Boolean = false)
@@ -46,10 +49,10 @@ data class LibraryActionsState(
     val exported: ExportedFile? = null,
     val askPseudo: Boolean = false,
     val savingPseudo: Boolean = false,
-    val pseudoError: String? = null,
+    val pseudoError: UiText? = null,
     val publishing: BulkPublishing? = null,
     val report: List<PublishLine>? = null,
-    val message: String? = null
+    val message: UiText? = null
 ) {
     val selecting: Boolean get() = selectMode || selected.isNotEmpty()
 
@@ -62,7 +65,8 @@ class LibraryActionsViewModel @Inject constructor(
     private val recipes: RecipeRepository,
     private val files: RecipeFiles,
     private val community: CommunityRepository,
-    private val rules: CommunityRules
+    private val rules: CommunityRules,
+    private val accountPrompt: AccountPrompt
 ) : ViewModel() {
 
     val pseudo: StateFlow<String> = profiles.observeProfile()
@@ -118,7 +122,7 @@ class LibraryActionsViewModel @Inject constructor(
                 it.withoutSelection().copy(
                     deleting = false,
                     confirmDelete = false,
-                    message = if (list.size == 1) "Recette supprimée." else "${list.size} recettes supprimées."
+                    message = UiText.Plural(R.plurals.library_deleted, list.size)
                 )
             }
         }
@@ -129,7 +133,7 @@ class LibraryActionsViewModel @Inject constructor(
     fun export() {
         if (_state.value.exporting || _state.value.selected.isEmpty()) return
         if (_state.value.selected.size > RecipeArchive.MAX_RECIPES) {
-            _state.update { it.copy(message = "Exportez au plus ${RecipeArchive.MAX_RECIPES} recettes à la fois.") }
+            _state.update { it.copy(message = UiText.of(R.string.library_export_max, RecipeArchive.MAX_RECIPES)) }
             return
         }
         _state.update { it.copy(exporting = true) }
@@ -141,7 +145,7 @@ class LibraryActionsViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         exporting = false,
-                        message = "L’export a échoué. Libérez de l’espace et réessayez."
+                        message = UiText.of(R.string.export_failed)
                     )
                 }
             }
@@ -157,7 +161,7 @@ class LibraryActionsViewModel @Inject constructor(
             val ok = files.saveTo(file, target)
             _state.update {
                 it.copy(
-                    message = if (ok) "Fichier enregistré." else "Le fichier n’a pas pu être enregistré."
+                    message = UiText.of(if (ok) R.string.file_saved else R.string.file_save_failed)
                 )
             }
         }
@@ -168,6 +172,7 @@ class LibraryActionsViewModel @Inject constructor(
     /** « Publier » : pseudo et règles d'abord si besoin, puis une recette après l'autre. */
     fun publish() {
         if (_state.value.publishing != null || _state.value.selected.isEmpty()) return
+        if (!accountPrompt.requireAccount(R.string.account_required_publish)) return
         if (pseudo.value.isBlank() || !rules.accepted) {
             _state.update { it.copy(askPseudo = true, pseudoError = null) }
             return
@@ -203,7 +208,7 @@ class LibraryActionsViewModel @Inject constructor(
             if (list.isEmpty()) return@launch
             _state.update { it.withoutSelection().copy(publishing = BulkPublishing(0, list.size, list.first().title)) }
             val lines = mutableListOf<PublishLine>()
-            var halt: String? = null
+            var halt: UiText? = null
             list.forEachIndexed { index, recipe ->
                 if (_state.value.publishing?.stopping == true) halt = halt ?: NOT_SENT
                 halt?.let {
@@ -220,11 +225,11 @@ class LibraryActionsViewModel @Inject constructor(
     }
 
     /** Publie une recette ; renvoie sa ligne et, si la suite ne peut pas partir, pourquoi. */
-    private suspend fun publishOne(recipe: Recipe): Pair<PublishLine, String?> = try {
+    private suspend fun publishOne(recipe: Recipe): Pair<PublishLine, UiText?> = try {
         val current = community.myPublication(recipe.id)
         if (current != null && !current.outdatedBy(recipe.updatedAt)) {
             val status = CommunityMessages.status(current)
-            PublishLine(recipe.title, "Déjà publiée, sans changement depuis : $status", ok = true) to null
+            PublishLine(recipe.title, UiText.of(R.string.library_already_published, status), ok = true) to null
         } else {
             val outcome = community.publish(recipe.id, recipe.updatedAt)
             val ok = outcome.status != PublicationStatus.AI_REJECTED
@@ -232,7 +237,7 @@ class LibraryActionsViewModel @Inject constructor(
         }
     } catch (e: CommunityException) {
         val stop = when (e.error) {
-            is CommunityError.PublishLimit -> "Non envoyée : limite de publication atteinte."
+            is CommunityError.PublishLimit -> UiText.of(R.string.library_not_sent_limit)
             CommunityError.Network, CommunityError.Unauthorized, CommunityError.PseudoRequired -> NOT_SENT
             else -> null
         }
@@ -240,6 +245,6 @@ class LibraryActionsViewModel @Inject constructor(
     }
 
     private companion object {
-        const val NOT_SENT = "Non envoyée."
+        val NOT_SENT = UiText.of(R.string.library_not_sent)
     }
 }

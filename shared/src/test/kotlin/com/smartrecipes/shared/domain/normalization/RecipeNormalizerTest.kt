@@ -14,6 +14,11 @@ import org.junit.jupiter.api.Test
 /** Tests d'orchestration de la normalisation (design §10.2 étape 4). */
 class RecipeNormalizerTest {
 
+    init {
+        // Attentes en français (virgule décimale, « c. à s. », « de farine »).
+        QuantityFormatter.language = { "fr" }
+    }
+
     private fun sequentialIds(): () -> UUID {
         val counter = AtomicInteger(0)
         return { UUID.fromString("00000000-0000-4000-8000-%012d".format(counter.getAndIncrement())) }

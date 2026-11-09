@@ -61,6 +61,10 @@ class FunctionsRecipeAi(
         )
     }
 
+    override suspend fun imageKeywords(recipe: Recipe): List<String> =
+        call("keywords", recipe).queries?.takeIf { it.isNotEmpty() }
+            ?: throw ImportException(ImportError.AiInvalidResponse)
+
     override suspend fun scanPantry(jpegs: List<ByteArray>): List<PantryFinding> {
         if (jpegs.isEmpty()) return emptyList()
         val encoder = Base64.getEncoder()

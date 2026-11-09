@@ -2,6 +2,7 @@ package com.smartrecipes.shared.data.export
 
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeCollection
+import com.smartrecipes.shared.domain.model.ShoppingItem
 import com.smartrecipes.shared.domain.model.ShoppingList
 import com.smartrecipes.shared.domain.model.UserPreferences
 import kotlinx.serialization.json.Json
@@ -35,13 +36,14 @@ class GdprExporter(
         collections: List<RecipeCollection>,
         shoppingLists: List<ShoppingList>,
         preferences: UserPreferences,
-        signedUrlFor: (path: String) -> String
+        signedUrlFor: (path: String) -> String,
+        shoppingItems: List<ShoppingItem> = emptyList()
     ): JsonObject = buildJsonObject {
         put("schema", JsonPrimitive(1))
         put("exported_at", JsonPrimitive(exportedAtIso))
         put("recipes", recipesJson(recipes, signedUrlFor))
         put("collections", collectionsJson(collections))
-        put("shopping_lists", shoppingListsJson(shoppingLists))
+        put("shopping_lists", shoppingListsJson(shoppingLists, shoppingItems))
         put("preferences", preferencesJson(preferences))
     }
 
@@ -86,12 +88,27 @@ class GdprExporter(
         }
     }
 
-    private fun shoppingListsJson(lists: List<ShoppingList>): JsonArray = buildJsonArray {
+    private fun shoppingListsJson(lists: List<ShoppingList>, items: List<ShoppingItem>): JsonArray = buildJsonArray {
         lists.forEach { l ->
             add(
                 buildJsonObject {
                     put("id", JsonPrimitive(l.id.toString()))
                     put("name", JsonPrimitive(l.name))
+                    put("items", itemsJson(items.filter { it.listId == l.id }))
+                }
+            )
+        }
+    }
+
+    private fun itemsJson(items: List<ShoppingItem>): JsonArray = buildJsonArray {
+        items.forEach { i ->
+            add(
+                buildJsonObject {
+                    put("name", JsonPrimitive(i.name))
+                    i.quantity?.let { put("quantity", JsonPrimitive(it)) }
+                    i.unit?.let { put("unit", JsonPrimitive(it.name)) }
+                    put("checked", JsonPrimitive(i.isChecked))
+                    i.note?.let { put("note", JsonPrimitive(it)) }
                 }
             )
         }
@@ -102,5 +119,6 @@ class GdprExporter(
         p.language?.let { put("language", JsonPrimitive(it)) }
         put("default_servings", JsonPrimitive(p.defaultServings))
         put("diet_flags", buildJsonArray { p.dietFlags.forEach { add(JsonPrimitive(it.name)) } })
+        put("fridge_items", buildJsonArray { p.fridgeItems.forEach { add(JsonPrimitive(it)) } })
     }
 }

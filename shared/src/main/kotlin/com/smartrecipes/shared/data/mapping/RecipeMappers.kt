@@ -8,6 +8,7 @@ import com.smartrecipes.shared.data.remote.dto.RecipeDto
 import com.smartrecipes.shared.data.remote.dto.StepDto
 import com.smartrecipes.shared.domain.model.DietFlag
 import com.smartrecipes.shared.domain.model.Difficulty
+import com.smartrecipes.shared.domain.model.ImageCredit
 import com.smartrecipes.shared.domain.model.Ingredient
 import com.smartrecipes.shared.domain.model.Origin
 import com.smartrecipes.shared.domain.model.Recipe
@@ -42,6 +43,7 @@ object RecipeMappers {
         cuisine = recipe.cuisine,
         imagePath = recipe.imagePath,
         thumbPath = recipe.thumbPath,
+        imageCredit = ImageCredit.decode(recipe.imageCredit),
         tags = recipe.tags,
         dietFlags = recipe.dietFlags.mapNotNull { runCatching { DietFlag.valueOf(it) }.getOrNull() }.toSet(),
         language = recipe.language,
@@ -103,6 +105,7 @@ object RecipeMappers {
         cuisine = recipe.cuisine,
         imagePath = recipe.imagePath,
         thumbPath = recipe.thumbPath,
+        imageCredit = recipe.imageCredit?.encode(),
         tags = recipe.tags,
         dietFlags = recipe.dietFlags.map { it.name },
         language = recipe.language,
@@ -189,6 +192,7 @@ object RecipeMappers {
         cuisine = dto.cuisine,
         imagePath = dto.imagePath,
         thumbPath = dto.thumbPath,
+        imageCredit = dto.imageCredit,
         tags = dto.tags,
         dietFlags = dto.dietFlags,
         language = dto.language,

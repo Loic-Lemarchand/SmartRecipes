@@ -31,11 +31,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.auth.AccountPrompt
 import com.smartrecipes.mobile.community.CommunityBadge
 import com.smartrecipes.mobile.community.CommunityMessages
 import com.smartrecipes.mobile.community.CommunityRules
@@ -46,6 +50,7 @@ import com.smartrecipes.mobile.photos.communityImage
 import com.smartrecipes.mobile.ui.components.AiSpinner
 import com.smartrecipes.mobile.ui.components.AiThinking
 import com.smartrecipes.mobile.ui.components.RecipeThumb
+import com.smartrecipes.mobile.ui.components.asString
 import com.smartrecipes.shared.domain.community.CommunityError
 import com.smartrecipes.shared.domain.community.CommunityException
 import com.smartrecipes.shared.domain.community.CommunityRepository
@@ -56,6 +61,7 @@ import com.smartrecipes.shared.domain.community.PublishQuota
 import com.smartrecipes.shared.domain.community.ReviewNote
 import com.smartrecipes.shared.domain.repository.ProfileRepository
 import com.smartrecipes.shared.domain.usecase.recipe.ObserveRecipe
+import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Locale
 import java.util.UUID
@@ -82,7 +88,7 @@ data class CommunityCardState(
     /** Fenêtre pseudo + règles ouverte (premier « Publier »). */
     val askPseudo: Boolean = false,
     val savingPseudo: Boolean = false,
-    val pseudoError: String? = null,
+    val pseudoError: UiText? = null,
     /** Remarques de l'IA renvoyées par la dernière publication de cette session. */
     val lastNotes: List<ReviewNote> = emptyList()
 )
@@ -92,7 +98,7 @@ sealed interface VariantsUi {
     data object Closed : VariantsUi
     data object Loading : VariantsUi
     data class Ready(val familyTitle: String?, val variants: List<FamilyVariant>) : VariantsUi
-    data class Failed(val message: String) : VariantsUi
+    data class Failed(val message: UiText) : VariantsUi
 }
 
 /** Publication d'une recette privée (community.md §4) ; même argument de navigation que la fiche. */
@@ -102,6 +108,7 @@ class RecipeCommunityViewModel @Inject constructor(
     profiles: ProfileRepository,
     private val community: CommunityRepository,
     private val rules: CommunityRules,
+    private val accountPrompt: AccountPrompt,
     savedState: SavedStateHandle
 ) : ViewModel() {
 
@@ -119,8 +126,8 @@ class RecipeCommunityViewModel @Inject constructor(
     private val _variants = MutableStateFlow<VariantsUi>(VariantsUi.Closed)
     val variants: StateFlow<VariantsUi> = _variants.asStateFlow()
 
-    private val _message = MutableStateFlow<String?>(null)
-    val message: StateFlow<String?> = _message.asStateFlow()
+    private val _message = MutableStateFlow<UiText?>(null)
+    val message: StateFlow<UiText?> = _message.asStateFlow()
 
     init {
         refresh()
@@ -152,6 +159,7 @@ class RecipeCommunityViewModel @Inject constructor(
     /** « Publier » : pseudo et règles d'abord si besoin. */
     fun publish() {
         if (_state.value.publishing) return
+        if (!accountPrompt.requireAccount(R.string.account_required_publish)) return
         if (pseudo.value.isBlank() || !rules.accepted) {
             _state.update { it.copy(askPseudo = true, pseudoError = null) }
             return
@@ -205,8 +213,10 @@ class RecipeCommunityViewModel @Inject constructor(
         _variants.value = VariantsUi.Loading
         viewModelScope.launch {
             _variants.value = try {
-                val list = community.recipeVariants(recipeId)
-                VariantsUi.Ready(list.firstOrNull()?.familyTitle ?: _state.value.publication?.familyTitle, list)
+                // Titre du téléphone : la recette n'est peut-être pas encore envoyée, ou a été renommée.
+                val list = community.recipeVariants(recipeId, recipe.value?.title)
+                val family = list.firstOrNull { !it.related }?.familyTitle ?: _state.value.publication?.familyTitle
+                VariantsUi.Ready(family, list)
             } catch (e: CommunityException) {
                 VariantsUi.Failed(CommunityMessages.of(e.error))
             }
@@ -238,33 +248,36 @@ fun CommunityCard(
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Outlined.Groups, contentDescription = null, tint = colors.primary)
-                Text("Communauté", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(
+                    stringResource(R.string.community_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                )
                 if (state.loading) AiSpinner(size = 18.dp)
             }
             val publication = state.publication
             when {
                 state.publishing -> AiThinking(
                     messages = listOf(
-                        "L’IA relit votre recette…",
-                        "Recherche des recettes du même plat…",
-                        "Préparation de la version publique…"
+                        stringResource(R.string.publish_progress_1),
+                        stringResource(R.string.publish_progress_2),
+                        stringResource(R.string.publish_progress_3)
                     ),
                     size = 56.dp,
                     modifier = Modifier.fillMaxWidth()
                 )
                 state.unavailable -> {
                     Text(
-                        "Connexion nécessaire pour la communauté.",
+                        stringResource(R.string.community_error_network),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant
                     )
-                    TextButton(onClick = onRetry) { Text("Réessayer") }
+                    TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
                 }
                 state.loading -> Unit
                 publication == null -> {
                     Text(
-                        "Partagez cette recette : l’IA la relit, puis 3 membres la vérifient avant qu’elle soit " +
-                            "visible de tous. Votre recette reste privée ; c’est une copie qui est publiée.",
+                        stringResource(R.string.publish_explain),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant
                     )
@@ -274,9 +287,9 @@ fun CommunityCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         FilledTonalButton(onClick = onPublish, enabled = state.quota?.allowed != false) {
-                            Text("Publier")
+                            Text(stringResource(R.string.publish))
                         }
-                        TextButton(onClick = onVariants) { Text("Variantes") }
+                        TextButton(onClick = onVariants) { Text(stringResource(R.string.public_variants)) }
                     }
                 }
                 else -> PublishedContent(publication, state, outdated, onPublish, onVariants)
@@ -303,16 +316,17 @@ private fun PublishedContent(
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
-        Text(CommunityMessages.status(publication), style = MaterialTheme.typography.labelLarge)
+        Text(CommunityMessages.status(publication).asString(), style = MaterialTheme.typography.labelLarge)
     }
     CommunityMessages.statusDetail(publication)?.let {
-        Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Text(it.asString(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
     val rating = publication.ratingAvg?.takeIf { publication.ratingCount > 0 }
-        ?.let { " · ★ ${"%.1f".format(Locale.FRENCH, it)} (${publication.ratingCount})" }.orEmpty()
-    val variants = if (publication.variantCount > 1) "${publication.variantCount} variantes" else "1 variante"
+        ?.let { " · ★ ${"%.1f".format(Locale.getDefault(), it)} (${publication.ratingCount})" }.orEmpty()
+    val variants =
+        pluralStringResource(R.plurals.community_variants, publication.variantCount, publication.variantCount)
     Text(
-        "Plat « ${publication.familyTitle} » · $variants$rating",
+        stringResource(R.string.public_dish, publication.familyTitle) + " · $variants$rating",
         style = MaterialTheme.typography.bodySmall,
         color = colors.onSurfaceVariant
     )
@@ -320,7 +334,7 @@ private fun PublishedContent(
     if (notes.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                if (rejected) "À corriger" else "Suggestions de l’IA",
+                stringResource(if (rejected) R.string.publish_to_fix else R.string.publish_ai_suggestions),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (rejected) colors.error else colors.onSurfaceVariant
             )
@@ -334,10 +348,10 @@ private fun PublishedContent(
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (canResend && !publication.hidden) {
             FilledTonalButton(onClick = onPublish, enabled = state.quota?.allowed != false) {
-                Text(if (rejected && !outdated) "Renvoyer" else "Mettre à jour la version publique")
+                Text(stringResource(if (rejected && !outdated) R.string.publish_resend else R.string.publish_update))
             }
         }
-        TextButton(onClick = onVariants) { Text("Variantes") }
+        TextButton(onClick = onVariants) { Text(stringResource(R.string.public_variants)) }
     }
 }
 
@@ -345,7 +359,7 @@ private fun PublishedContent(
 private fun QuotaLine(quota: PublishQuota?) {
     quota ?: return
     Text(
-        CommunityMessages.quota(quota),
+        CommunityMessages.quota(quota).asString(),
         style = MaterialTheme.typography.labelMedium,
         color = if (quota.allowed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
     )
@@ -369,36 +383,57 @@ fun VariantsSheet(ui: VariantsUi, onDismiss: () -> Unit, onOpen: (UUID) -> Unit 
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val title = (ui as? VariantsUi.Ready)?.familyTitle
-            Text(title?.let { "Variantes · $it" } ?: "Variantes", style = MaterialTheme.typography.titleLarge)
+            Text(
+                title?.let { stringResource(R.string.variants_of, it) } ?: stringResource(R.string.public_variants),
+                style = MaterialTheme.typography.titleLarge
+            )
             when (ui) {
                 VariantsUi.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                     AiSpinner(size = 40.dp)
                 }
-                is VariantsUi.Failed -> Text(ui.message, color = MaterialTheme.colorScheme.error)
-                is VariantsUi.Ready -> if (ui.variants.isEmpty()) {
-                    Text(
-                        "Aucune recette publique de ce plat pour l’instant.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.heightIn(max = 520.dp)
-                    ) {
-                        items(ui.variants, key = { it.variantId.toString() }) { variant ->
-                            VariantRow(variant, onClick = { onOpen(variant.variantId) })
-                        }
-                    }
-                }
+                is VariantsUi.Failed -> Text(ui.message.asString(), color = MaterialTheme.colorScheme.error)
+                is VariantsUi.Ready -> VariantsList(ui.variants, onOpen)
                 VariantsUi.Closed -> Unit
             }
         }
     }
 }
 
+/** Variantes du plat, puis celles des plats proches sous leur propre intitulé (avec le nom du plat). */
 @Composable
-private fun VariantRow(variant: FamilyVariant, onClick: () -> Unit) {
+private fun VariantsList(variants: List<FamilyVariant>, onOpen: (UUID) -> Unit) {
+    val (related, same) = variants.partition { it.related }
+    if (same.isEmpty()) {
+        Text(
+            stringResource(R.string.variants_none),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    if (variants.isEmpty()) return
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.heightIn(max = 520.dp)) {
+        items(same, key = { it.variantId.toString() }) { variant ->
+            VariantRow(variant, onClick = { onOpen(variant.variantId) })
+        }
+        if (related.isNotEmpty()) {
+            item(key = "related_header") {
+                Text(
+                    stringResource(R.string.variants_related),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            // Clé préfixée : une clé en double ferait planter la liste.
+            items(related, key = { "r_${it.variantId}" }) { variant ->
+                VariantRow(variant, showFamily = true, onClick = { onOpen(variant.variantId) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun VariantRow(variant: FamilyVariant, showFamily: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(onClick = onClick, color = Color.Transparent) {
         Row(
@@ -421,6 +456,7 @@ private fun VariantRow(variant: FamilyVariant, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis
                 )
                 val meta = listOf(
+                    if (showFamily) variant.familyTitle else "",
                     authorLabel(variant.authorPseudo, variant.mine),
                     starsLabel(variant.ratingAvg, variant.ratingCount)
                 )
@@ -429,7 +465,7 @@ private fun VariantRow(variant: FamilyVariant, onClick: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (variant.official) {
                         CommunityBadge(
-                            "Officielle",
+                            stringResource(R.string.public_official),
                             colors.primaryContainer,
                             colors.onPrimaryContainer
                         )

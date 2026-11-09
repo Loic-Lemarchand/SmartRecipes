@@ -15,6 +15,11 @@ import org.junit.jupiter.api.Test
 
 class RecipeBoundsTest {
 
+    init {
+        // Textes enregistrés attendus en français.
+        com.smartrecipes.shared.i18n.ContentDefaults.language = { "fr" }
+    }
+
     private fun recipe(
         title: String = "Gratin",
         ingredients: List<Ingredient> = emptyList(),

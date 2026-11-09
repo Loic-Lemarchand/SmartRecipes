@@ -47,23 +47,40 @@ class ImportRepositoryImpl(
      * invalide…), analyse locale [LocalRecipeTextParser] pour ne jamais bloquer l'import. L'erreur
      * d'origine est relancée si l'analyse locale ne trouve rien non plus.
      */
-    override suspend fun parseText(text: String): ImportDraft {
-        val dto = try {
-            functions.parseRecipe(
-                ParseRequestDto(
-                    kind = "TEXT",
-                    text = text,
-                    locale = locale(),
-                    unitSystem = unitSystem().name,
-                    knownTags = knownTags()
-                )
+    override suspend fun parseText(text: String): ImportDraft = try {
+        parseTextWithAi(text)
+    } catch (e: ImportException) {
+        // L'IA a lu le texte et n'y a pas trouvé de recette : son avis est final. Corrigé le
+        // 2026-11-09 : l'analyse locale transformait alors une liste de boulangeries en « recette ».
+        if (e.importError == ImportError.Unauthorized || e.importError == ImportError.NoRecipeFound) throw e
+        val unreachable = e.importError is ImportError.AiUnavailable || e.importError is ImportError.AiTimeout ||
+            e.importError is ImportError.Network || e.importError is ImportError.QuotaExceeded
+        // IA injoignable : tout brouillon vaut mieux que rien. IA joignable mais réponse inutilisable :
+        // seulement une analyse locale complète.
+        val local = if (unreachable) {
+            LocalRecipeTextParser.parse(text)
+        } else {
+            LocalRecipeTextParser.analyze(text)?.takeIf { it.complete }?.recipe
+        } ?: throw e
+        AppLogger.warn("import_local_fallback cause=${e.importError::class.simpleName}")
+        toDraft(local).copy(analyzedLocally = true, aiUnreachable = unreachable, sourceText = text)
+    }
+
+    override suspend fun parseTextLocally(text: String): ImportDraft? {
+        val analysis = LocalRecipeTextParser.analyze(text)?.takeIf { it.complete } ?: return null
+        return toDraft(analysis.recipe).copy(analyzedLocally = true, sourceText = text)
+    }
+
+    override suspend fun parseTextWithAi(text: String): ImportDraft {
+        val dto = functions.parseRecipe(
+            ParseRequestDto(
+                kind = "TEXT",
+                text = text,
+                locale = locale(),
+                unitSystem = unitSystem().name,
+                knownTags = knownTags()
             )
-        } catch (e: ImportException) {
-            if (e.importError == ImportError.Unauthorized) throw e
-            val local = LocalRecipeTextParser.parse(text) ?: throw e
-            AppLogger.warn("import_local_fallback cause=${e.importError::class.simpleName}")
-            return toDraft(local).copy(analyzedLocally = true)
-        }
+        )
         return toDraft(ParsedRecipeMapper.toDomain(dto.recipe))
     }
 
@@ -191,6 +208,6 @@ class ImportRepositoryImpl(
         const val MAX_GENERATE_INGREDIENTS = 80
 
         /** Source affichée d'une recette inventée par l'IA. */
-        const val GENERATED_SOURCE = "Inventée par SmartRecipes"
+        val GENERATED_SOURCE: String get() = com.smartrecipes.shared.i18n.ContentDefaults.current.inventedBySmartRecipes
     }
 }

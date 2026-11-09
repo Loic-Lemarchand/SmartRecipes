@@ -28,11 +28,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.account.LegalPage
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 
@@ -46,7 +49,11 @@ object LoginTestTags {
 
 /** Écran de connexion (e-mail/mot de passe), design §8. Messages génériques, validation locale. */
 @Composable
-fun LoginScreen(modifier: Modifier = Modifier, viewModel: LoginViewModel = hiltViewModel()) {
+fun LoginScreen(
+    modifier: Modifier = Modifier,
+    onOpenLegal: (LegalPage) -> Unit = {},
+    viewModel: LoginViewModel = hiltViewModel()
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val brand = SmartRecipesTheme.brand
 
@@ -83,12 +90,12 @@ fun LoginScreen(modifier: Modifier = Modifier, viewModel: LoginViewModel = hiltV
                 )
             }
             Text(
-                "SmartRecipes",
+                "Mijote",
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onPrimary
             )
             Text(
-                "Toutes vos recettes au même endroit, importées depuis un lien, un texte ou une photo.",
+                stringResource(R.string.login_tagline),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
             )
@@ -110,7 +117,7 @@ fun LoginScreen(modifier: Modifier = Modifier, viewModel: LoginViewModel = hiltV
             OutlinedTextField(
                 value = state.email,
                 onValueChange = { viewModel.onEvent(LoginEvent.EmailChanged(it)) },
-                label = { Text("E-mail") },
+                label = { Text(stringResource(R.string.login_email)) },
                 singleLine = true,
                 shape = fieldShape,
                 colors = fieldColors,
@@ -122,7 +129,7 @@ fun LoginScreen(modifier: Modifier = Modifier, viewModel: LoginViewModel = hiltV
             OutlinedTextField(
                 value = state.password,
                 onValueChange = { viewModel.onEvent(LoginEvent.PasswordChanged(it)) },
-                label = { Text("Mot de passe") },
+                label = { Text(stringResource(R.string.login_password)) },
                 singleLine = true,
                 shape = fieldShape,
                 colors = fieldColors,
@@ -135,7 +142,7 @@ fun LoginScreen(modifier: Modifier = Modifier, viewModel: LoginViewModel = hiltV
 
             state.errorMessageKey?.let { error ->
                 Text(
-                    text = errorMessage(error),
+                    text = stringResource(errorMessage(error)),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.testTag(LoginTestTags.ERROR)
@@ -143,7 +150,7 @@ fun LoginScreen(modifier: Modifier = Modifier, viewModel: LoginViewModel = hiltV
             }
 
             PrimaryButton(
-                "Se connecter",
+                stringResource(R.string.login_sign_in),
                 onClick = { viewModel.onEvent(LoginEvent.SubmitSignIn) },
                 enabled = state.canSubmit,
                 loading = state.isSubmitting,
@@ -158,7 +165,7 @@ fun LoginScreen(modifier: Modifier = Modifier, viewModel: LoginViewModel = hiltV
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Pas encore de compte ?",
+                    stringResource(R.string.login_no_account),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -166,15 +173,32 @@ fun LoginScreen(modifier: Modifier = Modifier, viewModel: LoginViewModel = hiltV
                     onClick = { viewModel.onEvent(LoginEvent.SubmitSignUp) },
                     enabled = state.canSubmit && !state.isSubmitting,
                     modifier = Modifier.testTag(LoginTestTags.SIGN_UP)
-                ) { Text("Créer un compte", style = MaterialTheme.typography.labelLarge) }
+                ) { Text(stringResource(R.string.login_create_account), style = MaterialTheme.typography.labelLarge) }
+            }
+
+            // Acceptation des conditions à la création du compte (version enregistrée côté serveur).
+            Text(
+                stringResource(R.string.login_terms_notice),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { onOpenLegal(LegalPage.TERMS) }) {
+                    Text(stringResource(R.string.legal_terms), style = MaterialTheme.typography.labelMedium)
+                }
+                TextButton(onClick = { onOpenLegal(LegalPage.PRIVACY) }) {
+                    Text(stringResource(R.string.legal_privacy), style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
     }
 }
 
 /** Mappe la clé d'erreur vers un message localisé générique (design §8). */
-private fun errorMessage(error: LoginError): String = when (error) {
-    LoginError.INVALID_CREDENTIALS -> "E-mail ou mot de passe incorrect"
-    LoginError.SIGN_UP_INFO -> "Si l'adresse est valide, un e-mail de confirmation a été envoyé"
-    LoginError.GENERIC -> "Une erreur est survenue. Réessayez."
+private fun errorMessage(error: LoginError): Int = when (error) {
+    LoginError.INVALID_CREDENTIALS -> R.string.login_invalid
+    LoginError.SIGN_UP_INFO -> R.string.login_sign_up_info
+    LoginError.GUEST_DATA_UNSAVED -> R.string.login_guest_data_unsaved
+    LoginError.GUEST_MERGE_FAILED -> R.string.login_guest_merge_failed
+    LoginError.GENERIC -> R.string.community_error_unknown
 }

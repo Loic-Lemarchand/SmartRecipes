@@ -52,6 +52,25 @@ class UnsentWritesVaultTest {
     }
 
     @Test
+    fun `append garde le contenu deja present, sans doublon`() = runTest {
+        val store = InMemoryVaultStore()
+        val vault = UnsentWritesVault(FakeAead(), store)
+
+        vault.store(user, listOf(entry(1)))
+        vault.append(user, listOf(entry(1), entry(2)))
+        vault.append("22222222-2222-4222-8222-222222222222", listOf(entry(9)))
+
+        assertEquals(listOf("r1", "r2"), vault.drain(user, now).map { it.rowId })
+    }
+
+    @Test
+    fun `proprietaire d'une ecriture lu dans son JSON`() {
+        assertEquals(user, PendingOwner.of("""{"id":"r1","owner_id":"$user","title":"Crêpes"}"""))
+        assertEquals(user, PendingOwner.of("""{"owner_id" : "$user"}"""))
+        assertEquals(null, PendingOwner.of("""{"id":"r1"}"""))
+    }
+
+    @Test
     fun `les entrees de plus de 90 jours sont abandonnees`() = runTest {
         val store = InMemoryVaultStore()
         val vault = UnsentWritesVault(FakeAead(), store)

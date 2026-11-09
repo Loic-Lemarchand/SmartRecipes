@@ -19,9 +19,14 @@ export interface QuotaState {
   limit: number;
 }
 
-/** Réserve un import ; lève AppError(QUOTA_EXCEEDED) si refusé. Renvoie l'état. */
-export async function consumeQuota(admin: SupabaseClient, userId: string): Promise<QuotaState> {
-  const userLimit = Number(Deno.env.get("AI_DAILY_LIMIT_PER_USER") ?? "20");
+/**
+ * Réserve un appel IA ; lève AppError(QUOTA_EXCEEDED) si refusé. Invité (sans compte, 2026-11-07) :
+ * quota réduit (AI_DAILY_LIMIT_PER_GUEST, 5 par défaut) ; créer un compte le relève.
+ */
+export async function consumeQuota(admin: SupabaseClient, userId: string, guest = false): Promise<QuotaState> {
+  const userLimit = guest
+    ? Number(Deno.env.get("AI_DAILY_LIMIT_PER_GUEST") ?? "5")
+    : Number(Deno.env.get("AI_DAILY_LIMIT_PER_USER") ?? "20");
   const globalLimit = Number(Deno.env.get("AI_DAILY_LIMIT_GLOBAL") ?? "200");
   const { data, error } = await admin.rpc("consume_ai_quota", {
     p_user: userId,

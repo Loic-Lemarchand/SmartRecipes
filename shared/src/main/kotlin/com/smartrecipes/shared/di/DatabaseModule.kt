@@ -26,6 +26,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): SmartRecipesDatabase =
         Room.databaseBuilder(context, SmartRecipesDatabase::class.java, SmartRecipesDatabase.NAME)
+            .addMigrations(SmartRecipesDatabase.MIGRATION_1_2, SmartRecipesDatabase.MIGRATION_2_3)
             .build()
 
     @Provides

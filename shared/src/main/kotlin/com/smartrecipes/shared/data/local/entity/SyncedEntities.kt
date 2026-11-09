@@ -131,7 +131,9 @@ data class UserPreferencesEntity(
     @ColumnInfo(name = "smart_collections_enabled") val smartCollectionsEnabled: Boolean,
     @ColumnInfo(name = "clipboard_import_enabled") val clipboardImportEnabled: Boolean,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    /** « Mon frigo » : ce que l'utilisateur a sous la main, dans l'ordre de saisie (version 2). */
+    @ColumnInfo(name = "fridge_items", defaultValue = "'[]'") val fridgeItems: List<String> = emptyList()
 )
 
 /** Table `device_sessions` (design §7.1). */

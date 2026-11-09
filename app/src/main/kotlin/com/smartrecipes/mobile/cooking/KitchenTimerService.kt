@@ -22,6 +22,9 @@ import androidx.core.content.ContextCompat
 import com.smartrecipes.mobile.MainActivity
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.kitchen.CookRecipeWorker
+import com.smartrecipes.shared.kitchen.KitchenState
+import com.smartrecipes.shared.kitchen.KitchenTimer
+import com.smartrecipes.shared.kitchen.TimerMath
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -68,10 +71,10 @@ class KitchenAlarms @Inject constructor(@ApplicationContext private val context:
     private fun ensureChannel() {
         val channel = NotificationChannel(
             ALARM_CHANNEL,
-            "Fin des minuteurs",
+            context.getString(R.string.notif_channel_timer_alarm),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Sonne quand un minuteur de cuisine arrive à zéro."
+            description = context.getString(R.string.notif_channel_timer_alarm_detail)
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 600, 300, 600, 300, 600)
             setSound(
@@ -88,13 +91,22 @@ class KitchenAlarms @Inject constructor(@ApplicationContext private val context:
         ensureChannel()
         val notification = NotificationCompat.Builder(context, ALARM_CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle("Minuteur terminé · ${timer.label}")
+            .setContentTitle(
+                context.getString(
+                    R.string.timer_finished_title,
+                    context.getString(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber)
+                )
+            )
             .setContentText(timer.recipeTitle)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(TimerActions.openRecipe(context, timer.recipeId))
-            .addAction(0, "+1 min", TimerActions.pending(context, TimerActions.ADD_MINUTE, timer.id))
-            .addAction(0, "Arrêter", TimerActions.pending(context, TimerActions.STOP, timer.id))
+            .addAction(
+                0,
+                context.getString(R.string.timer_add_minute),
+                TimerActions.pending(context, TimerActions.ADD_MINUTE, timer.id)
+            )
+            .addAction(0, context.getString(R.string.stop), TimerActions.pending(context, TimerActions.STOP, timer.id))
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(alarmId(timer.id), notification)
@@ -131,7 +143,11 @@ class KitchenTimerService : Service() {
     override fun onCreate() {
         super.onCreate()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(ONGOING_CHANNEL, "Minuteurs en cours", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(
+                ONGOING_CHANNEL,
+                getString(R.string.notif_channel_timers),
+                NotificationManager.IMPORTANCE_LOW
+            )
         )
         ServiceCompat.startForeground(this, ONGOING_ID, build(kitchen.state.value), foregroundType())
         scope.launch {
@@ -179,28 +195,35 @@ class KitchenTimerService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
-        if (timer == null) return builder.setContentTitle("Minuteurs").build()
+        if (timer == null) return builder.setContentTitle(getString(R.string.timers)).build()
 
-        builder.setContentTitle("${timer.label} · ${timer.recipeTitle}")
+        val stepLabel = getString(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber)
+        builder.setContentTitle("$stepLabel · ${timer.recipeTitle}")
             .setContentIntent(TimerActions.openRecipe(this, timer.recipeId))
         val others = state.timers.size - 1
-        if (others > 0) builder.setSubText(if (others == 1) "+1 autre minuteur" else "+$others autres minuteurs")
+        if (others > 0) builder.setSubText(resources.getQuantityString(R.plurals.timer_others, others, others))
         when {
-            timer.finished(now) -> builder.setContentText("Terminé !")
+            timer.finished(now) -> builder.setContentText(getString(R.string.timer_finished_short))
             timer.running -> builder.setUsesChronometer(true).setChronometerCountDown(true)
-                .setWhen(timer.endsAtMillis!!).setShowWhen(true).setContentText("En cours")
-            else -> builder.setContentText("En pause · ${TimerMath.formatClock(timer.remainingSeconds(now))}")
+                .setWhen(timer.endsAtMillis!!).setShowWhen(true).setContentText(getString(R.string.timer_running))
+            else -> builder.setContentText(
+                getString(R.string.timer_paused_with, TimerMath.formatClock(timer.remainingSeconds(now)))
+            )
         }
         if (!timer.finished(now)) {
             builder.addAction(
                 0,
-                if (timer.running) "Pause" else "Reprendre",
+                getString(if (timer.running) R.string.timer_pause_short else R.string.timer_resume),
                 TimerActions.pending(this, TimerActions.TOGGLE, timer.id)
             )
         }
         return builder
-            .addAction(0, "+1 min", TimerActions.pending(this, TimerActions.ADD_MINUTE, timer.id))
-            .addAction(0, "Arrêter", TimerActions.pending(this, TimerActions.STOP, timer.id))
+            .addAction(
+                0,
+                getString(R.string.timer_add_minute),
+                TimerActions.pending(this, TimerActions.ADD_MINUTE, timer.id)
+            )
+            .addAction(0, getString(R.string.stop), TimerActions.pending(this, TimerActions.STOP, timer.id))
             .build()
     }
 

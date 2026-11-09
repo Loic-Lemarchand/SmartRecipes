@@ -54,7 +54,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
@@ -62,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.EmptyState
 import com.smartrecipes.mobile.ui.components.PrimaryButton
@@ -93,10 +97,11 @@ fun ShoppingScreen(
     var picking by rememberSaveable { mutableStateOf(false) }
     var picked by remember { mutableStateOf(emptySet<RecipeId>()) }
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
 
     LaunchedEffect(state.message) {
         state.message?.let {
-            snackbar.showSnackbar(it)
+            snackbar.showSnackbar(it.resolve(context))
             viewModel.consumeMessage()
         }
     }
@@ -129,12 +134,12 @@ fun ShoppingScreen(
                 item {
                     EmptyState(
                         icon = Icons.Outlined.ShoppingCart,
-                        title = "Liste vide",
-                        message = "Ajoutez des recettes : leurs ingrédients sont regroupés et rangés par rayon.",
+                        title = stringResource(R.string.shopping_empty),
+                        message = stringResource(R.string.shopping_empty_detail),
                         modifier = Modifier.fillMaxWidth().padding(top = 48.dp).testTag(ShoppingTestTags.EMPTY)
                     ) {
                         PrimaryButton(
-                            "Ajouter des recettes",
+                            stringResource(R.string.shopping_add_recipes),
                             onClick = {
                                 picked = emptySet()
                                 picking = true
@@ -147,7 +152,10 @@ fun ShoppingScreen(
 
             state.sections.forEach { section ->
                 item(key = "aisle-${section.aisle}") {
-                    SectionLabel(section.aisle.label, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
+                    SectionLabel(
+                        stringResource(section.aisle.label),
+                        modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)
+                    )
                 }
                 items(section.items, key = { it.id.toString() }) { item ->
                     ItemRow(item, onToggle = { viewModel.toggle(item) }, onDelete = { viewModel.delete(item) })
@@ -160,11 +168,14 @@ fun ShoppingScreen(
                         modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        SectionLabel("Dans le panier · ${state.checked.size}", modifier = Modifier.weight(1f))
+                        SectionLabel(
+                            stringResource(R.string.shopping_in_basket, state.checked.size),
+                            modifier = Modifier.weight(1f)
+                        )
                         TextButton(
                             onClick = viewModel::clearChecked,
                             modifier = Modifier.testTag(ShoppingTestTags.CLEAR_CHECKED)
-                        ) { Text("Retirer") }
+                        ) { Text(stringResource(R.string.remove)) }
                     }
                 }
                 items(state.checked, key = { it.id.toString() }) { item ->
@@ -176,15 +187,14 @@ fun ShoppingScreen(
 
     if (picking) {
         RecipePickerSheet(
-            title = "Ajouter des recettes",
+            title = stringResource(R.string.shopping_add_recipes),
             recipes = state.library,
             selected = picked,
             onToggle = { recipe -> picked = if (recipe.id in picked) picked - recipe.id else picked + recipe.id },
             onDismiss = { picking = false },
             confirmLabel = when (picked.size) {
-                0 -> "Choisissez des recettes"
-                1 -> "Ajouter 1 recette"
-                else -> "Ajouter ${picked.size} recettes"
+                0 -> stringResource(R.string.shopping_pick_recipes)
+                else -> pluralStringResource(R.plurals.shopping_add_n_recipes, picked.size, picked.size)
             },
             onConfirm = {
                 viewModel.addRecipes(picked)
@@ -204,31 +214,30 @@ private fun Header(toBuy: Int, tidying: Boolean, onTidy: () -> Unit, onPlanning:
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 when (toBuy) {
-                    0 -> "Rien à acheter"
-                    1 -> "1 article à acheter"
-                    else -> "$toBuy articles à acheter"
+                    0 -> stringResource(R.string.shopping_nothing_to_buy)
+                    else -> pluralStringResource(R.plurals.shopping_to_buy, toBuy, toBuy)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Text("Courses", style = MaterialTheme.typography.headlineLarge)
+            Text(stringResource(R.string.shopping_title), style = MaterialTheme.typography.headlineLarge)
         }
         if (toBuy >= 2) {
             CircleIconButton(
                 Icons.Rounded.AutoAwesome,
-                contentDescription = "Ranger avec l’IA",
+                contentDescription = stringResource(R.string.shopping_tidy),
                 onClick = { if (!tidying) onTidy() },
                 modifier = Modifier.testTag(ShoppingTestTags.TIDY)
             )
         }
         CircleIconButton(
             Icons.Outlined.CalendarMonth,
-            contentDescription = "Planning de la semaine",
+            contentDescription = stringResource(R.string.planning_title),
             onClick = onPlanning
         )
         CircleIconButton(
             Icons.AutoMirrored.Rounded.PlaylistAdd,
-            contentDescription = "Ajouter des recettes",
+            contentDescription = stringResource(R.string.shopping_add_recipes),
             onClick = onAddRecipes,
             modifier = Modifier.testTag(ShoppingTestTags.ADD_RECIPES)
         )
@@ -247,11 +256,11 @@ private fun AddItemField(onAdd: (String) -> Unit) {
     TextField(
         value = text,
         onValueChange = { text = it },
-        placeholder = { Text("Ajouter un article…") },
+        placeholder = { Text(stringResource(R.string.shopping_add_item)) },
         singleLine = true,
         leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null) },
         trailingIcon = if (text.isNotBlank()) {
-            { TextButton(onClick = submit) { Text("Ajouter") } }
+            { TextButton(onClick = submit) { Text(stringResource(R.string.add)) } }
         } else {
             null
         },
@@ -325,7 +334,7 @@ private fun ItemRow(item: ShoppingItem, onToggle: () -> Unit, onDelete: () -> Un
             IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
                 Icon(
                     Icons.Rounded.Close,
-                    contentDescription = "Supprimer ${item.name}",
+                    contentDescription = stringResource(R.string.delete_item, item.name),
                     tint = colors.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
@@ -357,7 +366,7 @@ private fun TidyingBanner() {
                     }
                 )
                 Text(
-                    "L’IA range votre liste : doublons, noms et rayons…",
+                    stringResource(R.string.shopping_tidying),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSecondaryContainer
                 )

@@ -177,4 +177,30 @@ class SyncCoordinatorTest {
         assertEquals(listOf("recipes", "steps"), gateway.pulledTables)
         assertEquals(SyncState.Error(SyncErrorCause.REJECTED), status.state.value)
     }
+
+    @Test
+    fun `changement de compte - file videe sous le verrou, refus comptes`() = runTest {
+        val dao = CoordinatorFakeDao().apply { add("recipes", "r1") }
+        val c = coordinator(dao, Writer(), Gateway())
+        val (sent, pending) = c.whileSwitchingAccount { pushAll() to pendingCount() }
+        assertTrue(sent)
+        assertEquals(0, pending)
+
+        val rejectedDao = CoordinatorFakeDao().apply { add("recipes", "r2") }
+        val rejecting =
+            coordinator(rejectedDao, Writer(PushResult.Failure(PushFailureClass.DEFINITIVE, "42501")), Gateway())
+        val refused = rejecting.whileSwitchingAccount { pushAll() to rejectedCount }
+        assertEquals(false to 1, refused)
+    }
+
+    @Test
+    fun `changement de compte hors ligne - la file est gardee`() = runTest {
+        val dao = CoordinatorFakeDao().apply { add("recipes", "r1") }
+        val c = coordinator(dao, Writer(PushResult.Failure(PushFailureClass.TRANSIENT, "network")), Gateway())
+        val pending = c.whileSwitchingAccount {
+            pushAll()
+            pendingCount()
+        }
+        assertEquals(1, pending)
+    }
 }

@@ -8,7 +8,8 @@ import { hostOf, logInfo, logWarn, userHash } from "../_shared/log.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { supabaseAdmin } from "../_shared/supabase-admin.ts";
 import { InputSchema, ParsedRecipe, type ParseInput } from "./schema.ts";
-import { callGemini, callGeminiJson, type GeminiHttp, type GeminiOutcome } from "./gemini.ts";
+import { callGemini, type GeminiHttp, type GeminiOutcome } from "./gemini.ts";
+import { callAiJson } from "../_shared/ai.ts";
 import { cleanTags, knownTags, TAGS_SCHEMA, tagPrompt, withDerivedTags } from "../_shared/tags.ts";
 import { fetchPage, type PageHttp } from "./fetch-page.ts";
 import { extractOpenGraph } from "./opengraph.ts";
@@ -27,6 +28,8 @@ export type Extraction = "JSON_LD" | "MICRODATA" | "OPEN_GRAPH" | "READABILITY" 
 export interface ParseDeps {
   admin: SupabaseClient;
   userId: string;
+  /** Invité sans compte : quota d'IA réduit. */
+  guest?: boolean;
   geminiHttp?: GeminiHttp;
   pageHttp?: PageHttp;
 }
@@ -71,7 +74,7 @@ export async function handleParse(input: unknown, deps: ParseDeps): Promise<Pars
       content = readableText(page.html);
     }
 
-    const quota = await consumeQuota(deps.admin, deps.userId);
+    const quota = await consumeQuota(deps.admin, deps.userId, deps.guest);
     const outcome = await runGeminiWithRefund(deps, {
       locale: inp.locale,
       knownTags: knownTags(inp.known_tags),
@@ -89,7 +92,7 @@ export async function handleParse(input: unknown, deps: ParseDeps): Promise<Pars
   const images = inp.kind === "OCR"
     ? [...(inp.image ? [inp.image] : []), ...(inp.images ?? [])].map((i) => ({ mime: i.mime, data: i.data_base64 }))
     : [];
-  const quota = await consumeQuota(deps.admin, deps.userId);
+  const quota = await consumeQuota(deps.admin, deps.userId, deps.guest);
   const outcome = await runGeminiWithRefund(deps, {
     locale: inp.locale,
     knownTags: knownTags(inp.known_tags),
@@ -113,8 +116,9 @@ function finalizeTags(recipe: ParsedRecipe, locale: string): ParsedRecipe {
  */
 async function tagDeterministic(recipe: ParsedRecipe, inp: ParseInput, deps: ParseDeps): Promise<ParsedRecipe> {
   try {
-    const { value } = await callGeminiJson(
+    const { value } = await callAiJson(
       {
+        tier: "light",
         prompt: tagPrompt(
           { title: recipe.title, ingredients: recipe.ingredients.map((i) => i.name), total_time: recipe.total_time },
           inp.locale,
@@ -128,7 +132,7 @@ async function tagDeterministic(recipe: ParsedRecipe, inp: ParseInput, deps: Par
         attemptTimeoutMs: TAGGING_TIMEOUT_MS,
         budgetMs: TAGGING_TIMEOUT_MS,
       },
-      deps.geminiHttp,
+      { admin: deps.admin, userId: deps.userId, fn: "parse-recipe", action: "tags", geminiHttp: deps.geminiHttp },
     );
     return finalizeTags({ ...recipe, tags: value }, inp.locale);
   } catch {
@@ -142,7 +146,12 @@ async function runGeminiWithRefund(
 ): Promise<GeminiOutcome> {
   let outcome: GeminiOutcome;
   try {
-    outcome = await callGemini(params, deps.geminiHttp);
+    outcome = await callGemini(params, deps.geminiHttp, {
+      admin: deps.admin,
+      userId: deps.userId,
+      fn: "parse-recipe",
+      action: params.parts.kind,
+    });
   } catch (e) {
     await refundQuota(deps.admin, deps.userId);
     throw e;
@@ -204,7 +213,7 @@ if (import.meta.main) {
       const body = await req.json().catch(() => ({}));
       const admin = supabaseAdmin();
 
-      const result = await handleParse(body, { admin, userId: user.id });
+      const result = await handleParse(body, { admin, userId: user.id, guest: user.anonymous });
       logInfo({
         fn: "parse-recipe",
         event: "parse_ok",

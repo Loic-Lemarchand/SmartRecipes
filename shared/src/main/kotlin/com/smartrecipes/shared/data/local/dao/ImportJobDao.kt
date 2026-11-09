@@ -30,4 +30,17 @@ interface ImportJobDao {
 
     @Query("DELETE FROM import_jobs WHERE id = :id")
     suspend fun delete(id: String)
+
+    /** Dernière tâche de [recipeId] marquée [code] (analyse locale à améliorer). */
+    @Query(
+        "SELECT * FROM import_jobs WHERE result_recipe_id = :recipeId AND error_code = :code " +
+            "ORDER BY updated_at DESC LIMIT 1"
+    )
+    fun observeByRecipe(recipeId: String, code: String): Flow<ImportJobEntity?>
+
+    @Query(
+        "UPDATE import_jobs SET error_code = NULL, updated_at = :updatedAt " +
+            "WHERE result_recipe_id = :recipeId AND error_code = :code"
+    )
+    suspend fun clearCode(recipeId: String, code: String, updatedAt: Long)
 }

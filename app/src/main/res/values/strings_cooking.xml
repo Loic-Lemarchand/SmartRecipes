@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_suggest_substitute">What can I use instead of an ingredient?</string>
+    <string name="assistant_suggest_done">How do I know when it’s ready?</string>
+    <string name="assistant_suggest_ahead">Can I make it ahead?</string>
+    <string name="assistant_suggest_keep">How should I store it?</string>
+    <string name="assistant_prompt">A question about this step?</string>
+    <string name="assistant_thinking_1">The AI is thinking…</string>
+    <string name="assistant_thinking_2">Re-reading the recipe…</string>
+    <string name="assistant_placeholder">I have no butter, what can I do?</string>
+    <string name="assistant_send">Send question</string>
+    <string name="assistant_close">Close assistant</string>
+    <plurals name="cooking_timers">
+        <item quantity="one">%d timer</item>
+        <item quantity="other">%d timers</item>
+    </plurals>
+    <string name="timer_stop">Stop timer</string>
+    <string name="cooking_stop">Stop cooking</string>
+    <string name="cooking_collapse">Collapse panel</string>
+    <string name="stop">Stop</string>
+    <string name="timer_done">Done</string>
+    <string name="timer_pause">Pause</string>
+    <string name="timer_resume">Resume</string>
+    <string name="timer_start_with">Start timer · %1$s</string>
+    <string name="cooking_for_this_step">For this step</string>
+    <string name="timer_finished">Timer finished!</string>
+    <string name="timer">Timer</string>
+    <string name="timer_paused">Timer paused</string>
+    <string name="timer_stop_alarm">Stop alarm</string>
+    <string name="cooking_previous_step">Previous step</string>
+    <string name="cooking_finish_recipe">Finish recipe</string>
+    <string name="cooking_next_step">Next step</string>
+    <string name="notif_channel_timer_alarm">Timer alarms</string>
+    <string name="notif_channel_timer_alarm_detail">Rings when a cooking timer reaches zero.</string>
+    <string name="timer_finished_title">Timer finished · %1$s</string>
+    <string name="timer_add_minute">+1 min</string>
+    <string name="notif_channel_timers">Running timers</string>
+    <string name="timers">Timers</string>
+    <plurals name="timer_others">
+        <item quantity="one">+%d other timer</item>
+        <item quantity="other">+%d other timers</item>
+    </plurals>
+    <string name="timer_finished_short">Done!</string>
+    <string name="timer_running">Running</string>
+    <string name="timer_paused_with">Paused · %1$s</string>
+    <string name="timer_pause_short">Pause</string>
+</resources>

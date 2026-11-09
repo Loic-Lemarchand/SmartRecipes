@@ -42,10 +42,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.smartrecipes.mobile.R
 
 /**
  * Liste éditable façon « une ligne par carte » (ingrédients, étapes) : poignée pour réordonner,
@@ -177,7 +179,7 @@ private fun LineRow(
             Box(handleModifier.size(40.dp), contentAlignment = Alignment.Center) {
                 Icon(
                     Icons.Rounded.DragIndicator,
-                    contentDescription = "Déplacer",
+                    contentDescription = stringResource(R.string.move),
                     tint = colors.onSurfaceVariant
                 )
             }
@@ -205,7 +207,7 @@ private fun LineRow(
             IconButton(onClick = onRemove, modifier = Modifier.size(44.dp)) {
                 Icon(
                     Icons.Rounded.Close,
-                    contentDescription = "Supprimer « ${line.text.take(30)} »",
+                    contentDescription = stringResource(R.string.delete_quoted, line.text.take(30)),
                     tint = colors.onSurfaceVariant
                 )
             }

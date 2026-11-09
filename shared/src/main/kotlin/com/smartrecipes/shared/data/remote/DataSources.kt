@@ -161,6 +161,19 @@ class FunctionsDataSource(
     }
 
     /**
+     * Invité connecté à un compte existant : ses données (recettes, photos, courses…) y sont
+     * fusionnées par `merge-guest` (jeton de l'invité ; appel authentifié par le compte).
+     */
+    suspend fun mergeGuest(guestAccessToken: String): Boolean =
+        call("merge-guest", buildJsonObject { put("guest_token", guestAccessToken) }) is FunctionCallResult.Ok
+
+    /**
+     * Suppression définitive du compte (ou des données d'un invité) : photos du Storage puis
+     * utilisateur, données en cascade (`delete-account`, design §6.5). Vrai si le serveur a tout supprimé.
+     */
+    suspend fun deleteAccount(): Boolean = call("delete-account", buildJsonObject { }) is FunctionCallResult.Ok
+
+    /**
      * Téléphone : demande un code de session à usage unique pour la montre [targetNodeId]
      * (`create-device-session`, JWT du téléphone), design §9.3.
      */

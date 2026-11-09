@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diet_vegetarian">Vegetarian</string>
+    <string name="diet_vegan">Vegan</string>
+    <string name="diet_gluten_free">Gluten-free</string>
+    <string name="diet_lactose_free">Lactose-free</string>
+    <string name="diet_nut_free">Nut-free</string>
+    <string name="diet_pork_free">Pork-free</string>
+    <string name="photo_illustrate_short">Illustrate</string>
+    <string name="photo_free_short">Free photo</string>
+    <string name="photo_ai_drawing_1">The AI is drawing your recipe…</string>
+    <string name="photo_ai_drawing_2">Picking the colours…</string>
+    <string name="photo_ai_drawing_3">Almost there…</string>
+    <string name="photo_preparing">Preparing the image…</string>
+    <string name="photo_sheet_title">Recipe photo</string>
+    <string name="photo_take">Take a photo</string>
+    <string name="photo_take_detail">Of the finished dish, for example</string>
+    <string name="photo_pick">Choose from gallery</string>
+    <string name="photo_free">Copyright-free photo</string>
+    <string name="photo_free_detail">Photo of the dish found online · CC0, public domain</string>
+    <string name="photo_illustrate">Generate an illustration</string>
+    <string name="photo_illustrate_detail">Simple drawing based on the recipe · Advanced AI</string>
+    <string name="photo_remove">Remove photo</string>
+    <string name="ai_tools_title">Advanced AI</string>
+    <string name="ai_nutrition">Nutrition</string>
+    <string name="ai_tags">Tags</string>
+    <plurals name="ai_nutrition_per_person">
+        <item quantity="one">Per person (estimate for %d serving)</item>
+        <item quantity="other">Per person (estimate for %d servings)</item>
+    </plurals>
+    <string name="ai_kcal">kcal</string>
+    <string name="ai_grams">%d g</string>
+    <string name="ai_protein">protein</string>
+    <string name="ai_carbs">carbs</string>
+    <string name="ai_fat">fat</string>
+    <string name="free_title">Copyright-free photo</string>
+    <string name="free_subtitle">The dish on Wikipedia first, then CC0 or public-domain photos · via Wikimedia Commons and Openverse</string>
+    <string name="free_failed">Search failed. Check your connection.</string>
+    <string name="retry">Retry</string>
+    <string name="free_none">No photos for “%1$s”. Try another word (for example “chicken”).</string>
+    <string name="free_more">More photos</string>
+    <string name="free_use">Use this photo</string>
+    <string name="free_search_label">Search (English works best)</string>
+    <string name="search">Search</string>
+    <string name="free_selected">Selected</string>
+    <string name="free_by">by %1$s</string>
+    <string name="free_public_domain">Public domain</string>
+    <string name="photo_error_no_camera">No camera app. Choose an image instead.</string>
+    <string name="ai_tags_none">No tags to add.</string>
+    <plurals name="ai_tags_added">
+        <item quantity="one">%d tag added.</item>
+        <item quantity="other">%d tags added.</item>
+    </plurals>
+    <string name="detail_no_ingredients">No ingredients yet.</string>
+    <string name="detail_no_steps">No steps yet.</string>
+    <string name="detail_source">Source: %1$s</string>
+    <string name="favorite_remove">Remove from favourites</string>
+    <string name="favorite_add">Add to favourites</string>
+    <string name="detail_edit">Edit recipe</string>
+    <string name="detail_start_cooking">Start cooking</string>
+    <string name="detail_restart">Start over</string>
+    <string name="detail_resume_step">Resume · step %1$d/%2$d</string>
+    <plurals name="detail_cooked_times">
+        <item quantity="one">cooked once</item>
+        <item quantity="other">cooked %d times</item>
+    </plurals>
+    <string name="detail_tab_ingredients">Ingredients</string>
+    <string name="detail_tab_steps">Steps · %1$d</string>
+    <string name="detail_fewer_servings">Fewer servings</string>
+    <string name="detail_more_servings">More servings</string>
+    <plurals name="servings_short">
+        <item quantity="one">%d serving</item>
+        <item quantity="other">%d servings</item>
+    </plurals>
+    <!-- Analyse locale des imports gratuits (2026-11-09) -->
+    <string name="detail_local_title">Analyzed without AI</string>
+    <string name="detail_local_body">This recipe was split up on your phone. Check the quantities and steps, or let the AI read it again.</string>
+    <string name="detail_local_improve">Improve with AI</string>
+    <string name="detail_local_improved">Recipe reviewed by the AI</string>
+</resources>

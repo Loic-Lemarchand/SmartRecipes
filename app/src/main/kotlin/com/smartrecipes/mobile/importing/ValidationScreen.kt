@@ -40,10 +40,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
@@ -82,8 +84,8 @@ fun ValidationScreen(
         modifier = modifier.imePadding(),
         topBar = {
             ScreenHeader(
-                title = "Vérifiez avant d’enregistrer",
-                subtitle = "Recette importée",
+                title = stringResource(R.string.validation_title),
+                subtitle = stringResource(R.string.public_imported),
                 onBack = requestAbandon,
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
             )
@@ -98,9 +100,9 @@ fun ValidationScreen(
                             .padding(horizontal = ScreenPadding, vertical = 14.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        SecondaryButton("Abandonner", onClick = requestAbandon)
+                        SecondaryButton(stringResource(R.string.abandon), onClick = requestAbandon)
                         PrimaryButton(
-                            "Enregistrer la recette",
+                            stringResource(R.string.validation_save),
                             onClick = { viewModel.onEvent(ValidationEvent.Save) },
                             enabled = state.canSave,
                             loading = state.saving,
@@ -139,9 +141,9 @@ fun ValidationScreen(
                     )
                     Text(
                         if (state.analyzedLocally) {
-                            "Analyse simplifiée (IA indisponible) : vérifiez les ingrédients et les étapes."
+                            stringResource(R.string.validation_fallback)
                         } else {
-                            "Vérifiez attentivement : l’extraction est peu fiable."
+                            stringResource(R.string.validation_low_confidence)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -160,11 +162,11 @@ fun ValidationScreen(
                     titleTouched = true
                     viewModel.onEvent(ValidationEvent.TitleChanged(it))
                 },
-                label = { Text("Titre") },
+                label = { Text(stringResource(R.string.title)) },
                 singleLine = true,
                 isError = titleTouched && state.title.isBlank(),
                 supportingText = if (titleTouched && state.title.isBlank()) {
-                    { Text("Le titre est obligatoire") }
+                    { Text(stringResource(R.string.title_required)) }
                 } else {
                     null
                 },
@@ -176,18 +178,18 @@ fun ValidationScreen(
             OutlinedTextField(
                 value = state.description,
                 onValueChange = { viewModel.onEvent(ValidationEvent.DescriptionChanged(it)) },
-                label = { Text("Description") },
+                label = { Text(stringResource(R.string.description)) },
                 shape = RoundedCornerShape(14.dp),
                 colors = fieldColors,
                 modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.DESCRIPTION)
             )
 
-            SectionLabel("Ingrédients · ${state.ingredients.size}")
+            SectionLabel(stringResource(R.string.ingredients_count, state.ingredients.size))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.ingredients.forEach { IngredientLine(it) }
             }
 
-            SectionLabel("Étapes · ${state.steps.size}")
+            SectionLabel(stringResource(R.string.detail_tab_steps, state.steps.size))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 state.steps.forEachIndexed { i, step ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -208,10 +210,12 @@ fun ValidationScreen(
         AlertDialog(
             modifier = Modifier.testTag(ValidationTestTags.ABANDON_DIALOG),
             onDismissRequest = { showAbandonDialog = false },
-            title = { Text("Abandonner l’import ?") },
-            text = { Text("Les modifications seront perdues.") },
-            confirmButton = { TextButton(onClick = onAbandon) { Text("Abandonner") } },
-            dismissButton = { TextButton(onClick = { showAbandonDialog = false }) { Text("Continuer") } }
+            title = { Text(stringResource(R.string.validation_abandon_title)) },
+            text = { Text(stringResource(R.string.changes_lost)) },
+            confirmButton = { TextButton(onClick = onAbandon) { Text(stringResource(R.string.abandon)) } },
+            dismissButton = {
+                TextButton(onClick = { showAbandonDialog = false }) { Text(stringResource(R.string.continue_action)) }
+            }
         )
     }
 }

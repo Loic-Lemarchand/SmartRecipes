@@ -8,6 +8,26 @@ import org.junit.jupiter.api.Test
 /** Tests de formatage d'affichage des quantités (design §10.4). */
 class QuantityFormatterTest {
 
+    init {
+        // Attentes en français (virgule décimale, « c. à s. ») ; l'anglais est testé à part.
+        QuantityFormatter.language = { "fr" }
+    }
+
+    @Test
+    fun `quantites en anglais`() {
+        QuantityFormatter.language = { "en" }
+        try {
+            assertEquals("1.5 kg", QuantityFormatter.format(1500.0, UnitCode.G, UnitSystem.METRIC))
+            assertEquals("2 tbsp", QuantityFormatter.format(2.0, UnitCode.TBSP, UnitSystem.METRIC))
+            assertEquals("2 cloves", QuantityFormatter.format(2.0, UnitCode.CLOVE, UnitSystem.METRIC))
+            assertEquals("1 pinch", QuantityFormatter.format(1.0, UnitCode.PINCH, UnitSystem.METRIC))
+            assertEquals("3 jars", QuantityFormatter.format(3.0, null, UnitSystem.METRIC, customUnit = "jar"))
+            assertEquals("of flour", IngredientText.withLiaison("flour"))
+        } finally {
+            QuantityFormatter.language = { "fr" }
+        }
+    }
+
     @Test
     fun `metric bascule g vers kg au dela de 1000`() {
         assertEquals("1,5 kg", QuantityFormatter.format(1500.0, UnitCode.G, UnitSystem.METRIC))

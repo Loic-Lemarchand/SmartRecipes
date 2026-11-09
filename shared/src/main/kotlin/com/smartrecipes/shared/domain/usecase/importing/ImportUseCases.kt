@@ -2,12 +2,47 @@ package com.smartrecipes.shared.domain.usecase.importing
 
 import com.smartrecipes.shared.domain.model.ImportDraft
 import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.normalization.TagVocabulary
 import com.smartrecipes.shared.domain.repository.ImportRepository
 import com.smartrecipes.shared.domain.repository.RecipeRepository
+
+/**
+ * Recette analysée sur l'appareil, relue par l'IA ([ai]) : ingrédients et étapes de l'IA, ainsi
+ * que sa description, ses personnes, ses temps et sa langue quand elle les donne ; titre, photo,
+ * visibilité, source et historique gardés ; difficulté et cuisine complétées seulement si elles
+ * manquent ; étiquettes et régimes ajoutés sans rien retirer.
+ */
+fun Recipe.withAiReading(ai: Recipe): Recipe = copy(
+    description = ai.description ?: description,
+    servings = ai.servings ?: servings,
+    prepTimeMin = ai.prepTimeMin ?: prepTimeMin,
+    cookTimeMin = ai.cookTimeMin ?: cookTimeMin,
+    totalTimeMin = ai.totalTimeMin ?: totalTimeMin,
+    difficulty = difficulty ?: ai.difficulty,
+    cuisine = cuisine ?: ai.cuisine,
+    language = ai.language ?: language,
+    tags = TagVocabulary.clean(tags + ai.tags),
+    dietFlags = dietFlags + ai.dietFlags,
+    ingredients = ai.ingredients,
+    steps = ai.steps
+)
 
 /** Lance l'import d'une recette depuis un texte collé (design §10.1, §10.2). */
 class StartTextImport(private val repository: ImportRepository) {
     suspend operator fun invoke(text: String): ImportDraft = repository.parseText(text)
+}
+
+/**
+ * Premier essai des imports gratuits (2026-11-09) : analyse sur l'appareil, sans IA ni quota ;
+ * null si elle n'est pas assez complète.
+ */
+class StartLocalTextImport(private val repository: ImportRepository) {
+    suspend operator fun invoke(text: String): ImportDraft? = repository.parseTextLocally(text)
+}
+
+/** « Améliorer avec l'IA » : relit par l'IA le texte d'une recette analysée sur l'appareil. */
+class ReanalyzeWithAi(private val repository: ImportRepository) {
+    suspend operator fun invoke(text: String): ImportDraft = repository.parseTextWithAi(text)
 }
 
 /** Lance l'import d'une recette depuis une URL (design §10.1, §10.2). */

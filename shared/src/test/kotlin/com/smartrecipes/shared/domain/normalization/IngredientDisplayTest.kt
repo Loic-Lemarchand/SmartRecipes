@@ -13,6 +13,11 @@ import org.junit.jupiter.api.Test
 /** Affichage des ingrédients : unités libres (« pots ») et quantités sans unité arrondies au ½. */
 class IngredientDisplayTest {
 
+    init {
+        // Attentes en français (virgule décimale, « c. à s. », « de farine »).
+        QuantityFormatter.language = { "fr" }
+    }
+
     private fun ingredient(quantity: Double?, unit: UnitCode? = null, name: String = "farine", custom: String? = null) =
         Ingredient(UUID.randomUUID(), 0, null, quantity, null, unit, name, null, null, customUnit = custom)
 

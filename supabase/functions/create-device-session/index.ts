@@ -62,6 +62,8 @@ if (import.meta.main) {
   Deno.serve(async (req: Request) => {
     try {
       const user = await requireUser(req);
+      // La montre (synchronisation entre appareils) exige un compte.
+      if (user.anonymous) throw new AppError("ACCOUNT_REQUIRED");
       const body = await req.json().catch(() => ({}));
       const targetNodeId = typeof body?.target_node_id === "string" && body.target_node_id.length <= 64
         ? body.target_node_id

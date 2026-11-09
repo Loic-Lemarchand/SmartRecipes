@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="job_web_recipe">Recette du web</string>
+    <string name="job_new_recipe">Nouvelle recette</string>
+    <string name="job_photo_recipe">Recette en photo</string>
+    <string name="job_images_recipe">Recette en %1$d images</string>
+    <string name="job_invented">Recette inventée</string>
+    <string name="job_idea_with">Idée avec %1$s</string>
+    <string name="notif_channel_cooking">Recettes en cuisson</string>
+    <string name="notif_cooking">Recette en cuisson…</string>
+    <string name="notif_channel_ready">Recettes prêtes</string>
+    <string name="notif_ready">Votre recette est prête</string>
+    <string name="job_fail_images">Aucune recette lisible sur ces images. Essayez une photo plus nette, bien éclairée.</string>
+    <string name="job_fail_generated">Pas de recette possible avec ces ingrédients. Ajoutez-en quelques-uns et réessayez.</string>
+    <string name="job_fail_page">Impossible d’ouvrir cette page. Essayez une capture d’écran de la recette.</string>
+    <string name="job_fail_quota">Quota d’imports du jour atteint. Réessayez demain.</string>
+    <string name="job_fail_network">Pas de connexion. Réessayez quand vous serez en ligne.</string>
+    <string name="job_fail_images_invalid">Ces images ne peuvent pas être lues (trop lourdes ou d’un format inconnu).</string>
+    <string name="job_fail_generated_invalid">Ces ingrédients ne peuvent pas être utilisés.</string>
+    <string name="job_fail_images_missing">Les images ne sont plus sur l’appareil. Supprimez cette cuisson et importez-les à nouveau.</string>
+    <string name="job_fail_generic">La cuisson a raté. Réessayez.</string>
+    <string name="job_failed">Cuisson ratée</string>
+    <string name="job_cooking_dots">En cuisson…</string>
+    <string name="job_cooking">En cuisson</string>
+    <string name="job_cooking_detail">L’IA lit la recette et sépare les ingrédients et les étapes. Vous pouvez quitter cet écran : une fenêtre vous préviendra quand ce sera prêt.</string>
+    <string name="job_retry">Relancer la cuisson</string>
+    <string name="job_source_link">LIEN</string>
+    <string name="job_source_text">TEXTE COLLÉ</string>
+    <string name="job_source_images">IMAGES</string>
+    <string name="job_source_generated">INGRÉDIENTS DISPONIBLES</string>
+    <string name="job_ready">Votre recette est prête !</string>
+    <string name="job_failed_long">La cuisson a raté</string>
+    <string name="job_ready_simplified">%1$s · analyse simplifiée, vérifiez-la</string>
+    <string name="view">Voir</string>
+</resources>

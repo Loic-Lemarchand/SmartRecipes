@@ -3,6 +3,7 @@ package com.smartrecipes.shared.domain.normalization
 import com.smartrecipes.shared.domain.model.Dimension
 import com.smartrecipes.shared.domain.model.UnitCode
 import com.smartrecipes.shared.domain.model.UnitSystem
+import com.smartrecipes.shared.i18n.AppLocale
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -104,6 +105,7 @@ object QuantityFormatter {
      * « morceaux »), singulier en dessous si l'unité est connue au pluriel (« pots » → « pot »).
      */
     internal fun agree(unit: String, value: Double): String {
+        if (!isFrench()) return agreeEnglish(unit, value)
         val plural = unit.endsWith("s") || unit.endsWith("x")
         return when {
             value >= 2.0 && !plural -> if (unit.endsWith("eau") || unit.endsWith("al")) {
@@ -119,6 +121,14 @@ object QuantityFormatter {
             }
             else -> unit
         }
+    }
+
+    /** Anglais : « jar » → « jars », « bunch » → « bunches » ; singulier sous 2 si connu. */
+    private fun agreeEnglish(unit: String, value: Double): String = when {
+        value >= 2.0 && !unit.endsWith("s") ->
+            if (unit.endsWith("ch") || unit.endsWith("sh") || unit.endsWith("x")) unit + "es" else unit + "s"
+        value < 2.0 && unit.endsWith("s") && UnitCatalog.isCustomUnit(unit.dropLast(1)) -> unit.dropLast(1)
+        else -> unit
     }
 
     /** Sous cette valeur, une quantité sans unité est arrondie au ½. */
@@ -161,17 +171,44 @@ object QuantityFormatter {
         return if (abs(value - asLong) < 1e-9) {
             asLong.toString()
         } else {
-            // Virgule décimale (convention fr), une décimale. Locale.ROOT : point garanti avant le
-            // remplacement, quels que soient la langue et les chiffres de l'appareil.
-            String.format(Locale.ROOT, "%.1f", value).replace('.', ',')
+            // Une décimale ; virgule en français, point en anglais. Locale.ROOT : point garanti avant
+            // le remplacement, quels que soient la langue et les chiffres de l'appareil.
+            val text = String.format(Locale.ROOT, "%.1f", value)
+            if (isFrench()) text.replace('.', ',') else text
         }
     }
 
-    /** Libellé de l'unité, au pluriel à partir de 2 pour les mots (« 2 gousses », « 3 tasses »). */
+    /** Libellé de l'unité, au pluriel à partir de 2 pour les mots (« 2 gousses », « 2 cloves »). */
     private fun unitLabel(unit: UnitCode, value: Double): String {
+        if (!isFrench()) {
+            val (singular, plural) = ENGLISH_UNITS[unit] ?: return unitLabel(unit)
+            return if (value >= 2.0) plural else singular
+        }
         val label = unitLabel(unit)
         return if (value >= 2.0 && unit in WORD_UNITS) label + "s" else label
     }
+
+    /**
+     * Langue des quantités : celle du contenu de l'application ([AppLocale.contentLanguage]).
+     * Remplaçable dans les tests.
+     */
+    @Volatile
+    var language: () -> String = AppLocale::contentLanguage
+
+    internal fun isFrench(): Boolean = language() == "fr"
+
+    /** Unités en anglais (singulier, pluriel) ; les symboles (g, ml, oz…) ne changent pas. */
+    private val ENGLISH_UNITS = mapOf(
+        UnitCode.TSP to ("tsp" to "tsp"),
+        UnitCode.TBSP to ("tbsp" to "tbsp"),
+        UnitCode.CUP to ("cup" to "cups"),
+        UnitCode.CLOVE to ("clove" to "cloves"),
+        UnitCode.SLICE to ("slice" to "slices"),
+        UnitCode.PACKET to ("packet" to "packets"),
+        UnitCode.BUNCH to ("bunch" to "bunches"),
+        UnitCode.CAN to ("can" to "cans"),
+        UnitCode.PINCH to ("pinch" to "pinches")
+    )
 
     private val WORD_UNITS = setOf(
         UnitCode.CUP,

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_discard_changes">Abandonner les modifications ?</string>
+    <string name="editor_discard_recipe">Abandonner la recette ?</string>
+    <string name="editor_discard_detail">Ce que vous avez saisi ne sera pas enregistré.</string>
+    <string name="editor_keep_editing">Continuer la saisie</string>
+    <string name="editor_ingredients_hint">Terminez une ligne par deux-points pour créer une section (« Pâte : »).</string>
+    <string name="editor_ingredients_placeholder">Ajouter un ingrédient ou en coller plusieurs</string>
+    <string name="editor_steps_hint">Les numéros et puces d’un texte collé sont retirés.</string>
+    <string name="editor_steps_placeholder">Ajouter une étape ou en coller plusieurs</string>
+    <string name="tags_editor_detail">Elles servent de filtres dans la bibliothèque. L’IA en pose quand elle cuisine une recette ; ajoutez ou retirez-en librement.</string>
+    <string name="tags_placeholder">Ajouter une étiquette : dessert, rapide…</string>
+    <string name="move">Déplacer</string>
+    <string name="delete_quoted">Supprimer « %1$s »</string>
+    <string name="login_tagline">Toutes vos recettes au même endroit, importées depuis un lien, un texte ou une photo.</string>
+    <string name="login_email">E-mail</string>
+    <string name="login_password">Mot de passe</string>
+    <string name="login_sign_in">Se connecter</string>
+    <string name="login_no_account">Pas encore de compte ?</string>
+    <string name="login_create_account">Créer un compte</string>
+    <string name="login_invalid">E-mail ou mot de passe incorrect</string>
+    <string name="login_sign_up_info">Si l’adresse est valide, un e-mail de confirmation a été envoyé</string>
+    <string name="login_guest_data_unsaved">Les recettes de ce téléphone ne sont pas encore enregistrées en ligne. Vérifiez votre connexion et réessayez.</string>
+    <string name="login_guest_merge_failed">Les recettes de ce téléphone n’ont pas pu être versées dans le compte. Rien n’est perdu : réessayez dans un instant.</string>
+    <string name="devices_load_failed">Impossible de charger les appareils. Vérifiez votre connexion.</string>
+    <string name="devices_revoke_failed">La montre n’a pas pu être déconnectée. Réessayez.</string>
+    <string name="devices_none">Aucune montre connectée</string>
+    <string name="devices_none_detail">Ouvrez Mijote sur votre montre Wear OS : elle se connecte via ce téléphone.</string>
+    <string name="devices_last_seen">Vue le %1$s</string>
+    <string name="devices_disconnect">Déconnecter</string>
+    <string name="tab_recipes">Recettes</string>
+    <string name="ai_working">L’IA travaille</string>
+    <string name="picker_empty">Aucune recette dans la bibliothèque pour l’instant.</string>
+    <plurals name="servings_long">
+        <item quantity="one">%d personne</item>
+        <item quantity="other">%d personnes</item>
+    </plurals>
+    <string name="notif_watch_sign_in">Connexion de la montre</string>
+    <string name="notif_watch_signing_in">Connexion de la montre…</string>
+</resources>

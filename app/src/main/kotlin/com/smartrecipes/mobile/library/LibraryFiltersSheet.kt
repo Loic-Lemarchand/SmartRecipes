@@ -35,8 +35,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.RecipeThumb
 import com.smartrecipes.mobile.ui.components.ScreenPadding
@@ -71,15 +74,22 @@ fun LibraryFiltersSheet(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Étiquettes et tri", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                if (state.selectedTags.isNotEmpty()) TextButton(onClick = onClearTags) { Text("Tout effacer") }
+                Text(
+                    stringResource(R.string.tags_and_sort),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                if (state.selectedTags.isNotEmpty()) {
+                    TextButton(
+                        onClick = onClearTags
+                    ) { Text(stringResource(R.string.clear_all)) }
+                }
             }
 
-            SectionLabel("Étiquettes")
+            SectionLabel(stringResource(R.string.ai_tags))
             if (state.tags.isEmpty()) {
                 Text(
-                    "Aucune étiquette pour l’instant. L’IA en pose à chaque recette qu’elle cuisine ; vous pouvez " +
-                        "aussi en ajouter dans l’éditeur d’une recette.",
+                    stringResource(R.string.tags_none),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -91,15 +101,15 @@ fun LibraryFiltersSheet(
                 UntaggedCard(state.untaggedCount, state.tagging, onTagUntagged)
             }
 
-            SectionLabel("Trier par")
+            SectionLabel(stringResource(R.string.sort_by))
             Options(
-                LibrarySortOrder.entries.map { it.label to it.name },
+                LibrarySortOrder.entries.map { stringResource(it.label) to it.name },
                 isSelected = { it == state.sort.name },
                 onClick = { name -> onSort(LibrarySortOrder.valueOf(name)) }
             )
 
             PrimaryButton(
-                if (state.recipes.size == 1) "Voir 1 recette" else "Voir ${state.recipes.size} recettes",
+                pluralStringResource(R.plurals.show_recipes, state.recipes.size, state.recipes.size),
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
             )
@@ -140,7 +150,7 @@ private fun UntaggedCard(count: Int, progress: TaggingProgress?, onTag: () -> Un
         ) {
             Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(
-                if (count == 1) "1 recette sans étiquette" else "$count recettes sans étiquette",
+                pluralStringResource(R.plurals.untagged_recipes, count, count),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f)
             )
@@ -148,7 +158,7 @@ private fun UntaggedCard(count: Int, progress: TaggingProgress?, onTag: () -> Un
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 Text("${progress.done}/${progress.total}", style = MaterialTheme.typography.labelMedium)
             } else {
-                TextButton(onClick = onTag) { Text("Étiqueter") }
+                TextButton(onClick = onTag) { Text(stringResource(R.string.tag_action)) }
             }
         }
     }
@@ -189,7 +199,12 @@ internal fun RecipeRow(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     LibraryViewModel.totalMinutes(recipe)?.let { RowMeta(Icons.Outlined.Schedule, formatDuration(it)) }
-                    recipe.servings?.let { RowMeta(Icons.Outlined.Group, "$it pers.") }
+                    recipe.servings?.let {
+                        RowMeta(
+                            Icons.Outlined.Group,
+                            pluralStringResource(R.plurals.servings_short, it, it)
+                        )
+                    }
                 }
                 if (recipe.tags.isNotEmpty()) {
                     Text(

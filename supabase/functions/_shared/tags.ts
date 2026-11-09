@@ -63,6 +63,8 @@ export function cleanTags(raw: unknown, max = MAX_TAGS): string[] {
     if (typeof value !== "string") continue;
     const tag = value.replace(/^#+/, "").replace(/\s+/g, " ").trim().toLowerCase();
     if (tag.length === 0 || tag.length > 40) continue;
+    // Code technique échappé d'un autre champ (« nut_free », « gluten_free ») : pas une étiquette.
+    if (/^[a-z]+(_[a-z]+)+$/.test(tag)) continue;
     const key = fold(tag);
     if (seen.has(key)) continue;
     seen.add(key);

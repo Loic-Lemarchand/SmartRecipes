@@ -75,7 +75,7 @@ export async function handleDelete(
   await deleteUser(userId);
 }
 
-function storageGatewayFor(admin: SupabaseClient): StorageGateway {
+export function storageGatewayFor(admin: SupabaseClient): StorageGateway {
   const bucket = admin.storage.from(BUCKET);
   return {
     async list(prefix, limit, offset) {

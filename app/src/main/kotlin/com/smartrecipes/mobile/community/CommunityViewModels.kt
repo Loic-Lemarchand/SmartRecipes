@@ -3,10 +3,16 @@ package com.smartrecipes.mobile.community
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.auth.AccountPrompt
 import com.smartrecipes.mobile.detail.VariantsUi
+import com.smartrecipes.mobile.safety.AiReport
+import com.smartrecipes.mobile.safety.BlockedAuthors
+import com.smartrecipes.mobile.safety.SafetyRepository
 import com.smartrecipes.shared.domain.community.AdminReport
 import com.smartrecipes.shared.domain.community.CategoryRow
 import com.smartrecipes.shared.domain.community.CommunityCard
+import com.smartrecipes.shared.domain.community.CommunityError
 import com.smartrecipes.shared.domain.community.CommunityException
 import com.smartrecipes.shared.domain.community.CommunityMe
 import com.smartrecipes.shared.domain.community.CommunityRepository
@@ -16,6 +22,7 @@ import com.smartrecipes.shared.domain.community.PublicationStatus
 import com.smartrecipes.shared.domain.community.ReportReason
 import com.smartrecipes.shared.domain.community.ReviewItem
 import com.smartrecipes.shared.domain.community.SearchFilters
+import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
@@ -40,20 +47,23 @@ data class SearchUi(
     val loading: Boolean = false,
     val categories: List<CategoryRow>? = null,
     val results: List<CommunityCard>? = null,
-    val error: String? = null
+    val error: UiText? = null
 )
 
 data class DiscoverUi(
     val loading: Boolean = false,
     val feed: DiscoverFeed? = null,
     val me: CommunityMe? = null,
-    val error: String? = null
+    val error: UiText? = null
 )
 
 /** Onglet Communauté : Rechercher et Découvrir (community.md §4). */
 @OptIn(FlowPreview::class)
 @HiltViewModel
-class CommunityViewModel @Inject constructor(private val community: CommunityRepository) : ViewModel() {
+class CommunityViewModel @Inject constructor(
+    private val community: CommunityRepository,
+    private val blocked: BlockedAuthors
+) : ViewModel() {
 
     private val _tab = MutableStateFlow(CommunityTab.SEARCH)
     val tab: StateFlow<CommunityTab> = _tab.asStateFlow()
@@ -120,10 +130,10 @@ class CommunityViewModel @Inject constructor(private val community: CommunityRep
             try {
                 if (filters.isEmpty) {
                     val rows = community.browse(filters.includeUnverified)
-                    _search.update { it.copy(loading = false, categories = rows, results = null) }
+                    _search.update { it.copy(loading = false, categories = blocked.filterRows(rows), results = null) }
                 } else {
                     val cards = community.search(filters)
-                    _search.update { it.copy(loading = false, results = cards) }
+                    _search.update { it.copy(loading = false, results = blocked.filter(cards)) }
                 }
             } catch (e: CommunityException) {
                 _search.update { it.copy(loading = false, error = CommunityMessages.of(e.error)) }
@@ -137,7 +147,7 @@ class CommunityViewModel @Inject constructor(private val community: CommunityRep
             try {
                 val feed = community.discover()
                 val me = runCatching { community.me() }.getOrNull()
-                _discover.update { it.copy(loading = false, feed = feed, me = me) }
+                _discover.update { it.copy(loading = false, feed = blocked.filter(feed), me = me) }
             } catch (e: CommunityException) {
                 _discover.update { it.copy(loading = false, error = CommunityMessages.of(e.error)) }
             }
@@ -153,18 +163,22 @@ class CommunityViewModel @Inject constructor(private val community: CommunityRep
 data class PublicRecipeUi(
     val loading: Boolean = true,
     val recipe: PublicRecipe? = null,
-    val error: String? = null,
+    val error: UiText? = null,
     val saving: Boolean = false,
     /** Copie privée créée pendant cette visite (bouton « Ouvrir ma copie »). */
     val copyId: String? = null,
     val rating: Boolean = false,
-    val reporting: Boolean = false
+    val reporting: Boolean = false,
+    /** Auteur masqué pendant cette visite : la fiche se ferme. */
+    val authorBlocked: Boolean = false
 )
 
 @HiltViewModel
 class PublicRecipeViewModel @Inject constructor(
     private val community: CommunityRepository,
     private val saver: CommunitySaver,
+    private val accountPrompt: AccountPrompt,
+    private val blocked: BlockedAuthors,
     savedState: SavedStateHandle
 ) : ViewModel() {
 
@@ -176,8 +190,8 @@ class PublicRecipeViewModel @Inject constructor(
     private val _variants = MutableStateFlow<VariantsUi>(VariantsUi.Closed)
     val variants: StateFlow<VariantsUi> = _variants.asStateFlow()
 
-    private val _message = MutableStateFlow<String?>(null)
-    val message: StateFlow<String?> = _message.asStateFlow()
+    private val _message = MutableStateFlow<UiText?>(null)
+    val message: StateFlow<UiText?> = _message.asStateFlow()
 
     init {
         load()
@@ -212,7 +226,7 @@ class PublicRecipeViewModel @Inject constructor(
                         recipe = it.recipe?.copy(saved = true, canRate = it.recipe.mine.not())
                     )
                 }
-                _message.value = "Ajoutée à vos recettes. Vous pouvez maintenant la noter."
+                _message.value = UiText.of(R.string.community_added_can_rate)
             } catch (e: CommunityException) {
                 _state.update { it.copy(saving = false) }
                 _message.value = CommunityMessages.of(e.error)
@@ -221,6 +235,7 @@ class PublicRecipeViewModel @Inject constructor(
     }
 
     fun rate(stars: Int) {
+        if (!accountPrompt.requireAccount(R.string.account_required_rate)) return
         if (_state.value.rating) return
         _state.update { it.copy(rating = true) }
         viewModelScope.launch {
@@ -236,7 +251,7 @@ class PublicRecipeViewModel @Inject constructor(
                         )
                     )
                 }
-                _message.value = "Merci pour votre note !"
+                _message.value = UiText.of(R.string.community_thanks_rating)
             } catch (e: CommunityException) {
                 _state.update { it.copy(rating = false) }
                 _message.value = CommunityMessages.of(e.error)
@@ -245,6 +260,7 @@ class PublicRecipeViewModel @Inject constructor(
     }
 
     fun report(reason: ReportReason, note: String?) {
+        if (!accountPrompt.requireAccount(R.string.account_required_report)) return
         if (_state.value.reporting) return
         _state.update { it.copy(reporting = true) }
         viewModelScope.launch {
@@ -252,15 +268,22 @@ class PublicRecipeViewModel @Inject constructor(
                 val hidden = community.report(variantId, reason, note)
                 _state.update { it.copy(reporting = false, recipe = it.recipe?.copy(reported = true)) }
                 _message.value = if (hidden) {
-                    "Merci. La recette est masquée en attendant la décision de l’administrateur."
+                    UiText.of(R.string.community_report_hidden)
                 } else {
-                    "Merci, votre signalement a été envoyé."
+                    UiText.of(R.string.community_report_sent)
                 }
             } catch (e: CommunityException) {
                 _state.update { it.copy(reporting = false) }
                 _message.value = CommunityMessages.of(e.error)
             }
         }
+    }
+
+    /** Masque les recettes de cet auteur sur ce téléphone (règle Google Play : bloquer un utilisateur). */
+    fun blockAuthor() {
+        val pseudo = _state.value.recipe?.authorPseudo ?: return
+        blocked.block(pseudo)
+        _state.update { it.copy(authorBlocked = true) }
     }
 
     fun openVariants() {
@@ -286,7 +309,7 @@ data class ReviewUi(
     val queue: List<ReviewItem> = emptyList(),
     val submitting: Boolean = false,
     val reviewed: Int = 0,
-    val error: String? = null
+    val error: UiText? = null
 ) {
     val current: ReviewItem? get() = queue.firstOrNull()
 }
@@ -297,8 +320,8 @@ class ReviewViewModel @Inject constructor(private val community: CommunityReposi
     private val _state = MutableStateFlow(ReviewUi())
     val state: StateFlow<ReviewUi> = _state.asStateFlow()
 
-    private val _message = MutableStateFlow<String?>(null)
-    val message: StateFlow<String?> = _message.asStateFlow()
+    private val _message = MutableStateFlow<UiText?>(null)
+    val message: StateFlow<UiText?> = _message.asStateFlow()
 
     init {
         load()
@@ -326,8 +349,8 @@ class ReviewViewModel @Inject constructor(private val community: CommunityReposi
         viewModelScope.launch {
             try {
                 val status = community.review(item.versionId, approve, reasons)
-                if (status == PublicationStatus.VERIFIED) _message.value = "Votre avis a vérifié cette recette."
-                if (status == PublicationStatus.REJECTED) _message.value = "Votre avis a refusé cette recette."
+                if (status == PublicationStatus.VERIFIED) _message.value = UiText.of(R.string.community_review_verified)
+                if (status == PublicationStatus.REJECTED) _message.value = UiText.of(R.string.community_review_rejected)
             } catch (e: CommunityException) {
                 _message.value = CommunityMessages.of(e.error)
             }
@@ -344,17 +367,22 @@ data class AdminUi(
     val loading: Boolean = true,
     val reports: List<AdminReport> = emptyList(),
     val busy: Set<UUID> = emptySet(),
-    val error: String? = null
+    val error: UiText? = null,
+    /** Résultats de l'IA signalés (null : non chargés ou lecture impossible). */
+    val aiReports: List<AiReport>? = null
 )
 
 @HiltViewModel
-class AdminViewModel @Inject constructor(private val community: CommunityRepository) : ViewModel() {
+class AdminViewModel @Inject constructor(
+    private val community: CommunityRepository,
+    private val safety: SafetyRepository
+) : ViewModel() {
 
     private val _state = MutableStateFlow(AdminUi())
     val state: StateFlow<AdminUi> = _state.asStateFlow()
 
-    private val _message = MutableStateFlow<String?>(null)
-    val message: StateFlow<String?> = _message.asStateFlow()
+    private val _message = MutableStateFlow<UiText?>(null)
+    val message: StateFlow<UiText?> = _message.asStateFlow()
 
     init {
         load()
@@ -373,20 +401,42 @@ class AdminViewModel @Inject constructor(private val community: CommunityReposit
                 _state.update { it.copy(loading = false, error = CommunityMessages.of(e.error)) }
             }
         }
+        viewModelScope.launch {
+            val ai = safety.adminAiReports()
+            _state.update { it.copy(aiReports = ai) }
+        }
+    }
+
+    fun closeAiReport(id: String) {
+        viewModelScope.launch {
+            if (safety.closeAiReport(id)) {
+                _state.update { s -> s.copy(aiReports = s.aiReports?.filterNot { it.id == id }) }
+            } else {
+                _message.value = UiText.of(R.string.admin_action_failed)
+            }
+        }
+    }
+
+    /** Suspend l'auteur de la recette : toutes ses recettes publiques sont masquées. */
+    fun suspendAuthor(variantId: UUID) = act(variantId, UiText.of(R.string.admin_suspended)) {
+        if (!safety.suspendAuthor(variantId, true)) throw CommunityException(CommunityError.Network)
     }
 
     fun setHidden(variantId: UUID, hidden: Boolean) = act(
         variantId,
-        if (hidden) "Recette masquée." else "Recette rétablie."
+        UiText.of(if (hidden) R.string.admin_recipe_hidden else R.string.admin_recipe_restored)
     ) {
         community.adminSetHidden(variantId, hidden)
     }
 
-    fun move(variantId: UUID, familyTitle: String) = act(variantId, "Recette rattachée à « ${familyTitle.trim()} ».") {
+    fun move(variantId: UUID, familyTitle: String) = act(
+        variantId,
+        UiText.of(R.string.admin_recipe_moved, familyTitle.trim())
+    ) {
         community.adminMoveVariant(variantId, familyTitle)
     }
 
-    private fun act(variantId: UUID, done: String, block: suspend () -> Unit) {
+    private fun act(variantId: UUID, done: UiText, block: suspend () -> Unit) {
         if (variantId in _state.value.busy) return
         _state.update { it.copy(busy = it.busy + variantId) }
         viewModelScope.launch {

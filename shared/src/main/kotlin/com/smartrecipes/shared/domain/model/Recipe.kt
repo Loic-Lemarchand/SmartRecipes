@@ -31,7 +31,9 @@ data class Recipe(
     val steps: List<Step>,
     val cookedCount: Int,
     val createdAt: Instant,
-    val updatedAt: Instant
+    val updatedAt: Instant,
+    /** Origine de la photo (crédit d'une photo libre, photo d'un site) ; null : inconnue (ancienne photo). */
+    val imageCredit: ImageCredit? = null
 )
 
 /** Ingrédient d'une recette (design §3.1). `quantityMax` renseigné pour les plages (« 2 à 3 »). */
@@ -57,3 +59,50 @@ data class Step(
     val text: String,
     val timerSeconds: Int?
 )
+
+/** Provenance de la photo d'une recette (préparation de la publication, 2026-11-08). */
+enum class ImageSource {
+    /** Photo de l'utilisateur (appareil photo, galerie, partage). */
+    OWN,
+
+    /** Photo trouvée sur la page web importée : usage privé seulement, jamais publiée. */
+    WEB,
+
+    /** Photo libre (Openverse : CC0, domaine public ; Wikimedia Commons : aussi CC BY, BY-SA), créditée. */
+    FREE,
+
+    /** Illustration générée par l'IA, signalée comme telle. */
+    AI
+}
+
+/** Crédit d'une photo : source, auteur et licence (photos libres), page d'origine. */
+@kotlinx.serialization.Serializable
+data class ImageCredit(
+    val source: ImageSource,
+    val author: String? = null,
+    val license: String? = null,
+    val url: String? = null
+) {
+    fun encode(): String = CODEC.encodeToString(serializer(), bounded())
+
+    private fun bounded() = copy(
+        author = author?.take(TEXT_MAX),
+        license = license?.take(TEXT_MAX),
+        url = url?.takeIf { it.length <= URL_MAX }
+    )
+
+    companion object {
+        private const val TEXT_MAX = 120
+        private const val URL_MAX = 600
+        private val CODEC = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+
+        fun decode(raw: String?): ImageCredit? = raw?.takeIf { it.isNotBlank() }?.let {
+            runCatching {
+                CODEC.decodeFromString(
+                    serializer(),
+                    it
+                )
+            }.getOrNull()
+        }
+    }
+}

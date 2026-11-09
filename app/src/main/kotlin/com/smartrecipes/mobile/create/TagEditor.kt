@@ -22,8 +22,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.smartrecipes.mobile.R
 
 object TagEditorTestTags {
     const val INPUT = "tag_input"
@@ -48,10 +50,9 @@ fun TagEditor(
     modifier: Modifier = Modifier
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Étiquettes", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.ai_tags), style = MaterialTheme.typography.titleMedium)
         Text(
-            "Elles servent de filtres dans la bibliothèque. L’IA en pose quand elle cuisine une recette ; " +
-                "ajoutez ou retirez-en librement.",
+            stringResource(R.string.tags_editor_detail),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -68,7 +69,7 @@ fun TagEditor(
                         trailingIcon = {
                             Icon(
                                 Icons.Rounded.Close,
-                                contentDescription = "Retirer $tag",
+                                contentDescription = stringResource(R.string.remove_item, tag),
                                 modifier = Modifier.size(ChipIconSize)
                             )
                         }
@@ -79,9 +80,15 @@ fun TagEditor(
         OutlinedTextField(
             value = input,
             onValueChange = onInput,
-            placeholder = { Text("Ajouter une étiquette : dessert, rapide…") },
+            placeholder = { Text(stringResource(R.string.tags_placeholder)) },
             singleLine = true,
-            trailingIcon = { if (input.isNotBlank()) TextButton(onClick = onSubmit) { Text("Ajouter") } },
+            trailingIcon = {
+                if (input.isNotBlank()) {
+                    TextButton(
+                        onClick = onSubmit
+                    ) { Text(stringResource(R.string.add)) }
+                }
+            },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onSubmit() }),
             shape = RoundedCornerShape(14.dp),

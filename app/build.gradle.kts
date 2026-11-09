@@ -22,11 +22,12 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.smartrecipes"
+        // Identifiant Play définitif (2026-11-07) : basé sur le domaine GitHub Pages du propriétaire.
+        applicationId = "io.github.loic_lemarchand.mijote"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = providers.gradleProperty("app.versionCode").get().toInt()
+        versionName = providers.gradleProperty("app.versionName").get()
     }
 
     signingConfigs {
@@ -42,6 +43,10 @@ android {
 
     buildTypes {
         release {
+            // Téléchargement plus léger (2026-11-07) : code et ressources inutilisés retirés par R8.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Échec explicite si la signature release n'est pas configurée.
             signingConfig = if (keystoreProperties.isNotEmpty()) {
                 signingConfigs.getByName("release")
@@ -49,9 +54,19 @@ android {
                 null
             }
         }
+        // Release (réduite par R8, non débogable) signée avec la clé de debug : s'installe par-dessus
+        // le build debug, pour tester la version publiée. Usage local uniquement.
+        create("localRelease") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -97,6 +112,8 @@ dependencies {
     // Supabase (auth téléphone) + sérialisation
     implementation(platform(libs.supabase.bom))
     implementation(libs.supabase.auth)
+    // Signalements et acceptation des conditions (RPC), préparation de la publication.
+    implementation(libs.supabase.postgrest)
     implementation(libs.kotlinx.serialization.json)
 
     // WorkManager + Hilt worker
@@ -113,6 +130,8 @@ dependencies {
 
     // Data Layer montre (auth de la montre, design §9)
     implementation(libs.play.services.wearable)
+    // Photos de recettes lues sur le téléphone (OCR, sans IA quand le texte est net).
+    implementation(libs.play.services.mlkit.text.recognition)
     implementation(libs.kotlinx.coroutines.play.services)
 
     implementation(libs.hilt.android)

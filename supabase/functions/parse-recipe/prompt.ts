@@ -17,6 +17,9 @@ Règles :
    "tags", "cuisine", "diet_flags", "difficulty" et "language" peuvent être déduits.
 3. Si la source ne contient pas de recette, renvoie "title": null, "ingredients": [],
    "steps": [] et "confidence": 0.
+   Une liste d'ingrédients avec un titre, même sans étapes (description sous une vidéo :
+   les étapes sont dans la vidéo), EST une recette : renvoie ses ingrédients et "steps": [].
+   N'invente JAMAIS d'étape absente de la source.
 4. Conserve la langue de la source pour title, description, name, note, group et text.
    "language" est le code ISO 639-1 de la source ("fr", "en"…).
 5. Ingrédients : un objet par ingrédient, dans l'ordre de la source.

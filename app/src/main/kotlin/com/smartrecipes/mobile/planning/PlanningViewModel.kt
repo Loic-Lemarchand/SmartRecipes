@@ -2,6 +2,7 @@ package com.smartrecipes.mobile.planning
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import com.smartrecipes.shared.domain.usecase.shopping.AddRecipesToShoppingList
@@ -28,7 +29,7 @@ data class PlanningUiState(
     val days: List<DayUi> = emptyList(),
     val library: List<Recipe> = emptyList(),
     val creating: Boolean = false,
-    val message: String? = null,
+    val message: com.smartrecipes.shared.i18n.UiText? = null,
     /** Liste de courses créée : l'écran revient aux courses. */
     val listCreated: Boolean = false
 ) {
@@ -97,7 +98,12 @@ class PlanningViewModel @Inject constructor(
         viewModelScope.launch {
             val list = ensureShoppingList()
             if (list == null) {
-                ui.update { it.copy(creating = false, message = "Veuillez vous reconnecter.") }
+                ui.update {
+                    it.copy(
+                        creating = false,
+                        message = com.smartrecipes.shared.i18n.UiText.of(R.string.error_sign_in_again)
+                    )
+                }
                 return@launch
             }
             addRecipes(list, selections)

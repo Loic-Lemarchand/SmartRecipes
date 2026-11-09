@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_suggest_substitute">Par quoi remplacer un ingrédient ?</string>
+    <string name="assistant_suggest_done">Comment savoir si c’est prêt ?</string>
+    <string name="assistant_suggest_ahead">Je peux le préparer à l’avance ?</string>
+    <string name="assistant_suggest_keep">Comment le conserver ?</string>
+    <string name="assistant_prompt">Une question sur cette étape ?</string>
+    <string name="assistant_thinking_1">L’IA réfléchit…</string>
+    <string name="assistant_thinking_2">Elle relit la recette…</string>
+    <string name="assistant_placeholder">Je n’ai pas de beurre, que faire ?</string>
+    <string name="assistant_send">Envoyer la question</string>
+    <string name="assistant_close">Fermer l’assistant</string>
+    <plurals name="cooking_timers">
+        <item quantity="one">%d minuteur</item>
+        <item quantity="other">%d minuteurs</item>
+    </plurals>
+    <string name="timer_stop">Arrêter le minuteur</string>
+    <string name="cooking_stop">Arrêter la cuisine</string>
+    <string name="cooking_collapse">Replier le panneau</string>
+    <string name="stop">Arrêter</string>
+    <string name="timer_done">Terminé</string>
+    <string name="timer_pause">Mettre en pause</string>
+    <string name="timer_resume">Reprendre</string>
+    <string name="timer_start_with">Lancer le minuteur · %1$s</string>
+    <string name="cooking_for_this_step">Pour cette étape</string>
+    <string name="timer_finished">Minuteur terminé !</string>
+    <string name="timer">Minuteur</string>
+    <string name="timer_paused">Minuteur en pause</string>
+    <string name="timer_stop_alarm">Arrêter l’alarme</string>
+    <string name="cooking_previous_step">Étape précédente</string>
+    <string name="cooking_finish_recipe">Terminer la recette</string>
+    <string name="cooking_next_step">Étape suivante</string>
+    <string name="notif_channel_timer_alarm">Fin des minuteurs</string>
+    <string name="notif_channel_timer_alarm_detail">Sonne quand un minuteur de cuisine arrive à zéro.</string>
+    <string name="timer_finished_title">Minuteur terminé · %1$s</string>
+    <string name="timer_add_minute">+1 min</string>
+    <string name="notif_channel_timers">Minuteurs en cours</string>
+    <string name="timers">Minuteurs</string>
+    <plurals name="timer_others">
+        <item quantity="one">+%d autre minuteur</item>
+        <item quantity="other">+%d autres minuteurs</item>
+    </plurals>
+    <string name="timer_finished_short">Terminé !</string>
+    <string name="timer_running">En cours</string>
+    <string name="timer_paused_with">En pause · %1$s</string>
+    <string name="timer_pause_short">Pause</string>
+</resources>

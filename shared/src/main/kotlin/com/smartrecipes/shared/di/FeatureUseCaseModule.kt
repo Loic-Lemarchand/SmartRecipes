@@ -32,6 +32,7 @@ import com.smartrecipes.shared.domain.usecase.shopping.EnsureShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.ObserveShoppingItems
 import com.smartrecipes.shared.domain.usecase.shopping.TidyShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.ToggleShoppingItemChecked
+import com.smartrecipes.shared.i18n.AppLocale
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -88,12 +89,13 @@ object FeatureUseCaseModule {
 
     @Provides
     @Singleton
-    fun provideRecipeAi(functions: FunctionsDataSource): RecipeAi = FunctionsRecipeAi(functions)
+    fun provideRecipeAi(functions: FunctionsDataSource): RecipeAi =
+        FunctionsRecipeAi(functions, AppLocale::contentLanguage)
 
     @Provides
     @Singleton
     fun provideShoppingListTidier(functions: FunctionsDataSource): ShoppingListTidier =
-        FunctionsShoppingTidier(functions)
+        FunctionsShoppingTidier(functions, AppLocale::contentLanguage)
 
     @Provides
     fun provideTidyShoppingList(repo: ShoppingRepository, tidier: ShoppingListTidier) = TidyShoppingList(repo, tidier)

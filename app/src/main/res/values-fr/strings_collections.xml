@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collections_title">Collections</string>
+    <string name="collections_none">Aucune collection</string>
+    <string name="collections_none_detail">Rangez vos recettes par thème : apéros, desserts, batch cooking…</string>
+    <string name="collections_create">Créer une collection</string>
+    <string name="collections_count_zero">Aucune collection</string>
+    <plurals name="collections_count">
+        <item quantity="one">%d collection</item>
+        <item quantity="other">%d collections</item>
+    </plurals>
+    <string name="recipes_count_zero">Aucune recette</string>
+    <string name="collections_new">Nouvelle collection</string>
+    <string name="create">Créer</string>
+    <string name="name">Nom</string>
+    <string name="collections_name_placeholder">Desserts, apéros…</string>
+    <string name="more_options">Plus d’options</string>
+    <string name="rename">Renommer</string>
+    <string name="collections_delete">Supprimer la collection</string>
+    <string name="collections_empty">Collection vide</string>
+    <string name="collections_empty_detail">Choisissez des recettes de votre bibliothèque à ranger ici.</string>
+    <string name="collections_recipes_of">Recettes de « %1$s »</string>
+    <string name="collections_rename">Renommer la collection</string>
+    <string name="collections_delete_title">Supprimer « %1$s » ?</string>
+    <string name="collections_delete_detail">Les recettes restent dans votre bibliothèque.</string>
+    <string name="planning_short">Planning</string>
+    <string name="planning_week_of">Semaine du %1$s</string>
+    <string name="planning_previous_week">Semaine précédente</string>
+    <string name="planning_next_week">Semaine suivante</string>
+    <string name="planning_add_to_week">Ajoutez des recettes à la semaine</string>
+    <plurals name="planning_create_list">
+        <item quantity="one">Créer la liste de courses · %d recette</item>
+        <item quantity="other">Créer la liste de courses · %d recettes</item>
+    </plurals>
+    <string name="planning_this_week">Revenir à cette semaine</string>
+    <string name="planning_add_to_day">Ajouter à %1$s</string>
+    <string name="today">aujourd’hui</string>
+    <string name="recipe_deleted">Recette supprimée</string>
+    <string name="planning_remove">Retirer du planning</string>
+</resources>

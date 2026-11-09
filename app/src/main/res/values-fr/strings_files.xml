@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="share_text">
+        <item quantity="one">%d recette pour toi ! Ouvre le fichier avec l’application Mijote pour l’ajouter.</item>
+        <item quantity="other">%d recettes pour toi ! Ouvre le fichier avec l’application Mijote pour les ajouter.</item>
+    </plurals>
+    <string name="file_not_recipes">Ce fichier n’est pas un fichier de recettes Mijote.</string>
+    <string name="file_newer_version">Ce fichier vient d’une version plus récente de Mijote. Mettez l’application à jour.</string>
+    <string name="file_too_large">Ce fichier est trop volumineux.</string>
+    <string name="file_empty">Ce fichier ne contient aucune recette.</string>
+    <string name="file_unreadable">Ce fichier n’a pas pu être ouvert.</string>
+    <string name="more_actions">Plus d’actions</string>
+    <string name="export_private">Exporter (partage privé)</string>
+    <string name="delete_recipe_title">Supprimer cette recette ?</string>
+    <string name="delete_recipe_detail">Elle disparaît de votre bibliothèque sur tous vos appareils. Ce qui a été publié dans la Communauté y reste.</string>
+    <string name="received_title">Recettes reçues</string>
+    <string name="received_none">Aucun fichier à importer</string>
+    <string name="received_none_detail">Ouvrez à nouveau le fichier de recettes reçu.</string>
+    <string name="received_hint">Les recettes cochées rejoignent votre bibliothèque, en privé, avec leurs photos.</string>
+    <string name="received_duplicates">Celles que vous avez déjà sont décochées.</string>
+    <string name="uncheck_all">Tout décocher</string>
+    <string name="check_all">Tout cocher</string>
+    <string name="received_already">Déjà dans vos recettes</string>
+    <plurals name="ingredients_n">
+        <item quantity="one">%d ingrédient</item>
+        <item quantity="other">%d ingrédients</item>
+    </plurals>
+    <plurals name="steps_n">
+        <item quantity="one">%d étape</item>
+        <item quantity="other">%d étapes</item>
+    </plurals>
+    <plurals name="received_added">
+        <item quantity="one">%d recette ajoutée</item>
+        <item quantity="other">%d recettes ajoutées</item>
+    </plurals>
+    <string name="received_see">Voir mes recettes</string>
+    <plurals name="export_ready">
+        <item quantity="one">%d recette prête à partager</item>
+        <item quantity="other">%d recettes prêtes à partager</item>
+    </plurals>
+    <string name="export_detail">Le fichier reste privé : il n’est pas publié. La personne qui le reçoit l’ouvre avec Mijote pour ajouter les recettes, avec leurs photos, à sa bibliothèque.</string>
+    <plurals name="export_missing_photos">
+        <item quantity="one">%d photo n’a pas pu être ajoutée (hors ligne ?).</item>
+        <item quantity="other">%d photos n’ont pas pu être ajoutées (hors ligne ?).</item>
+    </plurals>
+    <string name="share_dots">Partager…</string>
+    <string name="export_save_phone">Enregistrer sur le téléphone</string>
+    <string name="share_images_unreadable">Ces images n’ont pas pu être lues.</string>
+    <string name="share_nothing">Rien à importer : partagez un lien, un texte de recette ou des captures.</string>
+    <string name="share_preparing">Préparation de la recette…</string>
+    <string name="share_cooking">La recette est en cuisson</string>
+    <string name="share_notified">Vous serez prévenu quand elle sera prête.</string>
+    <string name="open">Ouvrir</string>
+    <string name="share_sign_in_first">Connectez-vous d’abord</string>
+    <string name="share_sign_in_detail">Ouvrez Mijote et connectez-vous, puis partagez à nouveau la recette.</string>
+    <string name="share_open_app">Ouvrir Mijote</string>
+    <string name="share_import_failed">Impossible d’importer</string>
+    <string name="share_chooser_one">Partager la recette</string>
+    <string name="share_chooser_many">Partager les recettes</string>
+    <string name="received_in_library_one">Elle est dans votre bibliothèque.</string>
+    <string name="received_in_library_many">Elles sont dans votre bibliothèque.</string>
+    <string name="received_photo_coming_one">Sa photo arrive dans quelques instants.</string>
+    <string name="received_photo_coming_many">Les photos arrivent dans quelques instants.</string>
+</resources>

@@ -19,6 +19,11 @@ import org.junit.jupiter.api.Test
 /** Contenu public (écrit par community-publish), cartes des listes et copie privée. */
 class CommunityBrowseDtosTest {
 
+    init {
+        // Textes enregistrés attendus en français.
+        com.smartrecipes.shared.i18n.ContentDefaults.language = { "fr" }
+    }
+
     private val content = Json.decodeFromString(
         JsonElement.serializer(),
         """{"format":1,"title":"Crêpes de Mamie","description":null,"servings":4,"prep_time":10,"cook_time":15,

@@ -31,18 +31,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ai.AiMessages
 import com.smartrecipes.mobile.ai.AiMode
+import com.smartrecipes.mobile.safety.AiResultKind
+import com.smartrecipes.mobile.safety.ReportAiButton
 import com.smartrecipes.mobile.ui.components.AiThinking
+import com.smartrecipes.mobile.ui.components.asString
 import com.smartrecipes.shared.domain.ai.RecipeAi
 import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,7 +69,7 @@ data class AssistantUi(
     val asking: Boolean = false,
     val asked: String? = null,
     val answer: String? = null,
-    val error: String? = null
+    val error: UiText? = null
 )
 
 /**
@@ -106,10 +112,10 @@ class CookingAssistantViewModel @Inject constructor(
 
         /** Questions fréquentes proposées en un geste. */
         val SUGGESTIONS = listOf(
-            "Par quoi remplacer un ingrédient ?",
-            "Comment savoir si c’est prêt ?",
-            "Je peux le préparer à l’avance ?",
-            "Comment le conserver ?"
+            R.string.assistant_suggest_substitute,
+            R.string.assistant_suggest_done,
+            R.string.assistant_suggest_ahead,
+            R.string.assistant_suggest_keep
         )
     }
 }
@@ -131,7 +137,7 @@ fun CookingAssistant(
         if (!state.open) {
             TextButton(onClick = viewModel::open, modifier = Modifier.testTag(CookingAssistantTestTags.OPEN)) {
                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("Une question sur cette étape ?", modifier = Modifier.padding(start = 6.dp))
+                Text(stringResource(R.string.assistant_prompt), modifier = Modifier.padding(start = 6.dp))
             }
             return@Column
         }
@@ -150,17 +156,26 @@ fun CookingAssistant(
                     }
                     when {
                         state.asking -> AiThinking(
-                            listOf("L’IA réfléchit…", "Elle relit la recette…"),
+                            listOf(
+                                stringResource(R.string.assistant_thinking_1),
+                                stringResource(R.string.assistant_thinking_2)
+                            ),
                             size = 40.dp,
                             showElapsed = false
                         )
-                        state.answer != null -> Text(
-                            state.answer.orEmpty(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.onSecondaryContainer
-                        )
+                        state.answer != null -> Column {
+                            Text(
+                                state.answer.orEmpty(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSecondaryContainer
+                            )
+                            ReportAiButton(
+                                AiResultKind.ANSWER,
+                                excerpt = listOfNotNull(state.asked, state.answer).joinToString(" — ")
+                            )
+                        }
                         state.error != null -> Text(
-                            state.error.orEmpty(),
+                            state.error?.asString().orEmpty(),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.error
                         )
@@ -170,7 +185,8 @@ fun CookingAssistant(
         }
         if (state.asked == null) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CookingAssistantViewModel.SUGGESTIONS.forEach { suggestion ->
+                CookingAssistantViewModel.SUGGESTIONS.forEach { id ->
+                    val suggestion = stringResource(id)
                     AssistChip(onClick = { viewModel.onQuestion(suggestion) }, label = { Text(suggestion) })
                 }
             }
@@ -179,7 +195,7 @@ fun CookingAssistant(
             OutlinedTextField(
                 value = state.question,
                 onValueChange = viewModel::onQuestion,
-                placeholder = { Text("Je n’ai pas de beurre, que faire ?") },
+                placeholder = { Text(stringResource(R.string.assistant_placeholder)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { viewModel.ask(recipe, stepIndex) }),
@@ -187,10 +203,10 @@ fun CookingAssistant(
                 modifier = Modifier.weight(1f).testTag(CookingAssistantTestTags.INPUT)
             )
             IconButton(onClick = { viewModel.ask(recipe, stepIndex) }, enabled = !state.asking) {
-                Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Envoyer la question")
+                Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = stringResource(R.string.assistant_send))
             }
             IconButton(onClick = viewModel::close) {
-                Icon(Icons.Rounded.Close, contentDescription = "Fermer l’assistant")
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.assistant_close))
             }
         }
     }

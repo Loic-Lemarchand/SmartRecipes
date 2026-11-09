@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_title">Réglages</string>
+    <string name="account_signed_in">Connecté</string>
+    <string name="account_default_name">Compte Mijote</string>
+    <string name="account_section_community">Communauté</string>
+    <string name="account_pseudo">Pseudo public</string>
+    <string name="account_pseudo_none">Pas encore choisi · demandé à la première publication</string>
+    <string name="account_admin">Administration</string>
+    <string name="account_admin_detail">Signalements, recettes masquées, plats</string>
+    <string name="account_section_ai">Intelligence artificielle</string>
+    <string name="account_ai_title">IA avancée</string>
+    <string name="account_ai_detail">Illustrations des recettes, assistant en cuisine, nutrition, étiquettes. Bientôt réservée à l’offre payante.</string>
+    <string name="account_ai_account_only">Réservé aux comptes : connectez-vous pour utiliser les illustrations, l’assistant, la nutrition et la photo du frigo.</string>
+    <string name="account_section_language">Langue</string>
+    <string name="account_language_system">Langue du téléphone</string>
+    <string name="account_section_recipes">Recettes</string>
+    <string name="account_section_devices">Appareils</string>
+    <string name="account_devices">Appareils connectés</string>
+    <string name="account_devices_detail">Montres Wear OS liées à ce compte</string>
+    <string name="account_signing_out">Déconnexion…</string>
+    <string name="account_sign_out">Se déconnecter</string>
+    <string name="account_sign_out_detail">Déconnecte aussi les montres liées</string>
+    <string name="cover_title">Image des recettes importées</string>
+    <string name="cover_detail">Ajoutée d’office quand la page n’a pas de photo.</string>
+    <string name="cover_drawing">Dessin IA</string>
+    <string name="cover_drawing_detail">Illustration simple générée d’après la recette · IA avancée</string>
+    <string name="cover_free_photo">Photo libre de droits</string>
+    <string name="cover_free_photo_detail">Photo du plat issue de Wikipédia ou d’Openverse, créditée à son auteur</string>
+    <string name="cover_disabled">%1$s (désactivée)</string>
+    <string name="account_required_title">Compte requis</string>
+    <string name="account_required_sign_in">Se connecter</string>
+    <string name="later">Plus tard</string>
+    <string name="account_required_publish">Publier dans la communauté demande un compte gratuit, pour que vos recettes vous soient attribuées. Vos recettes de ce téléphone vous suivent.</string>
+    <string name="account_required_rate">Noter une recette demande un compte gratuit. Vos recettes de ce téléphone vous suivent.</string>
+    <string name="account_required_report">Signaler une recette demande un compte gratuit.</string>
+    <string name="account_required_review">Vérifier les recettes de la communauté demande un compte gratuit.</string>
+    <string name="account_required_watch">La montre et vos autres appareils se synchronisent grâce à un compte gratuit. Vos recettes de ce téléphone vous suivent.</string>
+    <string name="guest_title">Vous utilisez Mijote sans compte</string>
+    <string name="guest_detail">Tout fonctionne sur ce téléphone. Un compte gratuit ajoute la synchronisation avec vos autres appareils et la montre, la publication dans la communauté et plus d’IA chaque jour (20 au lieu de 5). Vos recettes vous suivent.</string>
+    <string name="guest_create">Créer un compte</string>
+</resources>

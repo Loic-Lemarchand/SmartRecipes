@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="library_deleted">
+        <item quantity="one">%d recette supprimée.</item>
+        <item quantity="other">%d recettes supprimées.</item>
+    </plurals>
+    <string name="library_export_max">Exportez au plus %1$d recettes à la fois.</string>
+    <string name="file_saved">Fichier enregistré.</string>
+    <string name="file_save_failed">Le fichier n’a pas pu être enregistré.</string>
+    <string name="library_already_published">Déjà publiée, sans changement depuis : %1$s</string>
+    <string name="library_not_sent_limit">Non envoyée : limite de publication atteinte.</string>
+    <string name="library_not_sent">Non envoyée.</string>
+    <string name="sort_recent">Récentes</string>
+    <string name="sort_alphabetical">A → Z</string>
+    <string name="sort_most_cooked">Les plus cuisinées</string>
+    <string name="sort_fastest">Les plus rapides</string>
+    <string name="selected">Sélectionnée</string>
+    <string name="selection_exit">Quitter la sélection</string>
+    <string name="selection_hint">Touchez des recettes</string>
+    <plurals name="selection_count">
+        <item quantity="one">%d sélectionnée</item>
+        <item quantity="other">%d sélectionnées</item>
+    </plurals>
+    <string name="select_none">Aucune</string>
+    <string name="select_all">Tout</string>
+    <string name="delete">Supprimer</string>
+    <string name="export">Exporter</string>
+    <plurals name="delete_recipes_title">
+        <item quantity="one">Supprimer %d recette ?</item>
+        <item quantity="other">Supprimer ces %d recettes ?</item>
+    </plurals>
+    <string name="delete_recipes_detail">Elles disparaissent de votre bibliothèque sur tous vos appareils. Ce qui a été publié dans la Communauté y reste.</string>
+    <string name="bulk_publish_title">Publication dans la Communauté</string>
+    <string name="bulk_publish_detail">L’IA relit chaque recette avant de la publier : quelques secondes par recette.</string>
+    <string name="bulk_publish_stopping">Arrêt après celle-ci…</string>
+    <string name="bulk_publish_done">Publication terminée</string>
+    <string name="bulk_publish_partial">Publication : %1$d sur %2$d</string>
+    <string name="import_action">Importer</string>
+    <string name="library_empty">Votre bibliothèque est vide</string>
+    <string name="library_empty_detail">Importez une recette depuis un texte, ou écrivez la vôtre.</string>
+    <string name="import_recipe">Importer une recette</string>
+    <string name="write_recipe">Écrire une recette</string>
+    <string name="library_no_results">Aucune recette trouvée</string>
+    <string name="library_no_results_detail">Essayez un autre mot ou retirez une étiquette.</string>
+    <plurals name="recipes_count">
+        <item quantity="one">%d recette</item>
+        <item quantity="other">%d recettes</item>
+    </plurals>
+    <string name="select">Sélectionner</string>
+    <string name="library_title">Mes recettes</string>
+    <string name="fridge_title">Mon frigo</string>
+    <string name="layout_list">Afficher en liste</string>
+    <string name="layout_grid">Afficher en grille</string>
+    <string name="library_search_placeholder">Recette, ingrédient, tag…</string>
+    <string name="tags_and_sort">Étiquettes et tri</string>
+    <string name="clear_all">Tout effacer</string>
+    <string name="tags_none">Aucune étiquette pour l’instant. L’IA en pose à chaque recette qu’elle cuisine ; vous pouvez aussi en ajouter dans l’éditeur d’une recette.</string>
+    <string name="sort_by">Trier par</string>
+    <plurals name="show_recipes">
+        <item quantity="one">Voir %d recette</item>
+        <item quantity="other">Voir %d recettes</item>
+    </plurals>
+    <plurals name="untagged_recipes">
+        <item quantity="one">%d recette sans étiquette</item>
+        <item quantity="other">%d recettes sans étiquette</item>
+    </plurals>
+    <string name="tag_action">Étiqueter</string>
+    <string name="export_failed">L’export a échoué. Libérez de l’espace et réessayez.</string>
+</resources>

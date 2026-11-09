@@ -37,8 +37,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.smartrecipes.mobile.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -89,7 +91,7 @@ fun ImportImagesField(
             return@Column
         }
         Text(
-            "Images · ${images.size + preparing} sur ${ImageSizing.MAX_IMAGES}",
+            stringResource(R.string.import_images_count, images.size + preparing, ImageSizing.MAX_IMAGES),
             style = MaterialTheme.typography.titleSmall
         )
         Row(
@@ -103,8 +105,8 @@ fun ImportImagesField(
             if (slots > 0) {
                 // Les deux ajouts empilés tiennent dans la largeur d'une vignette.
                 Column(verticalArrangement = Arrangement.spacedBy(AddGap)) {
-                    AddTile(Icons.Outlined.CameraAlt, "Photo", onTakePhoto)
-                    AddTile(Icons.Outlined.AddPhotoAlternate, "Galerie", onPickImages)
+                    AddTile(Icons.Outlined.CameraAlt, stringResource(R.string.photo), onTakePhoto)
+                    AddTile(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.gallery), onPickImages)
                 }
             }
         }
@@ -129,7 +131,11 @@ private fun Thumb(path: String, number: Int, onRemove: () -> Unit) {
             contentColor = MaterialTheme.colorScheme.inverseOnSurface,
             modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(28.dp)
         ) {
-            Icon(Icons.Rounded.Close, contentDescription = "Retirer l’image $number", modifier = Modifier.padding(5.dp))
+            Icon(
+                Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.import_remove_image, number),
+                modifier = Modifier.padding(5.dp)
+            )
         }
     }
 }
@@ -199,13 +205,13 @@ private fun EmptyImages(onTakePhoto: () -> Unit, onPickImages: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            "Photographiez la page de la recette, ou choisissez des captures d’écran dans votre galerie.",
+            stringResource(R.string.import_images_empty),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            EmptyAction(Icons.Outlined.CameraAlt, "Prendre une photo", onTakePhoto)
-            EmptyAction(Icons.Outlined.AddPhotoAlternate, "Galerie", onPickImages)
+            EmptyAction(Icons.Outlined.CameraAlt, stringResource(R.string.photo_take), onTakePhoto)
+            EmptyAction(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.gallery), onPickImages)
         }
     }
 }

@@ -187,7 +187,6 @@ import {
   classifyHttpError,
   modelChain,
   mentionedFields,
-  rankModels,
   refusedSetting,
   nextMode,
   resetModelDiscovery,
@@ -313,39 +312,31 @@ Deno.test("classification des erreurs Google", () => {
   assertEquals(classifyHttpError(403, { error: { status: "PERMISSION_DENIED" } }).kind, "fatal");
 });
 
-Deno.test("GEMINI_MODEL passe en tête de liste, sans doublon", () => {
-  assertEquals(modelChain("gemini-3-flash, gemini-2.5-flash")[0], "gemini-3-flash");
+Deno.test("GEMINI_MODEL autorisé passe en tête, sans doublon ; un modèle trop cher est ignoré", () => {
+  assertEquals(modelChain("gemini-3.1-flash-lite, gemini-2.5-flash")[0], "gemini-3.1-flash-lite");
   assertEquals(new Set(modelChain("gemini-2.5-flash")).size, modelChain("gemini-2.5-flash").length);
+  for (const costly of ["gemini-3-flash", "gemini-flash-latest", "gemini-3.5-pro", "gemini-9.0-flash"]) {
+    assert(!modelChain(costly).includes(costly), costly);
+    assert(!modelChain(undefined, "light", costly).includes(costly), costly);
+  }
 });
 
-Deno.test("modèles découverts : flash stables récents d'abord, variantes exclues", () => {
-  const listed = [
-    { name: "models/gemini-2.0-flash", supportedGenerationMethods: ["generateContent"] },
-    { name: "models/gemini-3.0-flash-preview", supportedGenerationMethods: ["generateContent"] },
-    { name: "models/gemini-3.0-flash", supportedGenerationMethods: ["generateContent"] },
-    { name: "models/gemini-3.0-flash-lite", supportedGenerationMethods: ["generateContent"] },
-    { name: "models/gemini-flash-latest", supportedGenerationMethods: ["generateContent"] },
-    { name: "models/gemini-3.0-pro", supportedGenerationMethods: ["generateContent"] },
-    { name: "models/text-embedding-004", supportedGenerationMethods: ["embedContent"] },
-  ];
-  assertEquals(rankModels(listed), ["gemini-3.0-flash", "gemini-3.0-flash-preview", "gemini-2.0-flash", "gemini-flash-latest"]);
-  assertEquals(rankModels("pas une liste"), []);
-});
-
-Deno.test("un modèle découvert est essayé avant les noms de repli", async () => {
+Deno.test("aucun modèle découvert chez Google n'est appelé : chaîne figée", async () => {
   const { http, calls } = scripted(
-    [okResponse(VALID_RECIPE)],
+    [googleError(404, "NOT_FOUND"), googleError(404, "NOT_FOUND"), googleError(404, "NOT_FOUND"), okResponse(VALID_RECIPE)],
     [{ name: "models/gemini-9.0-flash", supportedGenerationMethods: ["generateContent"] }],
   );
   await handleParse(TEXT_INPUT, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
-  assertEquals(calls[0].model, "gemini-9.0-flash");
+  assertEquals(calls.map((c) => c.model), modelChain().slice(0, 4));
+  assert(calls.every((c) => !c.model.includes("9.0")));
 });
 
 Deno.test("la raison donne la trace de chaque essai", async () => {
   const { http } = scripted(modelChain().map(() => googleError(404, "NOT_FOUND")));
   const error = await failure(http);
   assertEquals(error.code, "AI_INVALID_RESPONSE");
-  const pattern = /^gemini_http_404_NOT_FOUND\|d:none,2\.5-flash:404@\d+,flash-latest:404@\d+,2\.0-flash:404@\d+$/;
+  const pattern =
+    /^gemini_http_404_NOT_FOUND\|2\.5-flash:404@\d+,3\.1-flash-lite~s:404@\d+,3\.1-flash-lite-preview~s:404@\d+,2\.5-flash-lite:404@\d+$/;
   assert(pattern.test(error.extras.hint ?? ""), error.extras.hint);
 });
 
@@ -355,7 +346,8 @@ Deno.test("succès : la trace indique le modèle retenu et la durée de chaque e
     [{ name: "models/gemini-9.0-flash", supportedGenerationMethods: ["generateContent"] }],
   );
   const out = await handleParse(TEXT_INPUT, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
-  assert(/^d:9\.0-flash,9.0-flash~s:404@\d+,2\.5-flash:ok@\d+$/.test(out.diagnostics ?? ""), out.diagnostics);
+  // Chaîne figée : le modèle proposé par Google n'est jamais essayé.
+  assert(/^2\.5-flash:404@\d+,3.1-flash-lite~s:ok@\d+$/.test(out.diagnostics ?? ""), out.diagnostics);
 });
 
 Deno.test("réflexion minimale selon la famille de modèle", () => {
@@ -378,7 +370,7 @@ Deno.test("refus visant la réflexion : nouvel essai avec schéma mais sans rég
     ["gemini-2.5-flash", true, { thinkingBudget: 0 }],
     ["gemini-2.5-flash", true, undefined],
   ]);
-  assert(/^d:2.5-flash,2.5-flash:400t@\d+,2.5-flash~t:ok@\d+$/.test(out.diagnostics ?? ""), out.diagnostics);
+  assert(/^2.5-flash:400t@\d+,2.5-flash~t:ok@\d+$/.test(out.diagnostics ?? ""), out.diagnostics);
 });
 
 Deno.test("catégorie du refus et mode suivant", () => {
@@ -425,12 +417,26 @@ Deno.test("refus générique : sans réflexion, puis sans schéma avec réflexio
 });
 
 Deno.test("Gemini 3 : sans schéma imposé, réflexion low, dès le premier essai", async () => {
-  const { http, calls } = scripted(
-    [okResponse(VALID_RECIPE)],
-    [{ name: "models/gemini-3.8-flash", supportedGenerationMethods: ["generateContent"] }],
-  );
-  await handleParse(TEXT_INPUT, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
-  assertEquals(calls.map((c) => [c.model, c.strict, c.thinking]), [["gemini-3.8-flash", false, { thinkingLevel: "low" }]]);
+  // Modèle Gemini 3 AUTORISÉ choisi par la configuration (GEMINI_MODEL).
+  Deno.env.set("GEMINI_MODEL", "gemini-3.1-flash-lite");
+  const { http, calls } = scripted([okResponse(VALID_RECIPE)]);
+  try {
+    await handleParse(TEXT_INPUT, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
+  } finally {
+    Deno.env.delete("GEMINI_MODEL");
+  }
+  assertEquals(calls.map((c) => [c.model, c.strict, c.thinking]), [["gemini-3.1-flash-lite", false, { thinkingLevel: "low" }]]);
+});
+
+Deno.test("garde-fou de coût : un GEMINI_MODEL trop cher n'est jamais appelé", async () => {
+  Deno.env.set("GEMINI_MODEL", "gemini-3.8-flash");
+  const { http, calls } = scripted([okResponse(VALID_RECIPE)]);
+  try {
+    await handleParse(TEXT_INPUT, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
+  } finally {
+    Deno.env.delete("GEMINI_MODEL");
+  }
+  assertEquals(calls.map((c) => c.model), ["gemini-2.5-flash"]);
 });
 
 // --- Branche OCR : photos et captures d'écran lues par Gemini ---
@@ -539,4 +545,16 @@ Deno.test("étiquettes : la recette cuite par Gemini sort avec des étiquettes p
   const { http } = capturing({ ...VALID_RECIPE, tags: ["Dessert", "#Tarte", "dessert"], diet_flags: ["VEGETARIAN"] });
   const out = await handleParse(TEXT_INPUT, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
   assertEquals(out.recipe.tags, ["dessert", "tarte", "rapide", "végétarien"]);
+});
+
+Deno.test("modèle retiré (404) : sauté aux appels suivants de la même instance", async () => {
+  const { http, calls } = scripted([googleError(404, "NOT_FOUND"), okResponse(VALID_RECIPE), okResponse(VALID_RECIPE)]);
+  await handleParse(TEXT_INPUT, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
+  await handleParse(TEXT_INPUT, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
+  assertEquals(calls.map((c) => c.model), ["gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite"]);
+});
+
+Deno.test("étiquettes : un code technique échappé (« nut_free ») est retiré", async () => {
+  const { cleanTags } = await import("../_shared/tags.ts");
+  assertEquals(cleanTags(["plat", "nut_free", "Gluten_Free", "française", "sans gluten"]), ["plat", "française", "sans gluten"]);
 });

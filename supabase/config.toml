@@ -10,7 +10,7 @@ project_id = "smartrecipes"
 port = 55321
 
 [db]
-major_version = 15
+major_version = 17
 port = 55322
 shadow_port = 55320
 
@@ -33,15 +33,18 @@ enabled = true
 [storage]
 enabled = true
 # Limite globale ; le bucket recipe-images impose 2 MiB + image/webp (migration 0014).
-file_size_limit = "5MiB"
+file_size_limit = "50MiB"
 
 [auth]
 enable_signup = true
+# Application sans compte (2026-11-07) : invités anonymes ; publier, noter, la montre exigent un compte.
+enable_anonymous_sign_ins = true
 # Deep link de réinitialisation du mot de passe (design §8).
 additional_redirect_urls = ["smartrecipes://auth/callback"]
 
 [auth.email]
-enable_confirmations = false
+# Aligné sur la production (2026-11-07) : adresse e-mail confirmée avant la première connexion.
+enable_confirmations = true
 
 # --- Edge Functions : verify_jwt par fonction (design §6.1) ---
 # parse-recipe, create-device-session, delete-account exigent un JWT valide (double contrôle
@@ -61,4 +64,7 @@ verify_jwt = false
 verify_jwt = true
 
 [functions.delete-account]
+verify_jwt = true
+
+[functions.merge-guest]
 verify_jwt = true

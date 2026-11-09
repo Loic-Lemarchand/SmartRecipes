@@ -18,7 +18,10 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SecondaryButton
@@ -49,7 +52,7 @@ fun ExportSheet(file: ExportedFile, onSave: (android.net.Uri) -> Unit, onDismiss
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                if (file.count == 1) "Recette prête à partager" else "${file.count} recettes prêtes à partager",
+                pluralStringResource(R.plurals.export_ready, file.count, file.count),
                 style = MaterialTheme.typography.titleLarge
             )
             Text(
@@ -58,23 +61,22 @@ fun ExportSheet(file: ExportedFile, onSave: (android.net.Uri) -> Unit, onDismiss
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                "Le fichier reste privé : il n’est pas publié. La personne qui le reçoit l’ouvre avec SmartRecipes " +
-                    "pour ajouter les recettes, avec leurs photos, à sa bibliothèque.",
+                stringResource(R.string.export_detail),
                 style = MaterialTheme.typography.bodyMedium
             )
             if (file.missingPhotos > 0) {
                 Text(
                     if (file.missingPhotos == 1) {
-                        "Une photo n’a pas pu être ajoutée (hors ligne ?)."
+                        pluralStringResource(R.plurals.export_missing_photos, 1, 1)
                     } else {
-                        "${file.missingPhotos} photos n’ont pas pu être ajoutées (hors ligne ?)."
+                        pluralStringResource(R.plurals.export_missing_photos, file.missingPhotos, file.missingPhotos)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
             }
             PrimaryButton(
-                "Partager…",
+                stringResource(R.string.share_dots),
                 icon = Icons.Rounded.Share,
                 onClick = {
                     try {
@@ -88,7 +90,7 @@ fun ExportSheet(file: ExportedFile, onSave: (android.net.Uri) -> Unit, onDismiss
                 modifier = Modifier.fillMaxWidth()
             )
             SecondaryButton(
-                "Enregistrer sur le téléphone",
+                stringResource(R.string.export_save_phone),
                 onClick = {
                     try {
                         saver.launch(file.name)

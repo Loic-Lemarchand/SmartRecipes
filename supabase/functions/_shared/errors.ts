@@ -21,7 +21,10 @@ export type ErrorCode =
   | "PSEUDO_REQUIRED"
   | "CONTENT_INCOMPLETE"
   | "PUBLISH_LIMIT"
-  | "PUBLISH_FAILED";
+  | "PUBLISH_FAILED"
+  | "ACCOUNT_REQUIRED"
+  | "SUSPENDED"
+  | "MERGE_FAILED";
 
 const HTTP: Record<ErrorCode, number> = {
   INVALID_INPUT: 400,
@@ -43,6 +46,9 @@ const HTTP: Record<ErrorCode, number> = {
   CONTENT_INCOMPLETE: 422,
   PUBLISH_LIMIT: 429,
   PUBLISH_FAILED: 500,
+  ACCOUNT_REQUIRED: 403,
+  SUSPENDED: 403,
+  MERGE_FAILED: 500,
 };
 
 const RETRYABLE: Record<ErrorCode, boolean> = {
@@ -65,6 +71,9 @@ const RETRYABLE: Record<ErrorCode, boolean> = {
   CONTENT_INCOMPLETE: false,
   PUBLISH_LIMIT: false,
   PUBLISH_FAILED: true,
+  ACCOUNT_REQUIRED: false,
+  SUSPENDED: false,
+  MERGE_FAILED: true,
 };
 
 const JSON_HEADERS = {

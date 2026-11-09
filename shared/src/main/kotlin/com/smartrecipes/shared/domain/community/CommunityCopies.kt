@@ -23,7 +23,8 @@ object CommunityCopies {
     private const val MAX_SOURCE_NAME = 200
 
     fun attribution(authorPseudo: String?, originalSource: String?): String {
-        val author = authorPseudo?.let { "D’après @$it" } ?: "D’après la communauté"
+        val texts = com.smartrecipes.shared.i18n.ContentDefaults.current
+        val author = authorPseudo?.let(texts.fromAuthor) ?: texts.fromCommunity
         return listOfNotNull(
             author,
             originalSource?.takeIf { it.isNotBlank() }

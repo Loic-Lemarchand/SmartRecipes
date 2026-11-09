@@ -6,24 +6,13 @@
 
 import { AppError } from "./errors.ts";
 import { classifyHttpError, type GeminiHttp, geminiBaseUrl, invalid } from "./gemini.ts";
+import { allowedOnly } from "./model-guard.ts";
 
-export const IMAGE_FALLBACK_MODELS = [
-  "gemini-2.5-flash-image",
-  "gemini-2.5-flash-image-preview",
-  "gemini-2.0-flash-preview-image-generation",
-];
+export const IMAGE_FALLBACK_MODELS = ["gemini-2.5-flash-image"];
 const ATTEMPT_TIMEOUT_MS = 40_000;
 const BUDGET_MS = 55_000;
-const DISCOVERY_TIMEOUT_MS = 3_000;
-const DISCOVERY_TTL_MS = 60 * 60 * 1000;
-const DISCOVERED_MAX = 3;
-
-let discoveryCache: { at: number; models: string[] } | null = null;
-
-/** Vide le cache de découverte (tests). */
-export function resetImageModelDiscovery(): void {
-  discoveryCache = null;
-}
+/** Plus de découverte de modèles (garde-fou de coût) ; gardé pour les tests. */
+export function resetImageModelDiscovery(): void {}
 
 /** Réglages essayés dans l'ordre pour un même modèle. */
 export const IMAGE_MODES = [
@@ -50,35 +39,22 @@ export function rankImageModels(models: unknown): string[] {
     .sort((a: string, b: string) => score(b) - score(a));
 }
 
-export function imageModelChain(env = Deno.env.get("GEMINI_IMAGE_MODEL"), discovered: string[] = []): string[] {
+/**
+ * Garde-fou de coût (2026-11-08) : GEMINI_IMAGE_MODEL puis les valeurs de repli, AUTORISÉS seulement
+ * (model-guard.ts) ; plus de modèles découverts chez Google (versions « pro » jusqu'à 4 fois plus chères).
+ */
+export function imageModelChain(env = Deno.env.get("GEMINI_IMAGE_MODEL")): string[] {
   const configured = (env ?? "").split(",").map((m) => m.trim()).filter(Boolean);
-  return [...new Set([...configured, ...discovered.slice(0, DISCOVERED_MAX), ...IMAGE_FALLBACK_MODELS])];
-}
-
-async function discover(http: GeminiHttp, apiKey: string, now: () => number): Promise<string[]> {
-  if (discoveryCache && now() - discoveryCache.at < DISCOVERY_TTL_MS) return discoveryCache.models;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), DISCOVERY_TIMEOUT_MS);
-  try {
-    const response = await http(`${geminiBaseUrl()}/v1beta/models?pageSize=200`, {
-      method: "GET",
-      headers: { "x-goog-api-key": apiKey },
-      signal: controller.signal,
-    });
-    if (!response.ok) return [];
-    const models = rankImageModels((await response.json().catch(() => null))?.models);
-    if (models.length > 0) discoveryCache = { at: now(), models };
-    return models;
-  } catch {
-    return [];
-  } finally {
-    clearTimeout(timer);
-  }
+  const { allowed, blocked } = allowedOnly([...new Set([...configured, ...IMAGE_FALLBACK_MODELS])]);
+  if (blocked.length > 0) console.warn(JSON.stringify({ event: "model_blocked", models: blocked.slice(0, 5) }));
+  return allowed;
 }
 
 export interface GeneratedImage {
   mime: string;
   data: string;
+  /** Modèle qui a produit l'image (coût de l'IA). */
+  model: string;
   trace: string;
 }
 
@@ -106,12 +82,11 @@ export async function generateImage(
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) throw new AppError("AI_UNAVAILABLE", { retryAfterS: 60, hint: "gemini_key_missing" });
   const deadline = now() + budgetMs;
-  const discovered = await discover(http, apiKey, now);
-  const trail = [`d:${discovered.slice(0, DISCOVERED_MAX).map((m) => m.replace(/^gemini-/, "")).join("/") || "none"}`];
+  const trail: string[] = [];
   let lastReason = "no_attempt";
   let allTransient = true;
 
-  for (const model of imageModelChain(undefined, discovered)) {
+  for (const model of imageModelChain()) {
     for (const mode of IMAGE_MODES) {
       const remaining = deadline - now();
       if (remaining <= 0) break;
@@ -136,7 +111,7 @@ export async function generateImage(
           const image = extractImage(body);
           if (image) {
             trail.push(`${model.replace(/^gemini-/, "")}:ok@${Math.round(now() - started)}`);
-            return { ...image, trace: trail.join(",") };
+            return { ...image, model, trace: trail.join(",") };
           }
           lastReason = "no_image";
           allTransient = false;

@@ -97,7 +97,9 @@ internal data class FamilyVariantDto(
     @SerialName("rating_count") val ratingCount: Int = 0,
     @SerialName("image_path") val imagePath: String? = null,
     @SerialName("thumb_path") val thumbPath: String? = null,
-    @SerialName("tags") val tags: List<String> = emptyList()
+    @SerialName("tags") val tags: List<String> = emptyList(),
+    /** `same` (plat de la recette) ou `related` (plat proche) ; absent pour les variantes d'un plat. */
+    @SerialName("match_kind") val matchKind: String? = null
 ) {
     fun toDomain() = FamilyVariant(
         familyId = UUID.fromString(familyId),
@@ -112,7 +114,8 @@ internal data class FamilyVariantDto(
         ratingCount = ratingCount,
         imagePath = imagePath,
         thumbPath = thumbPath,
-        tags = tags
+        tags = tags,
+        related = matchKind == "related"
     )
 }
 
@@ -170,6 +173,7 @@ object CommunityErrorMapper {
         "PUBLISH_LIMIT" -> CommunityError.PublishLimit(retryAfterS)
         "NOT_FOUND" -> CommunityError.NotFound
         "UNAUTHORIZED" -> CommunityError.Unauthorized
+        "ACCOUNT_REQUIRED" -> CommunityError.AccountRequired
         "AI_UNAVAILABLE", "AI_TIMEOUT", "AI_INVALID_RESPONSE" -> CommunityError.AiUnavailable
         else -> CommunityError.Unknown
     }
@@ -187,6 +191,7 @@ object CommunityErrorMapper {
             "already_reviewed" in t -> CommunityError.AlreadyReviewed
             "not_reviewable" in t -> CommunityError.NotReviewable
             "not_admin" in t -> CommunityError.NotAdmin
+            "account_required" in t -> CommunityError.AccountRequired
             "not_found" in t -> CommunityError.NotFound
             else -> CommunityError.Unknown
         }

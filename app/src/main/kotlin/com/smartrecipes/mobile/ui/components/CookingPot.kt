@@ -20,10 +20,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import kotlin.math.PI
 import kotlin.math.sin
@@ -49,7 +51,8 @@ fun CookingPot(modifier: Modifier = Modifier, size: Dp = 96.dp, potColor: Color 
     )
     val steamColor = MaterialTheme.colorScheme.onSurfaceVariant
     val lidColor = MaterialTheme.colorScheme.onSurface
-    Canvas(modifier.size(size).semantics { contentDescription = "Recette en cuisson" }) {
+    val description = stringResource(R.string.job_cooking_dots)
+    Canvas(modifier.size(size).semantics { contentDescription = description }) {
         drawSteam(steam, steamColor)
         drawPot(potColor, lidColor, lid)
     }

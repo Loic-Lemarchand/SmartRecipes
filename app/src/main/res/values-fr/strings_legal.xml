@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_section_data">Mes données</string>
+    <string name="account_section_legal">Informations légales</string>
+    <string name="account_version">Mijote version %1$s</string>
+    <string name="data_export">Exporter mes données</string>
+    <string name="data_exporting">Préparation de l’export…</string>
+    <string name="data_export_detail">Recettes, collections, courses et réglages dans un fichier à conserver</string>
+    <string name="data_export_failed">L’export a échoué. Vérifiez la connexion et réessayez.</string>
+    <string name="data_export_chooser">Enregistrer ou envoyer mes données</string>
+    <string name="data_delete_account">Supprimer mon compte</string>
+    <string name="data_delete_account_detail">Supprime définitivement le compte, les recettes, les photos et les listes</string>
+    <string name="data_delete_guest">Supprimer mes données</string>
+    <string name="data_delete_guest_detail">Supprime tout ce qui est enregistré sur ce téléphone et sur le serveur</string>
+    <string name="data_delete_warning">Le compte, les recettes, les photos, les collections, les courses, le frigo et les notes seront supprimés sur tous vos appareils. Les montres seront déconnectées. Les recettes de la communauté enregistrées par d’autres restent, sans votre nom. C’est définitif.</string>
+    <string name="data_delete_guest_warning">Les recettes, les photos, les collections, les courses et le frigo seront supprimés. C’est définitif.</string>
+    <string name="data_delete_word">SUPPRIMER</string>
+    <string name="data_delete_type">Tapez %1$s pour confirmer</string>
+    <string name="data_delete_confirm">Supprimer définitivement</string>
+    <string name="data_deleting">Suppression…</string>
+    <string name="data_delete_failed">La suppression a échoué : rien n’a été supprimé. Vérifiez la connexion et réessayez.</string>
+    <string name="data_deleted">Vos données ont été supprimées.</string>
+    <string name="legal_privacy">Politique de confidentialité</string>
+    <string name="legal_privacy_detail">Données utilisées, pourquoi, et vos droits</string>
+    <string name="legal_terms">Conditions d’utilisation</string>
+    <string name="legal_terms_detail">Règles d’utilisation de Mijote</string>
+    <string name="legal_notice">Mentions légales</string>
+    <string name="legal_notice_detail">Éditeur et hébergement</string>
+    <string name="legal_community_rules">Règles de la communauté</string>
+    <string name="legal_community_rules_detail">Ce qui peut être publié, et comment fonctionnent les signalements</string>
+    <string name="legal_licenses">Licences libres</string>
+    <string name="legal_licenses_detail">Logiciels et polices utilisés par l’application</string>
+    <string name="login_terms_notice">En créant un compte ou en vous connectant, vous acceptez les conditions d’utilisation et la politique de confidentialité.</string>
+    <string name="legal_notice_welcome_title">Bienvenue dans Mijote</string>
+    <string name="legal_notice_welcome">Pas besoin de compte : vos recettes sont enregistrées sur ce téléphone et sur notre serveur. En utilisant l’application, vous acceptez les conditions d’utilisation. La politique de confidentialité explique ce qui est fait de vos données.</string>
+    <string name="legal_notice_ok">J’ai compris</string>
+</resources>

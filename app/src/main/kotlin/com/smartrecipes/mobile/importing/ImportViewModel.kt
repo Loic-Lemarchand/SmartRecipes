@@ -1,9 +1,11 @@
 package com.smartrecipes.mobile.importing
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.files.RecipeFileInbox
 import com.smartrecipes.mobile.files.RecipeFiles
 import com.smartrecipes.mobile.kitchen.Kitchen
@@ -11,6 +13,7 @@ import com.smartrecipes.shared.data.export.RecipeArchiveException
 import com.smartrecipes.shared.domain.model.CookingSource
 import com.smartrecipes.shared.domain.model.ImportError
 import com.smartrecipes.shared.domain.normalization.UrlNormalizer
+import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +38,7 @@ data class ImportUiState(
     val preparingImages: Int = 0,
     val clipboardLink: String? = null,
     val importing: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     /** Cuisson lancée : l'écran se ferme, la recette apparaît « en cuisson » dans la bibliothèque. */
     val cookingStarted: Boolean = false,
     /** Fichier de recettes en cours de lecture, puis lu (l'aperçu s'ouvre). */
@@ -131,7 +134,7 @@ class ImportViewModel @Inject constructor(
     fun onCameraUnavailable() {
         savedState.get<String>(KEY_CAPTURE)?.let { imageStore.discardCapture(Uri.parse(it)) }
         savedState.remove<String>(KEY_CAPTURE)
-        _state.update { it.copy(errorMessage = "Aucune application d’appareil photo. Choisissez une image.") }
+        _state.update { it.copy(errorMessage = UiText.of(R.string.photo_error_no_camera)) }
     }
 
     fun removeImage(path: String) {
@@ -147,7 +150,7 @@ class ImportViewModel @Inject constructor(
                 source = ImportSource.IMAGES,
                 preparingImages = it.preparingImages + accepted.size,
                 errorMessage = if (skipped > 0) {
-                    "${ImageSizing.MAX_IMAGES} images au plus : $skipped ignorée(s)."
+                    UiText.Plural(R.plurals.import_images_skipped, skipped, listOf(ImageSizing.MAX_IMAGES, skipped))
                 } else {
                     null
                 }
@@ -162,7 +165,13 @@ class ImportViewModel @Inject constructor(
                         it.copy(
                             images = if (path != null) it.images + path else it.images,
                             preparingImages = it.preparingImages - 1,
-                            errorMessage = if (path == null) "Une image n’a pas pu être lue." else it.errorMessage
+                            errorMessage = if (path == null) {
+                                UiText.of(
+                                    R.string.import_image_unreadable
+                                )
+                            } else {
+                                it.errorMessage
+                            }
                         )
                     }
                 }
@@ -219,29 +228,25 @@ class ImportViewModel @Inject constructor(
     companion object {
         private const val KEY_CAPTURE = "pending_capture"
 
-        fun messageFor(error: ImportError, source: ImportSource): String = when (error) {
+        @StringRes
+        fun messageFor(error: ImportError, source: ImportSource): Int = when (error) {
             is ImportError.NoRecipeFound -> when (source) {
-                ImportSource.LINK -> "Aucune recette trouvée sur cette page."
-                ImportSource.IMAGES -> "Aucune recette trouvée sur ces images."
-                ImportSource.TEXT -> "Aucune recette trouvée dans ce texte."
+                ImportSource.LINK -> R.string.import_none_link
+                ImportSource.IMAGES -> R.string.import_none_images
+                ImportSource.TEXT -> R.string.import_none_text
             }
             is ImportError.SourceInaccessible ->
-                if (error.screenshotHint) {
-                    "Cette page n’est pas lisible. Essayez une capture d’écran de la recette."
-                } else {
-                    "Impossible d’ouvrir cette page. Vérifiez le lien."
-                }
-            is ImportError.QuotaExceeded -> "Quota d’imports atteint. Réessayez plus tard."
-            is ImportError.AiTimeout, is ImportError.AiUnavailable ->
-                "Le service d’analyse est indisponible. Réessayez."
-            is ImportError.Unauthorized -> "Veuillez vous reconnecter."
-            is ImportError.Network -> "Pas de connexion. Vérifiez votre réseau."
+                if (error.screenshotHint) R.string.import_page_unreadable else R.string.import_page_unreachable
+            is ImportError.QuotaExceeded -> R.string.import_quota
+            is ImportError.AiTimeout, is ImportError.AiUnavailable -> R.string.import_ai_unavailable
+            is ImportError.Unauthorized -> R.string.error_sign_in_again
+            is ImportError.Network -> R.string.import_network
             is ImportError.InvalidInput -> when (source) {
-                ImportSource.LINK -> "Ce lien n’est pas valide."
-                ImportSource.IMAGES -> "Ces images ne peuvent pas être lues."
-                ImportSource.TEXT -> "Ce texte ne peut pas être analysé."
+                ImportSource.LINK -> R.string.import_invalid_link
+                ImportSource.IMAGES -> R.string.import_invalid_images
+                ImportSource.TEXT -> R.string.import_invalid_text
             }
-            else -> "Impossible d’importer cette recette. Réessayez."
+            else -> R.string.import_failed
         }
     }
 }

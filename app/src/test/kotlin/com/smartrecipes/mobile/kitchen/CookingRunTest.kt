@@ -15,6 +15,7 @@ import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -49,8 +50,21 @@ class CookingRunTest {
         override suspend fun get(id: UUID): CookingJob? = all.value[id]
         override suspend fun create(source: CookingSource, input: String): CookingJob =
             job(UUID.randomUUID(), CookingStatus.COOKING).also(::put)
-        override suspend fun markReady(id: UUID, recipeId: RecipeId, analyzedLocally: Boolean) =
-            update(id) { it.copy(status = CookingStatus.READY, recipeId = recipeId) }
+        override suspend fun markReady(id: UUID, recipeId: RecipeId, analyzedLocally: Boolean, sourceText: String?) =
+            update(id) { job ->
+                job.copy(
+                    status = CookingStatus.READY,
+                    recipeId = recipeId,
+                    errorCode = CookingJob.LOCAL_ANALYSIS.takeIf { analyzedLocally },
+                    source = if (sourceText != null) CookingSource.TEXT else job.source,
+                    input = sourceText ?: job.input
+                )
+            }
+        override fun observeLocalAnalysis(recipeId: RecipeId): Flow<CookingJob?> =
+            all.map { jobs -> jobs.values.firstOrNull { it.recipeId == recipeId && it.analyzedLocally } }
+        override suspend fun clearLocalAnalysis(recipeId: RecipeId) {
+            all.value.values.filter { it.recipeId == recipeId }.forEach { put(it.copy(errorCode = null)) }
+        }
         override suspend fun markFailed(id: UUID, code: String) =
             update(id) { it.copy(status = CookingStatus.FAILED, errorCode = code) }
         override suspend fun markSeen(id: UUID) = update(id) { it.copy(status = CookingStatus.SEEN) }
@@ -89,6 +103,20 @@ class CookingRunTest {
         assertEquals(CookingStatus.READY, jobs.get(id)?.status)
         assertEquals(id, jobs.get(id)?.recipeId)
         assertEquals("https://exemple.fr/photo.jpg", (outcome as CookingOutcome.Saved).imageUrl)
+    }
+
+    @Test
+    fun `analyse locale de photos - texte garde pour l'IA, photos d'origine rendues pour effacement`() = runTest {
+        val photos = job(id, CookingStatus.COOKING).copy(source = CookingSource.IMAGES, input = "a.jpg\nb.jpg")
+        jobs.put(photos)
+        val outcome = run.attempt(id, 0) { draft().copy(analyzedLocally = true, sourceText = "Tarte\nIngrédients…") }
+
+        val ready = jobs.get(id)!!
+        assertTrue(ready.analyzedLocally)
+        assertEquals(CookingSource.TEXT, ready.source)
+        assertEquals("Tarte\nIngrédients…", ready.input)
+        assertEquals("a.jpg\nb.jpg", (outcome as CookingOutcome.Saved).job.input, "photos à effacer")
+        assertEquals(ready, jobs.observeLocalAnalysis(id).first())
     }
 
     @Test

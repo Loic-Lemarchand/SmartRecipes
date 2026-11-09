@@ -13,7 +13,6 @@ import com.smartrecipes.shared.domain.model.Step
  */
 object RecipeBounds {
     private const val TITLE_MAX = 200
-    private const val UNTITLED = "Sans titre"
     private const val DESCRIPTION_MAX = 4000
     private const val SERVINGS = 1
     private const val SERVINGS_MAX = 100
@@ -36,7 +35,7 @@ object RecipeBounds {
     private val LANGUAGE = Regex("^[a-z]{2}$")
 
     fun clamp(recipe: Recipe): Recipe = recipe.copy(
-        title = cut(recipe.title, TITLE_MAX) ?: UNTITLED,
+        title = cut(recipe.title, TITLE_MAX) ?: com.smartrecipes.shared.i18n.ContentDefaults.current.untitled,
         description = cut(recipe.description, DESCRIPTION_MAX),
         servings = recipe.servings.within(SERVINGS, SERVINGS_MAX),
         prepTimeMin = recipe.prepTimeMin.within(0, TIME_MAX),

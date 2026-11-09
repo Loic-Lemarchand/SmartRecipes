@@ -34,10 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.EmptyState
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
@@ -56,10 +59,11 @@ fun ConnectedDevicesScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
 
     LaunchedEffect(state.message) {
         state.message?.let {
-            snackbarHostState.showSnackbar(it)
+            snackbarHostState.showSnackbar(it.resolve(context))
             viewModel.messageShown()
         }
     }
@@ -68,7 +72,7 @@ fun ConnectedDevicesScreen(
         modifier = modifier,
         topBar = {
             ScreenHeader(
-                title = "Appareils connectés",
+                title = stringResource(R.string.account_devices),
                 onBack = onBack,
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
             )
@@ -84,8 +88,8 @@ fun ConnectedDevicesScreen(
                 state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 state.devices.isEmpty() -> EmptyState(
                     icon = Icons.Outlined.Watch,
-                    title = "Aucune montre connectée",
-                    message = "Ouvrez SmartRecipes sur votre montre Wear OS : elle se connecte via ce téléphone.",
+                    title = stringResource(R.string.devices_none),
+                    message = stringResource(R.string.devices_none_detail),
                     modifier = Modifier
                         .align(Alignment.Center)
                         .testTag(ConnectedDevicesTestTags.EMPTY)
@@ -141,7 +145,7 @@ private fun DeviceCard(device: DeviceRow, isDisconnecting: Boolean, onDisconnect
                 Text(device.name, style = MaterialTheme.typography.titleSmall)
                 device.lastSeen?.let {
                     Text(
-                        "Vue le $it",
+                        stringResource(R.string.devices_last_seen, it),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -149,7 +153,7 @@ private fun DeviceCard(device: DeviceRow, isDisconnecting: Boolean, onDisconnect
             }
             TextButton(onClick = onDisconnect, enabled = !isDisconnecting) {
                 Text(
-                    "Déconnecter",
+                    stringResource(R.string.devices_disconnect),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.error
                 )

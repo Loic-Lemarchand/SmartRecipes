@@ -17,7 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.MetaTile
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SectionLabel
@@ -41,10 +43,10 @@ fun publicQuantity(i: PublicIngredient, servings: Int?): String {
     )
 }
 
-fun difficultyLabel(value: String?): String? = when (value) {
-    "EASY" -> "Facile"
-    "MEDIUM" -> "Moyenne"
-    "HARD" -> "Difficile"
+fun difficultyLabel(value: String?): Int? = when (value) {
+    "EASY" -> R.string.difficulty_easy
+    "MEDIUM" -> R.string.difficulty_medium
+    "HARD" -> R.string.difficulty_hard
     else -> null
 }
 
@@ -52,12 +54,12 @@ fun difficultyLabel(value: String?): String? = when (value) {
 fun LazyListScope.publicContentItems(content: PublicContent) {
     item {
         val tiles = listOfNotNull(
-            content.prepTimeMin?.let { "Préparation" to formatDuration(it) },
-            content.cookTimeMin?.let { "Cuisson" to formatDuration(it) },
+            content.prepTimeMin?.let { stringResource(R.string.time_prep) to formatDuration(it) },
+            content.cookTimeMin?.let { stringResource(R.string.time_cook) to formatDuration(it) },
             content.totalTimeMin?.takeIf { content.prepTimeMin == null && content.cookTimeMin == null }
-                ?.let { "Durée" to formatDuration(it) },
-            difficultyLabel(content.difficulty)?.let { "Difficulté" to it },
-            content.servings?.let { "Personnes" to "$it" }
+                ?.let { stringResource(R.string.time_total) to formatDuration(it) },
+            difficultyLabel(content.difficulty)?.let { stringResource(R.string.difficulty) to stringResource(it) },
+            content.servings?.let { stringResource(R.string.servings) to "$it" }
         )
         Column(Modifier.padding(horizontal = ScreenPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (tiles.isNotEmpty()) {
@@ -74,7 +76,7 @@ fun LazyListScope.publicContentItems(content: PublicContent) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            SectionLabel("Ingrédients", modifier = Modifier.padding(top = 8.dp))
+            SectionLabel(stringResource(R.string.detail_tab_ingredients), modifier = Modifier.padding(top = 8.dp))
         }
     }
     itemsIndexed(content.ingredients) { index, ingredient ->
@@ -102,7 +104,12 @@ fun LazyListScope.publicContentItems(content: PublicContent) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
-    item { SectionLabel("Étapes", modifier = Modifier.padding(start = ScreenPadding, top = 20.dp, bottom = 4.dp)) }
+    item {
+        SectionLabel(
+            stringResource(R.string.steps),
+            modifier = Modifier.padding(start = ScreenPadding, top = 20.dp, bottom = 4.dp)
+        )
+    }
     itemsIndexed(content.steps) { index, step ->
         Row(
             Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 8.dp),

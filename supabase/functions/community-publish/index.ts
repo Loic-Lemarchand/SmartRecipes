@@ -17,10 +17,13 @@ import { AppError, errorResponse, jsonResponse } from "../_shared/errors.ts";
 import { logInfo, logWarn, userHash } from "../_shared/log.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { supabaseAdmin } from "../_shared/supabase-admin.ts";
-import { callGeminiJson, type GeminiHttp } from "../_shared/gemini.ts";
+import { type GeminiHttp } from "../_shared/gemini.ts";
+import { callAiJson } from "../_shared/ai.ts";
 import { cleanTags, withDerivedTags } from "../_shared/tags.ts";
+import { safeDietTags } from "../_shared/diet.ts";
 import {
   buildContent,
+  imageCreditOf,
   INGREDIENT_COLUMNS,
   missingContent,
   type PrivateIngredient,
@@ -70,6 +73,8 @@ export interface SubmitArgs {
 /** Accès aux données et au stockage (Supabase en production, simulé dans les tests). */
 export interface PublishBackend {
   pseudo(userId: string): Promise<string | null>;
+  /** Compte suspendu par l'administrateur : ne peut plus publier. */
+  suspended(userId: string): Promise<boolean>;
   recipe(userId: string, recipeId: string): Promise<PrivateRecipe | null>;
   ingredients(userId: string, recipeId: string): Promise<PrivateIngredient[]>;
   steps(userId: string, recipeId: string): Promise<PrivateStep[]>;
@@ -91,6 +96,8 @@ export interface PublishDeps {
   backend: PublishBackend;
   userId: string;
   geminiHttp?: GeminiHttp;
+  /** Journal des jetons (coût de l'IA) ; absent en test. */
+  admin?: SupabaseClient;
   now?: () => number;
   newId?: () => string;
 }
@@ -102,6 +109,8 @@ export interface PublishOk {
   ai: { score: number; reasons: ReviewReason[] };
   family: { id: string | null; title: string; is_new: boolean };
   image: boolean;
+  /** Photo gardée privée (prise sur un site ou d'origine inconnue) : « PHOTO_RIGHTS ». */
+  image_withheld: string | null;
   quota: PublishQuota;
   diagnostics: string;
 }
@@ -114,6 +123,7 @@ export async function handlePublish(body: unknown, deps: PublishDeps): Promise<P
   const { backend, userId } = deps;
   const now = deps.now ?? Date.now;
 
+  if (await backend.suspended(userId)) throw new AppError("SUSPENDED");
   if (!(await backend.pseudo(userId))) throw new AppError("PSEUDO_REQUIRED");
   const recipe = await backend.recipe(userId, input.recipe_id);
   if (!recipe) throw new AppError("NOT_FOUND");
@@ -147,17 +157,18 @@ export async function handlePublish(body: unknown, deps: PublishDeps): Promise<P
   const candidates = fixedFamily ? [] : await backend.familyCandidates(content.title, CANDIDATES);
 
   const locale = content.language;
-  const { value: review, trace } = await callGeminiJson(
+  const { value: review, trace } = await callAiJson(
     {
       prompt: reviewPrompt(content, candidates, locale),
       schema: REVIEW_SCHEMA,
       validate: (raw) => validateReview(raw, candidates.length, content.title),
     },
-    deps.geminiHttp,
+    { admin: deps.admin, userId: deps.userId, fn: "community-publish", action: "review", geminiHttp: deps.geminiHttp },
   );
 
   // Étiquettes publiques : celles de l'IA (vocabulaire commun, catégories), sinon celles de l'auteur.
-  const tags = withDerivedTags(review.tags.length > 0 ? review.tags : cleanTags(recipe.tags), content, locale);
+  const aiTags = safeDietTags(review.tags, content.ingredients.map((i) => i.name));
+  const tags = withDerivedTags(aiTags.length > 0 ? aiTags : cleanTags(recipe.tags), content, locale);
   const publicContent: PublicContent = { ...content, tags };
 
   let familyId = fixedFamily;
@@ -170,12 +181,15 @@ export async function handlePublish(body: unknown, deps: PublishDeps): Promise<P
   const passed = review.score >= await backend.aiMinScore();
   const copied: string[] = [];
   let imagePath: string | null = null;
-  if (passed && ownPath(recipe.image_path, userId)) {
+  // Photo d'un site, reçue ou d'origine inconnue : jamais publiée (droits d'auteur), recette publiée sans.
+  const photoRights = imageCreditOf(recipe.image_credit);
+  if (passed && photoRights.publishable && ownPath(recipe.image_path, userId)) {
     const name = deps.newId?.() ?? crypto.randomUUID();
     const photo = `v/${name}.webp`;
     if (await backend.copyImage(recipe.image_path!, photo)) {
       imagePath = photo;
       copied.push(photo);
+      if (photoRights.credit) publicContent.image_credit = photoRights.credit;
       const thumb = `v/${name}_thumb.webp`;
       if (ownPath(recipe.thumb_path, userId) && await backend.copyImage(recipe.thumb_path!, thumb)) {
         publicContent.thumb_path = thumb;
@@ -208,6 +222,7 @@ export async function handlePublish(body: unknown, deps: PublishDeps): Promise<P
     ai: { score: review.score, reasons: review.reasons },
     family: { id: family?.id ?? familyId, title: family?.title ?? review.familyTitle, is_new: familyId === null },
     image: imagePath !== null,
+    image_withheld: photoRights.publishable ? null : (recipe.image_path ? "PHOTO_RIGHTS" : null),
     quota: await backend.quota(userId),
     diagnostics: `${trace}|cand:${candidates.length}|match:${review.familyMatch ?? (familyId ? "title" : "new")}`,
   };
@@ -248,6 +263,11 @@ export function supabaseBackend(admin: SupabaseClient): PublishBackend {
       const { data, error } = await admin.from("profiles").select("pseudo").eq("id", userId).maybeSingle();
       if (error) dbError("profile");
       return (data?.pseudo as string | null) ?? null;
+    },
+    async suspended(userId) {
+      const { data, error } = await admin.from("profiles").select("suspended_at").eq("id", userId).maybeSingle();
+      if (error) dbError("profile");
+      return Boolean(data?.suspended_at);
     },
     async recipe(userId, recipeId) {
       const { data, error } = await admin.from("recipes").select(RECIPE_COLUMNS)
@@ -347,9 +367,12 @@ if (import.meta.main) {
       const contentLength = Number(req.headers.get("Content-Length") ?? "0");
       if (contentLength > MAX_BODY_BYTES) return errorResponse("PAYLOAD_TOO_LARGE");
       const user = await requireUser(req);
+      // Publier exige un compte (application utilisable sans compte, 2026-11-07).
+      if (user.anonymous) throw new AppError("ACCOUNT_REQUIRED");
       const body = await req.json().catch(() => ({}));
       const { diagnostics, ...result } = await handlePublish(body, {
         backend: supabaseBackend(supabaseAdmin()),
+        admin: supabaseAdmin(),
         userId: user.id,
       });
       logInfo({

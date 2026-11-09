@@ -38,11 +38,4 @@ class CollectionSummaryTest {
         assertEquals(listOf("Tarte"), summaries[0].recipes.map { it.title })
         assertEquals(0, summaries[1].recipes.size)
     }
-
-    @Test
-    fun `accord du compteur`() {
-        assertEquals("Aucune recette", countLabel(0, "recette", "recettes"))
-        assertEquals("1 recette", countLabel(1, "recette", "recettes"))
-        assertEquals("3 recettes", countLabel(3, "recette", "recettes"))
-    }
 }

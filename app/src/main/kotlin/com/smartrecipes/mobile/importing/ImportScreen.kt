@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,10 +64,12 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
+import com.smartrecipes.mobile.ui.components.asString
 
 object ImportTestTags {
     const val TEXT = "import_text"
@@ -164,15 +167,19 @@ fun ImportScreen(
         modifier = modifier.imePadding(),
         topBar = {
             ScreenHeader(
-                title = "Importer une recette",
+                title = stringResource(R.string.import_recipe),
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
             ) {
-                CircleIconButton(Icons.Rounded.Close, contentDescription = "Fermer", onClick = onBack)
+                CircleIconButton(
+                    Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.close),
+                    onClick = onBack
+                )
             }
         },
         bottomBar = {
             PrimaryButton(
-                "Lancer la cuisson",
+                stringResource(R.string.import_start),
                 onClick = startCooking,
                 enabled = state.canImport,
                 loading = state.importing,
@@ -204,8 +211,8 @@ fun ImportScreen(
                 )
                 SourceTile(
                     Icons.Outlined.FileOpen,
-                    if (state.readingFile) "Lecture du fichier…" else "Fichier de recettes",
-                    "Reçu d’un proche (.smartrecipes) : sans IA, avec les photos",
+                    stringResource(if (state.readingFile) R.string.import_reading_file else R.string.import_file),
+                    stringResource(R.string.import_file_detail),
                     selected = false,
                     onClick = pickRecipeFile.takeUnless { state.readingFile },
                     modifier = Modifier.fillMaxWidth()
@@ -235,15 +242,14 @@ fun ImportScreen(
 
             if (state.source == ImportSource.TEXT && state.textTooLong) {
                 Text(
-                    "Texte trop long : ${state.text.trim().length} caractères, " +
-                        "${ImportUiState.MAX_TEXT} au maximum. Gardez le titre, les ingrédients et les étapes.",
+                    stringResource(R.string.import_text_too_long, state.text.trim().length, ImportUiState.MAX_TEXT),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
             state.errorMessage?.let {
                 Text(
-                    it,
+                    it.asString(),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.testTag(ImportTestTags.ERROR)
@@ -252,15 +258,11 @@ fun ImportScreen(
             Text(
                 when (state.source) {
                     ImportSource.TEXT ->
-                        "La recette cuit en arrière-plan : l’IA en tire le titre, les ingrédients et les étapes, " +
-                            "et vous êtes prévenu quand elle est prête (au moins ${ImportUiState.MIN_TEXT} caractères)."
+                        stringResource(R.string.import_hint_text, ImportUiState.MIN_TEXT)
                     ImportSource.LINK ->
-                        "La recette cuit en arrière-plan : lue sur la page, ou par l’IA si le site ne la décrit pas. " +
-                            "Vous êtes prévenu quand elle est prête."
+                        stringResource(R.string.import_hint_link)
                     ImportSource.IMAGES ->
-                        "Jusqu’à ${ImageSizing.MAX_IMAGES} images, dans l’ordre de la recette : pages d’un livre, " +
-                            "fiche manuscrite, captures successives d’un site ou d’une vidéo. L’IA les lit en " +
-                            "arrière-plan et vous prévient quand la recette est prête."
+                        stringResource(R.string.import_hint_images, ImageSizing.MAX_IMAGES)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -280,16 +282,16 @@ private fun SourceTiles(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SourceTile(
                 Icons.AutoMirrored.Rounded.Notes,
-                "Coller un texte",
-                "Note, message, PDF",
+                stringResource(R.string.import_source_text),
+                stringResource(R.string.import_source_text_detail),
                 selected = selected == ImportSource.TEXT,
                 onClick = { onSelect(ImportSource.TEXT) },
                 modifier = Modifier.weight(1f)
             )
             SourceTile(
                 Icons.Outlined.Language,
-                "Lien web",
-                "Blog, site de recettes",
+                stringResource(R.string.import_source_link),
+                stringResource(R.string.import_source_link_detail),
                 selected = selected == ImportSource.LINK,
                 onClick = { onSelect(ImportSource.LINK) },
                 modifier = Modifier.weight(1f)
@@ -298,16 +300,16 @@ private fun SourceTiles(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SourceTile(
                 Icons.Outlined.CameraAlt,
-                "Prendre en photo",
-                "Livre, fiche, écran",
+                stringResource(R.string.import_source_camera),
+                stringResource(R.string.import_source_camera_detail),
                 selected = selected == ImportSource.IMAGES,
                 onClick = onTakePhoto,
                 modifier = Modifier.weight(1f)
             )
             SourceTile(
                 Icons.Outlined.Image,
-                "Captures d’écran",
-                "Galerie, ${ImageSizing.MAX_IMAGES} au plus",
+                stringResource(R.string.import_source_screenshots),
+                stringResource(R.string.import_source_screenshots_detail, ImageSizing.MAX_IMAGES),
                 selected = selected == ImportSource.IMAGES,
                 onClick = onPickImages,
                 modifier = Modifier.weight(1f)
@@ -328,8 +330,8 @@ private fun TextSourceField(text: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = text,
         onValueChange = onChange,
-        label = { Text("Texte de la recette") },
-        placeholder = { Text("Collez ici la recette : titre, ingrédients, étapes…") },
+        label = { Text(stringResource(R.string.import_text_label)) },
+        placeholder = { Text(stringResource(R.string.import_text_placeholder)) },
         shape = RoundedCornerShape(18.dp),
         colors = fieldColors(),
         modifier = Modifier
@@ -346,12 +348,12 @@ private fun LinkSourceField(url: String, valid: Boolean, onChange: (String) -> U
     OutlinedTextField(
         value = url,
         onValueChange = onChange,
-        label = { Text("Lien de la recette") },
+        label = { Text(stringResource(R.string.import_link_label)) },
         placeholder = { Text("https://…") },
         singleLine = true,
         isError = showError,
         supportingText = if (showError) {
-            { Text("Le lien doit commencer par http:// ou https://") }
+            { Text(stringResource(R.string.import_link_invalid)) }
         } else {
             null
         },
@@ -381,7 +383,7 @@ private fun ClipboardBanner(link: String, onAccept: () -> Unit, onDismiss: () ->
         Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = colors.onSecondaryContainer)
         Column(Modifier.weight(1f)) {
             Text(
-                "Importer le lien copié ?",
+                stringResource(R.string.import_clipboard_link),
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.onSecondaryContainer
             )
@@ -393,8 +395,8 @@ private fun ClipboardBanner(link: String, onAccept: () -> Unit, onDismiss: () ->
                 overflow = TextOverflow.Ellipsis
             )
         }
-        TextButton(onClick = onDismiss) { Text("Non") }
-        TextButton(onClick = onAccept) { Text("Oui") }
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.no)) }
+        TextButton(onClick = onAccept) { Text(stringResource(R.string.yes)) }
     }
 }
 

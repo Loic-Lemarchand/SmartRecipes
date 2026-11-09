@@ -21,11 +21,12 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.smartrecipes"
+        // Même identifiant que le téléphone (Data Layer) ; code de version = téléphone + 1.
+        applicationId = "io.github.loic_lemarchand.mijote"
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = providers.gradleProperty("app.versionCode").get().toInt() + 1
+        versionName = providers.gradleProperty("app.versionName").get()
     }
 
     signingConfigs {
@@ -41,12 +42,23 @@ android {
 
     buildTypes {
         release {
+            // Téléchargement plus léger (2026-11-07) : code et ressources inutilisés retirés par R8.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Échec explicite si la signature release n'est pas configurée.
             signingConfig = if (keystoreProperties.isNotEmpty()) {
                 signingConfigs.getByName("release")
             } else {
                 null
             }
+        }
+        // Release (non débogable, rapide) signée avec la clé de debug : s'installe par-dessus le build
+        // debug sur la montre, sans la désinstaller ni perdre la connexion. Usage local uniquement.
+        create("localRelease") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
         }
     }
 
@@ -69,6 +81,16 @@ kotlin {
     jvmToolchain(17)
 }
 
+/*
+ * kotlin-reflect (tiré par postgrest-kt) fait passer chaque `typeOf<T>()` de Ktor par la réflexion
+ * complète, qui charge les métadonnées Kotlin intégrées : ~3,5 s au démarrage de la montre (2026-11-07).
+ * Sans lui, `typeOf` reste léger. Le code n'utilise ni filtres Postgrest par propriété (`Classe::champ`)
+ * ni réflexion Kotlin. Les tests unitaires le gardent (MockK en a besoin).
+ */
+configurations.matching { it.name.endsWith("RuntimeClasspath") && !it.name.contains("Test") }.configureEach {
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect")
+}
+
 detekt {
     buildUponDefaultConfig = true
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
@@ -84,6 +106,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.wear.compose.material3)
     implementation(libs.androidx.wear.compose.foundation)
+    // Icônes des minuteurs (pause, +1 min, arrêt) ; déjà utilisé par l'app téléphone.
+    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.play.services.wearable)
     implementation(libs.androidx.wear.remote.interactions)
     implementation(libs.kotlinx.coroutines.play.services)

@@ -20,7 +20,7 @@ data class LoginUiState(
 )
 
 /** Erreurs affichées à l'écran (messages génériques, design §8). */
-enum class LoginError { INVALID_CREDENTIALS, SIGN_UP_INFO, GENERIC }
+enum class LoginError { INVALID_CREDENTIALS, SIGN_UP_INFO, GUEST_DATA_UNSAVED, GUEST_MERGE_FAILED, GENERIC }
 
 /** Événements de l'écran de connexion. */
 sealed interface LoginEvent {
@@ -77,10 +77,13 @@ class LoginViewModel @Inject constructor(
                 it.copy(
                     isSubmitting = false,
                     // Message générique : jamais de détail serveur (§8).
-                    errorMessageKey = if (result.isFailure) {
-                        if (signUp) LoginError.SIGN_UP_INFO else LoginError.INVALID_CREDENTIALS
-                    } else {
-                        null
+                    errorMessageKey = when {
+                        result.isSuccess -> null
+                        // Recettes de l'invité pas encore envoyées : connexion refusée, rien n'est perdu.
+                        result.exceptionOrNull() is GuestDataNotSavedException -> LoginError.GUEST_DATA_UNSAVED
+                        result.exceptionOrNull() is GuestMergeFailedException -> LoginError.GUEST_MERGE_FAILED
+                        signUp -> LoginError.SIGN_UP_INFO
+                        else -> LoginError.INVALID_CREDENTIALS
                     }
                 )
             }

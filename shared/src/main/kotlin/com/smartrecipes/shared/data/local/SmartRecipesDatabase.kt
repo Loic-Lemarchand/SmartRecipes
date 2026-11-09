@@ -3,6 +3,8 @@ package com.smartrecipes.shared.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.smartrecipes.shared.data.local.dao.CollectionDao
 import com.smartrecipes.shared.data.local.dao.CookEventDao
 import com.smartrecipes.shared.data.local.dao.ImportJobDao
@@ -35,7 +37,7 @@ import com.smartrecipes.shared.data.local.entity.UserPreferencesEntity
 import com.smartrecipes.shared.data.local.entity.UserRecipeStateEntity
 
 /**
- * Base locale unique (téléphone et montre), design §7.1. Version 1, schéma exporté
+ * Base locale unique (téléphone et montre), design §7.1. Version 3 ([MIGRATION_1_2], [MIGRATION_2_3]), schéma exporté
  * (`exportSchema = true`) vers `shared/schemas/`. Aucune entité synchronisée ne déclare de
  * `@ForeignKey`.
  */
@@ -83,7 +85,21 @@ abstract class SmartRecipesDatabase : RoomDatabase() {
     abstract fun importJobDao(): ImportJobDao
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 3
         const val NAME = "smartrecipes.db"
+
+        /** Version 2 : « Mon frigo » rejoint les préférences synchronisées (`fridge_items`). */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE user_preferences ADD COLUMN fridge_items TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+
+        /** Version 3 : provenance et crédit de la photo d'une recette (`image_credit`, JSON). */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE recipes ADD COLUMN image_credit TEXT")
+            }
+        }
     }
 }

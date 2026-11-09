@@ -28,6 +28,7 @@ data class RecipeDto(
     @SerialName("cuisine") val cuisine: String? = null,
     @SerialName("image_path") val imagePath: String? = null,
     @SerialName("thumb_path") val thumbPath: String? = null,
+    @SerialName("image_credit") val imageCredit: String? = null,
     @SerialName("tags") val tags: List<String> = emptyList(),
     @SerialName("diet_flags") val dietFlags: List<String> = emptyList(),
     @SerialName("language") val language: String? = null,

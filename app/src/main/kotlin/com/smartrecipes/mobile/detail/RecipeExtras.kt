@@ -1,5 +1,6 @@
 package com.smartrecipes.mobile.detail
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Sell
@@ -35,21 +37,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.AiSpinner
 import com.smartrecipes.mobile.ui.components.AiThinking
 import com.smartrecipes.mobile.ui.components.ScreenPadding
+import com.smartrecipes.mobile.ui.components.asString
 import com.smartrecipes.shared.domain.ai.NutritionEstimate
 import com.smartrecipes.shared.domain.model.DietFlag
 import com.smartrecipes.shared.domain.model.Recipe
 
-fun dietLabel(flag: DietFlag): String = when (flag) {
-    DietFlag.VEGETARIAN -> "Végétarien"
-    DietFlag.VEGAN -> "Végan"
-    DietFlag.GLUTEN_FREE -> "Sans gluten"
-    DietFlag.LACTOSE_FREE -> "Sans lactose"
-    DietFlag.NUT_FREE -> "Sans fruits à coque"
-    DietFlag.PORK_FREE -> "Sans porc"
+@StringRes
+fun dietLabel(flag: DietFlag): Int = when (flag) {
+    DietFlag.VEGETARIAN -> R.string.diet_vegetarian
+    DietFlag.VEGAN -> R.string.diet_vegan
+    DietFlag.GLUTEN_FREE -> R.string.diet_gluten_free
+    DietFlag.LACTOSE_FREE -> R.string.diet_lactose_free
+    DietFlag.NUT_FREE -> R.string.diet_nut_free
+    DietFlag.PORK_FREE -> R.string.diet_pork_free
 }
 
 /** Étiquettes de la recette (les filtres de la bibliothèque), en puces. */
@@ -81,22 +88,38 @@ private fun Chip(text: String, background: Color, content: Color) {
     )
 }
 
-/** Raccourci sur une recette sans photo, en mode IA avancée : générer son illustration. */
+/**
+ * Raccourcis sur une recette sans photo : photo libre de droits (toujours) et, en mode IA avancée,
+ * illustration générée. Au choix de l'utilisateur.
+ */
 @Composable
-fun IllustrateShortcut(onIllustrate: () -> Unit, modifier: Modifier = Modifier) {
+fun CoverShortcuts(heavyAi: Boolean, onIllustrate: () -> Unit, onFreePhoto: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (heavyAi) {
+            ShortcutChip(
+                Icons.Rounded.AutoAwesome,
+                stringResource(R.string.photo_illustrate_short),
+                onIllustrate
+            )
+        }
+        ShortcutChip(Icons.Outlined.ImageSearch, stringResource(R.string.photo_free_short), onFreePhoto)
+    }
+}
+
+@Composable
+private fun ShortcutChip(icon: ImageVector, label: String, onClick: () -> Unit) {
     Surface(
-        onClick = onIllustrate,
+        onClick = onClick,
         shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-        modifier = modifier
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
     ) {
         Row(
             Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Text("Illustrer", style = MaterialTheme.typography.labelLarge)
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(label, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -111,7 +134,11 @@ fun PhotoBusyOverlay(modifier: Modifier = Modifier, ai: Boolean = false) {
         if (ai) {
             Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
                 AiThinking(
-                    listOf("L’IA dessine votre recette…", "Elle choisit les couleurs…", "Encore un instant…"),
+                    listOf(
+                        stringResource(R.string.photo_ai_drawing_1),
+                        stringResource(R.string.photo_ai_drawing_2),
+                        stringResource(R.string.photo_ai_drawing_3)
+                    ),
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                     size = 56.dp
                 )
@@ -125,13 +152,16 @@ fun PhotoBusyOverlay(modifier: Modifier = Modifier, ai: Boolean = false) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                Text("Préparation de l’image…", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.photo_preparing), style = MaterialTheme.typography.labelLarge)
             }
         }
     }
 }
 
-/** Feuille « Photo de la recette » : appareil photo, galerie, illustration IA, retrait. */
+/**
+ * Feuille « Photo de la recette » : appareil photo, galerie, photo libre de droits, illustration IA,
+ * retrait.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PhotoSheet(
@@ -141,6 +171,7 @@ fun PhotoSheet(
     onTakePhoto: () -> Unit,
     onPick: () -> Unit,
     onIllustrate: () -> Unit,
+    onFreePhoto: () -> Unit,
     onRemove: () -> Unit
 ) {
     ModalBottomSheet(
@@ -149,30 +180,42 @@ fun PhotoSheet(
     ) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(
-                "Photo de la recette",
+                stringResource(R.string.photo_sheet_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp)
             )
-            SheetRow(Icons.Outlined.CameraAlt, "Prendre une photo", "Le plat terminé, par exemple") {
+            SheetRow(
+                Icons.Outlined.CameraAlt,
+                stringResource(R.string.photo_take),
+                stringResource(R.string.photo_take_detail)
+            ) {
                 onDismiss()
                 onTakePhoto()
             }
-            SheetRow(Icons.Outlined.AddPhotoAlternate, "Choisir dans la galerie", null) {
+            SheetRow(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.photo_pick), null) {
                 onDismiss()
                 onPick()
+            }
+            SheetRow(
+                Icons.Outlined.ImageSearch,
+                stringResource(R.string.photo_free),
+                stringResource(R.string.photo_free_detail)
+            ) {
+                onDismiss()
+                onFreePhoto()
             }
             if (heavyAi) {
                 SheetRow(
                     Icons.Rounded.AutoAwesome,
-                    "Générer une illustration",
-                    "Dessin simple d’après la recette · IA avancée"
+                    stringResource(R.string.photo_illustrate),
+                    stringResource(R.string.photo_illustrate_detail)
                 ) {
                     onDismiss()
                     onIllustrate()
                 }
             }
             if (hasPhoto) {
-                SheetRow(Icons.Outlined.DeleteOutline, "Retirer la photo", null, danger = true) {
+                SheetRow(Icons.Outlined.DeleteOutline, stringResource(R.string.photo_remove), null, danger = true) {
                     onDismiss()
                     onRemove()
                 }
@@ -206,6 +249,36 @@ private fun SheetRow(
     }
 }
 
+/**
+ * Recette découpée sur le téléphone, sans IA (import gratuit, 2026-11-09) : à vérifier, ou à
+ * faire relire par l'IA (un import du quota du jour).
+ */
+@Composable
+fun LocalAnalysisCard(improving: Boolean, onImprove: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = colors.surfaceContainerLowest,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.detail_local_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.detail_local_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant
+            )
+            ToolButton(
+                Icons.Rounded.AutoAwesome,
+                stringResource(R.string.detail_local_improve),
+                loading = improving,
+                onClick = onImprove
+            )
+        }
+    }
+}
+
 /** Carte IA avancée de la fiche : nutrition estimée par personne, étiquettes proposées. */
 @Composable
 fun AiToolsCard(
@@ -225,24 +298,29 @@ fun AiToolsCard(
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.primary)
-                Text("IA avancée", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.ai_tools_title), style = MaterialTheme.typography.titleSmall)
             }
             when (nutrition) {
                 is NutritionUi.Ready -> NutritionGrid(nutrition.estimate)
                 is NutritionUi.Failed ->
-                    Text(nutrition.message, style = MaterialTheme.typography.bodySmall, color = colors.error)
+                    Text(nutrition.message.asString(), style = MaterialTheme.typography.bodySmall, color = colors.error)
                 else -> Unit
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (nutrition !is NutritionUi.Ready) {
                     ToolButton(
                         Icons.Outlined.LocalFireDepartment,
-                        "Nutrition",
+                        stringResource(R.string.ai_nutrition),
                         loading = nutrition == NutritionUi.Loading,
                         onClick = onEstimate
                     )
                 }
-                ToolButton(Icons.Rounded.Sell, "Étiquettes", loading = enriching, onClick = onSuggestTags)
+                ToolButton(
+                    Icons.Rounded.Sell,
+                    stringResource(R.string.ai_tags),
+                    loading = enriching,
+                    onClick = onSuggestTags
+                )
             }
         }
     }
@@ -265,16 +343,16 @@ private fun NutritionGrid(estimate: NutritionEstimate) {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            "Par personne (estimation pour ${estimate.servings} pers.)",
+            pluralStringResource(R.plurals.ai_nutrition_per_person, estimate.servings, estimate.servings),
             style = MaterialTheme.typography.labelMedium,
             color = colors.onSurfaceVariant
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
-                "${estimate.kcal}" to "kcal",
-                "${estimate.proteinG} g" to "protéines",
-                "${estimate.carbsG} g" to "glucides",
-                "${estimate.fatG} g" to "lipides"
+                "${estimate.kcal}" to stringResource(R.string.ai_kcal),
+                stringResource(R.string.ai_grams, estimate.proteinG) to stringResource(R.string.ai_protein),
+                stringResource(R.string.ai_grams, estimate.carbsG) to stringResource(R.string.ai_carbs),
+                stringResource(R.string.ai_grams, estimate.fatG) to stringResource(R.string.ai_fat)
             ).forEach { (value, label) ->
                 Column(
                     Modifier

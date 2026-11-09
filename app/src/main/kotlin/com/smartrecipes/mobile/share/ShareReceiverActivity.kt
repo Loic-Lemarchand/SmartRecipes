@@ -34,12 +34,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.smartrecipes.mobile.MainActivity
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.files.RecipeFileInbox
 import com.smartrecipes.mobile.files.RecipeFiles
 import com.smartrecipes.mobile.importing.ImageSizing
@@ -51,9 +53,12 @@ import com.smartrecipes.mobile.kitchen.previewTitle
 import com.smartrecipes.mobile.ui.components.CookingPot
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.SecondaryButton
+import com.smartrecipes.mobile.ui.components.asString
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.shared.data.export.RecipeArchiveException
 import com.smartrecipes.shared.domain.model.CookingSource
+import com.smartrecipes.shared.domain.repository.AuthRepository
+import com.smartrecipes.shared.i18n.UiText
 import com.smartrecipes.shared.logging.AppLogger
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.jan.supabase.auth.Auth
@@ -98,9 +103,9 @@ object ShareIntents {
 /** État de la carte affichée pendant la réception d'un partage. */
 sealed interface ShareUi {
     data object Working : ShareUi
-    data class Started(val title: String) : ShareUi
+    data class Started(val title: UiText) : ShareUi
     data object NotSignedIn : ShareUi
-    data class Unsupported(val message: String) : ShareUi
+    data class Unsupported(val message: UiText) : ShareUi
 }
 
 /**
@@ -112,6 +117,11 @@ sealed interface ShareUi {
 @AndroidEntryPoint
 class ShareReceiverActivity : ComponentActivity() {
 
+    // Langue choisie dans l'application (avant Android 13 ; ensuite, le système s'en charge).
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.smartrecipes.shared.i18n.AppLanguageSettings.wrap(newBase))
+    }
+
     @Inject lateinit var kitchen: Kitchen
 
     @Inject lateinit var images: ImportImageStore
@@ -121,6 +131,8 @@ class ShareReceiverActivity : ComponentActivity() {
     @Inject lateinit var recipeFiles: RecipeFiles
 
     @Inject lateinit var recipeFileInbox: RecipeFileInbox
+
+    @Inject lateinit var authRepository: AuthRepository
 
     private val ui = MutableStateFlow<ShareUi>(ShareUi.Working)
 
@@ -146,6 +158,8 @@ class ShareReceiverActivity : ComponentActivity() {
 
     private suspend fun handle(intent: Intent): ShareUi {
         runCatching { auth.awaitInitialization() }
+        // Application sans compte : un invité est créé si besoin (hors ligne au premier lancement : échec).
+        authRepository.ensureSession()
         if (auth.currentUserOrNull() == null) return ShareUi.NotSignedIn
 
         val streams = buildList {
@@ -169,11 +183,11 @@ class ShareReceiverActivity : ComponentActivity() {
             is ShareTarget.Images -> {
                 // Les droits de lecture des images partagées ne durent que le temps de cette activité.
                 val paths = target.uris.take(ImageSizing.MAX_IMAGES).mapNotNull { images.add(Uri.parse(it)) }
-                if (paths.isEmpty()) return ShareUi.Unsupported("Ces images n’ont pas pu être lues.")
+                if (paths.isEmpty()) return ShareUi.Unsupported(UiText.of(R.string.share_images_unreadable))
                 kitchen.start(CookingSource.IMAGES, paths.joinToString("\n"))
             }
             ShareTarget.Unsupported ->
-                return ShareUi.Unsupported("Rien à importer : partagez un lien, un texte de recette ou des captures.")
+                return ShareUi.Unsupported(UiText.of(R.string.share_nothing))
         }
         AppLogger.info("share_cooking_started source=${job.source}")
         return ShareUi.Started(job.previewTitle())
@@ -228,43 +242,57 @@ private fun ShareCard(state: ShareUi, onOpenApp: () -> Unit, onClose: () -> Unit
                     when (state) {
                         ShareUi.Working -> {
                             CircularProgressIndicator()
-                            Text("Préparation de la recette…", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.share_preparing), style = MaterialTheme.typography.titleMedium)
                         }
                         is ShareUi.Started -> {
                             CookingPot(size = 88.dp)
-                            Text("La recette est en cuisson", style = MaterialTheme.typography.titleLarge)
+                            Text(stringResource(R.string.share_cooking), style = MaterialTheme.typography.titleLarge)
                             Text(
-                                "${state.title}\nVous serez prévenu quand elle sera prête.",
+                                state.title.asString() + "\n" + stringResource(R.string.share_notified),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 SecondaryButton("OK", onClick = onClose, modifier = Modifier.weight(1f))
-                                PrimaryButton("Ouvrir", onClick = onOpenApp, modifier = Modifier.weight(1f))
+                                PrimaryButton(
+                                    stringResource(R.string.open),
+                                    onClick = onOpenApp,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                         ShareUi.NotSignedIn -> {
-                            Text("Connectez-vous d’abord", style = MaterialTheme.typography.titleLarge)
                             Text(
-                                "Ouvrez SmartRecipes et connectez-vous, puis partagez à nouveau la recette.",
+                                stringResource(R.string.share_sign_in_first),
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            Text(
+                                stringResource(R.string.share_sign_in_detail),
                                 style = MaterialTheme.typography.bodyMedium,
                                 textAlign = TextAlign.Center
                             )
                             PrimaryButton(
-                                "Ouvrir SmartRecipes",
+                                stringResource(R.string.share_open_app),
                                 onClick = onOpenApp,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
                         is ShareUi.Unsupported -> {
-                            Text("Impossible d’importer", style = MaterialTheme.typography.titleLarge)
                             Text(
-                                state.message,
+                                stringResource(R.string.share_import_failed),
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            Text(
+                                state.message.asString(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 textAlign = TextAlign.Center
                             )
-                            SecondaryButton("Fermer", onClick = onClose, modifier = Modifier.fillMaxWidth())
+                            SecondaryButton(
+                                stringResource(R.string.close),
+                                onClick = onClose,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }

@@ -25,6 +25,6 @@ class WatchCodeRedeemer @Inject constructor(
 
     companion object {
         /** Nom affiché dans « Appareils connectés » (modèle, ≤ 80 caractères, §9.4). */
-        fun deviceName(): String = Build.MODEL?.trim()?.takeIf { it.isNotEmpty() }?.take(80) ?: "Montre Wear OS"
+        fun deviceName(): String = Build.MODEL?.trim()?.takeIf { it.isNotEmpty() }?.take(80) ?: "Wear OS"
     }
 }

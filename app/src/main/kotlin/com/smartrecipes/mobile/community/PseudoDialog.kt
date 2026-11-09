@@ -20,25 +20,43 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.safety.SafetyRepository
 import com.smartrecipes.mobile.ui.components.AiSpinner
+import com.smartrecipes.mobile.ui.components.asString
+import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /** Règles de la communauté acceptées sur cet appareil (demandées au premier « Publier »). */
 @Singleton
-class CommunityRules @Inject constructor(@ApplicationContext context: Context) {
+class CommunityRules @Inject constructor(
+    @ApplicationContext context: Context,
+    private val safety: SafetyRepository
+) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val accepted: Boolean get() = prefs.getBoolean(KEY_ACCEPTED, false)
 
-    fun accept() = prefs.edit().putBoolean(KEY_ACCEPTED, true).apply()
+    /** Acceptation gardée sur le téléphone et enregistrée sur le serveur (version des règles). */
+    fun accept() {
+        prefs.edit().putBoolean(KEY_ACCEPTED, true).apply()
+        scope.launch { safety.acceptLegal(SafetyRepository.COMMUNITY_RULES, RULES_VERSION) }
+    }
 
     private companion object {
         const val PREFS = "community"
+        const val RULES_VERSION = 1
         const val KEY_ACCEPTED = "rules_accepted"
     }
 }
@@ -56,7 +74,7 @@ fun PseudoDialog(
     initial: String,
     askRules: Boolean,
     saving: Boolean,
-    error: String?,
+    error: UiText?,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -65,29 +83,25 @@ fun PseudoDialog(
     val valid = pseudo.trim().length in PSEUDO_MIN..PSEUDO_MAX
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text(if (askRules) "Publier dans la communauté" else "Pseudo public") },
+        title = { Text(stringResource(if (askRules) R.string.pseudo_publish_title else R.string.account_pseudo)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = pseudo,
                     onValueChange = { pseudo = it.take(PSEUDO_MAX) },
-                    label = { Text("Pseudo public") },
+                    label = { Text(stringResource(R.string.account_pseudo)) },
                     singleLine = true,
                     enabled = !saving,
                     isError = error != null,
                     supportingText = {
-                        Text(error ?: "Affiché avec vos recettes publiques. 3 à 24 caractères.")
+                        Text(error?.asString() ?: stringResource(R.string.pseudo_hint))
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (askRules) {
                     Text(
-                        "• Partagez des recettes que vous avez le droit de publier ; la source d’une recette " +
-                            "importée est toujours affichée.\n" +
-                            "• Rien de dangereux, d’offensant ni de publicitaire.\n" +
-                            "• L’IA relit chaque recette, puis 3 membres la vérifient avant qu’elle soit " +
-                            "visible de tous.",
+                        stringResource(R.string.pseudo_rules),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -98,18 +112,22 @@ fun PseudoDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(checked = accepted, onCheckedChange = null)
-                        Text("J’accepte les règles de la communauté", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.pseudo_accept_rules), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(pseudo.trim()) }, enabled = valid && accepted && !saving) {
-                if (saving) AiSpinner(size = 18.dp) else Text(if (askRules) "Publier" else "Enregistrer")
+                if (saving) {
+                    AiSpinner(size = 18.dp)
+                } else {
+                    Text(stringResource(if (askRules) R.string.publish else R.string.save))
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !saving) { Text("Annuler") }
+            TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.cancel)) }
         }
     )
 }

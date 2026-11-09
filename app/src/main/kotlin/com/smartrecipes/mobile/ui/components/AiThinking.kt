@@ -37,9 +37,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.smartrecipes.mobile.R
 import kotlinx.coroutines.delay
 
 object AiThinkingTestTags {
@@ -131,7 +133,7 @@ fun AiSpinner(size: Dp = 76.dp, modifier: Modifier = Modifier) {
         }
         Icon(
             Icons.Rounded.AutoAwesome,
-            contentDescription = "L’IA travaille",
+            contentDescription = stringResource(R.string.ai_working),
             tint = colors.primary,
             modifier = Modifier.size(size * 0.42f).scale(pulse)
         )

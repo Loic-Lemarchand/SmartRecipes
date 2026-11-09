@@ -21,8 +21,11 @@ sealed interface CookingOutcome {
     /** Réseau coupé : nouvelle tentative plus tard, la tâche reste « en cuisson ». */
     data object Retry : CookingOutcome
 
-    /** Recette enregistrée, tâche prête ; restent la notification et la photo (sans effet sur l'état). */
-    data class Saved(val recipe: Recipe, val imageUrl: String?) : CookingOutcome
+    /**
+     * Recette enregistrée, tâche prête ; restent la notification et la photo (sans effet sur l'état).
+     * [job] : la tâche telle qu'elle était avant l'analyse (ses photos, à effacer).
+     */
+    data class Saved(val recipe: Recipe, val imageUrl: String?, val job: CookingJob) : CookingOutcome
 }
 
 /**
@@ -44,8 +47,8 @@ class CookingRun(
             val draft = cook(job)
             val recipe = draft.recipe.copy(id = job.id)
             save(recipe)
-            jobs.markReady(id, recipe.id, draft.analyzedLocally)
-            CookingOutcome.Saved(recipe, draft.imageUrl)
+            jobs.markReady(id, recipe.id, draft.analyzedLocally, draft.sourceText.takeIf { draft.analyzedLocally })
+            CookingOutcome.Saved(recipe, draft.imageUrl, job)
         } catch (e: CancellationException) {
             throw e
         } catch (e: CookingFailure) {

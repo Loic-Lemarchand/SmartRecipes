@@ -10,12 +10,12 @@ import { cleanTags, MAX_TAGS, tagRules } from "../_shared/tags.ts";
 export const MAX_PANTRY_IMAGES = 4;
 const MAX_IMAGE_BASE64 = Math.ceil((2 * 1024 * 1024) / 3) * 4;
 
-export const ACTIONS = ["illustrate", "ask", "enrich", "nutrition", "pantry", "generate"] as const;
+export const ACTIONS = ["illustrate", "ask", "enrich", "nutrition", "pantry", "generate", "keywords"] as const;
 export type Action = typeof ACTIONS[number];
 
 export const InputSchema = z.object({
   action: z.enum(ACTIONS),
-  /** Recette concernée (illustrate, ask, enrich, nutrition). */
+  /** Recette concernée (illustrate, ask, enrich, nutrition, keywords). */
   recipe: z.object({
     title: z.string().trim().min(1).max(200),
     ingredients: z.array(z.string().max(300)).max(150).default([]),
@@ -203,4 +203,41 @@ export function validateNutrition(raw: unknown, input: RecipeAiInput): Validatio
       note: typeof r?.note === "string" && r.note.trim() ? r.note.trim().slice(0, 300) : null,
     },
   };
+}
+
+// --- keywords : requêtes de recherche de photos libres de droits ---
+
+/**
+ * Le catalogue Openverse (photos CC0, domaine public) est indexé en anglais et cherche tous les mots :
+ * des requêtes courtes, en anglais, qui décrivent ce que l'on VOIT sur la photo du plat.
+ */
+export const KEYWORDS_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["queries"],
+  properties: {
+    queries: { type: "array", minItems: 1, maxItems: 4, items: { type: "string", maxLength: 40 } },
+  },
+} as const;
+
+export function keywordsPrompt(input: RecipeAiInput): string {
+  return `Tu prépares la recherche d'une photo du plat dans une banque d'images indexée en ANGLAIS. ${DATA_RULE}\n` +
+    `Donne de 2 à 4 requêtes en anglais, de la plus précise à la plus générale, de 1 à 3 mots chacune, ` +
+    `en minuscules, sans ponctuation. Décris ce que l'on voit sur la photo (plat, aliment principal, aspect), ` +
+    `avec les mots les plus courants en anglais : traduis le sens, jamais mot à mot, et remplace un nom ` +
+    `régional ou de marque par le plat qu'il désigne (ex. « Poulet basquaise » → "chicken stew peppers", ` +
+    `"chicken stew", "chicken"). La dernière requête : un seul mot, l'aliment ou le plat principal.\n\n` +
+    recipeBlock(input);
+}
+
+export function validateKeywords(raw: unknown): Validation<string[]> {
+  // deno-lint-ignore no-explicit-any
+  const list = (raw as any)?.queries;
+  if (!Array.isArray(list)) return { ok: false, reason: "schema_queries" };
+  const queries = [...new Set(
+    list.filter((q): q is string => typeof q === "string")
+      .map((q) => q.toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim())
+      .filter((q) => q.length >= 2 && q.split(" ").length <= 3),
+  )];
+  return queries.length > 0 ? { ok: true, value: queries } : { ok: false, reason: "empty_queries" };
 }

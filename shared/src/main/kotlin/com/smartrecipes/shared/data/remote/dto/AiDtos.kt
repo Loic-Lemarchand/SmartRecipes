@@ -66,5 +66,6 @@ data class RecipeAiResponseDto(
     @SerialName("nutrition") val nutrition: NutritionDto? = null,
     @SerialName("items") val items: List<PantryItemDto>? = null,
     @SerialName("recipe") val recipe: ParsedRecipeDto? = null,
+    @SerialName("queries") val queries: List<String>? = null,
     @SerialName("diagnostics") val diagnostics: String? = null
 )

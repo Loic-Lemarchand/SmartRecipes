@@ -3,8 +3,11 @@ package com.smartrecipes.mobile
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.smartrecipes.mobile.importing.OnDeviceOcr
 import com.smartrecipes.mobile.sync.SyncTriggers
 import com.smartrecipes.mobile.wear.WatchAuthCoordinator
+import com.smartrecipes.shared.data.auth.GuestToken
+import com.smartrecipes.shared.domain.repository.AuthRepository
 import com.smartrecipes.shared.logging.AppLogger
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
@@ -25,6 +28,11 @@ import kotlinx.coroutines.launch
 @HiltAndroidApp
 class SmartRecipesApp : Application(), Configuration.Provider {
 
+    // Langue choisie dans l'application (avant Android 13 ; ensuite, le système s'en charge).
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.smartrecipes.shared.i18n.AppLanguageSettings.wrap(newBase))
+    }
+
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
@@ -38,6 +46,12 @@ class SmartRecipesApp : Application(), Configuration.Provider {
     @Inject
     lateinit var syncTriggers: Lazy<SyncTriggers>
 
+    @Inject
+    lateinit var authRepository: Lazy<AuthRepository>
+
+    @Inject
+    lateinit var ocr: Lazy<OnDeviceOcr>
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override val workManagerConfiguration: Configuration
@@ -48,13 +62,20 @@ class SmartRecipesApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         syncTriggers.get().start(appScope)
+        // Modèle de lecture des photos (services Google Play) demandé tôt : prêt au premier import photo.
+        appScope.launch(Dispatchers.Default) { ocr.get().prefetch() }
         // Connexion automatique des montres après une connexion réussie sur le téléphone (design
         // §9.3, Ex. 10.1). Une session restaurée ou rafraîchie (isNew = false) ne déclenche rien.
         appScope.launch {
             try {
                 auth.get().sessionStatus.collect { status ->
-                    if (status is SessionStatus.Authenticated && status.isNew) {
-                        watchAuthCoordinator.get().pushCodesToReachableWatches()
+                    when {
+                        // Montre : compte seulement (un invité n'a pas de synchronisation entre appareils).
+                        status is SessionStatus.Authenticated && status.isNew &&
+                            !GuestToken.isAnonymous(status.session.accessToken) ->
+                            watchAuthCoordinator.get().pushCodesToReachableWatches()
+                        // Application utilisable sans compte : sans session, un invité est créé.
+                        status is SessionStatus.NotAuthenticated -> authRepository.get().ensureSession()
                     }
                 }
             } catch (e: CancellationException) {

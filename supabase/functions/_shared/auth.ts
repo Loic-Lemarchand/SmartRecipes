@@ -8,6 +8,8 @@ import { supabaseAdmin } from "./supabase-admin.ts";
 export interface AuthedUser {
   id: string;
   email: string | null;
+  /** Invité (utilisateur anonyme) : quota d'IA réduit, publication et montre interdites. */
+  anonymous: boolean;
 }
 
 /** Vérifie le JWT et renvoie l'utilisateur. Lève AppError(UNAUTHORIZED) sinon. */
@@ -20,5 +22,5 @@ export async function requireUser(req: Request): Promise<AuthedUser> {
   const admin = supabaseAdmin();
   const { data, error } = await admin.auth.getUser(jwt);
   if (error || !data.user) throw new AppError("UNAUTHORIZED");
-  return { id: data.user.id, email: data.user.email ?? null };
+  return { id: data.user.id, email: data.user.email ?? null, anonymous: data.user.is_anonymous === true };
 }

@@ -2,6 +2,7 @@ package com.smartrecipes.mobile.cooking
 
 import androidx.lifecycle.ViewModel
 import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.kitchen.KitchenState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.StateFlow

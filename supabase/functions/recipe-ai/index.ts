@@ -4,6 +4,7 @@
 // - ask : assistant du mode cuisine → { answer }
 // - enrich : étiquettes, régimes, cuisine, difficulté → { enrichment }
 // - nutrition : estimation par personne → { nutrition }
+// - keywords : requêtes anglaises de recherche de photos libres de droits → { queries }
 // Chaque appel consomme une unité du quota IA, remboursée en cas d'échec.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -11,9 +12,12 @@ import { AppError, errorResponse, jsonResponse } from "../_shared/errors.ts";
 import { logInfo, logWarn, userHash } from "../_shared/log.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { supabaseAdmin } from "../_shared/supabase-admin.ts";
-import { callGeminiJson, type GeminiHttp } from "../_shared/gemini.ts";
+import { type GeminiHttp, type JsonTask } from "../_shared/gemini.ts";
+import { callAiJson } from "../_shared/ai.ts";
+import { emptyUsage, logUsage } from "../_shared/usage.ts";
 import { generateImage } from "../_shared/gemini-image.ts";
 import { cleanTags, withDerivedTags } from "../_shared/tags.ts";
+import { safeDietFlags, safeDietTags } from "../_shared/diet.ts";
 import { GEMINI_JSON_SCHEMA, type ParsedRecipe } from "../parse-recipe/schema.ts";
 import { validateRecipe } from "../parse-recipe/gemini.ts";
 import { SVG_SCHEMA, svgPrompt, validateSvg } from "./svg.ts";
@@ -27,11 +31,14 @@ import {
   enrichPrompt,
   illustratePrompt,
   InputSchema,
+  KEYWORDS_SCHEMA,
+  keywordsPrompt,
   type Nutrition,
   NUTRITION_SCHEMA,
   nutritionPrompt,
   validateAsk,
   validateEnrich,
+  validateKeywords,
   validateNutrition,
 } from "./tasks.ts";
 
@@ -47,6 +54,8 @@ const SVG_BUDGET_MS = 25_000;
 export interface RecipeAiDeps {
   admin: SupabaseClient;
   userId: string;
+  /** Invité sans compte : quota d'IA réduit. */
+  guest?: boolean;
   geminiHttp?: GeminiHttp;
 }
 
@@ -60,7 +69,50 @@ export type RecipeAiOk =
     | { nutrition: Nutrition }
     | { items: PantryItem[] }
     | { recipe: ParsedRecipe }
+    | { queries: string[] }
   );
+
+/**
+ * Coût de l'IA : images générées limitées par jour et par utilisateur (AI_DAILY_IMAGE_LIMIT, 3 par
+ * défaut ; 0 = jamais) ; au-delà, l'illustration est dessinée en SVG (bien moins cher). En cas
+ * d'erreur du compteur, l'image est permise (le quota général reste appliqué).
+ */
+async function imageAllowed(deps: RecipeAiDeps): Promise<boolean> {
+  const limit = Number(Deno.env.get("AI_DAILY_IMAGE_LIMIT") ?? "3");
+  if (!(limit > 0)) return false;
+  const { data, error } = await deps.admin.rpc("consume_ai_image", { p_user: deps.userId, p_limit: limit });
+  return error ? true : data !== false;
+}
+
+/**
+ * IA avancée (2026-11-08, « je peux encore utiliser l'IA avancée une fois déconnecté de mon compte
+ * admin ») : illustrations, assistant de cuisine, étiquettes proposées, nutrition, photo du frigo et
+ * recette inventée sont vérifiés ICI, côté serveur ; l'interface ne fait que les masquer.
+ * Accès selon AI_ADVANCED_ACCESS : « accounts » (défaut, comptes connectés, jamais les invités),
+ * « admins » (administrateurs seulement), « everyone ». Un administrateur y a toujours droit.
+ * Les mots-clés de photo libre restent ouverts à tous (fonction de base).
+ */
+export const ADVANCED_ACTIONS: ReadonlySet<string> = new Set([
+  "illustrate",
+  "ask",
+  "enrich",
+  "nutrition",
+  "pantry",
+  "generate",
+]);
+
+export async function requireAdvancedAccess(
+  action: string,
+  deps: Pick<RecipeAiDeps, "admin" | "userId" | "guest">,
+  policy = Deno.env.get("AI_ADVANCED_ACCESS") ?? "accounts",
+): Promise<void> {
+  if (!ADVANCED_ACTIONS.has(action) || policy === "everyone") return;
+  if (deps.guest) throw new AppError("ACCOUNT_REQUIRED", { hint: "advanced_ai" });
+  if (policy !== "admins") return;
+  const { data, error } = await deps.admin.from("profiles").select("role").eq("id", deps.userId).maybeSingle();
+  // Erreur de lecture : refus (l'accès n'est jamais donné par défaut).
+  if (error || data?.role !== "admin") throw new AppError("ACCOUNT_REQUIRED", { hint: "advanced_ai_admins" });
+}
 
 /** Cœur de la fonction, indépendant du transport (testable avec un Gemini simulé). */
 export async function handleRecipeAi(body: unknown, deps: RecipeAiDeps): Promise<RecipeAiOk> {
@@ -68,41 +120,47 @@ export async function handleRecipeAi(body: unknown, deps: RecipeAiDeps): Promise
   if (!parsed.success) throw new AppError("INVALID_INPUT");
   const input = parsed.data;
 
-  await consumeQuota(deps.admin, deps.userId);
+  // Avant le quota : un refus ne consomme rien.
+  await requireAdvancedAccess(input.action, deps);
+  await consumeQuota(deps.admin, deps.userId, deps.guest);
+  // Coût de l'IA : chaque appel passe par le routeur (fournisseur, gamme, journal des jetons).
+  const ai = <T>(task: JsonTask<T>) =>
+    callAiJson(task, { admin: deps.admin, userId: deps.userId, fn: "recipe-ai", action: input.action, geminiHttp: deps.geminiHttp });
   try {
     switch (input.action) {
       case "illustrate": {
         // Modèles d'image d'abord (rendu plus riche), puis repli : le modèle texte dessine un SVG.
         let imageTrace = "img:none";
         try {
+          if (!(await imageAllowed(deps))) throw new AppError("QUOTA_EXCEEDED", { hint: "image_daily_limit" });
           const image = await generateImage(illustratePrompt(input), deps.geminiHttp, Date.now, IMAGE_TRY_BUDGET_MS);
+          await logUsage(
+            { admin: deps.admin, userId: deps.userId, fn: "recipe-ai", action: "illustrate" },
+            { ...emptyUsage("gemini", image.model), images: 1 },
+          );
           return { action: input.action, image: { mime: image.mime, data_base64: image.data }, diagnostics: image.trace };
         } catch (e) {
           if (!(e instanceof AppError)) throw e;
           imageTrace = `img:${e.code}:${String(e.extras.hint ?? "").slice(0, 60)}`;
         }
-        const { value, trace } = await callGeminiJson(
-          { prompt: svgPrompt(input), schema: SVG_SCHEMA, validate: validateSvg, budgetMs: SVG_BUDGET_MS },
-          deps.geminiHttp,
+        const { value, trace } = await ai(
+          { prompt: svgPrompt(input), schema: SVG_SCHEMA, validate: validateSvg, budgetMs: SVG_BUDGET_MS, tier: "light" },
         );
         return { action: input.action, svg: value, diagnostics: `${imageTrace}|svg:${trace}` };
       }
       case "ask": {
-        const { value, trace } = await callGeminiJson(
-          { prompt: askPrompt(input), schema: ASK_SCHEMA, validate: validateAsk },
-          deps.geminiHttp,
-        );
+        const { value, trace } = await ai({ prompt: askPrompt(input), schema: ASK_SCHEMA, validate: validateAsk, tier: "light" });
         return { action: input.action, answer: value.answer, diagnostics: trace };
       }
       case "enrich": {
-        const { value, trace } = await callGeminiJson(
-          { prompt: enrichPrompt(input), schema: ENRICH_SCHEMA, validate: validateEnrich },
-          deps.geminiHttp,
-        );
-        return { action: input.action, enrichment: value, diagnostics: trace };
+        const { value, trace } = await ai({ prompt: enrichPrompt(input), schema: ENRICH_SCHEMA, validate: validateEnrich, tier: "light" });
+        // Régimes contredits par un ingrédient (quiche aux lardons « sans porc ») : retirés.
+        const names = input.recipe!.ingredients;
+        const enrichment = { ...value, diet_flags: safeDietFlags(value.diet_flags, names), tags: safeDietTags(value.tags, names) };
+        return { action: input.action, enrichment, diagnostics: trace };
       }
       case "pantry": {
-        const { value, trace } = await callGeminiJson(
+        const { value, trace } = await ai(
           {
             prompt: pantryPrompt(input),
             schema: PANTRY_SCHEMA,
@@ -111,15 +169,11 @@ export async function handleRecipeAi(body: unknown, deps: RecipeAiDeps): Promise
             attemptTimeoutMs: IMAGE_ATTEMPT_TIMEOUT_MS,
             budgetMs: IMAGE_BUDGET_MS,
           },
-          deps.geminiHttp,
         );
         return { action: input.action, items: value, diagnostics: trace };
       }
       case "generate": {
-        const { value, trace } = await callGeminiJson(
-          { prompt: generatePrompt(input), schema: GEMINI_JSON_SCHEMA, validate: validateRecipe },
-          deps.geminiHttp,
-        );
+        const { value, trace } = await ai({ prompt: generatePrompt(input), schema: GEMINI_JSON_SCHEMA, validate: validateRecipe });
         if (value.ingredients.length === 0 || value.steps.length === 0) {
           throw new AppError("NO_RECIPE_FOUND", { hint: "generate_empty" });
         }
@@ -128,11 +182,17 @@ export async function handleRecipeAi(body: unknown, deps: RecipeAiDeps): Promise
         return { action: input.action, recipe, diagnostics: trace };
       }
       case "nutrition": {
-        const { value, trace } = await callGeminiJson(
-          { prompt: nutritionPrompt(input), schema: NUTRITION_SCHEMA, validate: (raw) => validateNutrition(raw, input) },
-          deps.geminiHttp,
-        );
+        const { value, trace } = await ai({
+          prompt: nutritionPrompt(input),
+          schema: NUTRITION_SCHEMA,
+          validate: (raw) => validateNutrition(raw, input),
+          tier: "light",
+        });
         return { action: input.action, nutrition: value, diagnostics: trace };
+      }
+      case "keywords": {
+        const { value, trace } = await ai({ prompt: keywordsPrompt(input), schema: KEYWORDS_SCHEMA, validate: validateKeywords, tier: "light" });
+        return { action: input.action, queries: value, diagnostics: trace };
       }
     }
   } catch (e) {
@@ -149,7 +209,7 @@ if (import.meta.main) {
       if (contentLength > MAX_BODY_BYTES) return errorResponse("PAYLOAD_TOO_LARGE");
       const user = await requireUser(req);
       const body = await req.json().catch(() => ({}));
-      const result = await handleRecipeAi(body, { admin: supabaseAdmin(), userId: user.id });
+      const result = await handleRecipeAi(body, { admin: supabaseAdmin(), userId: user.id, guest: user.anonymous });
       logInfo({
         fn: "recipe-ai",
         event: `${result.action}_ok`,

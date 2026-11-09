@@ -35,7 +35,7 @@ class EnsureShoppingList(private val repository: ShoppingRepository) {
         repository.observeLists().first().firstOrNull() ?: repository.createList(DEFAULT_NAME)
 
     companion object {
-        const val DEFAULT_NAME = "Ma liste"
+        val DEFAULT_NAME: String get() = com.smartrecipes.shared.i18n.ContentDefaults.current.shoppingList
     }
 }
 

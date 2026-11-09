@@ -26,18 +26,26 @@ import com.smartrecipes.mobile.MainActivity
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ai.AiMode
 import com.smartrecipes.mobile.importing.ImportImageStore
+import com.smartrecipes.mobile.importing.OnDeviceOcr
+import com.smartrecipes.mobile.photos.CoverChoice
+import com.smartrecipes.mobile.photos.CoverSource
 import com.smartrecipes.mobile.photos.PhotoResult
 import com.smartrecipes.mobile.photos.RecipePhotos
 import com.smartrecipes.shared.domain.model.CookingJob
 import com.smartrecipes.shared.domain.model.CookingSource
 import com.smartrecipes.shared.domain.model.GeneratedRecipeInput
+import com.smartrecipes.shared.domain.model.ImportDraft
+import com.smartrecipes.shared.domain.model.ImportError
+import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.domain.normalization.LocalRecipeTextParser
 import com.smartrecipes.shared.domain.repository.CookingJobRepository
 import com.smartrecipes.shared.domain.usecase.importing.SaveImportedRecipe
 import com.smartrecipes.shared.domain.usecase.importing.StartGeneratedRecipe
 import com.smartrecipes.shared.domain.usecase.importing.StartImageImport
+import com.smartrecipes.shared.domain.usecase.importing.StartLocalTextImport
 import com.smartrecipes.shared.domain.usecase.importing.StartTextImport
 import com.smartrecipes.shared.domain.usecase.importing.StartUrlImport
+import com.smartrecipes.shared.i18n.UiText
 import com.smartrecipes.shared.logging.AppLogger
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -53,16 +61,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Titre provisoire d'une recette en cuisson : titre lu localement, sinon première ligne ou domaine. */
-fun CookingJob.previewTitle(): String = when (source) {
-    CookingSource.LINK -> runCatching { URI(input.trim()).host?.removePrefix("www.") }.getOrNull() ?: "Recette du web"
-    CookingSource.TEXT -> LocalRecipeTextParser.parse(input)?.title
-        ?: input.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }?.take(PREVIEW_TITLE_MAX)
-        ?: "Nouvelle recette"
+fun CookingJob.previewTitle(): UiText = when (source) {
+    CookingSource.LINK -> runCatching { URI(input.trim()).host?.removePrefix("www.") }.getOrNull()
+        ?.let(UiText::Raw) ?: UiText.of(R.string.job_web_recipe)
+    CookingSource.TEXT -> (
+        LocalRecipeTextParser.parse(input)?.title
+            ?: input.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }?.take(PREVIEW_TITLE_MAX)
+        )?.let(UiText::Raw) ?: UiText.of(R.string.job_new_recipe)
     CookingSource.IMAGES -> ImportImageStore.paths(input).size.let { n ->
-        if (n <= 1) "Recette en photo" else "Recette en $n images"
+        if (n <= 1) UiText.of(R.string.job_photo_recipe) else UiText.of(R.string.job_images_recipe, n)
     }
     CookingSource.GENERATED -> GeneratedRecipeInput.decode(input).second.take(PREVIEW_INGREDIENTS).let { names ->
-        if (names.isEmpty()) "Recette inventée" else "Idée avec ${names.joinToString(", ")}"
+        if (names.isEmpty()) {
+            UiText.of(
+                R.string.job_invented
+            )
+        } else {
+            UiText.of(R.string.job_idea_with, names.joinToString(", "))
+        }
     }
 }
 
@@ -131,12 +147,16 @@ class Kitchen @Inject constructor(
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, RETRY_DELAY_SECONDS, TimeUnit.SECONDS)
             .setInputData(workDataOf(KEY_JOB_ID to id.toString()))
+            .addTag(COOK_TAG)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork("cook-$id", ExistingWorkPolicy.REPLACE, request)
     }
 
     companion object {
         const val KEY_JOB_ID = "job_id"
+
+        /** Toutes les cuissons (imports en arrière-plan) : annulées ensemble à la déconnexion. */
+        const val COOK_TAG = "cook"
         private const val RETRY_DELAY_SECONDS = 20L
     }
 }
@@ -153,13 +173,16 @@ class CookRecipeWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val jobs: CookingJobRepository,
     private val startTextImport: StartTextImport,
+    private val startLocalTextImport: StartLocalTextImport,
     private val startUrlImport: StartUrlImport,
     private val startImageImport: StartImageImport,
     private val startGeneratedRecipe: StartGeneratedRecipe,
     private val saveImportedRecipe: SaveImportedRecipe,
     private val images: ImportImageStore,
+    private val ocr: OnDeviceOcr,
     private val photos: RecipePhotos,
     private val aiMode: AiMode,
+    private val coverChoice: CoverChoice,
     private val visibility: AppVisibility
 ) : CoroutineWorker(context, params) {
 
@@ -172,9 +195,9 @@ class CookRecipeWorker @AssistedInject constructor(
             CookingOutcome.Retry -> return Result.retry()
             is CookingOutcome.Saved -> outcome
         }
-        val job = jobs.get(id)
         // Recette enregistrée : les images ne servent plus (gardées en cas d'échec, pour relancer).
-        if (job?.source == CookingSource.IMAGES) images.delete(job.input)
+        // La tâche d'origine, car une analyse locale remplace son entrée par le texte lu.
+        if (saved.job.source == CookingSource.IMAGES) images.delete(saved.job.input)
         // Après l'enregistrement, rien ne peut plus rendre la cuisson « ratée » : notification et
         // photo sont des bonus (un échec réseau en arrière-plan est simplement ignoré).
         quietly("cook_notify_failed") {
@@ -184,10 +207,50 @@ class CookRecipeWorker @AssistedInject constructor(
         return Result.success()
     }
 
+    /**
+     * Photos : lues d'abord sur le téléphone (ML Kit) ; un texte net part en import texte (moins
+     * cher, photos gardées sur l'appareil). Si ce texte ne donne pas de recette, ou s'il est
+     * illisible (manuscrit, flou), les images partent à l'IA comme avant.
+     *
+     * Corrigé le 2026-11-08 (« l'OCR ne marche pas du tout ») : quand l'IA ne trouvait pas de recette
+     * dans le texte lu, l'import texte se rabattait sur l'analyse locale et renvoyait un brouillon
+     * pauvre ; les photos ne partaient jamais à l'IA. Un brouillon analysé localement passe
+     * maintenant après la lecture des photos par l'IA, et ne sert que si celle-ci échoue aussi.
+     */
+    private suspend fun cookImages(jpegs: List<ByteArray>): ImportDraft {
+        val text = ocr.recipeText(jpegs) ?: return startImageImport(jpegs)
+        localFirst(text)?.let { return it }
+        val fromText = try {
+            startTextImport(text)
+        } catch (e: ImportException) {
+            if (e.importError !is ImportError.NoRecipeFound) throw e
+            null
+        }
+        // IA injoignable : la lecture des photos échouerait de même (double attente) ; brouillon local.
+        if (fromText != null && (!fromText.analyzedLocally || fromText.aiUnreachable)) return fromText
+        AppLogger.info("ocr_text_not_enough local=${fromText != null}")
+        return try {
+            startImageImport(jpegs)
+        } catch (e: ImportException) {
+            fromText ?: throw e
+        }
+    }
+
+    /**
+     * Imports gratuits (2026-11-09, coût de l'IA) : un texte net (collé, ou lu sur les photos par
+     * l'OCR) est d'abord analysé sur le téléphone, sans IA ni quota ; la recette garde un bouton
+     * « Améliorer avec l'IA ». Seulement si l'analyse est complète, sinon l'IA comme avant. Le mode
+     * IA avancée (futur premium) passe directement par l'IA.
+     */
+    private suspend fun localFirst(text: String): ImportDraft? {
+        if (aiMode.heavyAiNow()) return null
+        return startLocalTextImport(text)?.also { AppLogger.info("import_local_first") }
+    }
+
     private suspend fun cook(job: CookingJob) = when (job.source) {
-        CookingSource.TEXT -> startTextImport(job.input)
+        CookingSource.TEXT -> localFirst(job.input) ?: startTextImport(job.input)
         CookingSource.LINK -> startUrlImport(job.input.trim())
-        CookingSource.IMAGES -> startImageImport(images.read(job.input) ?: throw CookingFailure(IMAGES_MISSING))
+        CookingSource.IMAGES -> cookImages(images.read(job.input) ?: throw CookingFailure(IMAGES_MISSING))
         CookingSource.GENERATED -> GeneratedRecipeInput.decode(job.input).let { (servings, ingredients) ->
             startGeneratedRecipe(ingredients, servings)
         }
@@ -207,11 +270,15 @@ class CookRecipeWorker @AssistedInject constructor(
     override suspend fun getForegroundInfo(): ForegroundInfo {
         val context = applicationContext
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(PROGRESS_CHANNEL_ID, "Recettes en cuisson", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(
+                PROGRESS_CHANNEL_ID,
+                applicationContext.getString(R.string.notif_channel_cooking),
+                NotificationManager.IMPORTANCE_LOW
+            )
         )
         val notification = NotificationCompat.Builder(context, PROGRESS_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle("Recette en cuisson…")
+            .setContentTitle(applicationContext.getString(R.string.notif_cooking))
             .setOngoing(true)
             .setSilent(true)
             .build()
@@ -220,11 +287,15 @@ class CookRecipeWorker @AssistedInject constructor(
 
     /**
      * Photo de la recette, une fois celle-ci annoncée (sans la retarder) : la photo du plat trouvée
-     * sur la page, sinon, en mode IA avancée, une illustration générée. Un échec n'a pas d'effet.
+     * sur la page, sinon l'image choisie dans le compte ([CoverChoice]) : photo libre de droits, ou
+     * illustration générée en mode IA avancée (aussi en repli si aucune photo libre n'est trouvée).
+     * Un échec n'a pas d'effet.
      */
     private suspend fun addCover(recipeId: java.util.UUID, imageUrl: String?) {
         val fromPage = imageUrl?.let { photos.setFromUrl(recipeId, it) }
-        if (fromPage !is PhotoResult.Done && aiMode.heavyAiTask.value) photos.illustrate(recipeId)
+        if (fromPage is PhotoResult.Done) return
+        val free = if (coverChoice.source.value == CoverSource.FREE_PHOTO) photos.freePhoto(recipeId) else null
+        if (free !is PhotoResult.Done && aiMode.heavyAiNow()) photos.illustrate(recipeId)
     }
 
     @SuppressLint("MissingPermission") // POST_NOTIFICATIONS vérifiée ci-dessous avant tout envoi
@@ -235,7 +306,11 @@ class CookRecipeWorker @AssistedInject constructor(
             PackageManager.PERMISSION_GRANTED
         if (!allowed) return
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Recettes prêtes", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.notif_channel_ready),
+                NotificationManager.IMPORTANCE_DEFAULT
+            )
         )
         val open = PendingIntent.getActivity(
             context,
@@ -247,8 +322,8 @@ class CookRecipeWorker @AssistedInject constructor(
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle("Votre recette est prête")
-            .setContentText(title.ifBlank { "Recette importée" })
+            .setContentTitle(context.getString(R.string.notif_ready))
+            .setContentText(title.ifBlank { context.getString(R.string.public_imported) })
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

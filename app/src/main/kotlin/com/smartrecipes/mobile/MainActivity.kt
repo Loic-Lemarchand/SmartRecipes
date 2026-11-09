@@ -14,14 +14,20 @@ import com.smartrecipes.mobile.sync.SyncTriggers
 import com.smartrecipes.mobile.ui.navigation.SmartRecipesNavHost
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.mobile.wear.WatchAuthCoordinator
-import com.smartrecipes.mobile.wear.WearCookingPublisher
 import com.smartrecipes.shared.data.auth.CurrentUserProvider
+import com.smartrecipes.shared.domain.repository.AuthRepository
+import com.smartrecipes.shared.kitchen.KitchenDataLayerBridge
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    // Langue choisie dans l'application (avant Android 13 ; ensuite, le système s'en charge).
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.smartrecipes.shared.i18n.AppLanguageSettings.wrap(newBase))
+    }
 
     @Inject
     lateinit var watchAuthCoordinator: WatchAuthCoordinator
@@ -39,16 +45,19 @@ class MainActivity : ComponentActivity() {
     lateinit var pendingRecipeOpen: PendingRecipeOpen
 
     @Inject
-    lateinit var wearCooking: WearCookingPublisher
+    lateinit var kitchenSync: KitchenDataLayerBridge
 
     @Inject
     lateinit var recipeFileInbox: RecipeFileInbox
+
+    @Inject
+    lateinit var authRepository: AuthRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Cuisine en cours publiée pour la montre (étape, minuteurs) ; sans effet si déjà démarré.
-        wearCooking.start()
+        kitchenSync.start()
         setContent {
             SmartRecipesTheme {
                 SmartRecipesNavHost(pendingRecipeOpen = pendingRecipeOpen, recipeFileInbox = recipeFileInbox)
@@ -61,6 +70,9 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // Ouverture ou retour au premier plan (Ex. 4.4).
         syncTriggers.onForeground()
+        // Invité créé s'il manque (premier lancement hors ligne : réessayé ici).
+        lifecycleScope.launch { authRepository.ensureSession() }
+        lifecycleScope.launch { kitchenSync.refresh() }
         appVisibility.set(true)
     }
 

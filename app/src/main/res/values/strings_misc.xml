@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_discard_changes">Discard your changes?</string>
+    <string name="editor_discard_recipe">Discard this recipe?</string>
+    <string name="editor_discard_detail">What you’ve entered won’t be saved.</string>
+    <string name="editor_keep_editing">Keep editing</string>
+    <string name="editor_ingredients_hint">End a line with a colon to create a section (“Dough:”).</string>
+    <string name="editor_ingredients_placeholder">Add an ingredient or paste several</string>
+    <string name="editor_steps_hint">Numbers and bullets in pasted text are removed.</string>
+    <string name="editor_steps_placeholder">Add a step or paste several</string>
+    <string name="tags_editor_detail">They’re used as filters in the library. The AI adds some when it cooks a recipe; add or remove them freely.</string>
+    <string name="tags_placeholder">Add a tag: dessert, quick…</string>
+    <string name="move">Move</string>
+    <string name="delete_quoted">Delete “%1$s”</string>
+    <string name="login_tagline">All your recipes in one place, imported from a link, a text or a photo.</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Password</string>
+    <string name="login_sign_in">Sign in</string>
+    <string name="login_no_account">No account yet?</string>
+    <string name="login_create_account">Create an account</string>
+    <string name="login_invalid">Incorrect email or password</string>
+    <string name="login_sign_up_info">If the address is valid, a confirmation email has been sent</string>
+    <string name="login_guest_data_unsaved">Your recipes on this phone haven’t been saved online yet. Check your connection and try again.</string>
+    <string name="login_guest_merge_failed">Your recipes on this phone couldn’t be moved into the account yet. Nothing was lost: try again in a moment.</string>
+    <string name="devices_load_failed">Couldn’t load the devices. Check your connection.</string>
+    <string name="devices_revoke_failed">The watch couldn’t be disconnected. Try again.</string>
+    <string name="devices_none">No watch connected</string>
+    <string name="devices_none_detail">Open Mijote on your Wear OS watch: it connects through this phone.</string>
+    <string name="devices_last_seen">Last seen %1$s</string>
+    <string name="devices_disconnect">Disconnect</string>
+    <string name="tab_recipes">Recipes</string>
+    <string name="ai_working">The AI is working</string>
+    <string name="picker_empty">No recipes in the library yet.</string>
+    <plurals name="servings_long">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <string name="notif_watch_sign_in">Watch sign-in</string>
+    <string name="notif_watch_signing_in">Signing in the watch…</string>
+</resources>

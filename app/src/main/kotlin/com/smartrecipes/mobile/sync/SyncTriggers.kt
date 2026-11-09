@@ -1,7 +1,11 @@
 package com.smartrecipes.mobile.sync
 
 import com.smartrecipes.shared.data.local.dao.PendingWriteDao
+import com.smartrecipes.shared.data.sync.LocalDataWiper
+import com.smartrecipes.shared.data.sync.PendingOwner
 import com.smartrecipes.shared.data.sync.SyncCoordinator
+import com.smartrecipes.shared.data.sync.UnsentWritesVault
+import com.smartrecipes.shared.data.sync.VaultEntry
 import com.smartrecipes.shared.logging.AppLogger
 import dagger.Lazy
 import io.github.jan.supabase.auth.Auth
@@ -26,8 +30,14 @@ class SyncTriggers @Inject constructor(
     private val scheduler: SyncScheduler,
     private val auth: Lazy<Auth>,
     private val pendingDao: Lazy<PendingWriteDao>,
-    private val coordinator: Lazy<SyncCoordinator>
+    private val coordinator: Lazy<SyncCoordinator>,
+    private val wiper: Lazy<LocalDataWiper>,
+    private val vault: Lazy<UnsentWritesVault>
 ) {
+    /** Utilisateur dont la copie locale a déjà été vérifiée (évite de refaire la purge à chaque jeton). */
+    @Volatile
+    private var checkedOwner: String? = null
+
     @OptIn(FlowPreview::class)
     fun start(scope: CoroutineScope) {
         scope.launch {
@@ -35,6 +45,7 @@ class SyncTriggers @Inject constructor(
                 auth.get().sessionStatus.collect { status ->
                     when (status) {
                         is SessionStatus.Authenticated -> {
+                            keepOnlyDataOf(status.session.user?.id ?: auth.get().currentUserOrNull()?.id)
                             scheduler.schedulePeriodic()
                             scheduler.requestSync()
                         }
@@ -51,6 +62,52 @@ class SyncTriggers @Inject constructor(
                     .filter { it > 0 }
                     .collect { scheduler.requestPush() }
             }
+        }
+    }
+
+    /**
+     * Garde-fou (2026-11-08) : à chaque nouvel utilisateur (démarrage, connexion, déconnexion, session
+     * expirée), la copie locale ne garde que SES données ; celles d'un autre compte disparaissent du
+     * téléphone. Sous le verrou de sync : un changement de compte en cours (fusion d'un invité) se
+     * termine d'abord, et c'est l'utilisateur présent APRÈS l'attente qui compte (une fusion annulée
+     * rétablit l'invité : ses données ne doivent pas être effacées au nom du compte).
+     * Les écritures déposées dans le coffre à la déconnexion de CE compte sont ensuite réinjectées.
+     */
+    private suspend fun keepOnlyDataOf(statusUser: String?) {
+        if (statusUser == null || statusUser == checkedOwner) return
+        try {
+            coordinator.get().whileSwitchingAccount {
+                val current = auth.get().currentUserOrNull()?.id ?: return@whileSwitchingAccount
+                stashForeignWrites(current)
+                val removed = wiper.get().purgeForeign(current)
+                if (removed > 0) AppLogger.warn("foreign_local_data_purged rows=$removed")
+                val restored = vault.get().drain(current, System.currentTimeMillis())
+                restored.forEach { pendingDao.get().insert(it) }
+                if (restored.isNotEmpty()) AppLogger.info("unsent_writes_restored count=${restored.size}")
+                checkedOwner = current
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            AppLogger.error("foreign_local_data_purge_failed type=${e::class.simpleName}")
+        }
+    }
+
+    /**
+     * Écritures non envoyées d'un autre compte (session perdue sans déconnexion) : mises dans SON
+     * coffre chiffré avant le nettoyage, pour être envoyées à sa prochaine connexion sur ce téléphone
+     * (2026-11-09 ; avant, elles étaient effacées).
+     */
+    private suspend fun stashForeignWrites(current: String) {
+        val byOwner = pendingDao.get().allOrdered()
+            .mapNotNull { write -> PendingOwner.of(write.payload)?.takeIf { it != current }?.let { it to write } }
+            .groupBy({ it.first }, { it.second })
+        byOwner.forEach { (owner, writes) ->
+            vault.get().append(
+                owner,
+                writes.map { VaultEntry(it.tableName, it.rowId, it.op.name, it.payload, it.updatedAt, it.seq) }
+            )
+            AppLogger.warn("foreign_unsent_writes_kept count=${writes.size}")
         }
     }
 

@@ -2,9 +2,11 @@ package com.smartrecipes.mobile.devices
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.wear.WatchAuthCoordinator
 import com.smartrecipes.shared.data.remote.DeviceSessionsDataSource
 import com.smartrecipes.shared.data.remote.dto.DeviceSessionDto
+import com.smartrecipes.shared.i18n.UiText
 import com.smartrecipes.shared.logging.AppLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.OffsetDateTime
@@ -27,7 +29,7 @@ data class ConnectedDevicesUiState(
     val isLoading: Boolean = true,
     val devices: List<DeviceRow> = emptyList(),
     /** Message ponctuel (snackbar) ; consommé par [ConnectedDevicesViewModel.messageShown]. */
-    val message: String? = null,
+    val message: UiText? = null,
     val disconnectingId: String? = null
 )
 
@@ -97,7 +99,7 @@ class ConnectedDevicesViewModel @Inject constructor(
     }.getOrNull()
 
     companion object {
-        const val MSG_LOAD_FAILED = "Impossible de charger les appareils. Vérifiez votre connexion."
-        const val MSG_REVOKE_FAILED = "La montre n'a pas pu être déconnectée. Réessayez."
+        val MSG_LOAD_FAILED = UiText.of(R.string.devices_load_failed)
+        val MSG_REVOKE_FAILED = UiText.of(R.string.devices_revoke_failed)
     }
 }

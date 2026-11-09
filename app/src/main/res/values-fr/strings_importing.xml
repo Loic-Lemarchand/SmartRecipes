@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="import_images_skipped">
+        <item quantity="one">%1$d images au plus : %2$d ignorée.</item>
+        <item quantity="other">%1$d images au plus : %2$d ignorées.</item>
+    </plurals>
+    <string name="import_image_unreadable">Une image n’a pas pu être lue.</string>
+    <string name="import_none_link">Aucune recette trouvée sur cette page.</string>
+    <string name="import_none_images">Aucune recette trouvée sur ces images.</string>
+    <string name="import_none_text">Aucune recette trouvée dans ce texte.</string>
+    <string name="import_page_unreadable">Cette page n’est pas lisible. Essayez une capture d’écran de la recette.</string>
+    <string name="import_page_unreachable">Impossible d’ouvrir cette page. Vérifiez le lien.</string>
+    <string name="import_quota">Quota d’imports atteint. Réessayez plus tard.</string>
+    <string name="import_ai_unavailable">Le service d’analyse est indisponible. Réessayez.</string>
+    <string name="import_network">Pas de connexion. Vérifiez votre réseau.</string>
+    <string name="import_invalid_link">Ce lien n’est pas valide.</string>
+    <string name="import_invalid_images">Ces images ne peuvent pas être lues.</string>
+    <string name="import_invalid_text">Ce texte ne peut pas être analysé.</string>
+    <string name="import_failed">Impossible d’importer cette recette. Réessayez.</string>
+    <string name="import_start">Lancer la cuisson</string>
+    <string name="import_reading_file">Lecture du fichier…</string>
+    <string name="import_file">Fichier de recettes</string>
+    <string name="import_file_detail">Reçu d’un proche (.smartrecipes) : sans IA, avec les photos</string>
+    <string name="import_text_too_long">Texte trop long : %1$d caractères, %2$d au maximum. Gardez le titre, les ingrédients et les étapes.</string>
+    <string name="import_hint_text">La recette cuit en arrière-plan : l’IA en tire le titre, les ingrédients et les étapes, et vous êtes prévenu quand elle est prête (au moins %1$d caractères).</string>
+    <string name="import_hint_link">La recette cuit en arrière-plan : lue sur la page, ou par l’IA si le site ne la décrit pas. Vous êtes prévenu quand elle est prête.</string>
+    <string name="import_hint_images">Jusqu’à %1$d images, dans l’ordre de la recette : pages d’un livre, fiche manuscrite, captures successives d’un site ou d’une vidéo. L’IA les lit en arrière-plan et vous prévient quand la recette est prête.</string>
+    <string name="import_source_text">Coller un texte</string>
+    <string name="import_source_text_detail">Note, message, PDF</string>
+    <string name="import_source_link">Lien web</string>
+    <string name="import_source_link_detail">Blog, site de recettes</string>
+    <string name="import_source_camera">Prendre en photo</string>
+    <string name="import_source_camera_detail">Livre, fiche, écran</string>
+    <string name="import_source_screenshots">Captures d’écran</string>
+    <string name="import_source_screenshots_detail">Galerie, %1$d au plus</string>
+    <string name="import_text_label">Texte de la recette</string>
+    <string name="import_text_placeholder">Collez ici la recette : titre, ingrédients, étapes…</string>
+    <string name="import_link_label">Lien de la recette</string>
+    <string name="import_link_invalid">Le lien doit commencer par http:// ou https://</string>
+    <string name="import_clipboard_link">Importer le lien copié ?</string>
+    <string name="yes">Oui</string>
+    <string name="import_images_count">Images · %1$d sur %2$d</string>
+    <string name="import_remove_image">Retirer l’image %1$d</string>
+    <string name="import_images_empty">Photographiez la page de la recette, ou choisissez des captures d’écran dans votre galerie.</string>
+    <string name="validation_title">Vérifiez avant d’enregistrer</string>
+    <string name="abandon">Abandonner</string>
+    <string name="validation_save">Enregistrer la recette</string>
+    <string name="validation_fallback">Analyse simplifiée (IA indisponible) : vérifiez les ingrédients et les étapes.</string>
+    <string name="validation_low_confidence">Vérifiez attentivement : l’extraction est peu fiable.</string>
+    <string name="title">Titre</string>
+    <string name="title_required">Le titre est obligatoire</string>
+    <string name="description">Description</string>
+    <string name="ingredients_count">Ingrédients · %1$d</string>
+    <string name="validation_abandon_title">Abandonner l’import ?</string>
+    <string name="changes_lost">Les modifications seront perdues.</string>
+    <string name="continue_action">Continuer</string>
+</resources>

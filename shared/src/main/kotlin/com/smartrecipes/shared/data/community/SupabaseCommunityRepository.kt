@@ -27,6 +27,7 @@ import com.smartrecipes.shared.domain.community.ReviewItem
 import com.smartrecipes.shared.domain.community.SavedCopy
 import com.smartrecipes.shared.domain.community.SearchFilters
 import com.smartrecipes.shared.domain.model.RecipeId
+import com.smartrecipes.shared.i18n.ContentDefaults
 import com.smartrecipes.shared.logging.AppLogger
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.exceptions.RestException
@@ -65,10 +66,22 @@ class SupabaseCommunityRepository(
             .let { decode(ListSerializer(MyPublicationDto.serializer()), it) }
             .firstOrNull()?.toDomain()
 
-    override suspend fun recipeVariants(recipeId: RecipeId): List<FamilyVariant> =
-        rpc("community_recipe_variants", buildJsonObject { put("p_recipe", recipeId.toString()) })
-            .let { decode(ListSerializer(FamilyVariantDto.serializer()), it) }
-            .map { it.toDomain() }
+    override suspend fun recipeVariants(recipeId: RecipeId, title: String?): List<FamilyVariant> {
+        val sentTitle = title?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TITLE)
+        val body = try {
+            rpc(VARIANTS_FUNCTION, variantsParameters(recipeId, sentTitle))
+        } catch (e: CommunityException) {
+            // Serveur sans la migration du 2026-11-09 (pas de `p_title`) : même appel sans le titre.
+            if (sentTitle == null || e.error == CommunityError.Network) throw e
+            rpc(VARIANTS_FUNCTION, variantsParameters(recipeId, title = null))
+        }
+        return decode(ListSerializer(FamilyVariantDto.serializer()), body).map { it.toDomain() }
+    }
+
+    private fun variantsParameters(recipeId: RecipeId, title: String?): JsonObject = buildJsonObject {
+        put("p_recipe", recipeId.toString())
+        if (title != null) put("p_title", title)
+    }
 
     override suspend fun setPseudo(pseudo: String): String {
         val saved = decode(
@@ -165,7 +178,8 @@ class SupabaseCommunityRepository(
                 put("p_recipe", recipeId.toString())
             }
         )
-    ).firstOrNull()?.toDomain(fallbackTitle = "Recette") ?: throw CommunityException(CommunityError.NotFound)
+    ).firstOrNull()?.toDomain(fallbackTitle = ContentDefaults.current.recipe)
+        ?: throw CommunityException(CommunityError.NotFound)
 
     override suspend fun rate(variantId: UUID, stars: Int): Rating = decode(
         ListSerializer(RatingDto.serializer()),
@@ -267,7 +281,9 @@ class SupabaseCommunityRepository(
 
     private companion object {
         const val PUBLISH_FUNCTION = "community-publish"
+        const val VARIANTS_FUNCTION = "community_recipe_variants"
         const val PUBLIC_BUCKET = "community-images"
         const val MAX_NOTE = 500
+        const val MAX_TITLE = 200
     }
 }

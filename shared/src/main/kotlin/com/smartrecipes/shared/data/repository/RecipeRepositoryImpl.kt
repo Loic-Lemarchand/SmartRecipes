@@ -145,6 +145,7 @@ class RecipeRepositoryImpl(
             cuisine = recipe.cuisine,
             imagePath = recipe.imagePath,
             thumbPath = recipe.thumbPath,
+            imageCredit = recipe.imageCredit?.encode(),
             tags = recipe.tags,
             dietFlags = recipe.dietFlags.map { it.name },
             language = recipe.language,

@@ -63,15 +63,22 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SectionLabel
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.normalization.IngredientText
+import com.smartrecipes.shared.domain.normalization.StepIngredients
 import com.smartrecipes.shared.domain.normalization.TimerDetector
+import com.smartrecipes.shared.kitchen.KitchenState
+import com.smartrecipes.shared.kitchen.KitchenTimer
+import com.smartrecipes.shared.kitchen.TimerMath
 import kotlinx.coroutines.launch
 
 object CookingPanelTestTags {
@@ -197,7 +204,7 @@ private fun PanelHeader(title: String, step: Int, count: Int, onMinimize: () -> 
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onMinimize) {
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Replier le panneau")
+            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = stringResource(R.string.cooking_collapse))
         }
         Column(Modifier.weight(1f)) {
             Text(
@@ -207,9 +214,12 @@ private fun PanelHeader(title: String, step: Int, count: Int, onMinimize: () -> 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text("Étape ${step + 1} sur $count", style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(com.smartrecipes.shared.R.string.kitchen_step_of, step + 1, count),
+                style = MaterialTheme.typography.titleMedium
+            )
         }
-        TextButton(onClick = onFinish) { Text("Arrêter") }
+        TextButton(onClick = onFinish) { Text(stringResource(R.string.stop)) }
     }
 }
 
@@ -288,9 +298,13 @@ fun TimerPill(
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         val content = if (finished) colors.onErrorContainer else colors.onSecondaryContainer
-        Text(timer.label, style = MaterialTheme.typography.labelMedium, color = content)
         Text(
-            if (finished) "Terminé" else TimerMath.formatClock(timer.remainingSeconds(now)),
+            stringResource(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber),
+            style = MaterialTheme.typography.labelMedium,
+            color = content
+        )
+        Text(
+            if (finished) stringResource(R.string.timer_done) else TimerMath.formatClock(timer.remainingSeconds(now)),
             style = MaterialTheme.typography.labelLarge,
             color = content
         )
@@ -298,7 +312,9 @@ fun TimerPill(
             IconButton(onClick = onToggle, modifier = Modifier.size(32.dp)) {
                 Icon(
                     if (timer.running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (timer.running) "Mettre en pause" else "Reprendre",
+                    contentDescription = stringResource(
+                        if (timer.running) R.string.timer_pause else R.string.timer_resume
+                    ),
                     tint = content,
                     modifier = Modifier.size(18.dp)
                 )
@@ -349,18 +365,22 @@ private fun StepPage(
                 Icon(Icons.Outlined.Timer, contentDescription = null, modifier = Modifier.size(20.dp))
                 Box(Modifier.width(8.dp))
                 Text(
-                    "Lancer le minuteur · ${TimerMath.formatClock(seconds)}",
+                    stringResource(R.string.timer_start_with, TimerMath.formatClock(seconds)),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
         }
-        val stepIngredients = recipe.ingredients.filter { step.text.contains(it.name, ignoreCase = true) }
+        // Corrigé le 2026-11-08 : ingrédients trouvés malgré pluriels, accents, « l'ail », « la crème »
+        // (StepIngredients), et toujours avec leur quantité, ajustée aux portions choisies : le texte
+        // d'origine d'un import IA ne contient souvent que le nom.
+        val stepIngredients = remember(recipe, index) { StepIngredients.inStep(step.text, recipe.ingredients) }
+        val servings = state.session?.takeIf { it.recipeId == recipe.id.toString() }?.servings
         if (stepIngredients.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionLabel("Pour cette étape")
+                SectionLabel(stringResource(R.string.cooking_for_this_step))
                 stepIngredients.forEach { ingredient ->
                     Text(
-                        ingredient.originalText ?: ingredient.name,
+                        IngredientText.line(ingredient, recipeServings = recipe.servings, requestedServings = servings),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier
@@ -397,9 +417,9 @@ private fun TimerCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     when {
-                        finished -> "Minuteur terminé !"
-                        timer.running -> "Minuteur"
-                        else -> "Minuteur en pause"
+                        finished -> stringResource(R.string.timer_finished)
+                        timer.running -> stringResource(R.string.timer)
+                        else -> stringResource(R.string.timer_paused)
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.onSurfaceVariant
@@ -413,7 +433,9 @@ private fun TimerCard(
                 FilledTonalIconButton(onClick = onToggle, modifier = Modifier.size(56.dp)) {
                     Icon(
                         if (timer.running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (timer.running) "Mettre en pause" else "Reprendre",
+                        contentDescription = stringResource(
+                            if (timer.running) R.string.timer_pause else R.string.timer_resume
+                        ),
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -435,7 +457,7 @@ private fun TimerCard(
             OutlinedButton(onClick = onStop, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
                 Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
                 Box(Modifier.width(6.dp))
-                Text(if (finished) "Arrêter l’alarme" else "Arrêter")
+                Text(stringResource(if (finished) R.string.timer_stop_alarm else R.string.stop))
             }
         }
     }
@@ -453,13 +475,21 @@ private fun PanelFooter(index: Int, count: Int, onPrevious: () -> Unit, onNext: 
             enabled = index > 0,
             modifier = Modifier.height(56.dp),
             shape = RoundedCornerShape(18.dp)
-        ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Étape précédente") }
+        ) {
+            Icon(
+                Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.cooking_previous_step)
+            )
+        }
         Button(
             onClick = { if (isLast) onDone() else onNext() },
             modifier = Modifier.weight(1f).height(56.dp).testTag(CookingPanelTestTags.NEXT),
             shape = RoundedCornerShape(18.dp)
         ) {
-            Text(if (isLast) "Terminer la recette" else "Étape suivante", style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(if (isLast) R.string.cooking_finish_recipe else R.string.cooking_next_step),
+                style = MaterialTheme.typography.labelLarge
+            )
             if (!isLast) {
                 Box(Modifier.width(8.dp))
                 Icon(

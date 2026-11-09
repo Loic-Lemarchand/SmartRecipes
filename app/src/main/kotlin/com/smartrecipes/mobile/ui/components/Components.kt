@@ -42,9 +42,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.photos.RecipeImageLoader
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.mobile.ui.theme.Tint
@@ -100,7 +102,11 @@ fun ScreenHeader(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         onBack?.let {
-            CircleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Retour", onClick = it)
+            CircleIconButton(
+                Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.back),
+                onClick = it
+            )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             subtitle?.let {
@@ -286,9 +292,10 @@ fun EmptyState(
     }
 }
 
-/** « 35 min », « 1 h », « 1 h 15 ». */
+/** « 35 min », « 1 h », « 1 h 15 » (format de la langue courante). */
+@Composable
 fun formatDuration(minutes: Int): String = when {
-    minutes < 60 -> "$minutes min"
-    minutes % 60 == 0 -> "${minutes / 60} h"
-    else -> "${minutes / 60} h ${(minutes % 60).toString().padStart(2, '0')}"
+    minutes < 60 -> stringResource(R.string.duration_minutes, minutes)
+    minutes % 60 == 0 -> stringResource(R.string.duration_hours, minutes / 60)
+    else -> stringResource(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
 }

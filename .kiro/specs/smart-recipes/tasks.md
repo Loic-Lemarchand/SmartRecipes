@@ -453,4 +453,80 @@
 
       Pas encore couvert par les parcours : publication et vérification dans la Communauté, montre, session expirée.
       Outil d'essai (S1, S2) : propriétés Gradle `-PSUPABASE_URL` / `-PSUPABASE_ANON_KEY`, HTTP vers `localhost` en débogage seulement, `http://` gardé par `SupabaseClientFactory.normalizeUrl` ; `seed.sql` corrigé (jetons GoTrue à `''`, sinon connexion impossible).
+
+## Bloc 20 — « Mon frigo » suit le compte (demandé le 2026-11-05)
+
+- [ ] F1. « Mon frigo » enregistré dans le compte : effacé du téléphone à la déconnexion, retrouvé à la connexion suivante (y compris sur un autre appareil).
+      Files: `supabase/migrations/20261105000002_fridge_items.sql`, `supabase/tests/fridge_items.test.sql`, `shared/.../data/repository/AccountRepositories.kt`, `shared/.../data/local/SmartRecipesDatabase.kt`, `app/.../fridge/*`, `app/.../auth/AuthRepositoryImpl.kt`, tests
+      **État (2026-11-05) :** Fait, compilé et testé (JVM), non vérifié sur appareil ; migration NON déployée et test pgTAP non lancé (pas de Docker sur ce PC).
+      - Colonne `user_preferences.fridge_items` (200 aliments au plus), distincte de `pantry_staples` qui retire des produits des listes de courses.
+      - Room version 2 (`MIGRATION_1_2`, colonne `fridge_items`) ; `PreferencesRepository.updateFridge` lit et écrit dans la même transaction ; chaque UPSERT reprend les valeurs de la ligne locale qu'il ne change pas (la file ne garde que le dernier UPSERT d'une ligne).
+      - Déconnexion : l'ancienne liste du téléphone est versée dans le compte, push borné à 5 s, puis `clearLocalCopy()` (ligne locale supprimée, curseur `user_preferences` remis à zéro pour que le pull suivant la relise).
+      - Ordre de mise en production : la migration AVANT l'application (l'application lit `fridge_items` ; sans la colonne, le pull des préférences échoue).
+      Tests : `PreferencesFridgeRoomTest`, `DatabaseMigrationTest`, `FridgeEntriesTest`, `fridge_items.test.sql`.
+
+## Bloc 21 — Montre autonome et cuisine partagée (demandé le 2026-11-06)
+
+- [ ] W1. La montre fonctionne sans l'application téléphone (recettes, favoris, courses, cuisine) et partage en direct avec le téléphone la recette en cours, l'étape et les minuteurs. Avance les tâches 45 et 46.
+      Files: `shared/.../kitchen/*` (`KitchenEngine`, `KitchenTimers`, `KitchenSync`, `KitchenDataLayerBridge`), `shared/.../data/sync/SyncTable.kt` (`PulledTables`), `shared/.../data/local/dao/RecipeDao.kt`, `app/.../cooking/CookingSessionManager.kt`, `app/.../wear/PhoneKitchenSync.kt`, `wear/.../{cooking,sync,ui}/*`, `wear/.../MainActivity.kt`, manifestes, tests
+      **État (2026-11-06) :** Fait ; montre vérifiée sur une Pixel Watch 4 (sync autonome de 48 recettes, fiche, cuisine, minuteur et service, reprise après redémarrage, courses). Échange en direct avec le téléphone non vérifié sur appareils (nouvelle application téléphone à installer, qui demande d'abord la migration F1).
+      - Moteur de cuisine commun téléphone/montre (`KitchenEngine`) : chaque changement porte une révision (ms) ; chaque appareil publie son état dans la Data Layer (`/kitchen/state`, un élément par appareil) et adopte celui de l'autre s'il est plus récent (le dernier geste gagne, pas d'écho, état de plus de 12 h ignoré). Remplace `/cooking/state` + `/cooking/command` (téléphone maître).
+      - Sans l'autre appareil : chacun cuisine seul ; l'étape reste partagée par `user_recipe_state` (carte « Reprendre » à l'accueil de la montre).
+      - Montre : sync Supabase propre (au lancement, au retour au premier plan, push dès qu'une écriture est en file) ; tables tirées limitées à recettes, collections, courses, états et `cook_events` (pas `user_preferences`).
+      - Écrans : accueil (en cours / reprendre, mes recettes, favoris, réalisées récemment, courses), liste, fiche compacte (favori, ingrédients cochables, étapes, « Cuisiner »), mode cuisine (écran allumé, minuteur d'étape, préc./suiv., terminer), liste de courses cochable. Navigation par pile + balayage retour.
+      - Minuteurs montre : service de premier plan `specialUse`, vibration toutes les 5 s pendant 60 s au plus, notification de fin (autorisation demandée après la connexion).
+      - Correctif commun : `RecipeDao.observeAll/observeById` suivent aussi `ingredients` et `steps` (au premier sync, la fiche restait vide).
+      - Reste : recherche vocale, collections, mode ambiant, couronne en pagination, Tile et complication (tâches 45 à 47).
+      Tests : `KitchenEngineSyncTest`.
+- [ ] W2. Montre : démarrage rapide, cuisine lancée sur le téléphone, minuteurs lisibles (demandé le 2026-11-07).
+      Files: `wear/build.gradle.kts`, `wear/.../SmartRecipesWearApp.kt`, `wear/.../MainActivity.kt`, `wear/.../cooking/{WatchCookingNotifier,WatchCookingScreen}.kt`, manifeste montre
+      **État (2026-11-07) :** Fait ; démarrage et notification vérifiés sur la Pixel Watch 4, réception d'une recette lancée sur le téléphone non encore vérifiée (application téléphone à mettre à jour).
+      - Démarrage : 8 s → 0,8–1,3 s (build `localRelease`). `kotlin-reflect` (tiré par postgrest-kt) retiré de la montre : il faisait passer chaque `typeOf` de Ktor par la réflexion complète (~3,5 s). Client Supabase et clé Tink construits hors du thread principal, dès le démarrage du processus.
+      - Build `localRelease` : release (non débogable) signée avec la clé de debug, installable par-dessus le build debug.
+      - Recette lancée sur le téléphone, application montre fermée : notification « Cuisine en cours » (titre, étape, texte de l'étape), mise à jour à chaque étape sans nouvelle alerte ; montre en veille : ouverture directe du mode cuisine (intention plein écran).
+      - Minuteurs : carte avec anneau de progression, grand décompte, boutons icônes (pause, +1 min, arrêt), rouge une fois terminé.
+- [ ] I1. Image d'une recette au choix : dessin de l'IA ou photo libre de droits (demandé le 2026-11-07).
+      Files: `app/.../photos/{FreeImages,CoverChoice,RecipePhotos}.kt`, `app/.../detail/{FreeImagePicker,RecipeExtras,RecipeDetailScreen,RecipeDetailViewModel}.kt`, `app/.../account/{AccountScreen,CoverSetting}.kt`, `app/.../kitchen/Kitchen.kt`, tests
+      **État (2026-11-07) :** Fait, tests et `check` verts ; non vérifié sur le téléphone.
+      - Photos uniquement CC0 ou domaine public (Openverse, sans clé d'API, 20 résultats par page au plus en anonyme). Seuls les mots de recherche partent vers Openverse.
+      - Titre français traduit en mots anglais (dictionnaire culinaire, expressions comme « pommes de terre »), puis requête raccourcie jusqu'à trouver des images ; recherche modifiable.
+      - Fiche : « Photo libre de droits » dans la feuille Photo et en raccourci sur une recette sans image (à côté de « Illustrer ») ; grille, puis confirmation avec auteur et licence.
+      - Compte › Recettes : image d'office des imports sans photo, « Photo libre de droits » (par défaut, coût de l'IA) ou « Dessin IA » (repli sur le dessin si rien n'est trouvé, en IA avancée).
+      - Mots-clés (2026-11-07, après retour : « traduction catastrophique ») : `recipe-ai` action `keywords` (Gemini, d'après le titre et les ingrédients, sens du plat et non mot à mot) ; dictionnaire local seulement en repli (hors ligne, quota). La grille fusionne la requête précise et la générale (jusqu'à 40 photos) ; « Plus de photos » charge la page suivante ; une recherche saisie en français passe aussi par le dictionnaire. Déploiement de `recipe-ai` à faire (accord du propriétaire).
+      Tests : `FoodQueryTest`, `recipe-ai.test.ts` (keywords).
+- [ ] L1. Application en anglais et en français, prête pour d'autres langues (demandé le 2026-11-07).
+      Files: `shared/.../i18n/{AppLanguage,UiText,ContentDefaults}.kt`, `res/values*/strings_*.xml` (shared, app, wear), `res/xml/locales_config.xml`, `app/.../account/LanguageSetting.kt`, tous les écrans
+      **État (2026-11-07) :** Fait, `check` vert ; non vérifié sur appareils.
+      - Anglais dans `values/` (repli de toute langue non traduite), français dans `values-fr/` ; un fichier par domaine (`strings_detail.xml`, `strings_community.xml`…). ~1 000 textes extraits (téléphone, montre, module partagé), pluriels en `<plurals>`, dates et heures au format de la langue.
+      - Messages produits hors de l'écran (ViewModel, worker, logique partagée) : `UiText` (ressource + arguments), résolu à l'affichage dans la langue courante.
+      - Langue choisie dans Réglages › Langue (langue du téléphone, English, Français) : langue par application d'Android 13+ (aussi dans Paramètres › Langues des applications), `attachBaseContext` avant.
+      - Contenu demandé au serveur (recettes analysées ou inventées, réponses de l'IA, étiquettes, rangement des courses) dans la langue de l'application (`AppLocale.contentLanguage`) ; quantités et unités aussi (« 1.5 kg », « 2 tbsp », « of flour »). Textes enregistrés (« Sans titre », « Ma liste »…) : `ContentDefaults`.
+      - Ajouter une langue : voir l'en-tête de `AppLanguage` (entrée, `values-xx/`, `locales_config.xml`, `locale` acceptés côté serveur).
+      - Reste : la montre suit sa propre langue système (pas de synchronisation du choix du téléphone) ; l'analyse locale de secours (`LocalRecipeTextParser`) reste pensée pour le français.
+      Tests : `CommunityMessagesTest` (fr/en, Robolectric), `QuantityFormatterTest` (anglais).
+
+## Bloc 22 — Coût de l'IA, sans compte, application légère (demandé le 2026-11-07)
+
+- [ ] C1. Coût de l'IA mesuré et réduit ; DeepSeek possible pour les tâches texte.
+      Files: `supabase/functions/_shared/{ai,usage,deepseek,gemini,gemini-image}.ts`, `supabase/migrations/20261107000001_ai_cost.sql`, tous les appelants de l'IA
+      **État (2026-11-07) :** Code fait ; tests Deno verts (88) ; migration et fonctions déployées en production le 2026-11-07.
+      - Chaque appel passe par `callAiJson` : niveau `light` (Flash-Lite) pour étiquettes, questions, enrichissement, nutrition, mots-clés, courses, dessin SVG ; `standard` (Flash) pour l'analyse, l'invention, le frigo, la relecture Communauté. Modèles découverts plus récents (plus chers) en dernier recours.
+      - Jetons et coût estimé enregistrés dans `ai_usage` (vue `ai_cost_per_user_month`, purge planifiée) ; illustrations IA limitées à `AI_DAILY_IMAGE_LIMIT` (3/jour, SVG au-delà).
+      - DeepSeek (`deepseek-v4-flash`) inactif tant que le propriétaire n'a pas ajouté `DEEPSEEK_API_KEY` ; repli ou choix via `AI_TEXT_PROVIDER`.
+      - Estimation : ~0,12 $/mois pour un utilisateur occasionnel, ~0,45–0,50 $ pour un régulier ; les illustrations font ~2/3 du coût.
+- [ ] G1. Application utilisable sans compte (invité).
+      Files: `app/.../auth/{AuthRepositoryImpl,AccountPrompt}.kt`, `ui/navigation/Navigation.kt`, `account/AccountScreen.kt`, `supabase/functions/merge-guest/`, `supabase/migrations/20261107000002_guest_mode.sql`, `supabase/config.toml`
+      **État (2026-11-07) :** Code fait, `check` vert ; non vérifié sur téléphone ; migration et fonctions déployées en production le 2026-11-07 ; connexion anonyme activée en production le 2026-11-07.
+      - Au premier lancement, connexion anonyme Supabase en arrière-plan ; bibliothèque, imports, Communauté (lecture), courses, frigo, cuisine sans compte. IA : 5 appels/jour pour un invité (20 avec compte).
+      - Compte demandé (`AccountPrompt`) pour publier, noter, signaler, relier une montre ; refusé aussi côté serveur (`ACCOUNT_REQUIRED`).
+      - Connexion depuis l'invité : `merge-guest` transfère recettes, photos, courses et frigo vers le compte, puis la copie locale est relue. Déconnexion : nouvel invité. Invités inactifs supprimés après 180 jours.
+- [ ] O1. Photos de recette lues sur le téléphone (ML Kit, modèle fourni par les services Google Play).
+      Files: `app/.../importing/OnDeviceOcr.kt`, `kitchen/Kitchen.kt`
+      **État (2026-11-07) :** Fait, `check` vert ; non vérifié sur téléphone.
+      - Texte net (≥ 120 caractères, 6 lignes, surtout des lettres) : import par le texte, photos jamais envoyées ; sinon (manuscrit, flou, pas de services Google Play) : analyse des images par l'IA comme avant. Le frigo reste sur l'IA (ML Kit ne reconnaît pas les aliments).
+      Tests : `OcrQualityTest`.
+- [ ] R1. Téléchargement plus léger : R8 (code et ressources) sur `release` et `localRelease`, téléphone et montre.
+      **État (2026-11-07) :** Téléphone 27,8 Mo (debug) → 5,1 Mo ; montre 52 Mo → 5,1 Mo, vérifiée sur la montre. Release téléphone non vérifiée sur appareil. Reste : publier en App Bundle.
+- [ ] F2. « Mon frigo » : bouton « Essayer avec une photo d'exemple » (`assets/fridge_example.jpg`, masqué tant que la photo n'est pas fournie par le propriétaire).
+- [ ] E1. Envoyer la liste de courses à une enseigne (Leclerc, Auchan, U…) : reporté par le propriétaire.
 ```

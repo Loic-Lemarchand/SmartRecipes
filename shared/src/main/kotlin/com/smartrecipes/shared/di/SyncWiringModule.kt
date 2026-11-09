@@ -6,6 +6,7 @@ import com.smartrecipes.shared.data.local.dao.PendingWriteDao
 import com.smartrecipes.shared.data.sync.MergeApplier
 import com.smartrecipes.shared.data.sync.PostgrestRemoteGateway
 import com.smartrecipes.shared.data.sync.PulledRowCache
+import com.smartrecipes.shared.data.sync.PulledTables
 import com.smartrecipes.shared.data.sync.PushRunner
 import com.smartrecipes.shared.data.sync.Pusher
 import com.smartrecipes.shared.data.sync.RemoteGateway
@@ -50,20 +51,20 @@ object SyncWiringModule {
     @Singleton
     fun provideMergeApplier(db: SmartRecipesDatabase, cache: PulledRowCache): MergeApplier = RoomMergeApplier(db, cache)
 
-    /** `device_sessions` n'est pas tirée : l'écran « Appareils connectés » la lit en direct. */
     @Provides
     @Singleton
     fun provideSyncEngine(
         gateway: RemoteGateway,
         applier: MergeApplier,
         cursors: SyncCursorStore,
-        pushRunner: PushRunner
+        pushRunner: PushRunner,
+        pulled: PulledTables
     ): SyncEngine = SyncEngine(
         gateway = gateway,
         applier = applier,
         cursors = cursors,
         pusher = Pusher { pushRunner.runOnce() },
-        tables = SyncTable.pullOrder - SyncTable.DEVICE_SESSIONS
+        tables = SyncTable.pullOrder.filter { it in pulled.tables }
     )
 
     @Provides

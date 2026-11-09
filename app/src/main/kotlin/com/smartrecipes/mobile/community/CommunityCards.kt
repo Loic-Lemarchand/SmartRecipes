@@ -18,9 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.photos.communityImage
 import com.smartrecipes.mobile.ui.components.RecipeThumb
 import com.smartrecipes.mobile.ui.components.formatDuration
@@ -29,12 +32,13 @@ import java.util.Locale
 
 /** « ★ 4,5 (12) », vide sans note. */
 fun starsLabel(average: Double?, count: Int): String =
-    average?.takeIf { count > 0 }?.let { "★ ${"%.1f".format(Locale.FRENCH, it)} ($count)" }.orEmpty()
+    average?.takeIf { count > 0 }?.let { "★ ${"%.1f".format(Locale.getDefault(), it)} ($count)" }.orEmpty()
 
+@Composable
 fun authorLabel(pseudo: String?, mine: Boolean = false): String = when {
-    mine -> "par vous"
-    pseudo != null -> "par @$pseudo"
-    else -> "Auteur supprimé"
+    mine -> stringResource(R.string.community_by_you)
+    pseudo != null -> stringResource(R.string.community_by, "@$pseudo")
+    else -> stringResource(R.string.community_author_deleted)
 }
 
 /** Petite pastille (Officielle, Vérifiée, Non vérifiée). */
@@ -55,9 +59,17 @@ fun CommunityBadge(text: String, background: Color, content: Color) {
 fun VerifiedBadge(verified: Boolean) {
     val colors = MaterialTheme.colorScheme
     if (verified) {
-        CommunityBadge("Vérifiée", colors.secondaryContainer, colors.onSecondaryContainer)
+        CommunityBadge(
+            stringResource(R.string.community_badge_verified),
+            colors.secondaryContainer,
+            colors.onSecondaryContainer
+        )
     } else {
-        CommunityBadge("Non vérifiée", colors.surfaceContainerHigh, colors.onSurfaceVariant)
+        CommunityBadge(
+            stringResource(R.string.community_badge_unverified),
+            colors.surfaceContainerHigh,
+            colors.onSurfaceVariant
+        )
     }
 }
 
@@ -140,4 +152,6 @@ fun CommunityResultRow(card: CommunityCard, onClick: () -> Unit, modifier: Modif
     }
 }
 
-fun variantsLabel(count: Int): String = if (count > 1) "$count variantes" else ""
+@Composable
+fun variantsLabel(count: Int): String =
+    if (count > 1) pluralStringResource(R.plurals.community_variants, count, count) else ""

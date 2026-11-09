@@ -21,8 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.smartrecipes.mobile.R
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeId
 
@@ -60,7 +63,7 @@ fun RecipePickerSheet(
             )
             if (recipes.isEmpty()) {
                 Text(
-                    "Aucune recette dans la bibliothèque pour l’instant.",
+                    stringResource(R.string.picker_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 24.dp)
@@ -113,7 +116,7 @@ private fun PickerRow(recipe: Recipe, checked: Boolean, onToggle: () -> Unit) {
             )
             recipe.servings?.let {
                 Text(
-                    if (it > 1) "$it personnes" else "$it personne",
+                    pluralStringResource(R.plurals.servings_long, it, it),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

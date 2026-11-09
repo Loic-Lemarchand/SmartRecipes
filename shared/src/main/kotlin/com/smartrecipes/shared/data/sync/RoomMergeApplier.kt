@@ -242,6 +242,7 @@ object PulledEntities {
         smartCollectionsEnabled = dto.smartCollectionsEnabled,
         clipboardImportEnabled = clipboardImportEnabled,
         updatedAt = TimeMapping.isoToMillis(dto.updatedAt),
-        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt)
+        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt),
+        fridgeItems = dto.fridgeItems
     )
 }

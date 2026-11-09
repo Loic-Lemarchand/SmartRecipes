@@ -34,6 +34,7 @@ function recipe(overrides: Partial<PrivateRecipe> = {}): PrivateRecipe {
     source_name: null,
     image_path: `${USER}/${RECIPE_ID}/photo.webp`,
     thumb_path: `${USER}/${RECIPE_ID}/photo_thumb.webp`,
+    image_credit: JSON.stringify({ source: "OWN" }),
     updated_at: "2026-11-04T10:00:00.000Z",
     ...overrides,
   };
@@ -51,6 +52,7 @@ const STEPS: PrivateStep[] = [
 
 interface FakeState {
   pseudo: string | null;
+  suspended: boolean;
   recipe: PrivateRecipe | null;
   ingredients: PrivateIngredient[];
   steps: PrivateStep[];
@@ -66,6 +68,7 @@ interface FakeState {
 function fakeBackend(overrides: Partial<FakeState> = {}) {
   const state: FakeState = {
     pseudo: "alice",
+    suspended: false,
     recipe: recipe(),
     ingredients: INGREDIENTS,
     steps: STEPS,
@@ -81,6 +84,7 @@ function fakeBackend(overrides: Partial<FakeState> = {}) {
   const calls = { copies: [] as [string, string][], removed: [] as string[], submits: [] as SubmitArgs[], candidateQueries: [] as string[] };
   const backend: PublishBackend = {
     pseudo: () => Promise.resolve(state.pseudo),
+    suspended: () => Promise.resolve(state.suspended),
     recipe: (userId, id) => Promise.resolve(state.recipe && state.recipe.owner_id === userId && state.recipe.id === id ? state.recipe : null),
     ingredients: () => Promise.resolve(state.ingredients),
     steps: () => Promise.resolve(state.steps),
@@ -267,6 +271,38 @@ Deno.test("photo : jamais le fichier d'un autre ; échec de copie toléré ; net
   await rejectsWith("PUBLISH_LIMIT", () =>
     handlePublish(input, { backend: race.backend, userId: USER, geminiHttp: gemini([goodReview()]).http, newId: () => "zz" }));
   assertEquals(race.calls.removed, ["v/zz.webp", "v/zz_thumb.webp"]);
+});
+
+Deno.test("droits des photos : site, reçue ou inconnue gardée privée ; photo libre créditée", async () => {
+  for (const credit of [JSON.stringify({ source: "WEB", url: "https://site.example/p.jpg" }), null, "pas du json"]) {
+    const web = fakeBackend({ recipe: recipe({ image_credit: credit }) });
+    const out = await handlePublish(input, { backend: web.backend, userId: USER, geminiHttp: gemini([goodReview()]).http });
+    assertEquals(web.calls.copies, [], `photo copiée pour ${credit}`);
+    assertEquals(out.image, false);
+    assertEquals(out.image_withheld, "PHOTO_RIGHTS");
+    assertEquals(web.calls.submits.length, 1, "la recette est publiée sans la photo");
+  }
+
+  const free = fakeBackend({
+    recipe: recipe({ image_credit: JSON.stringify({ source: "FREE", author: "Ann", license: "cc0", url: "https://x.example/i.jpg" }) }),
+  });
+  const out = await handlePublish(input, { backend: free.backend, userId: USER, geminiHttp: gemini([goodReview()]).http });
+  assert(out.image);
+  assertEquals(out.image_withheld, null);
+  assertEquals(free.calls.submits[0].content.image_credit, { author: "Ann", license: "cc0", url: "https://x.example/i.jpg" });
+
+  const ai = fakeBackend({ recipe: recipe({ image_credit: JSON.stringify({ source: "AI" }) }) });
+  await handlePublish(input, { backend: ai.backend, userId: USER, geminiHttp: gemini([goodReview()]).http });
+  assertEquals(ai.calls.copies.length, 2);
+  assertEquals(ai.calls.submits[0].content.image_credit, undefined);
+});
+
+Deno.test("compte suspendu : refusé avant l'IA", async () => {
+  const { backend, calls } = fakeBackend({ suspended: true });
+  const { http, prompts } = gemini([goodReview()]);
+  await rejectsWith("SUSPENDED", () => handlePublish(input, { backend, userId: USER, geminiHttp: http }));
+  assertEquals(prompts.length, 0);
+  assertEquals(calls.submits.length, 0);
 });
 
 Deno.test("Gemini indisponible : rien n'est soumis", async () => {

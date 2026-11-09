@@ -61,18 +61,25 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.community.PseudoDialog
+import com.smartrecipes.mobile.community.photoCredit
 import com.smartrecipes.mobile.cooking.CookingPanel
 import com.smartrecipes.mobile.cooking.KitchenControlsViewModel
 import com.smartrecipes.mobile.files.DeleteRecipeDialog
 import com.smartrecipes.mobile.files.ExportSheet
 import com.smartrecipes.mobile.files.RecipeFileActionsViewModel
 import com.smartrecipes.mobile.files.RecipeMoreMenu
+import com.smartrecipes.mobile.safety.AiResultKind
+import com.smartrecipes.mobile.safety.ReportAiButton
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.MetaTile
 import com.smartrecipes.mobile.ui.components.PrimaryButton
@@ -82,6 +89,7 @@ import com.smartrecipes.mobile.ui.components.SecondaryButton
 import com.smartrecipes.mobile.ui.components.SectionLabel
 import com.smartrecipes.mobile.ui.components.formatDuration
 import com.smartrecipes.shared.domain.model.Difficulty
+import com.smartrecipes.shared.domain.model.ImageSource
 import com.smartrecipes.shared.domain.model.Ingredient
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.UnitSystem
@@ -113,26 +121,30 @@ fun RecipeDetailScreen(
     val heavyAi by viewModel.heavyAi.collectAsStateWithLifecycle()
     val favorite by viewModel.favorite.collectAsStateWithLifecycle()
     val photoBusy by viewModel.photoBusy.collectAsStateWithLifecycle()
+    val freeImages by viewModel.freeImages.collectAsStateWithLifecycle()
     val illustrating by viewModel.illustrating.collectAsStateWithLifecycle()
     val nutrition by viewModel.nutrition.collectAsStateWithLifecycle()
     val enriching by viewModel.enriching.collectAsStateWithLifecycle()
+    val analyzedLocally by viewModel.analyzedLocally.collectAsStateWithLifecycle()
+    val improving by viewModel.improving.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
     LaunchedEffect(message) {
         message?.let {
-            snackbar.showSnackbar(it)
+            snackbar.showSnackbar(it.resolve(context))
             viewModel.consumeMessage()
         }
     }
     LaunchedEffect(communityMessage) {
         communityMessage?.let {
-            snackbar.showSnackbar(it)
+            snackbar.showSnackbar(it.resolve(context))
             community.consumeMessage()
         }
     }
     LaunchedEffect(fileState.message) {
         fileState.message?.let {
-            snackbar.showSnackbar(it)
+            snackbar.showSnackbar(it.resolve(context))
             fileActions.consumeMessage()
         }
     }
@@ -195,15 +207,28 @@ fun RecipeDetailScreen(
                         )
                         if (photoBusy) {
                             PhotoBusyOverlay(ai = illustrating)
-                        } else if (!hasPhoto && heavyAi) {
-                            IllustrateShortcut(
+                        } else if (!hasPhoto) {
+                            CoverShortcuts(
+                                heavyAi = heavyAi,
                                 onIllustrate = viewModel::illustrate,
+                                onFreePhoto = viewModel::openFreeImages,
                                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 44.dp)
                             )
                         }
                     }
                 }
                 item { Summary(r, modifier = Modifier.offset(y = (-28).dp)) }
+                if (analyzedLocally) {
+                    item {
+                        LocalAnalysisCard(
+                            improving = improving,
+                            onImprove = viewModel::improveWithAi,
+                            modifier = Modifier.offset(
+                                y = (-20).dp
+                            ).padding(horizontal = ScreenPadding, vertical = 4.dp)
+                        )
+                    }
+                }
                 if (heavyAi) {
                     item {
                         AiToolsCard(
@@ -255,9 +280,9 @@ fun RecipeDetailScreen(
                     item {
                         Text(
                             if (tab == DetailTab.INGREDIENTS) {
-                                "Aucun ingrédient pour l’instant."
+                                stringResource(R.string.detail_no_ingredients)
                             } else {
-                                "Aucune étape pour l’instant."
+                                stringResource(R.string.detail_no_steps)
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -268,13 +293,14 @@ fun RecipeDetailScreen(
                 r.sourceName?.let { source ->
                     item {
                         Text(
-                            "Source : $source",
+                            stringResource(R.string.detail_source, source),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 16.dp)
                         )
                     }
                 }
+                item { ProvenanceLine(r, modifier = Modifier.padding(horizontal = ScreenPadding)) }
                 item {
                     CommunityCard(
                         state = communityState,
@@ -288,7 +314,7 @@ fun RecipeDetailScreen(
             }
             CircleIconButton(
                 Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Retour",
+                contentDescription = stringResource(R.string.back),
                 onClick = onBack,
                 bordered = false,
                 modifier = Modifier
@@ -297,7 +323,7 @@ fun RecipeDetailScreen(
             )
             CircleIconButton(
                 if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = if (favorite) "Retirer des favoris" else "Ajouter aux favoris",
+                contentDescription = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
                 onClick = viewModel::toggleFavorite,
                 bordered = false,
                 contentColor = if (favorite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
@@ -308,7 +334,7 @@ fun RecipeDetailScreen(
             )
             CircleIconButton(
                 Icons.Outlined.CameraAlt,
-                contentDescription = "Photo de la recette",
+                contentDescription = stringResource(R.string.photo_sheet_title),
                 onClick = { photoSheet = true },
                 bordered = false,
                 modifier = Modifier
@@ -318,7 +344,7 @@ fun RecipeDetailScreen(
             )
             CircleIconButton(
                 Icons.Rounded.Edit,
-                contentDescription = "Modifier la recette",
+                contentDescription = stringResource(R.string.detail_edit),
                 onClick = { onEdit(r.id.toString()) },
                 bordered = false,
                 modifier = Modifier
@@ -356,7 +382,18 @@ fun RecipeDetailScreen(
             onTakePhoto = takePhoto,
             onPick = pickPhoto,
             onIllustrate = viewModel::illustrate,
+            onFreePhoto = viewModel::openFreeImages,
             onRemove = viewModel::removePhoto
+        )
+    }
+    freeImages?.let { state ->
+        FreeImagePickerSheet(
+            state = state,
+            thumbnail = viewModel::freeThumbnail,
+            onSearch = viewModel::searchFreeImages,
+            onPick = viewModel::useFreeImage,
+            onMore = viewModel::moreFreeImages,
+            onDismiss = viewModel::closeFreeImages
         )
     }
 
@@ -400,7 +437,7 @@ private fun CookingActions(
     val resumeStep = (liveStep ?: savedStep)?.takeIf { count > 0 }?.coerceIn(0, count - 1)
     if (resumeStep == null) {
         PrimaryButton(
-            "Commencer la cuisine",
+            stringResource(R.string.detail_start_cooking),
             onClick = { onStart(0) },
             enabled = count > 0,
             icon = Icons.Rounded.PlayArrow,
@@ -409,9 +446,9 @@ private fun CookingActions(
         return
     }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SecondaryButton("Recommencer", onClick = { onStart(0) })
+        SecondaryButton(stringResource(R.string.detail_restart), onClick = { onStart(0) })
         PrimaryButton(
-            "Reprendre · étape ${resumeStep + 1}/$count",
+            stringResource(R.string.detail_resume_step, resumeStep + 1, count),
             onClick = { if (liveStep != null) onResumeLive() else onStart(resumeStep) },
             icon = Icons.Rounded.PlayArrow,
             modifier = Modifier.weight(1f)
@@ -431,7 +468,7 @@ private fun Summary(r: Recipe, modifier: Modifier = Modifier) {
     ) {
         val origin = listOfNotNull(
             r.sourceName,
-            r.cookedCount.takeIf { it > 0 }?.let { if (it == 1) "cuisinée 1 fois" else "cuisinée $it fois" }
+            r.cookedCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.detail_cooked_times, it, it) }
         ).joinToString(" · ")
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (origin.isNotEmpty()) {
@@ -445,12 +482,12 @@ private fun Summary(r: Recipe, modifier: Modifier = Modifier) {
             TagsRow(r, modifier = Modifier.padding(top = 4.dp))
         }
         val tiles = listOfNotNull(
-            r.prepTimeMin?.let { "Préparation" to formatDuration(it) },
-            r.cookTimeMin?.let { "Cuisson" to formatDuration(it) },
+            r.prepTimeMin?.let { stringResource(R.string.time_prep) to formatDuration(it) },
+            r.cookTimeMin?.let { stringResource(R.string.time_cook) to formatDuration(it) },
             r.totalTimeMin
                 ?.takeIf { r.prepTimeMin == null && r.cookTimeMin == null }
-                ?.let { "Durée" to formatDuration(it) },
-            r.difficulty?.let { "Difficulté" to difficultyLabel(it) }
+                ?.let { stringResource(R.string.time_total) to formatDuration(it) },
+            r.difficulty?.let { stringResource(R.string.difficulty) to stringResource(difficultyLabel(it)) }
         )
         if (tiles.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -484,8 +521,12 @@ private fun TabsAndServings(
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .padding(4.dp)
         ) {
-            Segment("Ingrédients", selected = tab == DetailTab.INGREDIENTS) { onTab(DetailTab.INGREDIENTS) }
-            Segment("Étapes · $stepsCount", selected = tab == DetailTab.STEPS) { onTab(DetailTab.STEPS) }
+            Segment(stringResource(R.string.detail_tab_ingredients), selected = tab == DetailTab.INGREDIENTS) {
+                onTab(DetailTab.INGREDIENTS)
+            }
+            Segment(stringResource(R.string.detail_tab_steps, stepsCount), selected = tab == DetailTab.STEPS) {
+                onTab(DetailTab.STEPS)
+            }
         }
         Box(Modifier.weight(1f))
         if (servings > 0) {
@@ -498,17 +539,21 @@ private fun TabsAndServings(
                 IconButton(onClick = { onServings(servings - 1) }, modifier = Modifier.size(40.dp)) {
                     Icon(
                         Icons.Rounded.Remove,
-                        contentDescription = "Moins de personnes",
+                        contentDescription = stringResource(R.string.detail_fewer_servings),
                         modifier = Modifier.size(18.dp)
                     )
                 }
                 Text(
-                    "$servings pers.",
+                    pluralStringResource(R.plurals.servings_short, servings, servings),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.widthIn(min = 52.dp)
                 )
                 IconButton(onClick = { onServings(servings + 1) }, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Plus de personnes", modifier = Modifier.size(18.dp))
+                    Icon(
+                        Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.detail_more_servings),
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
         }
@@ -627,10 +672,57 @@ private fun StepRow(number: Int, text: String, timerSeconds: Int?) {
     }
 }
 
-private fun difficultyLabel(d: Difficulty): String = when (d) {
-    Difficulty.EASY -> "Facile"
-    Difficulty.MEDIUM -> "Moyenne"
-    Difficulty.HARD -> "Difficile"
+private fun difficultyLabel(d: Difficulty): Int = when (d) {
+    Difficulty.EASY -> R.string.difficulty_easy
+    Difficulty.MEDIUM -> R.string.difficulty_medium
+    Difficulty.HARD -> R.string.difficulty_hard
 }
 
 private const val MAX_SERVINGS = 50
+
+/**
+ * Provenance montrée sous la recette : crédit d'une photo libre, mention d'une illustration ou d'une
+ * recette de l'IA, avec « Signaler ce résultat » (règle Google Play sur le contenu généré par l'IA).
+ */
+@Composable
+private fun ProvenanceLine(r: Recipe, modifier: Modifier = Modifier) {
+    val credit = r.imageCredit
+    val invented = r.sourceName?.let { it.contains("Invented", true) || it.contains("Inventée", true) } == true
+    val hasPhoto = r.imagePath != null || r.thumbPath != null
+    Column(modifier) {
+        if (hasPhoto && credit?.source == ImageSource.FREE) {
+            Text(
+                photoCredit(credit.author, credit.license, credit.url),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (hasPhoto && credit?.source == ImageSource.AI) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.ai_illustration_label),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                ReportAiButton(AiResultKind.ILLUSTRATION, excerpt = r.title, recipeId = r.id)
+            }
+        }
+        if (invented) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.ai_recipe_label),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                ReportAiButton(
+                    AiResultKind.RECIPE,
+                    excerpt = (listOf(r.title) + r.ingredients.map { it.name } + r.steps.map { it.text })
+                        .joinToString("\n"),
+                    recipeId = r.id
+                )
+            }
+        }
+    }
+}

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_error_no_result">The AI found nothing.</string>
+    <string name="ai_error_network">No connection. Try again once you’re online.</string>
+    <string name="ai_error_unavailable">The AI isn’t responding right now. Try again in a moment.</string>
+    <string name="ai_error_too_large">Photo too large. Try again with a single photo.</string>
+    <string name="error_sign_in_again">Please sign in again.</string>
+    <string name="ai_error_invalid_input">Request refused by the server. Update the app.</string>
+    <string name="ai_error_generic">The AI couldn’t finish. Try again.</string>
+    <string name="ai_error_account_required">This advanced AI feature is for accounts: sign in to use it.</string>
+    <string name="ai_error_quota_until">Today’s AI quota is used up. It resets at %1$s.</string>
+    <string name="ai_error_quota">Today’s AI quota is used up. Try again tomorrow.</string>
+    <string name="photo_error_unreadable">This image couldn’t be read.</string>
+    <string name="photo_error_page_image">The page’s image is unavailable.</string>
+    <string name="photo_error_free_unavailable">This photo isn’t available. Choose another one.</string>
+    <string name="error_recipe_not_found">Recipe not found.</string>
+    <string name="photo_error_free_none">No copyright-free photo found.</string>
+    <string name="photo_error_illustration">The illustration couldn’t be generated.</string>
+    <string name="photo_error_illustration_unreadable">The illustration received can’t be read.</string>
+    <string name="photo_error_upload">Upload failed. Check your connection.</string>
+    <string name="duration_minutes">%d min</string>
+    <string name="duration_hours">%d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="difficulty">Difficulty</string>
+    <string name="difficulty_easy">Easy</string>
+    <string name="difficulty_medium">Medium</string>
+    <string name="difficulty_hard">Hard</string>
+    <string name="time_prep">Prep</string>
+    <string name="time_cook">Cooking</string>
+    <string name="time_total">Time</string>
+    <string name="back">Back</string>
+</resources>

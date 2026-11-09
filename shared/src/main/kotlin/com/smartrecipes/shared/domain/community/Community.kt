@@ -90,12 +90,17 @@ data class FamilyVariant(
     /** Chemins dans le bucket public `community-images`. */
     val imagePath: String?,
     val thumbPath: String?,
-    val tags: List<String>
+    val tags: List<String>,
+    /** Variante d'un plat proche (même premier mot), et non du plat de la recette. */
+    val related: Boolean = false
 )
 
 /** Erreurs de la communauté, traduites en message par l'app. */
 sealed interface CommunityError {
     data object PseudoRequired : CommunityError
+
+    /** Invité (sans compte) : publier, noter, vérifier, signaler demandent un compte. */
+    data object AccountRequired : CommunityError
     data object PseudoInvalid : CommunityError
     data object PseudoReserved : CommunityError
     data object PseudoTaken : CommunityError
@@ -136,7 +141,11 @@ interface CommunityRepository {
      */
     suspend fun publish(recipeId: RecipeId, updatedAt: Instant, forkedFromVariant: UUID? = null): PublishOutcome
 
-    suspend fun recipeVariants(recipeId: RecipeId): List<FamilyVariant>
+    /**
+     * Variantes publiques du plat de [recipeId], puis des plats proches ([FamilyVariant.related]).
+     * [title] : titre actuel sur le téléphone (recette pas encore envoyée, ou renommée depuis).
+     */
+    suspend fun recipeVariants(recipeId: RecipeId, title: String? = null): List<FamilyVariant>
 
     /** Pseudo public (vérifié sur le serveur), recopié dans le profil local. */
     suspend fun setPseudo(pseudo: String): String
@@ -253,7 +262,9 @@ data class PublicContent(
     val sourceName: String?,
     val ingredients: List<PublicIngredient>,
     val steps: List<PublicStep>,
-    val thumbPath: String?
+    val thumbPath: String?,
+    /** Crédit de la photo libre (auteur, licence, lien), null pour une photo de l'auteur. */
+    val imageCredit: com.smartrecipes.shared.domain.model.ImageCredit? = null
 )
 
 /** Fiche publique d'une variante. */

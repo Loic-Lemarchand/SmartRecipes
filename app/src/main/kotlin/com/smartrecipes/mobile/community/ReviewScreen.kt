@@ -36,9 +36,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.photos.communityImage
 import com.smartrecipes.mobile.ui.components.EmptyState
 import com.smartrecipes.mobile.ui.components.PrimaryButton
@@ -49,11 +53,11 @@ import com.smartrecipes.mobile.ui.components.SecondaryButton
 
 /** Raisons d'un refus (community.md §3.2). */
 private val REJECT_REASONS = listOf(
-    "QUANTITIES" to "Quantités",
-    "MISSING_STEP" to "Étape manquante",
-    "DUPLICATE" to "Doublon",
-    "NOT_A_RECIPE" to "Pas une recette",
-    "INAPPROPRIATE" to "Inapproprié"
+    "QUANTITIES" to R.string.review_reason_quantities,
+    "MISSING_STEP" to R.string.review_reason_missing_step,
+    "DUPLICATE" to R.string.review_reason_duplicate,
+    "NOT_A_RECIPE" to R.string.review_reason_not_recipe,
+    "INAPPROPRIATE" to R.string.review_reason_inappropriate
 )
 
 /** « À vérifier » : une recette à la fois, l'auteur n'est pas montré. */
@@ -62,9 +66,10 @@ fun ReviewScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: R
     val state by viewModel.state.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
     LaunchedEffect(message) {
         message?.let {
-            snackbar.showSnackbar(it)
+            snackbar.showSnackbar(it.resolve(context))
             viewModel.consumeMessage()
         }
     }
@@ -86,19 +91,26 @@ fun ReviewScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: R
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            "Cette recette est-elle cohérente (quantités, étapes, sécurité) ?",
+                            stringResource(R.string.review_question),
                             style = MaterialTheme.typography.titleSmall
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SecondaryButton("Non", onClick = { rejecting = true }, enabled = !state.submitting)
+                            SecondaryButton(
+                                stringResource(R.string.no),
+                                onClick = { rejecting = true },
+                                enabled = !state.submitting
+                            )
                             PrimaryButton(
-                                "Oui, cohérente",
+                                stringResource(R.string.review_yes),
                                 onClick = { viewModel.answer(approve = true) },
                                 loading = state.submitting,
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        TextButton(onClick = viewModel::skip, enabled = !state.submitting) { Text("Passer") }
+                        TextButton(
+                            onClick = viewModel::skip,
+                            enabled = !state.submitting
+                        ) { Text(stringResource(R.string.skip)) }
                     }
                 }
             }
@@ -106,19 +118,19 @@ fun ReviewScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: R
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).statusBarsPadding()) {
             val progress = if (state.reviewed > 0) {
-                "${state.reviewed} relue(s) · merci !"
+                pluralStringResource(R.plurals.review_done, state.reviewed, state.reviewed)
             } else {
-                "Aidez à vérifier 3 recettes"
+                stringResource(R.string.review_help)
             }
-            ScreenHeader(title = "À vérifier", subtitle = progress, onBack = onBack)
+            ScreenHeader(title = stringResource(R.string.review_title), subtitle = progress, onBack = onBack)
             Box(Modifier.fillMaxSize()) {
                 when {
                     state.loading && item == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                     state.error != null && item == null -> ErrorState(state.error!!, onRetry = viewModel::load)
                     item == null -> EmptyState(
                         icon = Icons.AutoMirrored.Rounded.FactCheck,
-                        title = "Rien à vérifier",
-                        message = "Aucune recette n’attend votre avis pour l’instant. Merci de votre aide !",
+                        title = stringResource(R.string.review_empty),
+                        message = stringResource(R.string.review_empty_detail),
                         modifier = Modifier.padding(top = 24.dp)
                     )
                     else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -134,13 +146,27 @@ fun ReviewScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: R
                                     modifier = Modifier.fillMaxWidth().height(180.dp)
                                 )
                                 Text(
-                                    "Plat « ${item.familyTitle} » · version ${item.versionNumber}",
+                                    stringResource(R.string.review_dish_version, item.familyTitle, item.versionNumber),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(item.content.title, style = MaterialTheme.typography.headlineSmall)
+                                val positive = item.approveCount.let {
+                                    pluralStringResource(
+                                        R.plurals.review_positive,
+                                        it,
+                                        it
+                                    )
+                                }
+                                val negative = item.rejectCount.let {
+                                    pluralStringResource(
+                                        R.plurals.review_negative,
+                                        it,
+                                        it
+                                    )
+                                }
                                 Text(
-                                    "${item.approveCount} avis favorable(s) · ${item.rejectCount} défavorable(s)",
+                                    "$positive · $negative",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -170,7 +196,7 @@ private fun RejectDialog(onConfirm: (List<String>) -> Unit, onDismiss: () -> Uni
     var selected by rememberSaveable { mutableStateOf(emptyList<String>()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Qu’est-ce qui ne va pas ?") },
+        title = { Text(stringResource(R.string.review_what_wrong)) },
         text = {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -180,14 +206,17 @@ private fun RejectDialog(onConfirm: (List<String>) -> Unit, onDismiss: () -> Uni
                     FilterChip(
                         selected = code in selected,
                         onClick = { selected = if (code in selected) selected - code else selected + code },
-                        label = { Text(label) }
+                        label = { Text(stringResource(label)) }
                     )
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(selected) }, enabled = selected.isNotEmpty()) { Text("Envoyer") }
+            TextButton(
+                onClick = { onConfirm(selected) },
+                enabled = selected.isNotEmpty()
+            ) { Text(stringResource(R.string.send)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }

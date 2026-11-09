@@ -36,6 +36,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.photos.ImageCodec
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.EmptyState
@@ -151,19 +154,26 @@ fun RecipeFileScreen(onBack: () -> Unit, onDone: () -> Unit, viewModel: RecipeFi
     Scaffold(
         topBar = {
             ScreenHeader(
-                title = "Recettes reçues",
+                title = stringResource(R.string.received_title),
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
             ) {
-                CircleIconButton(Icons.Rounded.Close, contentDescription = "Fermer", onClick = onBack)
+                CircleIconButton(
+                    Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.close),
+                    onClick = onBack
+                )
             }
         },
         bottomBar = {
             if (imported == null && state.rows.isNotEmpty()) {
                 PrimaryButton(
                     when (state.checked.size) {
-                        0 -> "Choisissez des recettes"
-                        1 -> "Ajouter 1 recette"
-                        else -> "Ajouter ${state.checked.size} recettes"
+                        0 -> stringResource(R.string.shopping_pick_recipes)
+                        else -> pluralStringResource(
+                            R.plurals.shopping_add_n_recipes,
+                            state.checked.size,
+                            state.checked.size
+                        )
                     },
                     onClick = viewModel::import,
                     enabled = state.checked.isNotEmpty(),
@@ -182,8 +192,8 @@ fun RecipeFileScreen(onBack: () -> Unit, onDone: () -> Unit, viewModel: RecipeFi
                 imported != null -> Done(imported, state.importedPhotos, onDone)
                 state.missing -> EmptyState(
                     icon = Icons.Outlined.FileOpen,
-                    title = "Aucun fichier à importer",
-                    message = "Ouvrez à nouveau le fichier de recettes reçu.",
+                    title = stringResource(R.string.received_none),
+                    message = stringResource(R.string.received_none_detail),
                     modifier = Modifier.align(Alignment.Center)
                 )
                 !state.loading -> RecipeList(state, viewModel::toggle, viewModel::toggleAll)
@@ -211,13 +221,17 @@ private fun RecipeList(state: RecipeFileUiState, onToggle: (Int) -> Unit, onTogg
                     )
                 }
                 Text(
-                    "Les recettes cochées rejoignent votre bibliothèque, en privé, avec leurs photos." +
-                        if (duplicates > 0) " Celles que vous avez déjà sont décochées." else "",
+                    stringResource(R.string.received_hint) +
+                        if (duplicates > 0) " " + stringResource(R.string.received_duplicates) else "",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (state.rows.size > 1) {
                     TextButton(onClick = onToggleAll, contentPadding = PaddingValues(0.dp)) {
-                        Text(if (state.checked.size == state.rows.size) "Tout décocher" else "Tout cocher")
+                        Text(
+                            stringResource(
+                                if (state.checked.size == state.rows.size) R.string.uncheck_all else R.string.check_all
+                            )
+                        )
                     }
                 }
             }
@@ -251,7 +265,7 @@ private fun FileRecipeItem(row: FileRecipeRow, checked: Boolean, onToggle: () ->
             )
             if (row.duplicate) {
                 Text(
-                    "Déjà dans vos recettes",
+                    stringResource(R.string.received_already),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.tertiary
                 )
@@ -284,12 +298,13 @@ private fun PhotoThumb(row: FileRecipeRow) {
     }
 }
 
+@Composable
 private fun details(r: ArchivedRecipe): String {
     val minutes = r.totalTimeMin ?: listOfNotNull(r.prepTimeMin, r.cookTimeMin).takeIf { it.isNotEmpty() }?.sum()
     return listOfNotNull(
-        "${r.ingredients.size} ingrédient${if (r.ingredients.size > 1) "s" else ""}",
-        "${r.steps.size} étape${if (r.steps.size > 1) "s" else ""}",
-        minutes?.let(::formatDuration)
+        pluralStringResource(R.plurals.ingredients_n, r.ingredients.size, r.ingredients.size),
+        pluralStringResource(R.plurals.steps_n, r.steps.size, r.steps.size),
+        minutes?.let { formatDuration(it) }
     ).joinToString(" · ")
 }
 
@@ -307,21 +322,23 @@ private fun Done(count: Int, photos: Boolean, onDone: () -> Unit) {
             modifier = Modifier.size(64.dp)
         )
         Text(
-            if (count == 1) "Recette ajoutée" else "$count recettes ajoutées",
+            pluralStringResource(R.plurals.received_added, count, count),
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center
         )
         Text(
             listOfNotNull(
-                if (count == 1) "Elle est dans votre bibliothèque." else "Elles sont dans votre bibliothèque.",
-                (if (count == 1) "Sa photo arrive" else "Les photos arrivent").plus(" dans quelques instants.")
+                stringResource(if (count == 1) R.string.received_in_library_one else R.string.received_in_library_many),
+                stringResource(
+                    if (count == 1) R.string.received_photo_coming_one else R.string.received_photo_coming_many
+                )
                     .takeIf { photos }
             ).joinToString(" "),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        PrimaryButton("Voir mes recettes", onClick = onDone, modifier = Modifier.fillMaxWidth())
+        PrimaryButton(stringResource(R.string.received_see), onClick = onDone, modifier = Modifier.fillMaxWidth())
     }
 }
 

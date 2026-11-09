@@ -19,11 +19,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.shared.domain.usecase.recipe.ObserveRecipe
+import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import java.util.UUID
@@ -43,7 +46,7 @@ data class RecipeFileActionsState(
     val deleting: Boolean = false,
     /** Recette supprimée : la fiche se ferme. */
     val deleted: Boolean = false,
-    val message: String? = null
+    val message: UiText? = null
 )
 
 /** « Exporter » et « Supprimer » depuis la fiche d'une recette ; même argument de navigation. */
@@ -72,7 +75,7 @@ class RecipeFileActionsViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         exporting = false,
-                        message = "L’export a échoué. Libérez de l’espace et réessayez."
+                        message = UiText.of(R.string.export_failed)
                     )
                 }
             }
@@ -88,7 +91,7 @@ class RecipeFileActionsViewModel @Inject constructor(
             val ok = files.saveTo(file, target)
             _state.update {
                 it.copy(
-                    message = if (ok) "Fichier enregistré." else "Le fichier n’a pas pu être enregistré."
+                    message = UiText.of(if (ok) R.string.file_saved else R.string.file_save_failed)
                 )
             }
         }
@@ -116,12 +119,12 @@ class RecipeFileActionsViewModel @Inject constructor(
 fun RecipeMoreMenu(onExport: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        CircleIconButton(Icons.Rounded.MoreVert, contentDescription = "Plus d’actions", onClick = {
+        CircleIconButton(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.more_actions), onClick = {
             open = true
         }, bordered = false)
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
-                text = { Text("Exporter (partage privé)") },
+                text = { Text(stringResource(R.string.export_private)) },
                 leadingIcon = { Icon(Icons.Rounded.IosShare, contentDescription = null) },
                 onClick = {
                     open = false
@@ -129,7 +132,7 @@ fun RecipeMoreMenu(onExport: () -> Unit, onDelete: () -> Unit, modifier: Modifie
                 }
             )
             DropdownMenuItem(
-                text = { Text("Supprimer", color = MaterialTheme.colorScheme.error) },
+                text = { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) },
                 leadingIcon = {
                     Icon(
                         Icons.Outlined.DeleteOutline,
@@ -151,18 +154,22 @@ fun DeleteRecipeDialog(deleting: Boolean, onConfirm: () -> Unit, onDismiss: () -
     AlertDialog(
         onDismissRequest = { if (!deleting) onDismiss() },
         icon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
-        title = { Text("Supprimer cette recette ?") },
+        title = { Text(stringResource(R.string.delete_recipe_title)) },
         text = {
             Text(
-                "Elle disparaît de votre bibliothèque sur tous vos appareils. " +
-                    "Ce qui a été publié dans la Communauté y reste."
+                stringResource(R.string.delete_recipe_detail)
             )
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = !deleting) {
-                Text("Supprimer", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !deleting) { Text("Annuler") } }
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !deleting
+            ) { Text(stringResource(R.string.cancel)) }
+        }
     )
 }

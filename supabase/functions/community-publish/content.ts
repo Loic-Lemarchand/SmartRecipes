@@ -22,6 +22,8 @@ export interface PrivateRecipe {
   source_name: string | null;
   image_path: string | null;
   thumb_path: string | null;
+  /** Provenance de la photo (JSON `{source, author, license, url}`), posée par l'application. */
+  image_credit?: string | null;
   updated_at: string;
 }
 
@@ -43,7 +45,7 @@ export interface PrivateStep {
 
 /** Colonnes lues (les autres ne sont jamais copiées). */
 export const RECIPE_COLUMNS = "id, owner_id, origin, title, description, servings, prep_time, cook_time, " +
-  "total_time, difficulty, cuisine, tags, diet_flags, language, source_url, source_name, image_path, thumb_path, updated_at";
+  "total_time, difficulty, cuisine, tags, diet_flags, language, source_url, source_name, image_path, thumb_path, image_credit, updated_at";
 export const INGREDIENT_COLUMNS = "position, group_name, quantity, quantity_max, unit, name, note";
 export const STEP_COLUMNS = "position, text, timer_seconds";
 
@@ -74,6 +76,8 @@ export interface PublicContent {
   steps: { text: string; timer_seconds: number | null }[];
   /** Miniature dans `community-images` (la photo est `image_path` de la version). */
   thumb_path: string | null;
+  /** Crédit d'une photo libre (auteur, licence, lien), affiché sous la photo publique. */
+  image_credit?: { author: string | null; license: string | null; url: string | null } | null;
   /** `updated_at` de la recette privée publiée : l'app sait si elle a changé depuis (même horloge). */
   source_updated_at: string;
 }
@@ -130,4 +134,31 @@ export function missingContent(content: PublicContent): "title" | "ingredients" 
   if (content.ingredients.length < MIN_INGREDIENTS) return "ingredients";
   if (content.steps.length < MIN_STEPS) return "steps";
   return null;
+}
+
+/** Provenances de photo publiables : photo de l'utilisateur, photo libre de droits, dessin de l'IA. */
+const PUBLISHABLE_SOURCES = new Set(["OWN", "FREE", "AI"]);
+
+/**
+ * Photo d'une recette privée publiable ? Une photo prise sur un site web, reçue d'un autre
+ * utilisateur ou d'origine inconnue (ancienne photo) reste privée : droits d'auteur.
+ */
+export function imageCreditOf(raw: string | null | undefined): {
+  publishable: boolean;
+  credit: { author: string | null; license: string | null; url: string | null } | null;
+} {
+  let parsed: Record<string, unknown> | null = null;
+  try {
+    parsed = raw ? JSON.parse(raw) : null;
+  } catch {
+    parsed = null;
+  }
+  const source = typeof parsed?.source === "string" ? parsed.source : null;
+  if (!source || !PUBLISHABLE_SOURCES.has(source)) return { publishable: false, credit: null };
+  if (source !== "FREE") return { publishable: true, credit: null };
+  const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+  return {
+    publishable: true,
+    credit: { author: str(parsed?.author, 120), license: str(parsed?.license, 120), url: str(parsed?.url, 600) },
+  };
 }

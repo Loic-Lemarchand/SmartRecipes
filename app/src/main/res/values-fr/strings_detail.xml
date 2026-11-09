@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diet_vegetarian">Végétarien</string>
+    <string name="diet_vegan">Végan</string>
+    <string name="diet_gluten_free">Sans gluten</string>
+    <string name="diet_lactose_free">Sans lactose</string>
+    <string name="diet_nut_free">Sans fruits à coque</string>
+    <string name="diet_pork_free">Sans porc</string>
+    <string name="photo_illustrate_short">Illustrer</string>
+    <string name="photo_free_short">Photo libre</string>
+    <string name="photo_ai_drawing_1">L’IA dessine votre recette…</string>
+    <string name="photo_ai_drawing_2">Elle choisit les couleurs…</string>
+    <string name="photo_ai_drawing_3">Encore un instant…</string>
+    <string name="photo_preparing">Préparation de l’image…</string>
+    <string name="photo_sheet_title">Photo de la recette</string>
+    <string name="photo_take">Prendre une photo</string>
+    <string name="photo_take_detail">Le plat terminé, par exemple</string>
+    <string name="photo_pick">Choisir dans la galerie</string>
+    <string name="photo_free">Photo libre de droits</string>
+    <string name="photo_free_detail">Photo du plat trouvée sur internet · CC0, domaine public</string>
+    <string name="photo_illustrate">Générer une illustration</string>
+    <string name="photo_illustrate_detail">Dessin simple d’après la recette · IA avancée</string>
+    <string name="photo_remove">Retirer la photo</string>
+    <string name="ai_tools_title">IA avancée</string>
+    <string name="ai_nutrition">Nutrition</string>
+    <string name="ai_tags">Étiquettes</string>
+    <plurals name="ai_nutrition_per_person">
+        <item quantity="one">Par personne (estimation pour %d pers.)</item>
+        <item quantity="other">Par personne (estimation pour %d pers.)</item>
+    </plurals>
+    <string name="ai_kcal">kcal</string>
+    <string name="ai_grams">%d g</string>
+    <string name="ai_protein">protéines</string>
+    <string name="ai_carbs">glucides</string>
+    <string name="ai_fat">lipides</string>
+    <string name="free_title">Photo libre de droits</string>
+    <string name="free_subtitle">Le plat sur Wikipédia d’abord, puis des photos CC0 ou du domaine public · via Wikimedia Commons et Openverse</string>
+    <string name="free_failed">Recherche impossible. Vérifiez votre connexion.</string>
+    <string name="retry">Réessayer</string>
+    <string name="free_none">Aucune photo pour « %1$s ». Essayez un autre mot, en anglais (ex. « chicken »).</string>
+    <string name="free_more">Plus de photos</string>
+    <string name="free_use">Utiliser cette photo</string>
+    <string name="free_search_label">Rechercher (en anglais de préférence)</string>
+    <string name="search">Rechercher</string>
+    <string name="free_selected">Choisie</string>
+    <string name="free_by">par %1$s</string>
+    <string name="free_public_domain">Domaine public</string>
+    <string name="photo_error_no_camera">Aucune application d’appareil photo. Choisissez une image.</string>
+    <string name="ai_tags_none">Aucune étiquette à ajouter.</string>
+    <plurals name="ai_tags_added">
+        <item quantity="one">%d étiquette ajoutée.</item>
+        <item quantity="other">%d étiquettes ajoutées.</item>
+    </plurals>
+    <string name="detail_no_ingredients">Aucun ingrédient pour l’instant.</string>
+    <string name="detail_no_steps">Aucune étape pour l’instant.</string>
+    <string name="detail_source">Source : %1$s</string>
+    <string name="favorite_remove">Retirer des favoris</string>
+    <string name="favorite_add">Ajouter aux favoris</string>
+    <string name="detail_edit">Modifier la recette</string>
+    <string name="detail_start_cooking">Commencer la cuisine</string>
+    <string name="detail_restart">Recommencer</string>
+    <string name="detail_resume_step">Reprendre · étape %1$d/%2$d</string>
+    <plurals name="detail_cooked_times">
+        <item quantity="one">cuisinée %d fois</item>
+        <item quantity="other">cuisinée %d fois</item>
+    </plurals>
+    <string name="detail_tab_ingredients">Ingrédients</string>
+    <string name="detail_tab_steps">Étapes · %1$d</string>
+    <string name="detail_fewer_servings">Moins de personnes</string>
+    <string name="detail_more_servings">Plus de personnes</string>
+    <plurals name="servings_short">
+        <item quantity="one">%d pers.</item>
+        <item quantity="other">%d pers.</item>
+    </plurals>
+    <!-- Analyse locale des imports gratuits (2026-11-09) -->
+    <string name="detail_local_title">Analysée sans IA</string>
+    <string name="detail_local_body">Cette recette a été découpée sur votre téléphone. Vérifiez les quantités et les étapes, ou laissez l’IA la relire.</string>
+    <string name="detail_local_improve">Améliorer avec l’IA</string>
+    <string name="detail_local_improved">Recette relue par l’IA</string>
+</resources>

@@ -25,10 +25,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.CookingPot
 
 object CookingMiniBarTestTags {
@@ -82,15 +85,16 @@ fun CookingMiniBar(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val subtitle = buildList {
-                        session?.let { add("Étape ${it.stepIndex + 1} sur ${it.stepCount}") }
-                        val count = state.timers.size
-                        if (count > 1 || (session == null && count == 1)) {
-                            add(
-                                if (count == 1) "1 minuteur" else "$count minuteurs"
-                            )
-                        }
-                    }.joinToString(" · ")
+                    val count = state.timers.size
+                    val stepText = session?.let {
+                        stringResource(com.smartrecipes.shared.R.string.kitchen_step_of, it.stepIndex + 1, it.stepCount)
+                    }
+                    val timersText = if (count > 1 || (session == null && count == 1)) {
+                        pluralStringResource(R.plurals.cooking_timers, count, count)
+                    } else {
+                        null
+                    }
+                    val subtitle = listOfNotNull(stepText, timersText).joinToString(" · ")
                     Text(
                         subtitle,
                         style = MaterialTheme.typography.bodySmall,
@@ -109,11 +113,11 @@ fun CookingMiniBar(
                         onToggle = { controls.toggleTimer(timer.id) }
                     )
                     IconButton(onClick = { controls.stopTimer(timer.id) }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Rounded.Stop, contentDescription = "Arrêter le minuteur")
+                        Icon(Icons.Rounded.Stop, contentDescription = stringResource(R.string.timer_stop))
                     }
                 } else if (session != null) {
                     IconButton(onClick = { controls.finish(cooked = false) }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Arrêter la cuisine")
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cooking_stop))
                     }
                 }
             }
