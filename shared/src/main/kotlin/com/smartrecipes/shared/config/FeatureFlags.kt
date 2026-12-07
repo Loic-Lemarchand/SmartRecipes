@@ -11,8 +11,8 @@ object FeatureFlags {
 
     /**
      * Communauté visible dans l'application (onglet, pseudo, carte de la fiche, « Publier »).
-     * Coupée sur la branche de publication (2026-12) ; `true` sur la branche `communautaire`.
-     * Le code et le serveur restent en place : on ne fait que masquer les entrées.
+     * Coupée du 2026-12-03 au 2026-12-07, puis rétablie à la demande du propriétaire. `false` la
+     * masque de nouveau sans rien supprimer (le code et le serveur restent en place).
      */
-    const val COMMUNITY_IN_APP = false
+    const val COMMUNITY_IN_APP = true
 }

@@ -17,9 +17,10 @@ Android phone app + Wear OS watch app for recipes, on Supabase. Read this first 
   (Mijote up to 2026-11-09) and `feat/smartrecipes-foundations-wear-auth-9e9k4z` (release work since
   2026-12-07). A cloud session once started from an older commit (8a407e4, "SmartRecipes") and built
   the wrong app: check that `HANDOFF.md` exists and compare `git log -1` with the remote first.
-- The release branch hides the Communauté with `FeatureFlags.COMMUNITY_IN_APP = false` (tab, pseudo,
-  card on the recipe page, "Publier", community rules page). Code and server are unchanged; branch
-  `communautaire` keeps it visible. Merging back = set the flag to `true`.
+- The Communauté is visible again (owner's decision, 2026-12-07): `FeatureFlags.COMMUNITY_IN_APP = true`.
+  It was hidden from 2026-12-03 to 2026-12-07 by setting it to `false` (tab, pseudo, card on the recipe
+  page, "Publier", community rules page); setting it back to `false` hides it again. There is no
+  `communautaire` branch.
 - Push as soon as something is committed: a cloud container can be replaced at any time, and
   uncommitted or unpushed work is then lost (it happened on 2026-12-07).
 
