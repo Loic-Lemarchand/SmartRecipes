@@ -1,7 +1,7 @@
 -- household.test.sql — partage famille / groupe (S28, partage-foyer.md, migration 20261208000001).
 -- Alice (A) crée une famille, Bob (B) la rejoint par code ; Chloé (C) reste dehors ; Gaston (G) est invité.
 begin;
-select plan(47);
+select plan(49);
 
 insert into auth.users (id, aud, role, email, is_anonymous) values
   ('a5000000-0000-4000-8000-00000000000a', 'authenticated', 'authenticated', 'a@t.dev', false),
@@ -187,6 +187,18 @@ select is((select owner_id::text || coalesce(deleted_at::text, '') from public.s
 select is((select role from public.household_members
             where household_id = (select v::uuid from t where k = 'fam2') and deleted_at is null),
   'OWNER', 'Bob devient responsable');
+
+-- Fusion invité → compte : la protection des colonnes laisse passer merge_guest.
+insert into public.shopping_lists (id, owner_id, name) values
+  ('15000000-0000-4000-8000-000000000009', '95000000-0000-4000-8000-000000000009', 'Invité');
+insert into public.meal_plan_entries (id, owner_id, day, recipe_id, recipe_title, servings) values
+  ('55000000-0000-4000-8000-000000000009', '95000000-0000-4000-8000-000000000009', current_date,
+   gen_random_uuid(), 'Soupe', 2);
+select public.merge_guest('95000000-0000-4000-8000-000000000009', 'a5000000-0000-4000-8000-00000000000a');
+select is((select owner_id::text from public.shopping_lists where id = '15000000-0000-4000-8000-000000000009'),
+  'a5000000-0000-4000-8000-00000000000a', 'merge_guest déplace la liste');
+select is((select owner_id::text from public.meal_plan_entries where id = '55000000-0000-4000-8000-000000000009'),
+  'a5000000-0000-4000-8000-00000000000a', 'merge_guest déplace le planning');
 
 select * from finish();
 rollback;

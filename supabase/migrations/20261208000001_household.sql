@@ -189,7 +189,8 @@ $$;
 create or replace function public.tg_household_columns_protect() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  if coalesce(current_setting('smartrecipes.household_write', true), '') = 'on' then
+  if coalesce(current_setting('smartrecipes.household_write', true), '') = 'on'
+     or coalesce(current_setting('smartrecipes.server_write', true), '') = 'on' then  -- merge_guest
     return new;
   end if;
   new.owner_id := old.owner_id;
@@ -226,7 +227,8 @@ create trigger meal_plan_weeks_household_insert before insert on public.meal_pla
 create or replace function public.tg_shopping_items_protect() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  if coalesce(current_setting('smartrecipes.household_write', true), '') = 'on' then
+  if coalesce(current_setting('smartrecipes.household_write', true), '') = 'on'
+     or coalesce(current_setting('smartrecipes.server_write', true), '') = 'on' then  -- merge_guest
     return new;
   end if;
   new.owner_id := old.owner_id;
@@ -702,3 +704,58 @@ grant execute on function public.create_household(text, text), public.create_hou
   public.remove_household_member(uuid, uuid), public.rename_household(uuid, text),
   public.household_recipe(uuid), public.share_recipe_to_group(uuid, uuid),
   public.unshare_recipe_from_group(uuid, uuid), public.group_recipes_list(uuid) to authenticated;
+
+-- Fusion invité → compte (20261107000002) : le planning de l'invité suit aussi. Seul ajout : meal_plan_entries
+-- (meal_plan_weeks, simple mémoire de ce que le planning a mis dans la liste, part avec l'invité).
+create or replace function public.merge_guest(p_guest uuid, p_user uuid)
+returns int language plpgsql security definer set search_path = '' as $$
+declare v_recipes int;
+begin
+  if p_guest = p_user then raise exception 'same_user' using errcode = 'P0001'; end if;
+  if not exists (select 1 from auth.users where id = p_guest and is_anonymous) then
+    raise exception 'not_a_guest' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from auth.users where id = p_user and is_anonymous) then
+    raise exception 'target_is_guest' using errcode = 'P0001';
+  end if;
+  perform set_config('smartrecipes.server_write', 'on', true);
+
+  update public.recipes set owner_id = p_user,
+         image_path = case when image_path like p_guest::text || '/%'
+                           then p_user::text || substr(image_path, length(p_guest::text) + 1) else image_path end,
+         thumb_path = case when thumb_path like p_guest::text || '/%'
+                           then p_user::text || substr(thumb_path, length(p_guest::text) + 1) else thumb_path end
+   where owner_id = p_guest;
+  get diagnostics v_recipes = row_count;
+  update public.ingredients        set owner_id = p_user where owner_id = p_guest;
+  update public.steps              set owner_id = p_user where owner_id = p_guest;
+  update public.collections        set owner_id = p_user where owner_id = p_guest;
+  update public.collection_recipes set owner_id = p_user where owner_id = p_guest;
+  update public.shopping_lists     set owner_id = p_user where owner_id = p_guest;
+  update public.shopping_items     set owner_id = p_user where owner_id = p_guest;
+  update public.cook_events        set owner_id = p_user where owner_id = p_guest;
+  update public.meal_plan_entries  set owner_id = p_user where owner_id = p_guest;
+  update public.user_recipe_state
+     set owner_id = p_user,
+         id = extensions.uuid_generate_v5(
+           '3f6c2a1e-8b4d-4c7a-9e21-5d0b7f9a6c13'::uuid, p_user::text || ':' || recipe_id::text)
+   where owner_id = p_guest;
+
+  -- Frigo de l'invité ajouté à celui du compte (200 aliments au plus, sans doublon).
+  update public.user_preferences u
+     set fridge_items = (
+           select coalesce(array_agg(item order by first_seen), '{}')
+             from (select item, min(pos) as first_seen
+                     from unnest(u.fridge_items || g.fridge_items) with ordinality as t(item, pos)
+                    group by item
+                    order by min(pos)
+                    limit 200) merged
+         ),
+         updated_at = greatest(now(), u.updated_at + interval '1 millisecond')
+    from public.user_preferences g
+   where u.owner_id = p_user and g.owner_id = p_guest and cardinality(g.fridge_items) > 0;
+
+  perform set_config('smartrecipes.server_write', 'off', true);
+  return v_recipes;
+end $$;
+revoke execute on function public.merge_guest(uuid, uuid) from public, anon, authenticated;
