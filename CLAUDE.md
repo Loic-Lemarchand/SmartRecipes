@@ -57,7 +57,8 @@ Android phone app + Wear OS watch app for recipes, on Supabase. Read this first 
 
 - App: `./gradlew assembleDebug check` (all unit tests: ~323 shared + 90 app).
 - Functions: `cd supabase/functions && deno test --allow-all` (79).
-- DB: `supabase start`, `supabase test db` (132) — needs Docker.
+- DB: `supabase start`, `supabase test db` — needs Docker. On the owner's PC (no Supabase CLI): `bash tools/db-local/run.sh`
+  (fresh `supabase/postgres` container `mijote-db`, all migrations, all pgTAP files: 187 tests; `run.sh tests` reruns tests only).
 - Deploy a function: `supabase functions deploy <fn> --project-ref gddlqvgzoyixfzxctmyq --import-map supabase/functions/deno.json --yes`
   (only with the owner's go-ahead). Migrations: `supabase db push --remote=gddlqvgzoyixfzxctmyq --dry-run`, then `--yes`.
 
