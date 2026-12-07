@@ -11,6 +11,8 @@
 //   node tools/prices/build-prices.mjs --allow tomate,beurre   (accepte un écart de prix ×2)
 //   node tools/prices/build-prices.mjs --web        (cherche sur le web les ingrédients encore sans prix ;
 //                                                    clé dans la variable GEMINI_API_KEY, saisie par le propriétaire)
+//   node tools/prices/build-prices.mjs --prompt     (question à coller dans un chat avec recherche web)
+//   node tools/prices/build-prices.mjs --import reponse.json   (range la réponse du chat dans web-prices.json)
 // Aucune donnée d'utilisateur n'est envoyée : seulement des catégories et des noms d'ingrédients du catalogue.
 
 import { readFile, writeFile } from "node:fs/promises";
@@ -276,6 +278,72 @@ export function cachedWebPrice(cached, entry, today = new Date()) {
   return { source: "WEB", price: cached.price, asOf: cached.asOf };
 }
 
+/** Question à coller dans un chat avec recherche web, pour [entries] (ingrédients encore sans prix). */
+export function chatPrompt(entries, today = new Date()) {
+  const month = today.toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
+  const lines = entries.map((e) => {
+    const basis = e.basis ?? "KG";
+    const piece = basis === "PIECE" && e.pieceGrams ? ` (une pièce ≈ ${e.pieceGrams} g)` : "";
+    return `- ${e.key} : euros par ${BASIS_WORDS[basis]}${piece}, unit "${basis}"`;
+  });
+  return [
+    `Fais une recherche web. Pour chaque ingrédient de cuisine ci-dessous, donne le prix moyen de vente au détail`,
+    `en France métropolitaine (${month}), en grande surface ou sur les drives des enseignes nationales, hors bio et`,
+    `hors promotion, pour le format le plus courant, ramené à l'unité demandée. Appuie-toi sur au moins deux pages`,
+    `différentes (sites d'enseignes, comparateurs) et cite leurs adresses. Si tu ne trouves pas de prix fiable,`,
+    `mets "price": null plutôt que de deviner.`,
+    ``,
+    ...lines,
+    ``,
+    `Réponds uniquement par un tableau JSON, un objet par ingrédient, sans commentaire :`,
+    `[{"key": "cepe", "price": 39.9, "low": 29.9, "high": 49.9, "unit": "KG", "product": "cèpes frais",`,
+    `  "sources": ["https://…", "https://…"]}]`,
+    `"key" et "unit" exactement comme dans la liste ; "low" et "high" : prix le plus bas et le plus haut trouvés.`,
+  ].join("\n");
+}
+
+/** Réponse du chat (tableau JSON, éventuellement dans un bloc ```json```) → tableau, ou erreur. */
+export function parseChatAnswer(text) {
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text)?.[1];
+  const raw = fenced ?? text.slice(text.indexOf("["), text.lastIndexOf("]") + 1);
+  const value = JSON.parse(raw);
+  if (!Array.isArray(value)) throw new Error("la réponse n'est pas un tableau JSON");
+  return value;
+}
+
+/** Garde-fous de la recherche web appliqués à chaque ligne de la réponse ; domaines des sources gardés. */
+export function importChatAnswers(answers, mapping, today = new Date()) {
+  const byKey = new Map(mapping.map((e) => [e.key, e]));
+  const accepted = {};
+  const lines = [];
+  for (const a of answers) {
+    const entry = byKey.get(a?.key);
+    if (!entry || entry.skip) {
+      lines.push(`! ${a?.key} : ingrédient inconnu du catalogue, ignoré`);
+      continue;
+    }
+    const sources = (Array.isArray(a.sources) ? a.sources : []).map(domainOf).filter(Boolean);
+    const result = webPrice(a, entry, sources, today);
+    if (result.rejected) {
+      lines.push(`! ${entry.key} : écarté (${result.rejected})`);
+      continue;
+    }
+    accepted[entry.key] = { ...result, searchedAt: today.toISOString().slice(0, 10), via: "chat" };
+    lines.push(`✓ ${entry.key} ${result.price.toFixed(2)} €/${result.basis} ← ${result.sources.join(", ")}`);
+  }
+  return { accepted, lines };
+}
+
+/** Domaine d'une adresse (« carrefour.fr »), ou le texte tel quel s'il n'en est pas une. */
+export function domainOf(source) {
+  if (typeof source !== "string" || !source.trim()) return null;
+  try {
+    return new URL(source).hostname.replace(/^www\./, "");
+  } catch {
+    return source.trim().slice(0, 60);
+  }
+}
+
 /** Recherche Gemini avec Google Search ; texte de la réponse et sites cités (domaines). */
 async function geminiSearch(prompt, apiKey, model) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
@@ -346,6 +414,25 @@ async function main() {
   const webCache = await readFile(WEB_CACHE, "utf8").then(JSON.parse).catch(() => ({ items: {} }));
   webCache.items ??= {};
   let webSearches = 0;
+
+  // Recherche faite par le propriétaire dans un chat (sans clé d'API) : --prompt affiche la question,
+  // --import <fichier> range la réponse dans le cache avec les mêmes garde-fous.
+  if (args.includes("--prompt")) {
+    const priced = new Set((previous?.items ?? []).filter((i) => i.price != null).map((i) => i.key));
+    const missing = mapping.filter((e) => !e.skip && !priced.has(e.key) && !cachedWebPrice(webCache.items[e.key], e, today));
+    console.log(chatPrompt(missing, today));
+    return;
+  }
+  const importIndex = args.indexOf("--import");
+  if (importIndex >= 0) {
+    const answer = parseChatAnswer(await readFile(args[importIndex + 1], "utf8"));
+    const { accepted, lines } = importChatAnswers(answer, mapping, today);
+    Object.assign(webCache.items, accepted);
+    await writeFile(WEB_CACHE, JSON.stringify(webCache, null, 1) + "\n");
+    console.log(`${lines.join("\n")}\n\n${Object.keys(accepted).length} prix ajoutés à ${path.relative(ROOT, WEB_CACHE)}.`);
+    console.log("Relancer ensuite le script sans option pour les mettre dans le fichier des prix.");
+    return;
+  }
 
   const idbanks = mapping.map((e) => e.insee?.idbank).filter(Boolean);
   const insee = idbanks.length ? await inseeSeries(idbanks) : {};

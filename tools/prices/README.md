@@ -40,3 +40,14 @@ node tools/prices/build-prices.mjs --web --dry-run
 - Sans `--web`, le cache est utilisé tel quel : aucun appel.
 - Avant le premier lancement : vérifier les conditions d'utilisation de « Grounding with Google Search »
   (Gemini API, Service Specific Terms) pour la conservation des résultats, et le coût par requête.
+
+Sans clé d'API, par un chat avec recherche web (ChatGPT, Gemini, Claude…) :
+
+```
+node tools/prices/build-prices.mjs --prompt > question.txt     # question pour les ingrédients encore sans prix
+# coller la question dans le chat, enregistrer sa réponse (tableau JSON) dans reponse.json
+node tools/prices/build-prices.mjs --import reponse.json       # garde-fous, puis web-prices.json
+node tools/prices/build-prices.mjs                             # met ces prix dans le fichier des prix
+```
+
+Deux pages du même site comptent pour une seule source.

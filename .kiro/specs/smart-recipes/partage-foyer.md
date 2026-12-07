@@ -286,3 +286,22 @@ avant la mise en production de A.
 4. **Docker Desktop** sur le PC pour les essais pgTAP en local : d'accord pour l'installer ?
 5. **Planning synchronisé pour tous** (même sans foyer) : proposé, puisqu'il faut de toute façon le
    synchroniser ; le planning d'aujourd'hui serait envoyé au serveur au premier lancement.
+
+### Réponses du propriétaire (2026-12-07) — la conception ci-dessus est à revoir en conséquence
+
+1. **Offre : non.** Deux comptes gratuits doivent pouvoir se synchroniser. L'offre Famille peut simplifier
+   l'accès, mais le partage de base reste gratuit.
+   - **Idée à développer : des groupes en plus du foyer.** Un *groupe* partage des recettes communes ; une
+     *famille* (le foyer) partage aussi la liste de courses et le planning.
+   - **À rappeler plus tard au propriétaire :** un deuxième palier payant (premium) qui comprendrait les
+     groupes et plus de liberté dans l'utilisation de l'IA. Rien à décider maintenant.
+2. **Quitter le foyer : on garde** la liste et le planning, et on **demande à l'utilisateur** s'il veut
+   repartir à vide.
+3. **Invitation : code et lien**, les deux.
+4. **Docker Desktop : installé** le 2026-12-07 (winget, 4.102.0) pour les essais pgTAP en local.
+5. **Planning synchronisé : oui pour une famille**, pas pour un groupe (un groupe ne partage que des
+   recettes).
+
+Conséquences à reporter dans les sections 1 à 11 avant de coder : notion de type (famille ou groupe),
+recettes partagées d'un groupe (règles d'accès sur `recipes`), plus de `FeatureFlags.HOUSEHOLD` lié à
+l'offre, invitation par lien (App Links : domaine à choisir), boîte de dialogue au départ.

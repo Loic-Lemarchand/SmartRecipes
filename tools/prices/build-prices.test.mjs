@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  cachedWebPrice, convertInsee, guard, inseePrice, median, openPricesPrice, outputEntry, parseSdmx, parseWebAnswer, unitPrice, webPrice, webPrompt,
+  cachedWebPrice, chatPrompt, convertInsee, domainOf, importChatAnswers, parseChatAnswer, guard, inseePrice, median, openPricesPrice, outputEntry, parseSdmx, parseWebAnswer, unitPrice, webPrice, webPrompt,
 } from "./build-prices.mjs";
 
 test("Insee : séries SDMX, mois seulement, moyenne des 3 derniers", () => {
@@ -110,4 +110,23 @@ test("recherche web : cache utilisé 12 mois, même unité, source WEB et confia
   assert.equal(cachedWebPrice(cached, { key: "cepe", basis: "PIECE" }, new Date("2026-12-07")), null);
   assert.equal(cachedWebPrice({ rejected: "x" }, entry), null);
   assert.equal(outputEntry(entry, { source: "WEB", price: 40, asOf: "2026-06" }).confidence, "LOW");
+});
+
+test("recherche par un chat : question, réponse en bloc JSON, garde-fous et domaines", () => {
+  const mapping = [{ key: "cepe", basis: "KG" }, { key: "nori", basis: "PIECE", pieceGrams: 3 }, { key: "sel", skip: true }];
+  const q = chatPrompt(mapping.slice(0, 2), new Date("2026-12-07"));
+  assert.match(q, /- cepe : euros par kilo, unit "KG"/);
+  assert.match(q, /- nori : euros par pièce \(une pièce ≈ 3 g\), unit "PIECE"/);
+  const answer = parseChatAnswer('Voici :\n```json\n[{"key":"cepe","price":40,"low":30,"high":50,"unit":"KG",' +
+    '"sources":["https://www.carrefour.fr/p/1","https://www.auchan.fr/x"]},' +
+    '{"key":"nori","price":0.4,"low":0.3,"high":0.5,"unit":"PIECE","sources":["https://a.fr/1","https://a.fr/2"]},' +
+    '{"key":"sel","price":1},{"key":"truffe","price":900}]\n```');
+  const { accepted, lines } = importChatAnswers(answer, mapping, new Date("2026-12-07"));
+  assert.deepEqual(Object.keys(accepted), ["cepe"]);
+  assert.deepEqual(accepted.cepe.sources, ["carrefour.fr", "auchan.fr"]);
+  assert.equal(accepted.cepe.via, "chat");
+  assert.match(lines.join("\n"), /nori : écarté \(1 source/, "deux pages du même site = une source");
+  assert.match(lines.join("\n"), /sel : ingrédient inconnu/);
+  assert.equal(domainOf("https://www.e.leclerc/fp/1"), "e.leclerc");
+  assert.throws(() => parseChatAnswer('{"price": 1}'));
 });
