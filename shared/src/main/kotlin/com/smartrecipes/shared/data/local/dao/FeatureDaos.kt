@@ -99,6 +99,9 @@ interface ShoppingDao {
     @Query("UPDATE shopping_items SET deleted_at = :at, updated_at = :at WHERE id = :id")
     suspend fun softDeleteItem(id: String, at: Long)
 
+    @Query("UPDATE shopping_lists SET deleted_at = :at, updated_at = :at WHERE id = :id")
+    suspend fun softDeleteList(id: String, at: Long)
+
     @Query("UPDATE shopping_items SET is_checked = :checked, updated_at = :updatedAt WHERE id = :id")
     suspend fun setChecked(id: String, checked: Boolean, updatedAt: Long)
 }

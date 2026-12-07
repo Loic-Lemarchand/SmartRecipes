@@ -31,6 +31,7 @@ import com.smartrecipes.shared.domain.usecase.shopping.DeleteShoppingItems
 import com.smartrecipes.shared.domain.usecase.shopping.EditShoppingItem
 import com.smartrecipes.shared.domain.usecase.shopping.EnsureShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.ObserveShoppingItems
+import com.smartrecipes.shared.domain.usecase.shopping.ObserveShoppingLists
 import com.smartrecipes.shared.domain.usecase.shopping.SyncPlanShopping
 import com.smartrecipes.shared.domain.usecase.shopping.TidyShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.ToggleShoppingItemChecked
@@ -69,6 +70,8 @@ object FeatureUseCaseModule {
     @Provides fun provideObserveRecipeState(repo: UserStateRepository) = ObserveRecipeState(repo)
 
     @Provides fun provideEnsureShoppingList(repo: ShoppingRepository) = EnsureShoppingList(repo)
+
+    @Provides fun provideObserveShoppingLists(repo: ShoppingRepository) = ObserveShoppingLists(repo)
 
     @Provides fun provideObserveShoppingItems(repo: ShoppingRepository) = ObserveShoppingItems(repo)
 

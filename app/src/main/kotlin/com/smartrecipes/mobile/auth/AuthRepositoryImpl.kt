@@ -161,12 +161,26 @@ class AuthRepositoryImpl @Inject constructor(
      * - file de l'invité bloquée durablement : refus au premier essai ; si l'utilisateur insiste,
      *   la connexion a lieu et ces écritures sont reprises au nom du compte (sinon il ne pourrait
      *   jamais se connecter).
+     *
+     * Depuis un COMPTE vers un autre compte (2026-12-07 ; avant, la copie locale du premier restait
+     * et sa file partait avec la session du second) : sa file part d'abord avec SA session, puis,
+     * une fois la connexion réussie, ce qui reste va dans SON coffre chiffré et ses données locales
+     * sont effacées, comme à une déconnexion ; le nouveau compte est ensuite relu du serveur. Mauvais
+     * mot de passe : rien n'est touché.
      */
     private suspend fun fromGuest(signIn: suspend () -> Unit) {
-        val wasGuest = auth.currentSessionOrNull() != null && guestNow()
-        val guestId = auth.currentUserOrNull()?.id?.takeIf { wasGuest }
+        val hadSession = auth.currentSessionOrNull() != null
+        val wasGuest = hadSession && guestNow()
+        val previousId = auth.currentUserOrNull()?.id?.takeIf { hadSession }
+        val guestId = previousId?.takeIf { wasGuest }
         val switched = syncCoordinator.get().whileSwitchingAccount {
             var leftovers = emptyList<PendingWriteEntity>()
+            if (previousId != null && !wasGuest) {
+                // Envoyées avec la session du compte qu'on quitte : après la connexion, le serveur
+                // les refuserait.
+                runCatching { fridgeLegacy.migrate() }
+                runCatching { withTimeoutOrNull(PUSH_TIMEOUT_MS) { pushAll() } }
+            }
             if (wasGuest) {
                 runCatching { fridgeLegacy.migrate() }
                 withTimeoutOrNull(GUEST_PUSH_TIMEOUT_MS) { runCatching { pushAll() } }
@@ -186,6 +200,15 @@ class AuthRepositoryImpl @Inject constructor(
             signIn()
             // Conditions acceptées à la connexion ou à la création du compte (preuve : version et date).
             if (!guestNow()) runCatching { safety.get().acceptLegal(SafetyRepository.TERMS, TERMS_VERSION) }
+            val change = AccountSwitchPolicy.classify(previousId, wasGuest, auth.currentUserOrNull()?.id, guestNow())
+            if (change == AccountChange.OTHER_ACCOUNT && previousId != null) {
+                AppLogger.warn("account_switched_without_signout")
+                localCleaner.get().stopActivity()
+                vaultUnsent(previousId)
+                wiper.get().wipeData()
+                preferences.clearLocalCopy()
+                return@whileSwitchingAccount change
+            }
             if (guestSession == null || guestNow()) return@whileSwitchingAccount null
             val merged = (1..MERGE_ATTEMPTS).any {
                 runCatching { functions.get().mergeGuest(guestSession.accessToken) }.getOrDefault(false)
@@ -221,8 +244,9 @@ class AuthRepositoryImpl @Inject constructor(
                 }
             }
             AppLogger.info("guest_switched carried=${leftovers.size}")
-            true
+            AccountChange.GUEST_MERGE
         }
+        if (switched == AccountChange.OTHER_ACCOUNT) localCleaner.get().clearCaches()
         // Relecture complète du compte (curseurs remis à zéro ci-dessus).
         if (switched != null) runCatching { syncCoordinator.get().sync() }
     }
@@ -249,27 +273,7 @@ class AuthRepositoryImpl @Inject constructor(
         val userId = auth.currentUserOrNull()?.id
         syncCoordinator.get().whileSwitchingAccount {
             runCatching { withTimeoutOrNull(PUSH_TIMEOUT_MS) { pushAll() } }
-            // Hors ligne : ce qui n'est pas parti va au coffre chiffré, réinjecté à la prochaine
-            // connexion de CE compte (revue du 2026-11-08 : ces modifications étaient perdues).
-            val leftovers = pendingDao.get().allOrdered()
-            if (userId != null && leftovers.isNotEmpty()) {
-                attempt("signout_vault_failed") {
-                    vault.get().store(
-                        userId,
-                        leftovers.map {
-                            VaultEntry(
-                                it.tableName,
-                                it.rowId,
-                                it.op.name,
-                                it.payload,
-                                it.updatedAt,
-                                it.seq
-                            )
-                        }
-                    )
-                    AppLogger.info("signout_unsent_saved count=${leftovers.size}")
-                }
-            }
+            if (userId != null) vaultUnsent(userId)
             try {
                 auth.signOut()
             } catch (e: CancellationException) {
@@ -285,6 +289,22 @@ class AuthRepositoryImpl @Inject constructor(
         }
         localCleaner.get().clearCaches()
         ensureSession()
+    }
+
+    /**
+     * Hors ligne : ce qui n'est pas parti va au coffre chiffré de [userId], réinjecté à la prochaine
+     * connexion de CE compte (revue du 2026-11-08 : ces modifications étaient perdues).
+     */
+    private suspend fun vaultUnsent(userId: String) {
+        val leftovers = pendingDao.get().allOrdered()
+        if (leftovers.isEmpty()) return
+        attempt("signout_vault_failed") {
+            vault.get().store(
+                userId,
+                leftovers.map { VaultEntry(it.tableName, it.rowId, it.op.name, it.payload, it.updatedAt, it.seq) }
+            )
+            AppLogger.info("signout_unsent_saved count=${leftovers.size}")
+        }
     }
 
     private suspend inline fun attempt(code: String, block: () -> Unit) {

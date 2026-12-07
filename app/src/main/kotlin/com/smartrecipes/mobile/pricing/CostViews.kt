@@ -42,11 +42,14 @@ import com.smartrecipes.shared.domain.pricing.PriceSource
 
 /**
  * Coût estimé d'une recette, sous les ingrédients : « ≈ 2,40 € par portion · ≈ 9,60 € pour 4 », et
- * en petit la couverture. Rien sous 60 % d'ingrédients estimés. Un toucher ouvre le détail.
+ * en petit la couverture. Un toucher ouvre le détail.
+ *
+ * Sous 60 % d'ingrédients estimés (2026-12-07, demandé : « il n'y a plus le prix total ? ») : total
+ * partiel annoncé comme tel, « Au moins ≈ 9,60 € pour 4 » (avant : rien). Aucun ingrédient estimé : rien.
  */
 @Composable
 fun RecipeCostLine(estimate: CostEstimate, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    if (!estimate.displayable) return
+    if (estimate.estimated == 0) return
     val perServing = estimate.perServing
     val people = estimate.servings
     Column(
@@ -54,7 +57,10 @@ fun RecipeCostLine(estimate: CostEstimate, onOpen: () -> Unit, modifier: Modifie
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
-            if (perServing != null && people != null) {
+            if (!estimate.displayable) {
+                stringResource(R.string.price_at_least, formatEuro(estimate.total)) +
+                    (people?.let { " · " + pluralStringResource(R.plurals.price_people, it, it) } ?: "")
+            } else if (perServing != null && people != null) {
                 stringResource(R.string.price_per_serving, formatEuro(perServing)) + " · " +
                     pluralStringResource(R.plurals.price_for_people, people, formatEuro(estimate.total), people)
             } else {
@@ -141,6 +147,7 @@ private fun sourceLabel(entry: PriceEntry): String {
     val source = when (entry.source) {
         PriceSource.INSEE -> stringResource(R.string.price_source_insee)
         PriceSource.OPEN_PRICES -> stringResource(R.string.price_source_open_prices)
+        PriceSource.WEB -> stringResource(R.string.price_source_web)
         PriceSource.USER -> stringResource(R.string.price_source_user)
     }
     val price = entry.price?.let { formatEuro(it) + " / " + stringResource(entry.basis.unitLabel()) }
@@ -184,15 +191,17 @@ private fun UserPriceDialog(entry: PriceEntry, current: Double?, onSave: (Double
 /** En-tête de la liste de courses : « ≈ 38 € · 4 articles non estimés ». */
 @Composable
 fun ShoppingCostLine(estimate: CostEstimate, modifier: Modifier = Modifier) {
-    if (!estimate.displayable) return
+    // Sous 60 % d'articles estimés : total partiel, « Au moins ≈ 12 € » (2026-12-07 ; avant : rien).
+    if (estimate.estimated == 0) return
     val unknown = estimate.unknown
     val missing = if (unknown > 0) {
         " · " + pluralStringResource(R.plurals.price_items_not_estimated, unknown, unknown)
     } else {
         ""
     }
+    val total = if (estimate.displayable) R.string.price_total else R.string.price_at_least
     Text(
-        stringResource(R.string.price_total, formatEuro(estimate.total)) + missing,
+        stringResource(total, formatEuro(estimate.total)) + missing,
         style = MaterialTheme.typography.titleSmall,
         modifier = modifier
     )

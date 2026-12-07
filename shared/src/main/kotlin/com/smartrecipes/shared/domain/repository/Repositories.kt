@@ -50,6 +50,9 @@ interface ShoppingRepository {
 
     /** Supprime des articles (soft delete, PATCH `deleted_at`). */
     suspend fun deleteItems(ids: List<com.smartrecipes.shared.domain.model.ShoppingItemId>)
+
+    /** Supprime une liste (soft delete, PATCH `deleted_at`) ; vider ses articles avant. */
+    suspend fun deleteList(id: ShoppingListId)
 }
 
 interface UserStateRepository {

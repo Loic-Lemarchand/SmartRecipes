@@ -77,6 +77,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.pricing.PriceDisclaimer
 import com.smartrecipes.mobile.pricing.ShoppingCostLine
+import com.smartrecipes.mobile.pricing.formatEuro
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.EmptyState
 import com.smartrecipes.mobile.ui.components.PrimaryButton
@@ -112,8 +113,12 @@ fun ShoppingScreen(
     var editing by remember { mutableStateOf<ShoppingItem?>(null) }
     var orderingAisles by rememberSaveable { mutableStateOf(false) }
     val userPrices by viewModel.userPrices.collectAsStateWithLifecycle()
-    val cost = remember(state.sections, userPrices) {
-        viewModel.estimate(state.sections.flatMap { it.items }, userPrices)
+    val priceAdjust by viewModel.priceAdjust.collectAsStateWithLifecycle()
+    val cost = remember(state.sections, userPrices, priceAdjust) {
+        viewModel.estimate(state.sections.flatMap { it.items }, userPrices, priceAdjust)
+    }
+    val itemPrices = remember(state.sections, userPrices, priceAdjust) {
+        viewModel.itemPrices(state.sections.flatMap { it.items }, userPrices, priceAdjust)
     }
     val aisles by viewModel.aisles.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -148,7 +153,7 @@ fun ShoppingScreen(
                     }
                 )
             }
-            if (cost.displayable) item(key = "cost") { ShoppingCostLine(cost) }
+            if (cost.estimated > 0) item(key = "cost") { ShoppingCostLine(cost) }
             if (state.tidying) item(key = "tidying") { TidyingBanner() }
             item { AddItemField(onAdd = viewModel::addItem) }
 
@@ -182,6 +187,7 @@ fun ShoppingScreen(
                 items(section.items, key = { it.id.toString() }) { item ->
                     ItemRow(
                         item,
+                        price = itemPrices[item.id],
                         onToggle = { viewModel.toggle(item) },
                         onEdit = { editing = item },
                         onDelete = { viewModel.delete(item) }
@@ -215,7 +221,7 @@ fun ShoppingScreen(
                 }
             }
             // Sous la liste : estimation d'après des moyennes nationales, variable selon le lieu.
-            if (cost.displayable) {
+            if (cost.estimated > 0) {
                 item(key = "price_disclaimer") { PriceDisclaimer(Modifier.padding(top = 8.dp, bottom = 16.dp)) }
             }
         }
@@ -383,7 +389,13 @@ private fun EditItemDialog(item: ShoppingItem, onConfirm: (String) -> Unit, onDi
 }
 
 @Composable
-private fun ItemRow(item: ShoppingItem, onToggle: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun ItemRow(
+    item: ShoppingItem,
+    onToggle: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    price: Double? = null
+) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     val quantity = QuantityFormatter.format(item.quantity, item.unit, UnitSystem.METRIC)
@@ -424,6 +436,14 @@ private fun ItemRow(item: ShoppingItem, onToggle: () -> Unit, onEdit: () -> Unit
                         color = colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+                // Prix estimé de l'article (moyenne nationale), 2026-12-07.
+                price?.let {
+                    Text(
+                        stringResource(R.string.price_total, formatEuro(it)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
                     )
                 }
             }

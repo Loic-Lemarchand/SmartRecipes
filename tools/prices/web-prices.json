@@ -1,0 +1,4 @@
+{
+ "_doc": "Prix trouvés par recherche web (build-prices.mjs --web), dernier repli quand ni l'Insee ni Open Prices ne chiffrent un ingrédient. Confiance faible, affichés « Estimation web ». Relire le diff avant de valider : un prix faux se corrige ou se supprime ici (la ligne sera recherchée à nouveau au prochain --web).",
+ "items": {}
+}

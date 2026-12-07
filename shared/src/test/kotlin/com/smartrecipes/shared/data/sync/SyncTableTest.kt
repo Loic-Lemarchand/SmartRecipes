@@ -38,6 +38,12 @@ class SyncTableTest {
     }
 
     @Test
+    fun `shopping_lists accepte UPSERT et PATCH, pour supprimer une liste en double`() {
+        assertDoesNotThrow { SyncTable.requireAllowed(SyncTable.SHOPPING_LISTS, WriteOp.UPSERT) }
+        assertDoesNotThrow { SyncTable.requireAllowed(SyncTable.SHOPPING_LISTS, WriteOp.PATCH) }
+    }
+
+    @Test
     fun `recipes n'accepte que UPSERT`() {
         assertDoesNotThrow { SyncTable.requireAllowed(SyncTable.RECIPES, WriteOp.UPSERT) }
         assertThrows(IllegalArgumentException::class.java) {

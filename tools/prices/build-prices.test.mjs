@@ -1,7 +1,9 @@
 // Tests hors ligne du script des prix : node --test tools/prices/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { convertInsee, guard, inseePrice, median, openPricesPrice, outputEntry, parseSdmx, unitPrice } from "./build-prices.mjs";
+import {
+  cachedWebPrice, convertInsee, guard, inseePrice, median, openPricesPrice, outputEntry, parseSdmx, parseWebAnswer, unitPrice, webPrice, webPrompt,
+} from "./build-prices.mjs";
 
 test("Insee : séries SDMX, mois seulement, moyenne des 3 derniers", () => {
   const xml = `<message><Series IDBANK="000641429" TITLE="Tomate"><Obs TIME_PERIOD="2026-07" OBS_VALUE="2.90"/>` +
@@ -70,4 +72,42 @@ test("fichier produit : prix arrondi, sources, ingrédients non chiffrés", () =
     source: "OPEN_PRICES", confidence: "MEDIUM", samples: 41, asOf: "2026-11",
   });
   assert.deepEqual(outputEntry({ key: "sel", keywords: ["sel"], skip: true }), { key: "sel", keywords: ["sel"], exclude: [], skip: true });
+});
+
+test("recherche web : question sans donnée d'utilisateur, unité demandée", () => {
+  const q = webPrompt({ key: "nori", keywords: ["nori", "algue nori"], basis: "PIECE", pieceGrams: 3 }, new Date("2026-12-07"));
+  assert.match(q, /« nori »/);
+  assert.match(q, /par pièce \(une pièce ≈ 3 g\)/);
+  assert.match(q, /"unit": "PIECE"/);
+  assert.match(q, /décembre 2026/);
+});
+
+test("recherche web : réponse JSON en bloc ou en texte libre", () => {
+  assert.deepEqual(parseWebAnswer('Voici :\n```json\n{"price": 4.5, "unit": "KG"}\n```'), { price: 4.5, unit: "KG" });
+  assert.deepEqual(parseWebAnswer('Prix : {"price": null} faute de source.'), { price: null });
+  assert.equal(parseWebAnswer("pas de JSON"), null);
+  assert.equal(parseWebAnswer(""), null);
+});
+
+test("recherche web : garde-fous (unité, bornes, fourchette, 2 sources)", () => {
+  const cepe = { key: "cepe", basis: "KG" };
+  const today = new Date("2026-12-07");
+  const ok = webPrice({ price: 40, low: 25, high: 60, unit: "KG", product: "cèpes frais" }, cepe, ["a.fr", "b.fr", "a.fr"], today);
+  assert.deepEqual(ok, { price: 40, low: 25, high: 60, basis: "KG", product: "cèpes frais", sources: ["a.fr", "b.fr"], asOf: "2026-12" });
+  assert.match(webPrice({ price: null }, cepe, ["a", "b"]).rejected, /aucun prix/);
+  assert.match(webPrice({ price: 40, unit: "L" }, cepe, ["a", "b"]).rejected, /unité/);
+  assert.match(webPrice({ price: 900 }, cepe, ["a", "b"]).rejected, /bornes/);
+  assert.match(webPrice({ price: 40, low: 10, high: 60 }, cepe, ["a", "b"]).rejected, /trop large/);
+  assert.match(webPrice({ price: 40, low: 50, high: 60 }, cepe, ["a", "b"]).rejected, /incohérente/);
+  assert.match(webPrice({ price: 40 }, cepe, ["a.fr"]).rejected, /1 source/);
+});
+
+test("recherche web : cache utilisé 12 mois, même unité, source WEB et confiance faible", () => {
+  const entry = { key: "cepe", basis: "KG" };
+  const cached = { price: 40, basis: "KG", asOf: "2026-06" };
+  assert.deepEqual(cachedWebPrice(cached, entry, new Date("2026-12-07")), { source: "WEB", price: 40, asOf: "2026-06" });
+  assert.equal(cachedWebPrice(cached, entry, new Date("2027-07-01")), null, "plus de 12 mois");
+  assert.equal(cachedWebPrice(cached, { key: "cepe", basis: "PIECE" }, new Date("2026-12-07")), null);
+  assert.equal(cachedWebPrice({ rejected: "x" }, entry), null);
+  assert.equal(outputEntry(entry, { source: "WEB", price: 40, asOf: "2026-06" }).confidence, "LOW");
 });

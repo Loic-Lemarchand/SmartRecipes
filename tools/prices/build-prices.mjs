@@ -3,12 +3,15 @@
 // Prix estimés (.kiro/specs/smart-recipes/prix-estimes.md §4) : construit
 // shared/src/main/resources/ingredient_prices_fr.json à partir de tools/prices/mapping.json.
 // Source principale : Insee, prix moyens de vente de détail (séries mensuelles, sans clé) ; repli :
-// Open Prices (Open Food Facts, ODbL), au moins 8 prix de 3 contributeurs, médiane.
+// Open Prices (Open Food Facts, ODbL), au moins 8 prix de 3 contributeurs, médiane ; dernier repli
+// (2026-12-07) : estimation par recherche web, gardée dans tools/prices/web-prices.json (confiance faible).
 // À lancer sur le PC avant chaque version publiée :
 //   node tools/prices/build-prices.mjs              (écrit le fichier si les garde-fous passent)
 //   node tools/prices/build-prices.mjs --dry-run    (affiche le résultat sans écrire)
 //   node tools/prices/build-prices.mjs --allow tomate,beurre   (accepte un écart de prix ×2)
-// Aucune donnée d'utilisateur n'est envoyée : seulement des catégories de produits.
+//   node tools/prices/build-prices.mjs --web        (cherche sur le web les ingrédients encore sans prix ;
+//                                                    clé dans la variable GEMINI_API_KEY, saisie par le propriétaire)
+// Aucune donnée d'utilisateur n'est envoyée : seulement des catégories et des noms d'ingrédients du catalogue.
 
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -16,6 +19,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const MAPPING = path.join(ROOT, "tools/prices/mapping.json");
+const WEB_CACHE = path.join(ROOT, "tools/prices/web-prices.json");
 const OUTPUT = path.join(ROOT, "shared/src/main/resources/ingredient_prices_fr.json");
 
 export const RULES = {
@@ -189,7 +193,114 @@ async function openPricesItems(source, since) {
   return items;
 }
 
+// --- Recherche web (dernier repli, --web) ---
+
+export const WEB = {
+  model: "gemini-2.5-flash",
+  refreshMonths: 6, // --web recherche à nouveau un prix plus ancien
+  maxAgeMonths: 12, // au-delà, un prix du cache n'est plus utilisé
+  minSources: 2, // pages différentes citées par la recherche
+  maxSpread: 3, // fourchette basse–haute au plus ×3
+  minPrice: 0.05,
+  maxPrice: 500,
+};
+
+const BASIS_WORDS = { KG: "kilo", L: "litre", PIECE: "pièce" };
+
+/** Question posée pour un ingrédient du catalogue (aucune donnée d'utilisateur). */
+export function webPrompt(entry, today = new Date()) {
+  const basis = entry.basis ?? "KG";
+  const month = today.toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
+  const piece = basis === "PIECE" && entry.pieceGrams ? ` (une pièce ≈ ${entry.pieceGrams} g)` : "";
+  const names = (entry.keywords ?? [entry.key]).slice(0, 4).join(", ");
+  return [
+    `Prix moyen de vente au détail en France métropolitaine, ${month}, en grande surface (hors bio, hors promotion),`,
+    `de l'ingrédient de cuisine « ${entry.key} » (aussi appelé : ${names}).`,
+    `Donne le prix en euros par ${BASIS_WORDS[basis]}${piece}, pour le format le plus courant, en t'appuyant sur des prix`,
+    `récents trouvés par la recherche. Réponds uniquement par un objet JSON :`,
+    `{"price": nombre, "low": nombre, "high": nombre, "unit": "${basis}", "product": "produit retenu"}.`,
+    `Sans prix fiable : {"price": null}.`,
+  ].join("\n");
+}
+
+/** Premier objet JSON d'une réponse en texte libre (bloc ```json``` ou accolades), ou null. */
+export function parseWebAnswer(text) {
+  if (!text) return null;
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text)?.[1];
+  const raw = fenced ?? text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  try {
+    const value = JSON.parse(raw);
+    return value && typeof value === "object" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Prix retenu d'une réponse de recherche web, ou { rejected } avec la raison. */
+export function webPrice(answer, entry, sources, today = new Date()) {
+  const basis = entry.basis ?? "KG";
+  if (!answer || answer.price == null) return { rejected: "aucun prix trouvé" };
+  const price = Number(answer.price);
+  const low = Number(answer.low ?? price);
+  const high = Number(answer.high ?? price);
+  if (answer.unit && answer.unit !== basis) return { rejected: `unité ${answer.unit} au lieu de ${basis}` };
+  if (![price, low, high].every(Number.isFinite)) return { rejected: "prix illisible" };
+  if (price < WEB.minPrice || price > WEB.maxPrice) return { rejected: `prix hors bornes (${price})` };
+  if (low > price || high < price || low <= 0) return { rejected: "fourchette incohérente" };
+  if (high / low > WEB.maxSpread) return { rejected: `fourchette trop large (${low}–${high})` };
+  const distinct = [...new Set(sources)];
+  if (distinct.length < WEB.minSources) return { rejected: `${distinct.length} source(s), minimum ${WEB.minSources}` };
+  return {
+    price,
+    low,
+    high,
+    basis,
+    product: typeof answer.product === "string" ? answer.product.slice(0, 80) : undefined,
+    sources: distinct.slice(0, 5),
+    asOf: today.toISOString().slice(0, 7),
+  };
+}
+
+/** Âge en mois d'un mois « AAAA-MM ». */
+export function monthsSince(asOf, today = new Date()) {
+  const [y, m] = String(asOf).split("-").map(Number);
+  if (!y || !m) return Infinity;
+  return (today.getUTCFullYear() - y) * 12 + (today.getUTCMonth() + 1 - m);
+}
+
+/** Prix du cache encore utilisable pour [entry] (même unité, moins de 12 mois), ou null. */
+export function cachedWebPrice(cached, entry, today = new Date()) {
+  if (!cached || cached.price == null) return null;
+  if (cached.basis !== (entry.basis ?? "KG")) return null;
+  if (monthsSince(cached.asOf, today) > WEB.maxAgeMonths) return null;
+  return { source: "WEB", price: cached.price, asOf: cached.asOf };
+}
+
+/** Recherche Gemini avec Google Search ; texte de la réponse et sites cités (domaines). */
+async function geminiSearch(prompt, apiKey, model) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      tools: [{ google_search: {} }],
+      generationConfig: { temperature: 0 },
+    }),
+  });
+  if (!res.ok) throw new Error(`Gemini ${res.status}`);
+  const data = await res.json();
+  const candidate = data.candidates?.[0];
+  const text = (candidate?.content?.parts ?? []).map((p) => p.text ?? "").join("");
+  const sources = (candidate?.groundingMetadata?.groundingChunks ?? [])
+    .map((c) => c.web?.title || c.web?.domain)
+    .filter(Boolean);
+  return { text, sources };
+}
+
 // --- Construction ---
+
+const CONFIDENCE = { INSEE: "HIGH", OPEN_PRICES: "MEDIUM", WEB: "LOW" };
 
 export function outputEntry(entry, found) {
   const base = { key: entry.key, keywords: entry.keywords ?? [entry.key], exclude: entry.exclude ?? [] };
@@ -201,7 +312,7 @@ export function outputEntry(entry, found) {
     ...(entry.pieceGrams ? { pieceGrams: entry.pieceGrams } : {}),
     ...(entry.densityGPerMl ? { densityGPerMl: entry.densityGPerMl } : {}),
     source: found.source,
-    confidence: found.source === "INSEE" ? "HIGH" : "MEDIUM",
+    confidence: CONFIDENCE[found.source] ?? "LOW",
     ...(found.samples ? { samples: found.samples } : {}),
     ...(found.asOf ? { asOf: found.asOf } : {}),
   };
@@ -225,6 +336,16 @@ async function main() {
   const previous = await readFile(OUTPUT, "utf8").then(JSON.parse).catch(() => null);
   const today = new Date();
   const since = new Date(today.getTime() - 365 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const web = args.includes("--web");
+  const apiKey = process.env.GEMINI_API_KEY;
+  const model = process.env.GEMINI_MODEL || WEB.model;
+  if (web && !apiKey) {
+    console.error("--web : définir d'abord la variable GEMINI_API_KEY dans ce terminal.");
+    process.exit(1);
+  }
+  const webCache = await readFile(WEB_CACHE, "utf8").then(JSON.parse).catch(() => ({ items: {} }));
+  webCache.items ??= {};
+  let webSearches = 0;
 
   const idbanks = mapping.map((e) => e.insee?.idbank).filter(Boolean);
   const insee = idbanks.length ? await inseeSeries(idbanks) : {};
@@ -248,14 +369,42 @@ async function main() {
         report.push(`! ${entry.key} : Open Prices indisponible (${e.message})`);
       }
     }
+    if (!found) {
+      // Dernier repli : recherche web (relancée avec --web si absente ou de plus de 6 mois).
+      const cached = webCache.items[entry.key];
+      const stale = !cached || cached.price == null || monthsSince(cached.asOf ?? cached.searchedAt?.slice(0, 7), today) > WEB.refreshMonths;
+      if (web && stale) {
+        try {
+          const { text, sources } = await geminiSearch(webPrompt(entry, today), apiKey, model);
+          const result = webPrice(parseWebAnswer(text), entry, sources, today);
+          webCache.items[entry.key] = { ...result, searchedAt: today.toISOString().slice(0, 10) };
+          webSearches++;
+          if (result.rejected) report.push(`! ${entry.key} : recherche web écartée (${result.rejected})`);
+        } catch (e) {
+          report.push(`! ${entry.key} : recherche web indisponible (${e.message})`);
+        }
+      }
+      found = cachedWebPrice(webCache.items[entry.key], entry, today);
+    }
     if (found) items.push(outputEntry(entry, found));
-    report.push(`${found ? "✓" : "·"} ${entry.key}${found ? ` ${found.price.toFixed(2)} €/${entry.basis ?? "KG"} (${found.source})` : " non estimé"}`);
+    const sources = found?.source === "WEB" ? ` ← ${webCache.items[entry.key].sources.join(", ")}` : "";
+    report.push(`${found ? "✓" : "·"} ${entry.key}${found ? ` ${found.price.toFixed(2)} €/${entry.basis ?? "KG"} (${found.source})${sources}` : " non estimé"}`);
+  }
+  if (webSearches > 0) {
+    // Toujours gardé, même avec --dry-run : les résultats se relisent (git diff) et ne se repaient pas.
+    await writeFile(WEB_CACHE, JSON.stringify(webCache, null, 1) + "\n");
+    console.log(`${webSearches} recherche(s) web, résultats dans ${path.relative(ROOT, WEB_CACHE)}`);
   }
 
+  const usesWeb = items.some((i) => i.source === "WEB");
   const next = {
     version: today.toISOString().slice(0, 7),
     generatedAt: today.toISOString().slice(0, 10),
-    attribution: ["Insee, prix moyens de vente de détail", "Open Prices, Open Food Facts (ODbL)"],
+    attribution: [
+      "Insee, prix moyens de vente de détail",
+      "Open Prices, Open Food Facts (ODbL)",
+      ...(usesWeb ? ["Estimations par recherche web (confiance faible)"] : []),
+    ],
     items,
   };
   console.log(report.join("\n"));

@@ -11,8 +11,10 @@ import com.smartrecipes.shared.domain.model.Aisle
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.model.ShoppingItem
+import com.smartrecipes.shared.domain.model.ShoppingItemId
 import com.smartrecipes.shared.domain.model.ShoppingList
 import com.smartrecipes.shared.domain.pricing.CostEstimate
+import com.smartrecipes.shared.domain.pricing.LineCost
 import com.smartrecipes.shared.domain.shopping.RecipeSelection
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import com.smartrecipes.shared.domain.usecase.shopping.AddManualShoppingItem
@@ -21,6 +23,7 @@ import com.smartrecipes.shared.domain.usecase.shopping.DeleteShoppingItems
 import com.smartrecipes.shared.domain.usecase.shopping.EditShoppingItem
 import com.smartrecipes.shared.domain.usecase.shopping.EnsureShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.ObserveShoppingItems
+import com.smartrecipes.shared.domain.usecase.shopping.ObserveShoppingLists
 import com.smartrecipes.shared.domain.usecase.shopping.TidyResult
 import com.smartrecipes.shared.domain.usecase.shopping.TidyShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.ToggleShoppingItemChecked
@@ -32,6 +35,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -93,6 +97,7 @@ data class ShoppingUiState(
 @HiltViewModel
 class ShoppingViewModel @Inject constructor(
     ensureShoppingList: EnsureShoppingList,
+    observeLists: ObserveShoppingLists,
     observeItems: ObserveShoppingItems,
     observeLibrary: ObserveLibrary,
     private val addRecipes: AddRecipesToShoppingList,
@@ -109,9 +114,18 @@ class ShoppingViewModel @Inject constructor(
     /** Prix saisis par l'utilisateur, pour l'estimation de la liste. */
     val userPrices: StateFlow<Map<String, Double>> = prices.userPrices
 
+    /** « Mes prix par rapport à la moyenne », en pour cent. */
+    val priceAdjust: StateFlow<Int> = prices.adjustPercent
+
     /** Coût estimé des articles à acheter (moyennes nationales). */
-    fun estimate(items: List<ShoppingItem>, user: Map<String, Double>): CostEstimate =
-        prices.estimator(user).shopping(items)
+    fun estimate(items: List<ShoppingItem>, user: Map<String, Double>, adjust: Int): CostEstimate =
+        prices.estimator(user, adjust).shopping(items)
+
+    /** Prix estimé de chaque article à acheter, affiché sur la ligne (null : non estimé). */
+    fun itemPrices(items: List<ShoppingItem>, user: Map<String, Double>, adjust: Int): Map<ShoppingItemId, Double> =
+        prices.estimator(user, adjust).shoppingLines(items)
+            .mapNotNull { (id, line) -> (line as? LineCost.Estimated)?.let { id to it.cost } }
+            .toMap()
 
     /** Ordre des rayons de « mon magasin ». */
     val aisles: StateFlow<List<Aisle>> = aisleOrder.order
@@ -120,12 +134,25 @@ class ShoppingViewModel @Inject constructor(
 
     fun resetAisles() = aisleOrder.reset()
 
-    private val list = MutableStateFlow<ShoppingList?>(null)
+    /**
+     * LA liste (la plus ancienne), suivie en continu : la même que celle que remplit la fiche recette
+     * (`EnsureShoppingList`). Avant le 2026-12-07, la liste était lue une fois à l'ouverture : créée
+     * avant que le sync ne ramène l'ancienne, l'écran restait sur une liste que plus rien ne remplissait.
+     */
+    private val list: StateFlow<ShoppingList?> = observeLists()
+        .map { it.firstOrNull() }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val message = MutableStateFlow<UiText?>(null)
     private val tidying = MutableStateFlow(false)
 
     init {
-        viewModelScope.launch { list.value = ensureShoppingList() }
+        // Aucune liste : en créer une ; plusieurs (doublons) : les fusionner dans la plus ancienne.
+        viewModelScope.launch {
+            observeLists().map { it.size }.distinctUntilChanged().collect { count ->
+                if (count != 1) ensureShoppingList()
+            }
+        }
     }
 
     val state: StateFlow<ShoppingUiState> = combine(

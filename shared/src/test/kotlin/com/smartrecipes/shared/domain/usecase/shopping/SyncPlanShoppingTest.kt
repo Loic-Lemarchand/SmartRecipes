@@ -69,6 +69,10 @@ class SyncPlanShoppingTest {
             items.value = items.value - ids.toSet()
         }
 
+        override suspend fun deleteList(id: ShoppingListId) {
+            lists.value = lists.value.filterNot { it.id == id }
+        }
+
         fun named(name: String) = items.value.values.filter { it.normalizedName == name }
     }
 

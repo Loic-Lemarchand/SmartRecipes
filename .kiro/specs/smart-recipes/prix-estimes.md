@@ -108,7 +108,13 @@ déploiement et des écritures en production : **accord du propriétaire à chaq
    - garder seulement si **au moins 8 prix et au moins 3 contributeurs** différents (`owner`) ;
    - retirer les valeurs aberrantes (hors de 0,5× à 2× la médiane), puis prendre la **médiane** ;
    - `source = "OPEN_PRICES"`, `confidence = "MEDIUM"`, avec le nombre de prix gardés.
-3. **Aucun prix** sinon : l'ingrédient n'est pas dans le fichier et l'application le compte comme « non
+3. **Recherche web** (ajoutée le 2026-12-07, demande du propriétaire) : dernier repli, seulement avec
+   `--web`. Gemini avec Google Search, une question par ingrédient du catalogue encore sans prix (aucune
+   donnée d'utilisateur) : prix moyen en grande surface, fourchette, au moins 2 sites cités, unité demandée,
+   fourchette au plus ×3. Résultats gardés et relus dans `tools/prices/web-prices.json` (réutilisés
+   12 mois) ; `source = "WEB"`, `confidence = "LOW"`, affichés « Estimation web ». Ce n'est pas un
+   aspirateur de prix d'enseigne : une moyenne par ingrédient, et un mois de référence.
+4. **Aucun prix** sinon : l'ingrédient n'est pas dans le fichier et l'application le compte comme « non
    estimé ».
 
 Garde-fous du script : il **échoue** (rien n'est écrit) si moins de 80 % des entrées qui avaient un prix

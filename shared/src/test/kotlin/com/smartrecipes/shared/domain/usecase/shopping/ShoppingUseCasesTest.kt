@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -61,6 +62,10 @@ class ShoppingUseCasesTest {
         override suspend fun deleteItems(ids: List<ShoppingItemId>) {
             items.value = items.value - ids.toSet()
         }
+
+        override suspend fun deleteList(id: ShoppingListId) {
+            lists.value = lists.value.filterNot { it.id == id }
+        }
     }
 
     @Test
@@ -72,6 +77,25 @@ class ShoppingUseCasesTest {
         assertEquals(EnsureShoppingList.DEFAULT_NAME, first?.name)
         assertEquals(first?.id, second?.id)
         assertEquals(1, repo.lists.value.size)
+    }
+
+    @Test
+    fun `listes en double fusionnees dans la plus ancienne`() = runTest {
+        val repo = FakeShoppingRepository()
+        val oldest = repo.createList("Ma liste")
+        val duplicate = repo.createList("Ma liste")
+        AddManualShoppingItem(repo, classifier)(oldest, "lait")!!
+        val pain = AddManualShoppingItem(repo, classifier)(duplicate, "pain")!!
+
+        val kept = EnsureShoppingList(repo)()
+
+        assertEquals(oldest.id, kept?.id)
+        assertEquals(listOf(oldest.id), repo.lists.value.map { it.id })
+        // Tout est sur la plus ancienne ; l'article déplacé est une copie (nouvel identifiant).
+        val all = repo.items.value.values
+        assertEquals(setOf(oldest.id), all.map { it.listId }.toSet())
+        assertEquals(2, all.size)
+        assertFalse(pain.id in repo.items.value, "l'original est supprimé")
     }
 
     @Test

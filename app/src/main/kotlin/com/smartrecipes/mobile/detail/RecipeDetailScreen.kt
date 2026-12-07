@@ -83,6 +83,7 @@ import com.smartrecipes.mobile.files.RecipeFileActionsViewModel
 import com.smartrecipes.mobile.files.RecipeMoreMenu
 import com.smartrecipes.mobile.pricing.CostDetailSheet
 import com.smartrecipes.mobile.pricing.RecipeCostLine
+import com.smartrecipes.mobile.pricing.formatEuro
 import com.smartrecipes.mobile.safety.AiResultKind
 import com.smartrecipes.mobile.safety.ReportAiButton
 import com.smartrecipes.mobile.ui.components.CircleIconButton
@@ -183,7 +184,13 @@ fun RecipeDetailScreen(
     val requestTimer = rememberTimerStarter { step, seconds -> controls.startTimer(r, step, seconds) }
     var servings by rememberSaveable(r.id) { mutableIntStateOf(r.servings ?: 0) }
     val userPrices by viewModel.userPrices.collectAsStateWithLifecycle()
-    val cost = remember(r, servings, userPrices) { viewModel.estimate(r, servings, userPrices) }
+    val priceAdjust by viewModel.priceAdjust.collectAsStateWithLifecycle()
+    val cost = remember(r, servings, userPrices, priceAdjust) {
+        viewModel.estimate(r, servings, userPrices, priceAdjust)
+    }
+    val ingredientPrices = remember(r, servings, userPrices, priceAdjust) {
+        viewModel.ingredientPrices(r, servings, userPrices, priceAdjust)
+    }
     var costOpen by rememberSaveable { mutableStateOf(false) }
     val checked = remember(r.id) { List(r.ingredients.size) { false }.toMutableStateList() }
 
@@ -280,7 +287,8 @@ fun RecipeDetailScreen(
                                 customUnit = ing.customUnit
                             ),
                             checked = checked.getOrElse(index) { false },
-                            onToggle = { if (index < checked.size) checked[index] = !checked[index] }
+                            onToggle = { if (index < checked.size) checked[index] = !checked[index] },
+                            price = ingredientPrices[ing.id]
                         )
                     }
                     DetailTab.STEPS -> itemsIndexed(r.steps, key = { _, step -> step.id.toString() }) { index, step ->
@@ -309,7 +317,7 @@ fun RecipeDetailScreen(
                             modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp)
                         )
                     }
-                    if (cost.displayable) {
+                    if (cost.estimated > 0) {
                         item {
                             RecipeCostLine(
                                 estimate = cost,
@@ -639,7 +647,8 @@ private fun IngredientRow(
     groupHeader: String?,
     quantity: String,
     checked: Boolean,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    price: Double? = null
 ) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = ScreenPadding)) {
@@ -664,14 +673,26 @@ private fun IngredientRow(
                 color = if (checked) colors.onSurfaceVariant else colors.onSurface,
                 textDecoration = if (checked) TextDecoration.LineThrough else null
             )
-            if (quantity.isNotEmpty()) {
-                Text(
-                    quantity,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (checked) colors.onSurfaceVariant else colors.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            if (quantity.isNotEmpty() || price != null) {
+                Column(horizontalAlignment = Alignment.End) {
+                    if (quantity.isNotEmpty()) {
+                        Text(
+                            quantity,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = if (checked) colors.onSurfaceVariant else colors.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    // Prix estimé de l'ingrédient pour ces portions (moyenne nationale), 2026-12-07.
+                    price?.let {
+                        Text(
+                            stringResource(R.string.price_total, formatEuro(it)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

@@ -1,17 +1,1316 @@
 {
- "version": null,
- "generatedAt": null,
+ "version": "2026-12",
+ "generatedAt": "2026-12-07",
  "attribution": [
   "Insee, prix moyens de vente de détail",
   "Open Prices, Open Food Facts (ODbL)"
  ],
  "items": [
   {
+   "key": "tomate",
+   "keywords": [
+    "tomate"
+   ],
+   "exclude": [
+    "concentre de tomate",
+    "tomate cerise",
+    "coulis de tomate",
+    "sauce tomate",
+    "tomate sechee",
+    "pulpe de tomate"
+   ],
+   "basis": "KG",
+   "price": 4.58,
+   "pieceGrams": 120,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "tomate cerise",
+   "keywords": [
+    "tomate cerise"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 9.26,
+   "pieceGrams": 15,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 12,
+   "asOf": "2026-07"
+  },
+  {
+   "key": "carotte",
+   "keywords": [
+    "carotte"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 2.2,
+   "pieceGrams": 120,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "oignon",
+   "keywords": [
+    "oignon",
+    "onion"
+   ],
+   "exclude": [
+    "oignon nouveau"
+   ],
+   "basis": "KG",
+   "price": 2.83,
+   "pieceGrams": 150,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "echalote",
+   "keywords": [
+    "echalote"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 4.99,
+   "pieceGrams": 30,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 13,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "ail",
+   "keywords": [
+    "ail",
+    "garlic"
+   ],
+   "exclude": [
+    "ail des ours",
+    "ail en poudre"
+   ],
+   "basis": "KG",
+   "price": 14.47,
+   "pieceGrams": 50,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 10,
+   "asOf": "2026-07"
+  },
+  {
+   "key": "pomme de terre",
+   "keywords": [
+    "pomme de terre",
+    "patate"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 1.95,
+   "pieceGrams": 150,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "poireau",
+   "keywords": [
+    "poireau"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 3.14,
+   "pieceGrams": 250,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "courgette",
+   "keywords": [
+    "courgette"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 2.84,
+   "pieceGrams": 250,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "aubergine",
+   "keywords": [
+    "aubergine"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 2.99,
+   "pieceGrams": 300,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 15,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "poivron",
+   "keywords": [
+    "poivron"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 4.83,
+   "pieceGrams": 180,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "concombre",
+   "keywords": [
+    "concombre"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 4.26,
+   "pieceGrams": 350,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 17,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "salade",
+   "keywords": [
+    "salade",
+    "laitue",
+    "batavia"
+   ],
+   "exclude": [
+    "salade de fruit"
+   ],
+   "basis": "KG",
+   "price": 3.69,
+   "pieceGrams": 350,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 18,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "epinard",
+   "keywords": [
+    "epinard"
+   ],
+   "exclude": [
+    "pousse d epinard"
+   ],
+   "basis": "KG",
+   "price": 2.4,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 19,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "brocoli",
+   "keywords": [
+    "brocoli"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 3.98,
+   "pieceGrams": 400,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 10,
+   "asOf": "2026-08"
+  },
+  {
+   "key": "chou-fleur",
+   "keywords": [
+    "chou-fleur",
+    "chou fleur"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 4.77,
+   "pieceGrams": 800,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "chou",
+   "keywords": [
+    "chou"
+   ],
+   "exclude": [
+    "chou-fleur",
+    "chou fleur",
+    "chou de bruxelles"
+   ],
+   "basis": "KG",
+   "price": 2,
+   "pieceGrams": 1000,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 11,
+   "asOf": "2026-08"
+  },
+  {
+   "key": "champignon",
+   "keywords": [
+    "champignon"
+   ],
+   "exclude": [
+    "champignon noir",
+    "champignon seche"
+   ],
+   "basis": "KG",
+   "price": 6.56,
+   "pieceGrams": 20,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "haricot vert",
+   "keywords": [
+    "haricot vert"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 7.42,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "petit pois",
+   "keywords": [
+    "petit pois"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 2.73,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 19,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "navet",
+   "keywords": [
+    "navet"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 2.3,
+   "pieceGrams": 150,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 11,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "celeri",
+   "keywords": [
+    "celeri"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 5.28,
+   "pieceGrams": 500,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 8,
+   "asOf": "2026-07"
+  },
+  {
+   "key": "betterave",
+   "keywords": [
+    "betterave"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 4.53,
+   "pieceGrams": 150,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 9,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "patate douce",
+   "keywords": [
+    "patate douce"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 2.79,
+   "pieceGrams": 300,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 23,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "avocat",
+   "keywords": [
+    "avocat"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 7.68,
+   "pieceGrams": 200,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "citron",
+   "keywords": [
+    "citron",
+    "lemon"
+   ],
+   "exclude": [
+    "citron vert",
+    "jus de citron"
+   ],
+   "basis": "KG",
+   "price": 4.09,
+   "pieceGrams": 120,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "citron vert",
+   "keywords": [
+    "citron vert"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 6.9,
+   "pieceGrams": 70,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 15,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "pomme",
+   "keywords": [
+    "pomme"
+   ],
+   "exclude": [
+    "pomme de terre",
+    "jus de pomme",
+    "compote de pomme"
+   ],
+   "basis": "KG",
+   "price": 3.12,
+   "pieceGrams": 170,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "poire",
+   "keywords": [
+    "poire"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 3.82,
+   "pieceGrams": 180,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "banane",
+   "keywords": [
+    "banane"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 2.09,
+   "pieceGrams": 120,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "orange",
+   "keywords": [
+    "orange"
+   ],
+   "exclude": [
+    "jus d orange",
+    "zeste d orange"
+   ],
+   "basis": "KG",
+   "price": 2.8,
+   "pieceGrams": 200,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "fraise",
+   "keywords": [
+    "fraise"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 9.48,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 10,
+   "asOf": "2026-07"
+  },
+  {
+   "key": "framboise",
+   "keywords": [
+    "framboise"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 14.12,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 11,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "myrtille",
+   "keywords": [
+    "myrtille"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 15.83,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 10,
+   "asOf": "2026-05"
+  },
+  {
+   "key": "raisin",
+   "keywords": [
+    "raisin"
+   ],
+   "exclude": [
+    "raisin sec"
+   ],
+   "basis": "KG",
+   "price": 6.99,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 15,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "kiwi",
+   "keywords": [
+    "kiwi"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 11.58,
+   "pieceGrams": 80,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "mangue",
+   "keywords": [
+    "mangue"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 4.98,
+   "pieceGrams": 400,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 17,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "peche",
+   "keywords": [
+    "peche"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 4.14,
+   "pieceGrams": 150,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 20,
+   "asOf": "2026-09"
+  },
+  {
+   "key": "abricot",
+   "keywords": [
+    "abricot"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 4.99,
+   "pieceGrams": 45,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 17,
+   "asOf": "2026-09"
+  },
+  {
+   "key": "gingembre",
+   "keywords": [
+    "gingembre"
+   ],
+   "exclude": [
+    "gingembre en poudre"
+   ],
+   "basis": "KG",
+   "price": 5.89,
+   "pieceGrams": 50,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 16,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "poulet",
+   "keywords": [
+    "poulet",
+    "filet de poulet",
+    "blanc de poulet",
+    "cuisse de poulet",
+    "volaille"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 16.33,
+   "pieceGrams": 1500,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 20,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "boeuf",
+   "keywords": [
+    "boeuf",
+    "steak",
+    "bavette",
+    "paleron",
+    "viande hachee"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 19.83,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 40,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "porc",
+   "keywords": [
+    "porc",
+    "echine",
+    "filet mignon",
+    "cote de porc"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 14,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "lardon",
+   "keywords": [
+    "lardon",
+    "pancetta"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 9.25,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 34,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "jambon",
+   "keywords": [
+    "jambon"
+   ],
+   "exclude": [
+    "jambon cru"
+   ],
+   "basis": "KG",
+   "price": 19.7,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "saumon",
+   "keywords": [
+    "saumon",
+    "salmon"
+   ],
+   "exclude": [
+    "saumon fume"
+   ],
+   "basis": "KG",
+   "price": 23.58,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 30,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "cabillaud",
+   "keywords": [
+    "cabillaud",
+    "colin",
+    "merlu"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 19.33,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 20,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "crevette",
+   "keywords": [
+    "crevette",
+    "gambas"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 17.06,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "oeuf",
+   "keywords": [
+    "oeuf",
+    "jaune d oeuf",
+    "blanc d oeuf",
+    "egg"
+   ],
+   "exclude": [],
+   "basis": "PIECE",
+   "price": 0.27,
+   "pieceGrams": 60,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 22,
+   "asOf": "2026-08"
+  },
+  {
+   "key": "beurre",
+   "keywords": [
+    "beurre",
+    "butter"
+   ],
+   "exclude": [
+    "beurre de cacahuete",
+    "beurre d arachide",
+    "beurre de cacao"
+   ],
+   "basis": "KG",
+   "price": 11.65,
+   "densityGPerMl": 0.91,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 66,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "lait",
+   "keywords": [
+    "lait",
+    "milk"
+   ],
+   "exclude": [
+    "lait de coco",
+    "lait d amande",
+    "lait de soja",
+    "lait d avoine",
+    "lait concentre"
+   ],
+   "basis": "L",
+   "price": 1.31,
+   "densityGPerMl": 1.03,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 45,
+   "asOf": "2026-05"
+  },
+  {
+   "key": "creme",
+   "keywords": [
+    "creme",
+    "creme fraiche",
+    "creme liquide",
+    "creme epaisse"
+   ],
+   "exclude": [
+    "creme de coco",
+    "creme patissiere",
+    "creme de marron"
+   ],
+   "basis": "L",
+   "price": 5.63,
+   "densityGPerMl": 1,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 61,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "yaourt",
+   "keywords": [
+    "yaourt",
+    "yogourt"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 3.78,
+   "pieceGrams": 125,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 51,
+   "asOf": "2026-03"
+  },
+  {
+   "key": "fromage blanc",
+   "keywords": [
+    "fromage blanc"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 2.1,
+   "densityGPerMl": 1,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 47,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "mozzarella",
+   "keywords": [
+    "mozzarella"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 8,
+   "pieceGrams": 125,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 42,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "parmesan",
+   "keywords": [
+    "parmesan",
+    "parmigiano",
+    "grana padano",
+    "pecorino",
+    "parmigiano reggiano"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 25.83,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 19,
+   "asOf": "2026-09"
+  },
+  {
+   "key": "gruyere",
+   "keywords": [
+    "gruyere",
+    "emmental",
+    "fromage rape",
+    "comte"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 10.55,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 60,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "chevre",
+   "keywords": [
+    "chevre",
+    "fromage de chevre"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 12.86,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 42,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "feta",
+   "keywords": [
+    "feta"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 13.45,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 27,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "farine",
+   "keywords": [
+    "farine",
+    "flour"
+   ],
+   "exclude": [
+    "farine de riz",
+    "farine de mais",
+    "farine de sarrasin",
+    "farine de chataigne",
+    "farine de pois chiche"
+   ],
+   "basis": "KG",
+   "price": 1.35,
+   "densityGPerMl": 0.55,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 29,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "sucre",
+   "keywords": [
+    "sucre",
+    "sucre en poudre",
+    "cassonade",
+    "sucre roux",
+    "sugar",
+    "sucre blanc",
+    "sucre cristal",
+    "sucre semoule",
+    "sucre complet",
+    "panela",
+    "vergeoise"
+   ],
+   "exclude": [
+    "sucre glace",
+    "sucre vanille"
+   ],
+   "basis": "KG",
+   "price": 2.34,
+   "densityGPerMl": 0.85,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 32,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "pate",
+   "keywords": [
+    "pate",
+    "spaghetti",
+    "tagliatelle",
+    "penne",
+    "fusilli",
+    "macaroni",
+    "coquillette"
+   ],
+   "exclude": [
+    "pate brisee",
+    "pate feuilletee",
+    "pate sablee",
+    "pate a pizza",
+    "pate a tartiner",
+    "pate de fruit"
+   ],
+   "basis": "KG",
+   "price": 2.98,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 77,
+   "asOf": "2026-09"
+  },
+  {
+   "key": "riz",
+   "keywords": [
+    "riz",
+    "rice"
+   ],
+   "exclude": [
+    "farine de riz",
+    "vinaigre de riz",
+    "riz au lait"
+   ],
+   "basis": "KG",
+   "price": 3.97,
+   "densityGPerMl": 0.85,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 54,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "semoule",
+   "keywords": [
+    "semoule",
+    "couscous"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 3.23,
+   "densityGPerMl": 0.7,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 38,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "lentille",
+   "keywords": [
+    "lentille"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 3.98,
+   "densityGPerMl": 0.8,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 46,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "pois chiche",
+   "keywords": [
+    "pois chiche"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 3.2,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 37,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "huile d olive",
+   "keywords": [
+    "huile d olive"
+   ],
+   "exclude": [],
+   "basis": "L",
+   "price": 12.97,
+   "densityGPerMl": 0.91,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 65,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "huile",
+   "keywords": [
+    "huile",
+    "huile de tournesol",
+    "huile neutre",
+    "huile de colza"
+   ],
+   "exclude": [
+    "huile d olive",
+    "huile de sesame"
+   ],
+   "basis": "L",
+   "price": 2.23,
+   "densityGPerMl": 0.92,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 30,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "vinaigre",
+   "keywords": [
+    "vinaigre"
+   ],
+   "exclude": [],
+   "basis": "L",
+   "price": 5.14,
+   "densityGPerMl": 1,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 14,
+   "asOf": "2026-08"
+  },
+  {
+   "key": "moutarde",
+   "keywords": [
+    "moutarde"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 6.62,
+   "densityGPerMl": 1,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 40,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "chocolat",
+   "keywords": [
+    "chocolat",
+    "chocolat noir",
+    "chocolat patissier"
+   ],
+   "exclude": [
+    "chocolat chaud",
+    "chocolat au lait",
+    "chocolat blanc"
+   ],
+   "basis": "KG",
+   "price": 24.16,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 59,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "pate brisee",
+   "keywords": [
+    "pate brisee",
+    "pate sablee"
+   ],
+   "exclude": [],
+   "basis": "PIECE",
+   "price": 1.35,
+   "pieceGrams": 230,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 16,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "pate a pizza",
+   "keywords": [
+    "pate a pizza"
+   ],
+   "exclude": [],
+   "basis": "PIECE",
+   "price": 1.19,
+   "pieceGrams": 260,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 15,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "tomate concassee",
+   "keywords": [
+    "tomate concassee",
+    "pulpe de tomate",
+    "coulis de tomate",
+    "tomate pelee",
+    "passata",
+    "tomate en conserve",
+    "tomate entiere en conserve"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 3.35,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 29,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "concentre de tomate",
+   "keywords": [
+    "concentre de tomate"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 6.78,
+   "densityGPerMl": 1.1,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 22,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "lait de coco",
+   "keywords": [
+    "lait de coco",
+    "creme de coco"
+   ],
+   "exclude": [],
+   "basis": "L",
+   "price": 4.93,
+   "densityGPerMl": 1,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 14,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "bouillon",
+   "keywords": [
+    "bouillon",
+    "cube de bouillon",
+    "bouillon cube",
+    "fond de volaille",
+    "fond de veau",
+    "fond blanc",
+    "fond brun",
+    "bouillon de volaille",
+    "bouillon de poule",
+    "bouillon de poulet",
+    "bouillon de legume",
+    "bouillon de boeuf",
+    "fond de poulet",
+    "base bouillon"
+   ],
+   "exclude": [],
+   "basis": "PIECE",
+   "price": 0.15,
+   "pieceGrams": 10,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 31,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "miel",
+   "keywords": [
+    "miel"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 18.25,
+   "densityGPerMl": 1.4,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 30,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "pain",
+   "keywords": [
+    "pain"
+   ],
+   "exclude": [
+    "pain d epice",
+    "pain de mie",
+    "chapelure"
+   ],
+   "basis": "KG",
+   "price": 4.12,
+   "pieceGrams": 250,
+   "source": "INSEE",
+   "confidence": "HIGH",
+   "asOf": "2026-10"
+  },
+  {
+   "key": "pain de mie",
+   "keywords": [
+    "pain de mie"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 3.64,
+   "pieceGrams": 25,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 76,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "amande",
+   "keywords": [
+    "amande",
+    "poudre d amande"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 22.15,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 35,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "noix",
+   "keywords": [
+    "noix"
+   ],
+   "exclude": [
+    "noix de coco",
+    "noix de muscade",
+    "noix de cajou",
+    "noix de pecan"
+   ],
+   "basis": "KG",
+   "price": 37,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 17,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "noisette",
+   "keywords": [
+    "noisette"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 27.6,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 19,
+   "asOf": "2026-09"
+  },
+  {
    "key": "sel",
    "keywords": [
     "sel",
     "fleur de sel",
-    "gros sel"
+    "gros sel",
+    "salt",
+    "sel fin",
+    "sel kasher",
+    "kosher salt",
+    "sel noir",
+    "kala namak"
    ],
    "exclude": [],
    "skip": true
@@ -20,7 +1319,9 @@
    "key": "poivre",
    "keywords": [
     "poivre",
-    "poivre noir"
+    "poivre noir",
+    "pepper",
+    "white pepper"
    ],
    "exclude": [],
    "skip": true
@@ -28,7 +1329,9 @@
   {
    "key": "eau",
    "keywords": [
-    "eau"
+    "eau",
+    "water",
+    "glacon"
    ],
    "exclude": [],
    "skip": true
@@ -51,7 +1354,43 @@
     "origan",
     "romarin",
     "vanille",
-    "sucre vanille"
+    "sucre vanille",
+    "clou de girofle",
+    "girofle",
+    "cardamome",
+    "garam masala",
+    "graine de coriandre",
+    "coriandre en poudre",
+    "shichimi",
+    "togarashi",
+    "piment du cachemire",
+    "piment d espelette",
+    "kasuri methi",
+    "fenugrec",
+    "ail en poudre",
+    "oignon en poudre",
+    "gingembre en poudre",
+    "bicarbonate",
+    "safran",
+    "badiane",
+    "anis etoile",
+    "cinq epices",
+    "quatre epices",
+    "ras el hanout",
+    "zaatar",
+    "sumac",
+    "furikake",
+    "maci",
+    "macis",
+    "graine de cumin",
+    "graine de fenouil",
+    "graine de moutarde",
+    "herbe aromatique",
+    "aneth",
+    "estragon",
+    "sauge",
+    "kinome",
+    "shiso"
    ],
    "exclude": [],
    "skip": true
@@ -63,6 +1402,440 @@
    ],
    "exclude": [],
    "skip": true
+  },
+  {
+   "key": "sauce soja",
+   "keywords": [
+    "sauce soja",
+    "soy sauce",
+    "tamari",
+    "shoyu"
+   ],
+   "exclude": [],
+   "basis": "L",
+   "price": 21.96,
+   "densityGPerMl": 1.15,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 35,
+   "asOf": "2026-08"
+  },
+  {
+   "key": "vinaigre de riz",
+   "keywords": [
+    "vinaigre de riz",
+    "rice vinegar"
+   ],
+   "exclude": [],
+   "basis": "L",
+   "price": 20.7,
+   "densityGPerMl": 1.01,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 16,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "vinaigre balsamique",
+   "keywords": [
+    "vinaigre balsamique",
+    "balsamique"
+   ],
+   "exclude": [],
+   "basis": "L",
+   "price": 10.18,
+   "densityGPerMl": 1.1,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 20,
+   "asOf": "2026-09"
+  },
+  {
+   "key": "huile de sesame",
+   "keywords": [
+    "huile de sesame",
+    "sesame oil"
+   ],
+   "exclude": [],
+   "basis": "L",
+   "price": 21.16,
+   "densityGPerMl": 0.92,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 19,
+   "asOf": "2026-08"
+  },
+  {
+   "key": "sesame",
+   "keywords": [
+    "sesame",
+    "graine de sesame",
+    "sesame seed"
+   ],
+   "exclude": [
+    "huile de sesame",
+    "sesame oil"
+   ],
+   "basis": "KG",
+   "price": 40.45,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 10,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "vin blanc",
+   "keywords": [
+    "vin blanc",
+    "white wine"
+   ],
+   "exclude": [],
+   "basis": "L",
+   "price": 6.03,
+   "densityGPerMl": 1,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 13,
+   "asOf": "2026-08"
+  },
+  {
+   "key": "vin rouge",
+   "keywords": [
+    "vin rouge",
+    "red wine"
+   ],
+   "exclude": [],
+   "basis": "L",
+   "price": 13.17,
+   "densityGPerMl": 1,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 8,
+   "asOf": "2026-07"
+  },
+  {
+   "key": "miso",
+   "keywords": [
+    "miso",
+    "pate miso"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 25.2,
+   "densityGPerMl": 1.2,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 11,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "ketchup",
+   "keywords": [
+    "ketchup"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 4.7,
+   "densityGPerMl": 1.1,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 43,
+   "asOf": "2026-09"
+  },
+  {
+   "key": "mayonnaise",
+   "keywords": [
+    "mayonnaise",
+    "mayo"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 6.29,
+   "densityGPerMl": 0.92,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 47,
+   "asOf": "2026-09"
+  },
+  {
+   "key": "sauce barbecue",
+   "keywords": [
+    "sauce barbecue",
+    "sauce bbq",
+    "barbecue sauce",
+    "bbq sauce"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 6.05,
+   "densityGPerMl": 1.2,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 28,
+   "asOf": "2026-08"
+  },
+  {
+   "key": "chapelure",
+   "keywords": [
+    "chapelure",
+    "panko",
+    "breadcrumb"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 3.32,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 9,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "fecule",
+   "keywords": [
+    "fecule",
+    "fecule de mais",
+    "fecule de pomme de terre",
+    "maizena",
+    "amidon de mais",
+    "cornstarch"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 4.04,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 12,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "noix de cajou",
+   "keywords": [
+    "noix de cajou",
+    "cajou",
+    "cashew"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 22.73,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 36,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "cacahuete",
+   "keywords": [
+    "cacahuete",
+    "arachide",
+    "peanut"
+   ],
+   "exclude": [
+    "beurre de cacahuete",
+    "peanut butter",
+    "huile d arachide"
+   ],
+   "basis": "KG",
+   "price": 8.05,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 28,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "beurre de cacahuete",
+   "keywords": [
+    "beurre de cacahuete",
+    "peanut butter"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 10.75,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 48,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "noix de pecan",
+   "keywords": [
+    "noix de pecan",
+    "pecan"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 43.9,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 9,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "raisin sec",
+   "keywords": [
+    "raisin sec"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 8.6,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 21,
+   "asOf": "2026-10"
+  },
+  {
+   "key": "sirop d erable",
+   "keywords": [
+    "sirop d erable",
+    "maple syrup"
+   ],
+   "exclude": [],
+   "basis": "L",
+   "price": 20.6,
+   "densityGPerMl": 1.33,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 11,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "chocolat blanc",
+   "keywords": [
+    "chocolat blanc"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 22.72,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 30,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "reblochon",
+   "keywords": [
+    "reblochon"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 16.61,
+   "pieceGrams": 450,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 22,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "mascarpone",
+   "keywords": [
+    "mascarpone"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 7.8,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 17,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "ricotta",
+   "keywords": [
+    "ricotta"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 9.16,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 14,
+   "asOf": "2026-12"
+  },
+  {
+   "key": "tortilla",
+   "keywords": [
+    "tortilla",
+    "wrap"
+   ],
+   "exclude": [],
+   "basis": "PIECE",
+   "price": 0.26,
+   "pieceGrams": 40,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 9,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "thon",
+   "keywords": [
+    "thon",
+    "tuna"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 20.05,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 54,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "saucisse",
+   "keywords": [
+    "saucisse",
+    "chipolata",
+    "merguez"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 13.57,
+   "pieceGrams": 60,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 53,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "bacon",
+   "keywords": [
+    "bacon"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 12.56,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 25,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "haricot rouge",
+   "keywords": [
+    "haricot rouge",
+    "kidney bean"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 4.06,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 25,
+   "asOf": "2026-11"
+  },
+  {
+   "key": "endive",
+   "keywords": [
+    "endive",
+    "chicon"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 3.19,
+   "pieceGrams": 150,
+   "source": "OPEN_PRICES",
+   "confidence": "MEDIUM",
+   "samples": 9,
+   "asOf": "2026-11"
   }
  ]
 }

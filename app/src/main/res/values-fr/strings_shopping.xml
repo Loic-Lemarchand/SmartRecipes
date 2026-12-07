@@ -74,6 +74,7 @@
     <string name="price_detail_title">Coût estimé</string>
     <string name="price_source_insee">Insee</string>
     <string name="price_source_open_prices">Open Prices</string>
+    <string name="price_source_web">Estimation web</string>
     <string name="price_source_user">Votre prix</string>
     <string name="price_not_estimated">Non estimés : %1$s</string>
     <string name="price_i_pay">Je paie plutôt…</string>
@@ -85,4 +86,15 @@
     <string name="price_unit_l">litre</string>
     <string name="price_unit_piece">pièce</string>
     <string name="price_disclaimer">Prix estimés d’après des moyennes nationales (Insee, Open Prices) : ils peuvent varier selon le magasin et la région.</string>
+    <string name="price_at_least">Au moins ≈ %1$s</string>
+    <plurals name="price_people">
+        <item quantity="one">%d personne</item>
+        <item quantity="many">%d personnes</item>
+        <item quantity="other">%d personnes</item>
+    </plurals>
+    <string name="price_adjust_title">Mes prix par rapport à la moyenne</string>
+    <string name="price_adjust_average">Comme la moyenne nationale</string>
+    <string name="price_adjust_more">%1$d %% plus cher</string>
+    <string name="price_adjust_less">%1$d %% moins cher</string>
+    <string name="price_adjust_detail">Appliqué aux prix moyens de la fiche recette et de la liste de courses. Les prix que vous saisissez (« Je paie plutôt… ») ne changent pas.</string>
 </resources>

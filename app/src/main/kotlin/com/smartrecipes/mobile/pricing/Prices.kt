@@ -2,6 +2,7 @@ package com.smartrecipes.mobile.pricing
 
 import android.content.Context
 import com.smartrecipes.shared.domain.pricing.CostEstimator
+import com.smartrecipes.shared.domain.pricing.PriceAdjust
 import com.smartrecipes.shared.domain.pricing.PriceBasis
 import com.smartrecipes.shared.domain.pricing.PriceCatalog
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -28,7 +29,26 @@ class Prices @Inject constructor(@ApplicationContext context: Context) {
     private val _userPrices = MutableStateFlow(read())
     val userPrices: StateFlow<Map<String, Double>> = _userPrices.asStateFlow()
 
-    fun estimator(user: Map<String, Double> = _userPrices.value) = CostEstimator(catalog, user)
+    /** Réglages des prix (fichier séparé : `user_prices` ne contient que des prix). */
+    private val settings = context.getSharedPreferences("price_settings", Context.MODE_PRIVATE)
+
+    private val _adjustPercent = MutableStateFlow(PriceAdjust.clamp(settings.getInt(KEY_ADJUST, 0)))
+
+    /** « Mes prix par rapport à la moyenne », en pour cent (+20 : 20 % plus cher). Réglage de l'appareil. */
+    val adjustPercent: StateFlow<Int> = _adjustPercent.asStateFlow()
+
+    fun setAdjustPercent(percent: Int) {
+        val value = PriceAdjust.clamp(percent)
+        settings.edit().putInt(KEY_ADJUST, value).apply()
+        _adjustPercent.value = value
+    }
+
+    fun estimator(user: Map<String, Double> = _userPrices.value, adjust: Int = _adjustPercent.value) =
+        CostEstimator(catalog, user, adjust)
+
+    private companion object {
+        const val KEY_ADJUST = "average_adjust_percent"
+    }
 
     /** Prix de l'utilisateur pour [key] (euros par unité du catalogue) ; null : revenir à la moyenne. */
     fun setUserPrice(key: String, price: Double?) {

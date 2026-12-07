@@ -26,6 +26,7 @@ import com.smartrecipes.shared.domain.model.IngredientId
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.normalization.TagVocabulary
 import com.smartrecipes.shared.domain.pricing.CostEstimate
+import com.smartrecipes.shared.domain.pricing.LineCost
 import com.smartrecipes.shared.domain.repository.CookingJobRepository
 import com.smartrecipes.shared.domain.repository.RecipeRepository
 import com.smartrecipes.shared.domain.repository.UserStateRepository
@@ -348,9 +349,22 @@ class RecipeDetailViewModel @Inject constructor(
     /** Prix saisis par l'utilisateur (« Je paie plutôt… »). */
     val userPrices: StateFlow<Map<String, Double>> = prices.userPrices
 
+    /** « Mes prix par rapport à la moyenne », en pour cent. */
+    val priceAdjust: StateFlow<Int> = prices.adjustPercent
+
     /** Coût estimé (moyennes nationales) pour [servings] personnes. */
-    fun estimate(recipe: Recipe, servings: Int, user: Map<String, Double>): CostEstimate =
-        prices.estimator(user).recipe(recipe, servings.takeIf { it > 0 })
+    fun estimate(recipe: Recipe, servings: Int, user: Map<String, Double>, adjust: Int): CostEstimate =
+        prices.estimator(user, adjust).recipe(recipe, servings.takeIf { it > 0 })
+
+    /** Prix estimé de chaque ingrédient pour [servings] personnes, affiché sur sa ligne (absent : non estimé). */
+    fun ingredientPrices(
+        recipe: Recipe,
+        servings: Int,
+        user: Map<String, Double>,
+        adjust: Int
+    ): Map<IngredientId, Double> = prices.estimator(user, adjust).recipeLines(recipe, servings.takeIf { it > 0 })
+        .mapNotNull { (id, line) -> (line as? LineCost.Estimated)?.let { id to it.cost } }
+        .toMap()
 
     fun setUserPrice(key: String, price: Double?) = prices.setUserPrice(key, price)
 

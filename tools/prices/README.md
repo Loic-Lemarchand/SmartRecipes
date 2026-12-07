@@ -19,3 +19,24 @@ node --test tools/prices/build-prices.test.mjs # tests hors ligne du script
   alors aucune estimation.
 - Licences : Insee (Licence Ouverte 2.0, citer la source) ; Open Prices (ODbL) : le fichier produit est
   une base dérivée, à diffuser sous ODbL (voir prix-estimes.md §8).
+
+## Recherche web (dernier repli, 2026-12-07)
+
+Pour les ingrédients que ni l'Insee ni Open Prices ne chiffrent (cèpes, nori, guanciale…) :
+
+```
+$env:GEMINI_API_KEY = "…"                       # saisie par le propriétaire, jamais enregistrée
+node tools/prices/build-prices.mjs --web --dry-run
+```
+
+- Une question par ingrédient encore sans prix (Gemini avec Google Search) : prix moyen en grande
+  surface, en euros par kilo, litre ou pièce, avec une fourchette. Seuls les noms du catalogue partent,
+  jamais de données d'utilisateur. Modèle : `GEMINI_MODEL` (par défaut `gemini-2.5-flash`).
+- Garde-fous : unité demandée, 0,05 à 500 €, fourchette au plus ×3, au moins 2 sites cités ; sinon la
+  réponse est écartée (raison affichée).
+- Résultats dans `web-prices.json` (même avec `--dry-run`, pour ne pas repayer les recherches) : à relire
+  dans le diff ; un prix faux se corrige ou se supprime à la main. Réutilisés 12 mois, recherchés à
+  nouveau après 6 mois. Dans l'application : source « Estimation web », confiance faible.
+- Sans `--web`, le cache est utilisé tel quel : aucun appel.
+- Avant le premier lancement : vérifier les conditions d'utilisation de « Grounding with Google Search »
+  (Gemini API, Service Specific Terms) pour la conservation des résultats, et le coût par requête.

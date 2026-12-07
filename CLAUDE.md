@@ -82,8 +82,9 @@ the owner's PC.
 - To check on the phone: analysis that keeps going after the app is closed (foreground service, type
   `dataSync`: declare it in the Play Console before publishing), "Améliorer avec l'IA" now replaces the
   title, "Ajouter aux courses" on the recipe page, long press on a shopping item.
-- Signing in with another account without signing out keeps (and may upload) the previous account's
-  local recipes: wipe local data when the user id changes (session for it was stopped, not done).
+- Done 2026-12-07: signing in with another account without signing out now pushes the previous
+  account's queue with its own session, vaults what is left and wipes its local copy
+  (`AuthRepositoryImpl.fromGuest`, `AccountSwitchPolicy`). Still to check on the phone.
 - Not yet covered by the UI journeys: publishing and reviewing in the Communauté, the watch, an expired
   session.
 - A test recipe "Gâteau au yaourt de Mamie" is still in the owner's library (ask before deleting).

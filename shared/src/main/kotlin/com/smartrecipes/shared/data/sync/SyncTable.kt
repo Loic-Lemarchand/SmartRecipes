@@ -11,6 +11,7 @@ import com.smartrecipes.shared.data.local.entity.WriteOp
  * - `profiles` → PATCH uniquement (la ligne est créée par le trigger serveur) ;
  * - `user_recipe_state` → ENSURE_THEN_PATCH uniquement (la ligne peut ne pas exister) ;
  * - `shopping_items` → UPSERT (ligne complète, téléphone) ou PATCH (`is_checked`) ;
+ * - `shopping_lists` → UPSERT (création) ou PATCH (`deleted_at` : fusion des listes en double) ;
  * - `cook_events` → UPSERT (insertion) ;
  * - autres tables → UPSERT ;
  * - `device_sessions` → hors file (jamais d'écriture en attente).
@@ -58,7 +59,7 @@ object SyncTable {
         STEPS to setOf(WriteOp.UPSERT),
         COLLECTIONS to setOf(WriteOp.UPSERT),
         COLLECTION_RECIPES to setOf(WriteOp.UPSERT),
-        SHOPPING_LISTS to setOf(WriteOp.UPSERT)
+        SHOPPING_LISTS to setOf(WriteOp.UPSERT, WriteOp.PATCH)
     )
 
     /** Vrai si [table] peut passer par la file d'écritures (toutes sauf `device_sessions`). */

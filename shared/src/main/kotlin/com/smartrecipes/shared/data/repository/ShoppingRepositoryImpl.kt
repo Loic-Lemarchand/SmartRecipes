@@ -71,6 +71,23 @@ class ShoppingRepositoryImpl(
         }
     }
 
+    override suspend fun deleteList(id: ShoppingListId) {
+        localWriter.write {
+            dao.softDeleteList(id.toString(), updatedAt)
+            val payload = buildJsonObject {
+                put("id", JsonPrimitive(id.toString()))
+                put("updated_at", JsonPrimitive(TimeMapping.millisToIso(updatedAt)))
+                put("deleted_at", JsonPrimitive(TimeMapping.millisToIso(updatedAt)))
+            }
+            enqueue(
+                SyncTable.SHOPPING_LISTS,
+                id.toString(),
+                WriteOp.PATCH,
+                json.encodeToString(JsonObject.serializer(), payload)
+            )
+        }
+    }
+
     override suspend fun deleteItems(ids: List<ShoppingItemId>) {
         if (ids.isEmpty()) return
         localWriter.write {

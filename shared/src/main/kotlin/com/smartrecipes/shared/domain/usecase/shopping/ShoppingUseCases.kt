@@ -19,8 +19,10 @@ import com.smartrecipes.shared.domain.shopping.RecipeSelection
 import com.smartrecipes.shared.domain.shopping.ShoppingListMerger
 import com.smartrecipes.shared.domain.shopping.ShoppingListTidier
 import com.smartrecipes.shared.domain.shopping.TidyGroup
+import com.smartrecipes.shared.logging.AppLogger
 import java.time.Instant
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
@@ -34,10 +36,38 @@ class ObserveShoppingItems(private val repository: ShoppingRepository) {
     operator fun invoke(listId: ShoppingListId): Flow<List<ShoppingItem>> = repository.observeItems(listId)
 }
 
-/** Renvoie la première liste, ou crée « Ma liste » s'il n'y en a aucune (design §11.6). */
+/**
+ * Renvoie LA liste de courses (la plus ancienne), ou crée « Ma liste » s'il n'y en a aucune (design
+ * §11.6).
+ *
+ * Listes en double (2026-12-07, « on ne peut plus envoyer les ingrédients vers la liste ») : au
+ * premier lancement, ou après un effacement local, une liste était créée avant que le sync ne ramène
+ * l'ancienne ; l'écran Courses montrait la nouvelle, la fiche recette remplissait l'ancienne. Les
+ * articles des autres listes sont donc recopiés dans la plus ancienne, puis ces listes supprimées.
+ *
+ * Copies sous de NOUVEAUX identifiants, originaux supprimés : côté serveur, supprimer une liste
+ * supprime ses articles (cascade) ; si la suppression arrivait avant le déplacement (file fusionnée
+ * avec la création d'une liste pas encore envoyée), un article simplement déplacé resterait supprimé.
+ * Un échec de fusion n'empêche jamais de renvoyer la liste (revue du 2026-12-07 : plantage).
+ */
 class EnsureShoppingList(private val repository: ShoppingRepository) {
-    suspend operator fun invoke(): ShoppingList? =
-        repository.observeLists().first().firstOrNull() ?: repository.createList(DEFAULT_NAME)
+    suspend operator fun invoke(): ShoppingList? {
+        val lists = repository.observeLists().first()
+        val main = lists.firstOrNull() ?: return repository.createList(DEFAULT_NAME)
+        lists.drop(1).forEach { extra ->
+            try {
+                val items = repository.observeItems(extra.id).first()
+                repository.saveItems(items.map { it.copy(id = UUID.randomUUID(), listId = main.id) })
+                repository.deleteItems(items.map { it.id })
+                repository.deleteList(extra.id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                AppLogger.warn("shopping_list_merge_failed type=${e::class.simpleName}")
+            }
+        }
+        return main
+    }
 
     companion object {
         val DEFAULT_NAME: String get() = com.smartrecipes.shared.i18n.ContentDefaults.current.shoppingList

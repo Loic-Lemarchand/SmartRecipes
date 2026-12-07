@@ -17,6 +17,9 @@ enum class PriceSource {
     @SerialName("OPEN_PRICES")
     OPEN_PRICES,
 
+    /** Estimation par recherche web au moment de la mise à jour du fichier (repli, confiance faible). */
+    WEB,
+
     /** Prix saisi par l'utilisateur (« Je paie plutôt… »). */
     USER
 }
@@ -91,9 +94,13 @@ class PriceCatalog(val file: PriceFile) {
             fromJson(stream.bufferedReader(Charsets.UTF_8).use { it.readText() })
         }.getOrDefault(EMPTY)
 
-        /** Nom normalisé, « œ » écrit « oe » (« œufs » et « oeufs » se rejoignent). */
-        private fun fold(name: String): String =
-            IngredientNameNormalizer.normalize(name.replace("œ", "oe").replace("Œ", "oe"))
+        /**
+         * Nom normalisé, « œ » écrit « oe » (« œufs » et « oeufs » se rejoignent), apostrophes
+         * typographiques comme droites (« huile d’olive » = « huile d'olive »).
+         */
+        private fun fold(name: String): String = IngredientNameNormalizer.normalize(
+            name.replace("œ", "oe").replace("Œ", "oe").replace('’', '\'').replace('‘', '\'')
+        )
 
         internal fun containsWord(text: String, word: String): Boolean {
             var index = text.indexOf(word)

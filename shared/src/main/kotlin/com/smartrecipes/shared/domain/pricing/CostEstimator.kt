@@ -1,8 +1,10 @@
 package com.smartrecipes.shared.domain.pricing
 
 import com.smartrecipes.shared.domain.model.Dimension
+import com.smartrecipes.shared.domain.model.IngredientId
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.ShoppingItem
+import com.smartrecipes.shared.domain.model.ShoppingItemId
 import com.smartrecipes.shared.domain.model.UnitCode
 import com.smartrecipes.shared.domain.normalization.IngredientNameNormalizer
 
@@ -60,25 +62,44 @@ data class CostEstimate(
 class CostEstimator(
     private val catalog: PriceCatalog,
     /** Prix saisis par l'utilisateur, par clé d'ingrédient (euros par unité de [PriceEntry.basis]). */
-    private val userPrices: Map<String, Double> = emptyMap()
+    private val userPrices: Map<String, Double> = emptyMap(),
+    /**
+     * « Mes prix par rapport à la moyenne » (2026-12-07), en pour cent : +20 → moyennes × 1,2.
+     * Les prix saisis par l'utilisateur ne sont pas concernés (ce sont déjà les siens).
+     */
+    averageAdjustPercent: Int = 0
 ) {
+    private val averageFactor = 1.0 + PriceAdjust.clamp(averageAdjustPercent) / PriceAdjust.PERCENT
 
     fun line(query: PriceQuery, factor: Double = 1.0): LineCost {
         val found = catalog.find(query.normalizedName) ?: return LineCost.Unknown(query.name)
         if (found.skip) return LineCost.Skipped(query.name)
-        val entry = userPrices[found.key]?.let { found.copy(price = it, source = PriceSource.USER) } ?: found
+        val mine = userPrices[found.key]
+        val entry = mine?.let { found.copy(price = it, source = PriceSource.USER) } ?: found
         val price = entry.price ?: return LineCost.Unknown(query.name)
         val amount = amountIn(entry, query) ?: return LineCost.Unknown(query.name)
-        return LineCost.Estimated(query.name, amount * price * factor, entry)
+        val adjusted = if (mine != null) price else price * averageFactor
+        return LineCost.Estimated(query.name, amount * adjusted * factor, entry)
     }
 
     /** Recette pour [servings] personnes (portions de la recette si nul ; quantités telles quelles sinon). */
     fun recipe(recipe: Recipe, servings: Int?): CostEstimate {
+        val people = servings?.takeIf { it > 0 } ?: recipe.servings?.takeIf { it > 0 }
+        val lines = recipeLines(recipe, servings).values.toList()
+        val total = lines.filterIsInstance<LineCost.Estimated>().sumOf { it.cost }
+        return CostEstimate(total, people?.let { total / it }, people, lines)
+    }
+
+    /**
+     * Coût de chaque ingrédient de [recipe] pour [servings] personnes, par identifiant (affiché sur
+     * chaque ligne de la fiche, 2026-12-07). Ingrédients sans nom absents.
+     */
+    fun recipeLines(recipe: Recipe, servings: Int?): Map<IngredientId, LineCost> {
         val base = recipe.servings?.takeIf { it > 0 }
         val people = servings?.takeIf { it > 0 } ?: base
         val factor = if (base != null && people != null) people.toDouble() / base else 1.0
-        val lines = recipe.ingredients.filter { it.name.isNotBlank() }.map { ing ->
-            line(
+        return recipe.ingredients.filter { it.name.isNotBlank() }.associate { ing ->
+            ing.id to line(
                 PriceQuery(
                     name = ing.name,
                     normalizedName = ing.normalizedName?.takeIf { it.isNotBlank() }
@@ -91,17 +112,19 @@ class CostEstimator(
                 factor
             )
         }
-        val total = lines.filterIsInstance<LineCost.Estimated>().sumOf { it.cost }
-        return CostEstimate(total, people?.let { total / it }, people, lines)
     }
 
     /** Articles à acheter de la liste (non cochés). */
     fun shopping(items: List<ShoppingItem>): CostEstimate {
-        val lines = items.filter { !it.isChecked }.map { item ->
-            line(PriceQuery(item.name, item.normalizedName, item.quantity, null, item.unit))
-        }
+        val lines = shoppingLines(items).values.toList()
         return CostEstimate(lines.filterIsInstance<LineCost.Estimated>().sumOf { it.cost }, null, null, lines)
     }
+
+    /** Coût de chaque article à acheter (non coché), par identifiant (affiché sur chaque article). */
+    fun shoppingLines(items: List<ShoppingItem>): Map<ShoppingItemId, LineCost> =
+        items.filter { !it.isChecked }.associate { item ->
+            item.id to line(PriceQuery(item.name, item.normalizedName, item.quantity, null, item.unit))
+        }
 
     /** Quantité exprimée dans l'unité du prix ; null si non convertible. */
     private fun amountIn(entry: PriceEntry, query: PriceQuery): Double? {
@@ -179,4 +202,14 @@ class CostEstimator(
             "tasse" to Equivalent(millilitres = 240.0)
         )
     }
+}
+
+/** Réglage « Mes prix par rapport à la moyenne » : bornes et pas, en pour cent. */
+object PriceAdjust {
+    const val MIN = -50
+    const val MAX = 50
+    const val STEP = 5
+    const val PERCENT = 100.0
+
+    fun clamp(percent: Int): Int = percent.coerceIn(MIN, MAX)
 }

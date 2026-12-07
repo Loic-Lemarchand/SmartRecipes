@@ -56,6 +56,8 @@ import com.smartrecipes.mobile.auth.AccountPrompt
 import com.smartrecipes.mobile.community.CommunityMessages
 import com.smartrecipes.mobile.community.PseudoDialog
 import com.smartrecipes.mobile.fridge.PantryPrefs
+import com.smartrecipes.mobile.pricing.PriceAdjustCard
+import com.smartrecipes.mobile.pricing.Prices
 import com.smartrecipes.mobile.safety.BlockedAuthors
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenHeader
@@ -105,6 +107,7 @@ class AccountViewModel @Inject constructor(
     private val blockedAuthors: BlockedAuthors,
     private val preferences: PreferencesRepository,
     private val pantry: PantryPrefs,
+    private val prices: Prices,
     private val quotaMeter: AiQuotaMeter
 ) : ViewModel() {
 
@@ -117,6 +120,11 @@ class AccountViewModel @Inject constructor(
     val useFridge: StateFlow<Boolean> = pantry.enabled
 
     fun setUseFridge(enabled: Boolean) = pantry.setEnabled(enabled)
+
+    /** « Mes prix par rapport à la moyenne », en pour cent (réglage de l'appareil). */
+    val priceAdjust: StateFlow<Int> = prices.adjustPercent
+
+    fun setPriceAdjust(percent: Int) = prices.setAdjustPercent(percent)
 
     /** Régimes et allergies du foyer (filtre « Pour mon foyer » de la bibliothèque), suivis avec le compte. */
     val householdDiets: StateFlow<Set<DietFlag>> = preferences.observePreferences()
@@ -228,6 +236,7 @@ fun AccountScreen(
     val blockedCount by viewModel.blockedCount.collectAsStateWithLifecycle()
     val householdDiets by viewModel.householdDiets.collectAsStateWithLifecycle()
     val useFridge by viewModel.useFridge.collectAsStateWithLifecycle()
+    val priceAdjust by viewModel.priceAdjust.collectAsStateWithLifecycle()
     val aiQuota by viewModel.aiQuota.collectAsStateWithLifecycle()
 
     Column(
@@ -324,6 +333,7 @@ fun AccountScreen(
             SectionLabel(stringResource(R.string.account_section_household))
             HouseholdDietsCard(diets = householdDiets, onChange = viewModel::setHouseholdDiets)
             PantryCard(enabled = useFridge, onChange = viewModel::setUseFridge)
+            PriceAdjustCard(percent = priceAdjust, onChange = viewModel::setPriceAdjust)
 
             SectionLabel(stringResource(R.string.account_section_ai))
             Surface(

@@ -60,6 +60,24 @@ class CostEstimatorTest {
     }
 
     @Test
+    fun `apostrophe typographique et estimation web`() {
+        val web = PriceCatalog.fromJson(
+            """
+            {"items": [
+              {"key": "huile d olive", "keywords": ["huile d olive"], "basis": "L", "price": 9.0},
+              {"key": "cepe", "keywords": ["cepe"], "basis": "KG", "price": 40.0, "source": "WEB",
+               "confidence": "LOW", "asOf": "2026-12"}
+            ]}
+            """.trimIndent()
+        )
+        assertEquals("huile d olive", web.find(IngredientNameNormalizer.normalize("huile d’olive"))?.key)
+        assertEquals("huile d olive", web.find(IngredientNameNormalizer.normalize("huile d'olive vierge"))?.key)
+        val line = CostEstimator(web).line(query("cèpes", 200.0, UnitCode.G)) as LineCost.Estimated
+        assertEquals(8.0, line.cost, 1e-9)
+        assertEquals(PriceSource.WEB, line.entry.source)
+    }
+
+    @Test
     fun `inconnu, sans quantite ou non convertible, jamais d erreur`() {
         assertTrue(estimator.line(query("safran", 1.0, UnitCode.G)) is LineCost.Unknown)
         assertTrue(estimator.line(query("tomates", null, null)) is LineCost.Unknown)
@@ -107,6 +125,17 @@ class CostEstimatorTest {
     }
 
     @Test
+    fun `mes prix par rapport a la moyenne, sauf les prix saisis`() {
+        val dearer = CostEstimator(catalog, userPrices = mapOf("beurre" to 20.0), averageAdjustPercent = 20)
+        assertEquals(3.6, cost(dearer.line(query("tomates", 1.0, UnitCode.KG))), 1e-9)
+        assertEquals(1.0, cost(dearer.line(query("beurre", 50.0, UnitCode.G))), 1e-9)
+        val cheaper = CostEstimator(catalog, averageAdjustPercent = -20)
+        assertEquals(2.4, cost(cheaper.line(query("tomates", 1.0, UnitCode.KG))), 1e-9)
+        val capped = CostEstimator(catalog, averageAdjustPercent = 500)
+        assertEquals(4.5, cost(capped.line(query("tomates", 1.0, UnitCode.KG))), 1e-9)
+    }
+
+    @Test
     fun `liste de courses - articles non coches seulement`() {
         val items = listOf(
             item("tomates", 1.0, UnitCode.KG),
@@ -117,6 +146,21 @@ class CostEstimatorTest {
         assertEquals(3.0, estimate.total, 1e-9)
         assertEquals(1, estimate.unknown)
         assertNull(estimate.perServing)
+    }
+
+    @Test
+    fun `prix de chaque ligne, par identifiant`() {
+        val tomates = ingredient("tomates", 1000.0, UnitCode.G)
+        val sel = ingredient("sel", null, null)
+        val byIngredient = estimator.recipeLines(recipe(4, tomates, sel), servings = 8)
+        assertEquals(6.0, cost(byIngredient.getValue(tomates.id)), 1e-9)
+        assertTrue(byIngredient.getValue(sel.id) is LineCost.Skipped)
+
+        val lait = item("lait", 1.0, UnitCode.L, checked = true)
+        val kilo = item("tomates", 1.0, UnitCode.KG)
+        val byItem = estimator.shoppingLines(listOf(kilo, lait))
+        assertEquals(3.0, cost(byItem.getValue(kilo.id)), 1e-9)
+        assertFalse(lait.id in byItem, "article coché : rien à chiffrer")
     }
 
     private fun ingredient(name: String, quantity: Double?, unit: UnitCode?) = Ingredient(

@@ -72,6 +72,7 @@
     <string name="price_detail_title">Estimated cost</string>
     <string name="price_source_insee">Insee</string>
     <string name="price_source_open_prices">Open Prices</string>
+    <string name="price_source_web">Web estimate</string>
     <string name="price_source_user">Your price</string>
     <string name="price_not_estimated">Not estimated: %1$s</string>
     <string name="price_i_pay">I usually pay…</string>
@@ -83,4 +84,14 @@
     <string name="price_unit_l">litre</string>
     <string name="price_unit_piece">piece</string>
     <string name="price_disclaimer">Estimated from national average prices (Insee, Open Prices): prices can vary by shop and region.</string>
+    <string name="price_at_least">At least ≈ %1$s</string>
+    <plurals name="price_people">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <string name="price_adjust_title">My prices compared with the average</string>
+    <string name="price_adjust_average">Same as the national average</string>
+    <string name="price_adjust_more">%1$d%% more expensive</string>
+    <string name="price_adjust_less">%1$d%% cheaper</string>
+    <string name="price_adjust_detail">Applied to average prices on the recipe page and the shopping list. Prices you enter yourself (“I usually pay…”) do not change.</string>
 </resources>

@@ -2,7 +2,7 @@ package com.smartrecipes.wear.cooking
 
 import android.content.ComponentName
 import android.content.Context
-import androidx.concurrent.futures.ResolvableFuture
+import androidx.concurrent.futures.CallbackToFutureAdapter
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.ColorBuilders
 import androidx.wear.protolayout.DimensionBuilders
@@ -158,7 +158,10 @@ class CookingTileService : TileService() {
         )
         .build()
 
-    private fun <T : Any> done(value: T): ListenableFuture<T> = ResolvableFuture.create<T>().apply { set(value) }
+    private fun <T : Any> done(value: T): ListenableFuture<T> = CallbackToFutureAdapter.getFuture { completer ->
+        completer.set(value)
+        "done"
+    }
 
     private companion object {
         const val RESOURCES_VERSION = "1"
