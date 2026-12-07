@@ -35,7 +35,7 @@ class WithAiReadingTest {
     )
 
     @Test
-    fun `ingredients et etapes de l'IA, titre photo et historique gardes, etiquettes ajoutees`() {
+    fun `titre, ingredients et etapes de l'IA, photo et historique gardes, etiquettes ajoutees`() {
         val local = recipe(
             "Mon gâteau",
             listOf("farine 200"),
@@ -54,7 +54,7 @@ class WithAiReadingTest {
         val improved = local.withAiReading(ai)
 
         assertEquals(local.id, improved.id)
-        assertEquals("Mon gâteau", improved.title)
+        assertEquals("Gâteau au yaourt", improved.title)
         assertEquals("photo.webp", improved.imagePath)
         assertEquals(Visibility.PUBLIC, improved.visibility)
         assertEquals(2, improved.cookedCount)
@@ -78,5 +78,13 @@ class WithAiReadingTest {
         assertEquals(4, improved.servings)
         assertEquals("Celle de mamie", improved.description)
         assertEquals(10, improved.prepTimeMin)
+    }
+
+    @Test
+    fun `titre vide de l'IA, titre du telephone garde`() {
+        val local = recipe("Soupe de poireaux", listOf("1 poireau"), listOf("Cuire."))
+        val ai = recipe("  ", listOf("1 poireau"), listOf("Cuire 20 min."))
+
+        assertEquals("Soupe de poireaux", local.withAiReading(ai).title)
     }
 }

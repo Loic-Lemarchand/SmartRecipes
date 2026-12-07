@@ -89,19 +89,12 @@ private fun Chip(text: String, background: Color, content: Color) {
 }
 
 /**
- * Raccourcis sur une recette sans photo : photo libre de droits (toujours) et, en mode IA avancée,
- * illustration générée. Au choix de l'utilisateur.
+ * Raccourci sur une recette sans photo : photo libre de droits. L'illustration par l'IA a été
+ * retirée le 2026-12-03 (rendu jugé laid).
  */
 @Composable
-fun CoverShortcuts(heavyAi: Boolean, onIllustrate: () -> Unit, onFreePhoto: () -> Unit, modifier: Modifier = Modifier) {
+fun CoverShortcuts(onFreePhoto: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (heavyAi) {
-            ShortcutChip(
-                Icons.Rounded.AutoAwesome,
-                stringResource(R.string.photo_illustrate_short),
-                onIllustrate
-            )
-        }
         ShortcutChip(Icons.Outlined.ImageSearch, stringResource(R.string.photo_free_short), onFreePhoto)
     }
 }
@@ -166,11 +159,9 @@ fun PhotoBusyOverlay(modifier: Modifier = Modifier, ai: Boolean = false) {
 @Composable
 fun PhotoSheet(
     hasPhoto: Boolean,
-    heavyAi: Boolean,
     onDismiss: () -> Unit,
     onTakePhoto: () -> Unit,
     onPick: () -> Unit,
-    onIllustrate: () -> Unit,
     onFreePhoto: () -> Unit,
     onRemove: () -> Unit
 ) {
@@ -203,16 +194,6 @@ fun PhotoSheet(
             ) {
                 onDismiss()
                 onFreePhoto()
-            }
-            if (heavyAi) {
-                SheetRow(
-                    Icons.Rounded.AutoAwesome,
-                    stringResource(R.string.photo_illustrate),
-                    stringResource(R.string.photo_illustrate_detail)
-                ) {
-                    onDismiss()
-                    onIllustrate()
-                }
             }
             if (hasPhoto) {
                 SheetRow(Icons.Outlined.DeleteOutline, stringResource(R.string.photo_remove), null, danger = true) {

@@ -88,6 +88,7 @@ import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SecondaryButton
 import com.smartrecipes.mobile.ui.components.SectionLabel
 import com.smartrecipes.mobile.ui.components.formatDuration
+import com.smartrecipes.shared.config.FeatureFlags
 import com.smartrecipes.shared.domain.model.Difficulty
 import com.smartrecipes.shared.domain.model.ImageSource
 import com.smartrecipes.shared.domain.model.Ingredient
@@ -209,8 +210,6 @@ fun RecipeDetailScreen(
                             PhotoBusyOverlay(ai = illustrating)
                         } else if (!hasPhoto) {
                             CoverShortcuts(
-                                heavyAi = heavyAi,
-                                onIllustrate = viewModel::illustrate,
                                 onFreePhoto = viewModel::openFreeImages,
                                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 44.dp)
                             )
@@ -301,7 +300,7 @@ fun RecipeDetailScreen(
                     }
                 }
                 item { ProvenanceLine(r, modifier = Modifier.padding(horizontal = ScreenPadding)) }
-                item {
+                if (FeatureFlags.COMMUNITY_IN_APP) item {
                     CommunityCard(
                         state = communityState,
                         outdated = communityState.publication?.outdatedBy(r.updatedAt) == true,
@@ -377,11 +376,9 @@ fun RecipeDetailScreen(
     if (photoSheet) {
         PhotoSheet(
             hasPhoto = r.imagePath != null || r.thumbPath != null,
-            heavyAi = heavyAi,
             onDismiss = { photoSheet = false },
             onTakePhoto = takePhoto,
             onPick = pickPhoto,
-            onIllustrate = viewModel::illustrate,
             onFreePhoto = viewModel::openFreeImages,
             onRemove = viewModel::removePhoto
         )

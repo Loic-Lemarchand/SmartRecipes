@@ -51,6 +51,7 @@ import com.smartrecipes.mobile.ui.components.AiSpinner
 import com.smartrecipes.mobile.ui.components.AiThinking
 import com.smartrecipes.mobile.ui.components.RecipeThumb
 import com.smartrecipes.mobile.ui.components.asString
+import com.smartrecipes.shared.config.FeatureFlags
 import com.smartrecipes.shared.domain.community.CommunityError
 import com.smartrecipes.shared.domain.community.CommunityException
 import com.smartrecipes.shared.domain.community.CommunityRepository
@@ -130,7 +131,8 @@ class RecipeCommunityViewModel @Inject constructor(
     val message: StateFlow<UiText?> = _message.asStateFlow()
 
     init {
-        refresh()
+        // Communauté coupée : aucun appel au serveur à l'ouverture d'une fiche.
+        if (FeatureFlags.COMMUNITY_IN_APP) refresh()
     }
 
     fun consumeMessage() {

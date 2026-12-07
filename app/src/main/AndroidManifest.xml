@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Analyse des recettes (CookRecipeWorker) : service de premier plan de WorkManager, pour qu'elle
+         continue quand l'application est fermée. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
@@ -126,6 +129,13 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Cooking timers started by the user, with an alarm when they end" />
         </service>
+
+        <!-- Service de premier plan de WorkManager : analyse des recettes (transfert réseau), voir
+             CookRecipeWorker.promote. Le type doit être déclaré ici pour Android 14 et après. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
 
         <!-- Configuration.Provider personnalisée : désactiver l'initialiseur WorkManager par défaut. -->
         <provider

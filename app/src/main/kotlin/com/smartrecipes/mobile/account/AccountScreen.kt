@@ -54,14 +54,13 @@ import com.smartrecipes.mobile.ai.AiMode
 import com.smartrecipes.mobile.auth.AccountPrompt
 import com.smartrecipes.mobile.community.CommunityMessages
 import com.smartrecipes.mobile.community.PseudoDialog
-import com.smartrecipes.mobile.photos.CoverChoice
-import com.smartrecipes.mobile.photos.CoverSource
 import com.smartrecipes.mobile.safety.BlockedAuthors
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SecondaryButton
 import com.smartrecipes.mobile.ui.components.SectionLabel
+import com.smartrecipes.shared.config.FeatureFlags
 import com.smartrecipes.shared.domain.community.CommunityException
 import com.smartrecipes.shared.domain.community.CommunityRepository
 import com.smartrecipes.shared.domain.repository.AuthRepository
@@ -94,7 +93,6 @@ class AccountViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val community: CommunityRepository,
     private val aiMode: AiMode,
-    private val coverChoice: CoverChoice,
     private val accountPrompt: AccountPrompt,
     private val blockedAuthors: BlockedAuthors
 ) : ViewModel() {
@@ -123,11 +121,6 @@ class AccountViewModel @Inject constructor(
     val aiEntitled: StateFlow<Boolean> = aiMode.entitled
 
     fun setHeavyAiTask(enabled: Boolean) = aiMode.setHeavyAiTask(enabled)
-
-    /** Image d'office des recettes importées sans photo : dessin IA ou photo libre de droits. */
-    val coverSource: StateFlow<CoverSource> = coverChoice.source
-
-    fun setCoverSource(source: CoverSource) = coverChoice.set(source)
 
     /** Pseudo public de la communauté (vide : pas encore choisi). */
     val pseudo: StateFlow<String> = profiles.observeProfile()
@@ -195,8 +188,6 @@ fun AccountScreen(
     val guest by viewModel.isGuest.collectAsStateWithLifecycle()
     val email by viewModel.email.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val heavyAi by viewModel.heavyAiTask.collectAsStateWithLifecycle()
-    val coverSource by viewModel.coverSource.collectAsStateWithLifecycle()
     val pseudo by viewModel.pseudo.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val blockedCount by viewModel.blockedCount.collectAsStateWithLifecycle()
@@ -250,6 +241,8 @@ fun AccountScreen(
                 }
             }
 
+            // Communauté coupée : seule l'entrée « Administration » reste (signalements de l'IA).
+            if (FeatureFlags.COMMUNITY_IN_APP || isAdmin) {
             SectionLabel(stringResource(R.string.account_section_community))
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -257,13 +250,15 @@ fun AccountScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column {
-                    AccountRow(
-                        Icons.Rounded.AlternateEmail,
-                        stringResource(R.string.account_pseudo),
-                        if (pseudo.isBlank()) stringResource(R.string.account_pseudo_none) else "@$pseudo",
-                        onClick = { viewModel.editPseudo(true) }
-                    )
-                    if (blockedCount > 0) {
+                    if (FeatureFlags.COMMUNITY_IN_APP) {
+                        AccountRow(
+                            Icons.Rounded.AlternateEmail,
+                            stringResource(R.string.account_pseudo),
+                            if (pseudo.isBlank()) stringResource(R.string.account_pseudo_none) else "@$pseudo",
+                            onClick = { viewModel.editPseudo(true) }
+                        )
+                    }
+                    if (FeatureFlags.COMMUNITY_IN_APP && blockedCount > 0) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         AccountRow(
                             Icons.Outlined.Block,
@@ -274,7 +269,9 @@ fun AccountScreen(
                         )
                     }
                     if (isAdmin) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        if (FeatureFlags.COMMUNITY_IN_APP) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        }
                         AccountRow(
                             Icons.Outlined.Shield,
                             stringResource(R.string.account_admin),
@@ -283,6 +280,7 @@ fun AccountScreen(
                         )
                     }
                 }
+            }
             }
 
             SectionLabel(stringResource(R.string.account_section_ai))
@@ -324,9 +322,6 @@ fun AccountScreen(
 
             SectionLabel(stringResource(R.string.account_section_language))
             LanguageCard()
-
-            SectionLabel(stringResource(R.string.account_section_recipes))
-            CoverSourceCard(coverSource, heavyAi, viewModel::setCoverSource)
 
             SectionLabel(stringResource(R.string.account_section_devices))
             Surface(

@@ -8,4 +8,11 @@ package com.smartrecipes.shared.config
  */
 object FeatureFlags {
     const val COMMUNITY_ENABLED = false
+
+    /**
+     * Communauté visible dans l'application (onglet, pseudo, carte de la fiche, « Publier »).
+     * Coupée sur la branche de publication (2026-12) ; `true` sur la branche `communautaire`.
+     * Le code et le serveur restent en place : on ne fait que masquer les entrées.
+     */
+    const val COMMUNITY_IN_APP = false
 }

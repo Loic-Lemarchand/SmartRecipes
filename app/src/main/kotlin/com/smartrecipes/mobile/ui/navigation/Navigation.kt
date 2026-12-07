@@ -73,6 +73,7 @@ import com.smartrecipes.mobile.kitchen.PendingRecipeOpen
 import com.smartrecipes.mobile.library.LibraryScreen
 import com.smartrecipes.mobile.planning.PlanningScreen
 import com.smartrecipes.mobile.shopping.ShoppingScreen
+import com.smartrecipes.shared.config.FeatureFlags
 
 /** Routes de l'application téléphone (design §13.1). */
 private val TAB_LABEL_MIN = 8.sp
@@ -123,7 +124,12 @@ private enum class Tab(
     COLLECTIONS(Routes.COLLECTIONS, R.string.collections_title, Icons.Outlined.GridView, Icons.Rounded.GridView),
     SHOPPING(Routes.SHOPPING, R.string.shopping_title, Icons.Outlined.ShoppingCart, Icons.Rounded.ShoppingCart),
     COMMUNITY(Routes.COMMUNITY, R.string.community_title, Icons.Outlined.Groups, Icons.Rounded.Groups),
-    ACCOUNT(Routes.ACCOUNT, R.string.account_title, Icons.Outlined.Settings, Icons.Rounded.Settings)
+    ACCOUNT(Routes.ACCOUNT, R.string.account_title, Icons.Outlined.Settings, Icons.Rounded.Settings);
+
+    companion object {
+        /** Onglets affichés : sans la Communauté quand elle est coupée ([FeatureFlags.COMMUNITY_IN_APP]). */
+        val visible: List<Tab> = entries.filter { it != COMMUNITY || FeatureFlags.COMMUNITY_IN_APP }
+    }
 }
 
 /**
@@ -186,7 +192,7 @@ fun SmartRecipesNavHost(
             Column {
                 // Cuisine en cours et minuteurs, sur tous les écrans (sauf la connexion).
                 if (isSignedIn) CookingMiniBar(onOpenRecipe = openRecipe)
-                if (Tab.entries.any { it.route == currentRoute }) {
+                if (Tab.visible.any { it.route == currentRoute }) {
                     BottomBar(currentRoute = currentRoute) { tab ->
                         navController.navigate(tab.route) {
                             popUpTo(Routes.LIBRARY) { saveState = true }
@@ -399,7 +405,7 @@ fun SmartRecipesNavHost(
 @Composable
 private fun BottomBar(currentRoute: String?, onSelect: (Tab) -> Unit) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
-        Tab.entries.forEach { tab ->
+        Tab.visible.forEach { tab ->
             val selected = tab.route == currentRoute
             NavigationBarItem(
                 selected = selected,

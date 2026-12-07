@@ -186,7 +186,6 @@ class RecipeDetailViewModel @Inject constructor(
         _message.value = UiText.of(R.string.photo_error_no_camera)
     }
 
-    fun illustrate() = launchPhoto { photos.illustrate(recipeId) }
 
     fun removePhoto() = launchPhoto { photos.remove(recipeId) }
 

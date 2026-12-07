@@ -6,7 +6,6 @@
     <string name="diet_lactose_free">Sans lactose</string>
     <string name="diet_nut_free">Sans fruits à coque</string>
     <string name="diet_pork_free">Sans porc</string>
-    <string name="photo_illustrate_short">Illustrer</string>
     <string name="photo_free_short">Photo libre</string>
     <string name="photo_ai_drawing_1">L’IA dessine votre recette…</string>
     <string name="photo_ai_drawing_2">Elle choisit les couleurs…</string>
@@ -18,8 +17,6 @@
     <string name="photo_pick">Choisir dans la galerie</string>
     <string name="photo_free">Photo libre de droits</string>
     <string name="photo_free_detail">Photo du plat trouvée sur internet · CC0, domaine public</string>
-    <string name="photo_illustrate">Générer une illustration</string>
-    <string name="photo_illustrate_detail">Dessin simple d’après la recette · IA avancée</string>
     <string name="photo_remove">Retirer la photo</string>
     <string name="ai_tools_title">IA avancée</string>
     <string name="ai_nutrition">Nutrition</string>

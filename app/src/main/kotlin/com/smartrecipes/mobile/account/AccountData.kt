@@ -39,6 +39,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.auth.AuthRepositoryImpl
+import com.smartrecipes.shared.config.FeatureFlags
 import com.smartrecipes.shared.data.export.GdprExporter
 import com.smartrecipes.shared.data.remote.StorageDataSource
 import com.smartrecipes.shared.domain.repository.CollectionRepository
@@ -250,7 +251,9 @@ fun DeleteDataDialog(guest: Boolean, state: AccountDataUiState, onConfirm: () ->
 @Composable
 fun LegalCard(onOpen: (LegalPage) -> Unit) {
     SettingsCard {
-        LegalPage.entries.forEachIndexed { index, page ->
+        // Communauté coupée (FeatureFlags.COMMUNITY_IN_APP) : pas de règles de la communauté à lire.
+        val pages = LegalPage.entries.filter { it != LegalPage.COMMUNITY_RULES || FeatureFlags.COMMUNITY_IN_APP }
+        pages.forEachIndexed { index, page ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             AccountRow(
                 icon = when (page) {

@@ -6,7 +6,6 @@
     <string name="diet_lactose_free">Lactose-free</string>
     <string name="diet_nut_free">Nut-free</string>
     <string name="diet_pork_free">Pork-free</string>
-    <string name="photo_illustrate_short">Illustrate</string>
     <string name="photo_free_short">Free photo</string>
     <string name="photo_ai_drawing_1">The AI is drawing your recipe…</string>
     <string name="photo_ai_drawing_2">Picking the colours…</string>
@@ -18,8 +17,6 @@
     <string name="photo_pick">Choose from gallery</string>
     <string name="photo_free">Copyright-free photo</string>
     <string name="photo_free_detail">Photo of the dish found online · CC0, public domain</string>
-    <string name="photo_illustrate">Generate an illustration</string>
-    <string name="photo_illustrate_detail">Simple drawing based on the recipe · Advanced AI</string>
     <string name="photo_remove">Remove photo</string>
     <string name="ai_tools_title">Advanced AI</string>
     <string name="ai_nutrition">Nutrition</string>

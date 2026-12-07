@@ -46,6 +46,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.asString
+import com.smartrecipes.shared.config.FeatureFlags
 
 /**
  * Vignette d'une recette de la bibliothèque, cochable en mode sélection ([selected] non nul) :
@@ -142,13 +143,15 @@ internal fun SelectionActions(
                 enabled = enabled,
                 onClick = onDelete
             )
-            ActionButton(
-                Icons.Outlined.Groups,
-                stringResource(R.string.publish),
-                MaterialTheme.colorScheme.onSurface,
-                enabled = enabled,
-                onClick = onPublish
-            )
+            if (FeatureFlags.COMMUNITY_IN_APP) {
+                ActionButton(
+                    Icons.Outlined.Groups,
+                    stringResource(R.string.publish),
+                    MaterialTheme.colorScheme.onSurface,
+                    enabled = enabled,
+                    onClick = onPublish
+                )
+            }
             ActionButton(
                 Icons.Rounded.IosShare,
                 stringResource(R.string.export),

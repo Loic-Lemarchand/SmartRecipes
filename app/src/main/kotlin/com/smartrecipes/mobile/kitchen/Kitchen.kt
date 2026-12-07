@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -27,8 +28,6 @@ import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ai.AiMode
 import com.smartrecipes.mobile.importing.ImportImageStore
 import com.smartrecipes.mobile.importing.OnDeviceOcr
-import com.smartrecipes.mobile.photos.CoverChoice
-import com.smartrecipes.mobile.photos.CoverSource
 import com.smartrecipes.mobile.photos.PhotoResult
 import com.smartrecipes.mobile.photos.RecipePhotos
 import com.smartrecipes.shared.domain.model.CookingJob
@@ -182,13 +181,13 @@ class CookRecipeWorker @AssistedInject constructor(
     private val ocr: OnDeviceOcr,
     private val photos: RecipePhotos,
     private val aiMode: AiMode,
-    private val coverChoice: CoverChoice,
     private val visibility: AppVisibility
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val id = inputData.getString(Kitchen.KEY_JOB_ID)?.let { runCatching { UUID.fromString(it) }.getOrNull() }
             ?: return Result.failure()
+        promote()
         val run = CookingRun(jobs, save = { saveImportedRecipe(it) }, log = AppLogger::warn)
         val saved = when (val outcome = run.attempt(id, runAttemptCount, ::cook)) {
             CookingOutcome.Finished -> return Result.success()
@@ -266,7 +265,22 @@ class CookRecipeWorker @AssistedInject constructor(
         }
     }
 
-    /** Android 11 et avant : une tâche accélérée tourne en service de premier plan, avec cette notification. */
+    /**
+     * Service de premier plan pendant toute l'analyse (2026-12-03) : sans lui, Android 12 et après
+     * peut arrêter la tâche accélérée dès que l'application est balayée des applications récentes.
+     * Refusé (application en arrière-plan sur Android 12+, quota) : l'analyse continue sans.
+     */
+    private suspend fun promote() {
+        try {
+            setForeground(getForegroundInfo())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            AppLogger.warn("cook_foreground_refused type=${e::class.simpleName}")
+        }
+    }
+
+    /** Notification « analyse en cours » du service de premier plan (toutes versions d'Android). */
     override suspend fun getForegroundInfo(): ForegroundInfo {
         val context = applicationContext
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
@@ -282,20 +296,22 @@ class CookRecipeWorker @AssistedInject constructor(
             .setOngoing(true)
             .setSilent(true)
             .build()
-        return ForegroundInfo(PROGRESS_NOTIFICATION_ID, notification)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(PROGRESS_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            ForegroundInfo(PROGRESS_NOTIFICATION_ID, notification)
+        }
     }
 
     /**
      * Photo de la recette, une fois celle-ci annoncée (sans la retarder) : la photo du plat trouvée
-     * sur la page, sinon l'image choisie dans le compte ([CoverChoice]) : photo libre de droits, ou
-     * illustration générée en mode IA avancée (aussi en repli si aucune photo libre n'est trouvée).
-     * Un échec n'a pas d'effet.
+     * sur la page, sinon une photo libre de droits. Plus d'illustration par l'IA (retirée le
+     * 2026-12-03). Un échec n'a pas d'effet.
      */
     private suspend fun addCover(recipeId: java.util.UUID, imageUrl: String?) {
         val fromPage = imageUrl?.let { photos.setFromUrl(recipeId, it) }
         if (fromPage is PhotoResult.Done) return
-        val free = if (coverChoice.source.value == CoverSource.FREE_PHOTO) photos.freePhoto(recipeId) else null
-        if (free !is PhotoResult.Done && aiMode.heavyAiNow()) photos.illustrate(recipeId)
+        photos.freePhoto(recipeId)
     }
 
     @SuppressLint("MissingPermission") // POST_NOTIFICATIONS vérifiée ci-dessous avant tout envoi
