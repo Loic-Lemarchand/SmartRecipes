@@ -57,4 +57,32 @@
     <string name="aisle_order_up">Monter %1$s</string>
     <string name="aisle_order_down">Descendre %1$s</string>
     <string name="aisle_order_reset">Ordre par défaut</string>
+    <!-- Prix estimés (2026-12-07) -->
+    <string name="price_per_serving">≈ %1$s par portion</string>
+    <plurals name="price_for_people">
+        <item quantity="one">≈ %1$s pour %2$d</item>
+        <item quantity="many">≈ %1$s pour %2$d</item>
+        <item quantity="other">≈ %1$s pour %2$d</item>
+    </plurals>
+    <string name="price_total">≈ %1$s</string>
+    <string name="price_coverage">Moyennes nationales, %1$d ingrédients sur %2$d estimés</string>
+    <plurals name="price_items_not_estimated">
+        <item quantity="one">%d article non estimé</item>
+        <item quantity="many">%d articles non estimés</item>
+        <item quantity="other">%d articles non estimés</item>
+    </plurals>
+    <string name="price_detail_title">Coût estimé</string>
+    <string name="price_source_insee">Insee</string>
+    <string name="price_source_open_prices">Open Prices</string>
+    <string name="price_source_user">Votre prix</string>
+    <string name="price_not_estimated">Non estimés : %1$s</string>
+    <string name="price_i_pay">Je paie plutôt…</string>
+    <string name="price_dialog_title">Votre prix : %1$s</string>
+    <string name="price_dialog_hint">En euros par %1$s</string>
+    <string name="price_dialog_average">Moyenne nationale : %1$s par %2$s</string>
+    <string name="price_reset">Moyenne nationale</string>
+    <string name="price_unit_kg">kg</string>
+    <string name="price_unit_l">litre</string>
+    <string name="price_unit_piece">pièce</string>
+    <string name="price_disclaimer">Prix estimés d’après des moyennes nationales (Insee, Open Prices) : ils peuvent varier selon le magasin et la région.</string>
 </resources>

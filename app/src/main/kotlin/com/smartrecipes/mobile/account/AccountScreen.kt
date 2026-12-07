@@ -396,6 +396,13 @@ fun AccountScreen(
 
             SectionLabel(stringResource(R.string.account_section_legal))
             LegalCard(onOpenLegal)
+            // Prix estimés : mention des sources (Licence Ouverte de l'Insee, ODbL d'Open Prices).
+            Text(
+                stringResource(R.string.legal_prices_attribution),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp)
+            )
             Text(
                 stringResource(R.string.account_version, BuildConfig.VERSION_NAME),
                 style = MaterialTheme.typography.bodySmall,

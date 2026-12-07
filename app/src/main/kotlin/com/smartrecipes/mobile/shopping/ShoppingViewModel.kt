@@ -6,11 +6,13 @@ import androidx.lifecycle.viewModelScope
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.fridge.PantryPrefs
 import com.smartrecipes.mobile.fridge.withFridgeNote
+import com.smartrecipes.mobile.pricing.Prices
 import com.smartrecipes.shared.domain.model.Aisle
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.model.ShoppingItem
 import com.smartrecipes.shared.domain.model.ShoppingList
+import com.smartrecipes.shared.domain.pricing.CostEstimate
 import com.smartrecipes.shared.domain.shopping.RecipeSelection
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import com.smartrecipes.shared.domain.usecase.shopping.AddManualShoppingItem
@@ -100,8 +102,16 @@ class ShoppingViewModel @Inject constructor(
     private val deleteItems: DeleteShoppingItems,
     private val tidyShoppingList: TidyShoppingList,
     private val aisleOrder: AisleOrder,
-    private val pantry: PantryPrefs
+    private val pantry: PantryPrefs,
+    private val prices: Prices
 ) : ViewModel() {
+
+    /** Prix saisis par l'utilisateur, pour l'estimation de la liste. */
+    val userPrices: StateFlow<Map<String, Double>> = prices.userPrices
+
+    /** Coût estimé des articles à acheter (moyennes nationales). */
+    fun estimate(items: List<ShoppingItem>, user: Map<String, Double>): CostEstimate =
+        prices.estimator(user).shopping(items)
 
     /** Ordre des rayons de « mon magasin ». */
     val aisles: StateFlow<List<Aisle>> = aisleOrder.order

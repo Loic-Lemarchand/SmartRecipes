@@ -17,6 +17,7 @@ import com.smartrecipes.mobile.photos.FreeImageResults
 import com.smartrecipes.mobile.photos.FreeImageSearch
 import com.smartrecipes.mobile.photos.PhotoResult
 import com.smartrecipes.mobile.photos.RecipePhotos
+import com.smartrecipes.mobile.pricing.Prices
 import com.smartrecipes.shared.domain.ai.NutritionEstimate
 import com.smartrecipes.shared.domain.ai.RecipeAi
 import com.smartrecipes.shared.domain.ai.withEnrichment
@@ -24,6 +25,7 @@ import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.domain.model.IngredientId
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.normalization.TagVocabulary
+import com.smartrecipes.shared.domain.pricing.CostEstimate
 import com.smartrecipes.shared.domain.repository.CookingJobRepository
 import com.smartrecipes.shared.domain.repository.RecipeRepository
 import com.smartrecipes.shared.domain.repository.UserStateRepository
@@ -143,6 +145,7 @@ sealed interface FreeImagesUi {
 /** Détail d'une recette (design §11.5). L'id est passé par l'argument de navigation « recipeId ». */
 @HiltViewModel
 class RecipeDetailViewModel @Inject constructor(
+    private val prices: Prices,
     private val ensureShoppingList: EnsureShoppingList,
     private val addRecipesToShopping: AddRecipesToShoppingList,
     private val pantry: PantryPrefs,
@@ -339,6 +342,17 @@ class RecipeDetailViewModel @Inject constructor(
             }
         }
     }
+
+    // --- Prix estimés ---
+
+    /** Prix saisis par l'utilisateur (« Je paie plutôt… »). */
+    val userPrices: StateFlow<Map<String, Double>> = prices.userPrices
+
+    /** Coût estimé (moyennes nationales) pour [servings] personnes. */
+    fun estimate(recipe: Recipe, servings: Int, user: Map<String, Double>): CostEstimate =
+        prices.estimator(user).recipe(recipe, servings.takeIf { it > 0 })
+
+    fun setUserPrice(key: String, price: Double?) = prices.setUserPrice(key, price)
 
     // --- Courses ---
 

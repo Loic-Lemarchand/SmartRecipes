@@ -57,7 +57,7 @@ object ForeignRecipes {
     fun read(bytes: ByteArray): List<ForeignRecipe> = when {
         bytes.size >= 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte() -> paprikaArchive(bytes)
         bytes.size >= 2 && bytes[0] == GZIP_0 && bytes[1] == GZIP_1 -> listOfNotNull(paprika(gunzip(bytes)))
-        else -> csv(bytes.toString(Charsets.UTF_8).removePrefix(""))
+        else -> csv(bytes.toString(Charsets.UTF_8).removePrefix(BOM))
     }.take(MAX_RECIPES)
 
     private fun paprikaArchive(bytes: ByteArray): List<ForeignRecipe> {
@@ -197,6 +197,7 @@ object ForeignRecipes {
 
     private val LEADING_NUMBER = Regex("^\\s*\\d{1,2}\\s*[.)\\-:]\\s*")
     private const val BUFFER = 16 * 1024
+    private const val BOM = "\uFEFF"
     private const val GZIP_0 = 0x1f.toByte()
     private const val GZIP_1 = 0x8b.toByte()
 }

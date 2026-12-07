@@ -34,4 +34,5 @@
     <string name="legal_notice_welcome_title">Bienvenue dans Mijote</string>
     <string name="legal_notice_welcome">Pas besoin de compte : vos recettes sont enregistrées sur ce téléphone et sur notre serveur. En utilisant l’application, vous acceptez les conditions d’utilisation. La politique de confidentialité explique ce qui est fait de vos données.</string>
     <string name="legal_notice_ok">J’ai compris</string>
+    <string name="legal_prices_attribution">Prix estimés : Insee, prix moyens de vente de détail ; Open Prices, Open Food Facts (licence ODbL).</string>
 </resources>

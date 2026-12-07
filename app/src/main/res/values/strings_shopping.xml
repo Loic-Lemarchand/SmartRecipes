@@ -57,4 +57,30 @@
     <string name="aisle_order_up">Move %1$s up</string>
     <string name="aisle_order_down">Move %1$s down</string>
     <string name="aisle_order_reset">Default order</string>
+    <!-- Estimated prices (2026-12-07) -->
+    <string name="price_per_serving">≈ %1$s per serving</string>
+    <plurals name="price_for_people">
+        <item quantity="one">≈ %1$s for %2$d</item>
+        <item quantity="other">≈ %1$s for %2$d</item>
+    </plurals>
+    <string name="price_total">≈ %1$s</string>
+    <string name="price_coverage">National averages, %1$d of %2$d ingredients estimated</string>
+    <plurals name="price_items_not_estimated">
+        <item quantity="one">%d item not estimated</item>
+        <item quantity="other">%d items not estimated</item>
+    </plurals>
+    <string name="price_detail_title">Estimated cost</string>
+    <string name="price_source_insee">Insee</string>
+    <string name="price_source_open_prices">Open Prices</string>
+    <string name="price_source_user">Your price</string>
+    <string name="price_not_estimated">Not estimated: %1$s</string>
+    <string name="price_i_pay">I usually pay…</string>
+    <string name="price_dialog_title">Your price: %1$s</string>
+    <string name="price_dialog_hint">In euros per %1$s</string>
+    <string name="price_dialog_average">National average: %1$s per %2$s</string>
+    <string name="price_reset">National average</string>
+    <string name="price_unit_kg">kg</string>
+    <string name="price_unit_l">litre</string>
+    <string name="price_unit_piece">piece</string>
+    <string name="price_disclaimer">Estimated from national average prices (Insee, Open Prices): prices can vary by shop and region.</string>
 </resources>

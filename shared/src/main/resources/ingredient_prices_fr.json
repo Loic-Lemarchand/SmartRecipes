@@ -1,0 +1,68 @@
+{
+ "version": null,
+ "generatedAt": null,
+ "attribution": [
+  "Insee, prix moyens de vente de détail",
+  "Open Prices, Open Food Facts (ODbL)"
+ ],
+ "items": [
+  {
+   "key": "sel",
+   "keywords": [
+    "sel",
+    "fleur de sel",
+    "gros sel"
+   ],
+   "exclude": [],
+   "skip": true
+  },
+  {
+   "key": "poivre",
+   "keywords": [
+    "poivre",
+    "poivre noir"
+   ],
+   "exclude": [],
+   "skip": true
+  },
+  {
+   "key": "eau",
+   "keywords": [
+    "eau"
+   ],
+   "exclude": [],
+   "skip": true
+  },
+  {
+   "key": "epice",
+   "keywords": [
+    "epice",
+    "paprika",
+    "cumin",
+    "curcuma",
+    "cannelle",
+    "muscade",
+    "noix de muscade",
+    "piment",
+    "curry",
+    "herbe de provence",
+    "thym",
+    "laurier",
+    "origan",
+    "romarin",
+    "vanille",
+    "sucre vanille"
+   ],
+   "exclude": [],
+   "skip": true
+  },
+  {
+   "key": "glacon",
+   "keywords": [
+    "glacon"
+   ],
+   "exclude": [],
+   "skip": true
+  }
+ ]
+}

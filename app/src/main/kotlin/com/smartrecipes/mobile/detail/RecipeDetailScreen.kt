@@ -81,6 +81,8 @@ import com.smartrecipes.mobile.files.DeleteRecipeDialog
 import com.smartrecipes.mobile.files.ExportSheet
 import com.smartrecipes.mobile.files.RecipeFileActionsViewModel
 import com.smartrecipes.mobile.files.RecipeMoreMenu
+import com.smartrecipes.mobile.pricing.CostDetailSheet
+import com.smartrecipes.mobile.pricing.RecipeCostLine
 import com.smartrecipes.mobile.safety.AiResultKind
 import com.smartrecipes.mobile.safety.ReportAiButton
 import com.smartrecipes.mobile.ui.components.CircleIconButton
@@ -179,6 +181,9 @@ fun RecipeDetailScreen(
     var tab by rememberSaveable { mutableStateOf(DetailTab.INGREDIENTS) }
     val requestTimer = rememberTimerStarter { step, seconds -> controls.startTimer(r, step, seconds) }
     var servings by rememberSaveable(r.id) { mutableIntStateOf(r.servings ?: 0) }
+    val userPrices by viewModel.userPrices.collectAsStateWithLifecycle()
+    val cost = remember(r, servings, userPrices) { viewModel.estimate(r, servings, userPrices) }
+    var costOpen by rememberSaveable { mutableStateOf(false) }
     val checked = remember(r.id) { List(r.ingredients.size) { false }.toMutableStateList() }
 
     Scaffold(
@@ -303,6 +308,15 @@ fun RecipeDetailScreen(
                             modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp)
                         )
                     }
+                    if (cost.displayable) {
+                        item {
+                            RecipeCostLine(
+                                estimate = cost,
+                                onOpen = { costOpen = true },
+                                modifier = Modifier.padding(horizontal = ScreenPadding)
+                            )
+                        }
+                    }
                 }
                 val emptyList = if (tab == DetailTab.INGREDIENTS) r.ingredients.isEmpty() else r.steps.isEmpty()
                 if (emptyList) {
@@ -403,6 +417,15 @@ fun RecipeDetailScreen(
     }
     fileState.exported?.let {
         ExportSheet(file = it, onSave = fileActions::saveExport, onDismiss = fileActions::dismissExport)
+    }
+
+    if (costOpen) {
+        CostDetailSheet(
+            estimate = cost,
+            userPrices = userPrices,
+            onSetPrice = viewModel::setUserPrice,
+            onDismiss = { costOpen = false }
+        )
     }
 
     if (photoSheet) {

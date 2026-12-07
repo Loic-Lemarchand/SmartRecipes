@@ -75,6 +75,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.pricing.PriceDisclaimer
+import com.smartrecipes.mobile.pricing.ShoppingCostLine
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.EmptyState
 import com.smartrecipes.mobile.ui.components.PrimaryButton
@@ -109,6 +111,10 @@ fun ShoppingScreen(
     var picked by remember { mutableStateOf(emptySet<RecipeId>()) }
     var editing by remember { mutableStateOf<ShoppingItem?>(null) }
     var orderingAisles by rememberSaveable { mutableStateOf(false) }
+    val userPrices by viewModel.userPrices.collectAsStateWithLifecycle()
+    val cost = remember(state.sections, userPrices) {
+        viewModel.estimate(state.sections.flatMap { it.items }, userPrices)
+    }
     val aisles by viewModel.aisles.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -142,6 +148,7 @@ fun ShoppingScreen(
                     }
                 )
             }
+            if (cost.displayable) item(key = "cost") { ShoppingCostLine(cost) }
             if (state.tidying) item(key = "tidying") { TidyingBanner() }
             item { AddItemField(onAdd = viewModel::addItem) }
 
@@ -206,6 +213,10 @@ fun ShoppingScreen(
                         onDelete = { viewModel.delete(item) }
                     )
                 }
+            }
+            // Sous la liste : estimation d'après des moyennes nationales, variable selon le lieu.
+            if (cost.displayable) {
+                item(key = "price_disclaimer") { PriceDisclaimer(Modifier.padding(top = 8.dp, bottom = 16.dp)) }
             }
         }
     }

@@ -1,0 +1,54 @@
+package com.smartrecipes.mobile.pricing
+
+import android.content.Context
+import com.smartrecipes.shared.domain.pricing.CostEstimator
+import com.smartrecipes.shared.domain.pricing.PriceBasis
+import com.smartrecipes.shared.domain.pricing.PriceCatalog
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.text.NumberFormat
+import java.util.Currency
+import java.util.Locale
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Prix estimés (2026-12-07, `prix-estimes.md`) : catalogue embarqué et prix saisis par
+ * l'utilisateur (« Je paie plutôt… »), gardés sur l'appareil, prioritaires sur les moyennes
+ * nationales pour cet utilisateur.
+ */
+@Singleton
+class Prices @Inject constructor(@ApplicationContext context: Context) {
+    private val prefs = context.getSharedPreferences("user_prices", Context.MODE_PRIVATE)
+
+    val catalog: PriceCatalog by lazy { PriceCatalog.fromResources() }
+
+    private val _userPrices = MutableStateFlow(read())
+    val userPrices: StateFlow<Map<String, Double>> = _userPrices.asStateFlow()
+
+    fun estimator(user: Map<String, Double> = _userPrices.value) = CostEstimator(catalog, user)
+
+    /** Prix de l'utilisateur pour [key] (euros par unité du catalogue) ; null : revenir à la moyenne. */
+    fun setUserPrice(key: String, price: Double?) {
+        val editor = prefs.edit()
+        if (price == null || price <= 0) editor.remove(key) else editor.putFloat(key, price.toFloat())
+        editor.apply()
+        _userPrices.value = read()
+    }
+
+    private fun read(): Map<String, Double> =
+        prefs.all.mapNotNull { (k, v) -> (v as? Float)?.let { k to it.toDouble() } }.toMap()
+}
+
+/** « 2,40 € » selon la langue de l'appareil. */
+fun formatEuro(value: Double, locale: Locale = Locale.getDefault()): String =
+    NumberFormat.getCurrencyInstance(locale).apply { currency = Currency.getInstance("EUR") }.format(value)
+
+/** Libellé de l'unité d'un prix : « kg », « l », « pièce ». */
+fun PriceBasis.unitLabel(): Int = when (this) {
+    PriceBasis.KG -> com.smartrecipes.mobile.R.string.price_unit_kg
+    PriceBasis.L -> com.smartrecipes.mobile.R.string.price_unit_l
+    PriceBasis.PIECE -> com.smartrecipes.mobile.R.string.price_unit_piece
+}
