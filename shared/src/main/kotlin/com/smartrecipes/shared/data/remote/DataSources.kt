@@ -7,6 +7,7 @@ import com.smartrecipes.shared.data.remote.dto.RecipeAiRequestDto
 import com.smartrecipes.shared.data.remote.dto.RecipeAiResponseDto
 import com.smartrecipes.shared.data.remote.dto.TidyRequestDto
 import com.smartrecipes.shared.data.remote.dto.TidyResponseDto
+import com.smartrecipes.shared.domain.ai.AiQuotaMeter
 import com.smartrecipes.shared.domain.model.ImportError
 import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.logging.AppLogger
@@ -43,7 +44,9 @@ sealed interface FunctionCallResult {
 /** Appel des Edge Functions (parse-recipe, create-device-session…), design §6. */
 class FunctionsDataSource(
     private val client: SupabaseClient,
-    private val json: Json = FUNCTIONS_JSON
+    private val json: Json = FUNCTIONS_JSON,
+    /** Quota d'IA du jour vu par l'appareil (limites gratuites affichées avant d'être atteintes). */
+    private val quota: AiQuotaMeter? = null
 ) {
 
     companion object {
@@ -97,7 +100,10 @@ class FunctionsDataSource(
         val error = when (val result = call("parse-recipe", body)) {
             is FunctionCallResult.Ok -> {
                 val decoded = runCatching { json.decodeFromString(ParseResponseDto.serializer(), result.body) }
-                decoded.onSuccess { AppLogger.info("parse_recipe_ok trace=${it.diagnostics}") }
+                decoded.onSuccess {
+                    AppLogger.info("parse_recipe_ok trace=${it.diagnostics}")
+                    it.quota?.let { q -> quota?.onCounted(q.used, q.limit) }
+                }
                 // Type d'erreur seul : son message citerait le contenu de la recette.
                 decoded.onFailure { AppLogger.warn("parse_recipe_undecodable type=${it::class.simpleName}") }
                 return decoded.getOrNull() ?: throw ImportException(ImportError.AiInvalidResponse)
@@ -111,6 +117,7 @@ class FunctionsDataSource(
             }
             FunctionCallResult.Network -> ImportError.Network
         }
+        if (error is ImportError.QuotaExceeded) quota?.onExceeded()
         throw ImportException(error)
     }
 
@@ -123,7 +130,10 @@ class FunctionsDataSource(
         val error = when (val result = call("recipe-ai", body)) {
             is FunctionCallResult.Ok -> {
                 val decoded = runCatching { json.decodeFromString(RecipeAiResponseDto.serializer(), result.body) }
-                decoded.onSuccess { AppLogger.info("recipe_ai_ok action=${it.action} trace=${it.diagnostics}") }
+                decoded.onSuccess {
+                    AppLogger.info("recipe_ai_ok action=${it.action} trace=${it.diagnostics}")
+                    quota?.onCall()
+                }
                 decoded.onFailure { AppLogger.warn("recipe_ai_undecodable type=${it::class.simpleName}") }
                 return decoded.getOrNull() ?: throw ImportException(ImportError.AiInvalidResponse)
             }
@@ -136,6 +146,7 @@ class FunctionsDataSource(
             }
             FunctionCallResult.Network -> ImportError.Network
         }
+        if (error is ImportError.QuotaExceeded) quota?.onExceeded()
         throw ImportException(error)
     }
 

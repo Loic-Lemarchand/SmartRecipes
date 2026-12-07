@@ -45,8 +45,8 @@
     <string name="photo_error_no_camera">No camera app. Choose an image instead.</string>
     <string name="ai_tags_none">No tags to add.</string>
     <plurals name="ai_tags_added">
-        <item quantity="one">%d tag added.</item>
-        <item quantity="other">%d tags added.</item>
+        <item quantity="one">%d tag added by AI.</item>
+        <item quantity="other">%d tags added by AI.</item>
     </plurals>
     <string name="detail_no_ingredients">No ingredients yet.</string>
     <string name="detail_no_steps">No steps yet.</string>

@@ -284,7 +284,14 @@ fun AiToolsCard(
                 Text(stringResource(R.string.ai_tools_title), style = MaterialTheme.typography.titleSmall)
             }
             when (nutrition) {
-                is NutritionUi.Ready -> NutritionGrid(nutrition.estimate)
+                is NutritionUi.Ready -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    NutritionGrid(nutrition.estimate)
+                    Text(
+                        stringResource(R.string.ai_nutrition_label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
                 is NutritionUi.Failed ->
                     Text(nutrition.message.asString(), style = MaterialTheme.typography.bodySmall, color = colors.error)
                 else -> Unit

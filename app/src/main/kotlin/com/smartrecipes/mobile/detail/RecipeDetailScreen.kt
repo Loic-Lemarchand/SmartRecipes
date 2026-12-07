@@ -97,6 +97,7 @@ import com.smartrecipes.shared.config.FeatureFlags
 import com.smartrecipes.shared.domain.model.Difficulty
 import com.smartrecipes.shared.domain.model.ImageSource
 import com.smartrecipes.shared.domain.model.Ingredient
+import com.smartrecipes.shared.domain.model.Origin
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.UnitSystem
 import com.smartrecipes.shared.domain.normalization.QuantityFormatter
@@ -343,7 +344,9 @@ fun RecipeDetailScreen(
                         )
                     }
                 }
-                item { ProvenanceLine(r, modifier = Modifier.padding(horizontal = ScreenPadding)) }
+                item {
+                    ProvenanceLine(r, analyzedLocally, modifier = Modifier.padding(horizontal = ScreenPadding))
+                }
                 if (FeatureFlags.COMMUNITY_IN_APP) {
                     item {
                         CommunityCard(
@@ -740,7 +743,7 @@ private const val MAX_SERVINGS = 50
  * recette de l'IA, avec « Signaler ce résultat » (règle Google Play sur le contenu généré par l'IA).
  */
 @Composable
-private fun ProvenanceLine(r: Recipe, modifier: Modifier = Modifier) {
+private fun ProvenanceLine(r: Recipe, analyzedLocally: Boolean, modifier: Modifier = Modifier) {
     val credit = r.imageCredit
     val invented = r.sourceName?.let { it.contains("Invented", true) || it.contains("Inventée", true) } == true
     val hasPhoto = r.imagePath != null || r.thumbPath != null
@@ -761,6 +764,23 @@ private fun ProvenanceLine(r: Recipe, modifier: Modifier = Modifier) {
                     modifier = Modifier.weight(1f)
                 )
                 ReportAiButton(AiResultKind.ILLUSTRATION, excerpt = r.title, recipeId = r.id)
+            }
+        }
+        // Recette importée et mise en forme par l'IA (AI Act) ; l'analyse sur le téléphone a son bandeau.
+        if (!invented && !analyzedLocally && r.origin == Origin.IMPORTED) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.ai_import_label),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                ReportAiButton(
+                    AiResultKind.RECIPE,
+                    excerpt = (listOf(r.title) + r.ingredients.map { it.name } + r.steps.map { it.text })
+                        .joinToString("\n"),
+                    recipeId = r.id
+                )
             }
         }
         if (invented) {

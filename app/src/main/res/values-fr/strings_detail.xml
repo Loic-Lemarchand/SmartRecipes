@@ -45,8 +45,8 @@
     <string name="photo_error_no_camera">Aucune application d’appareil photo. Choisissez une image.</string>
     <string name="ai_tags_none">Aucune étiquette à ajouter.</string>
     <plurals name="ai_tags_added">
-        <item quantity="one">%d étiquette ajoutée.</item>
-        <item quantity="other">%d étiquettes ajoutées.</item>
+        <item quantity="one">%d étiquette ajoutée par l’IA.</item>
+        <item quantity="other">%d étiquettes ajoutées par l’IA.</item>
     </plurals>
     <string name="detail_no_ingredients">Aucun ingrédient pour l’instant.</string>
     <string name="detail_no_steps">Aucune étape pour l’instant.</string>

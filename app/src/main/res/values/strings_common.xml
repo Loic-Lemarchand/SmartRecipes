@@ -29,4 +29,14 @@
     <string name="time_cook">Cooking</string>
     <string name="time_total">Time</string>
     <string name="back">Back</string>
+    <!-- Free AI limit, shown before it is reached (2026-12-07) -->
+    <plurals name="ai_quota_remaining">
+        <item quantity="one">AI: %1$d analysis left today out of %2$d</item>
+        <item quantity="other">AI: %1$d analyses left today out of %2$d</item>
+    </plurals>
+    <string name="ai_quota_none">Today’s AI limit reached: text is split up on the phone; links and photos resume at %1$s.</string>
+    <!-- AI-made content, labelled as such (AI Act, 2026-12-07) -->
+    <string name="ai_import_label">Recipe formatted automatically (with AI): check quantities and cooking times.</string>
+    <string name="ai_answer_label">AI answer, please check</string>
+    <string name="ai_nutrition_label">AI estimate, for guidance only</string>
 </resources>

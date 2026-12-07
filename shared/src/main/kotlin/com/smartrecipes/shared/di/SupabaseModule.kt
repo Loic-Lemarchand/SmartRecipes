@@ -15,6 +15,8 @@ import com.smartrecipes.shared.data.remote.PostgrestDataSource
 import com.smartrecipes.shared.data.remote.RealtimeDataSource
 import com.smartrecipes.shared.data.remote.StorageDataSource
 import com.smartrecipes.shared.data.remote.SupabaseClientFactory
+import com.smartrecipes.shared.domain.ai.AiQuotaMeter
+import com.smartrecipes.shared.domain.ai.AiQuotaStore
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -63,7 +65,21 @@ object SupabaseModule {
 
     @Provides
     @Singleton
-    fun provideFunctionsDataSource(client: SupabaseClient): FunctionsDataSource = FunctionsDataSource(client)
+    fun provideFunctionsDataSource(client: SupabaseClient, quota: AiQuotaMeter): FunctionsDataSource =
+        FunctionsDataSource(client, quota = quota)
+
+    /** Quota d'IA du jour, gardé dans les préférences de l'appareil. */
+    @Provides
+    @Singleton
+    fun provideAiQuotaMeter(@ApplicationContext context: Context): AiQuotaMeter {
+        val prefs = context.getSharedPreferences("ai_quota", Context.MODE_PRIVATE)
+        return AiQuotaMeter(
+            object : AiQuotaStore {
+                override fun load(): String? = prefs.getString("state", null)
+                override fun save(value: String) = prefs.edit().putString("state", value).apply()
+            }
+        )
+    }
 
     @Provides
     @Singleton

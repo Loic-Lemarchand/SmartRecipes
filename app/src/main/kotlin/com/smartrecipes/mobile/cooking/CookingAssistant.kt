@@ -165,6 +165,11 @@ fun CookingAssistant(
                         )
                         state.answer != null -> Column {
                             Text(
+                                stringResource(R.string.ai_answer_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSecondaryContainer
+                            )
+                            Text(
                                 state.answer.orEmpty(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSecondaryContainer

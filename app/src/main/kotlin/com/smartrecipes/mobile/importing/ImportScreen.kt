@@ -68,6 +68,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.ai.AiQuotaLine
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenHeader
@@ -151,6 +152,7 @@ fun ImportScreen(
     val pickVideo: () -> Unit = {
         videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
     }
+    val aiQuota by viewModel.aiQuota.collectAsStateWithLifecycle()
     val pickRecipeFile: () -> Unit = {
         try {
             recipeFile.launch(arrayOf("*/*"))
@@ -187,18 +189,20 @@ fun ImportScreen(
             }
         },
         bottomBar = {
-            PrimaryButton(
-                stringResource(R.string.import_start),
-                onClick = startCooking,
-                enabled = state.canImport,
-                loading = state.importing,
-                icon = Icons.Rounded.AutoAwesome,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = ScreenPadding, vertical = 14.dp)
-                    .testTag(ImportTestTags.SUBMIT)
-            )
+            Column(Modifier.navigationBarsPadding().padding(horizontal = ScreenPadding, vertical = 14.dp)) {
+                // Limite gratuite du jour, visible avant d'être atteinte.
+                AiQuotaLine(aiQuota, viewModel.today(), Modifier.padding(bottom = 6.dp))
+                PrimaryButton(
+                    stringResource(R.string.import_start),
+                    onClick = startCooking,
+                    enabled = state.canImport,
+                    loading = state.importing,
+                    icon = Icons.Rounded.AutoAwesome,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(ImportTestTags.SUBMIT)
+                )
+            }
         }
     ) { padding ->
         Column(

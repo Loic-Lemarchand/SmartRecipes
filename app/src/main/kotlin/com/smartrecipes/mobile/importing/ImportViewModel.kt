@@ -13,6 +13,8 @@ import com.smartrecipes.mobile.kitchen.Kitchen
 import com.smartrecipes.shared.data.export.ForeignRecipe
 import com.smartrecipes.shared.data.export.ForeignRecipes
 import com.smartrecipes.shared.data.export.RecipeArchiveException
+import com.smartrecipes.shared.domain.ai.AiQuotaMeter
+import com.smartrecipes.shared.domain.ai.AiQuotaState
 import com.smartrecipes.shared.domain.model.CookingSource
 import com.smartrecipes.shared.domain.model.ImportError
 import com.smartrecipes.shared.domain.normalization.UrlNormalizer
@@ -83,8 +85,14 @@ class ImportViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
     private val files: RecipeFiles,
     private val inbox: RecipeFileInbox,
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val quotaMeter: AiQuotaMeter
 ) : ViewModel() {
+
+    /** Quota d'IA du jour (limite gratuite montrée avant d'être atteinte). */
+    val aiQuota: StateFlow<AiQuotaState?> = quotaMeter.state
+
+    fun today(): java.time.LocalDate = quotaMeter.today()
 
     private val _state = MutableStateFlow(ImportUiState())
     val state: StateFlow<ImportUiState> = _state.asStateFlow()

@@ -29,4 +29,15 @@
     <string name="time_cook">Cuisson</string>
     <string name="time_total">Durée</string>
     <string name="back">Retour</string>
+    <!-- Limite gratuite d'IA, visible avant d'être atteinte (2026-12-07) -->
+    <plurals name="ai_quota_remaining">
+        <item quantity="one">IA : %1$d analyse restante aujourd’hui sur %2$d</item>
+        <item quantity="many">IA : %1$d analyses restantes aujourd’hui sur %2$d</item>
+        <item quantity="other">IA : %1$d analyses restantes aujourd’hui sur %2$d</item>
+    </plurals>
+    <string name="ai_quota_none">Limite d’IA du jour atteinte : un texte sera découpé sur le téléphone ; liens et photos reprennent à %1$s.</string>
+    <!-- Contenus produits par l'IA, signalés comme tels (AI Act, 2026-12-07) -->
+    <string name="ai_import_label">Recette mise en forme automatiquement (avec l’IA) : vérifiez les quantités et les cuissons.</string>
+    <string name="ai_answer_label">Réponse de l’IA, à vérifier</string>
+    <string name="ai_nutrition_label">Estimation de l’IA, à titre indicatif</string>
 </resources>

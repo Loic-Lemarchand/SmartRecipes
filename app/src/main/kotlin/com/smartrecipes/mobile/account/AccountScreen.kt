@@ -51,6 +51,7 @@ import androidx.lifecycle.viewModelScope
 import com.smartrecipes.mobile.BuildConfig
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ai.AiMode
+import com.smartrecipes.mobile.ai.AiQuotaLine
 import com.smartrecipes.mobile.auth.AccountPrompt
 import com.smartrecipes.mobile.community.CommunityMessages
 import com.smartrecipes.mobile.community.PseudoDialog
@@ -62,6 +63,8 @@ import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SecondaryButton
 import com.smartrecipes.mobile.ui.components.SectionLabel
 import com.smartrecipes.shared.config.FeatureFlags
+import com.smartrecipes.shared.domain.ai.AiQuotaMeter
+import com.smartrecipes.shared.domain.ai.AiQuotaState
 import com.smartrecipes.shared.domain.community.CommunityException
 import com.smartrecipes.shared.domain.community.CommunityRepository
 import com.smartrecipes.shared.domain.model.DietFlag
@@ -101,8 +104,14 @@ class AccountViewModel @Inject constructor(
     private val accountPrompt: AccountPrompt,
     private val blockedAuthors: BlockedAuthors,
     private val preferences: PreferencesRepository,
-    private val pantry: PantryPrefs
+    private val pantry: PantryPrefs,
+    private val quotaMeter: AiQuotaMeter
 ) : ViewModel() {
+
+    /** Quota d'IA du jour (limite gratuite). */
+    val aiQuota: StateFlow<AiQuotaState?> = quotaMeter.state
+
+    fun today(): java.time.LocalDate = quotaMeter.today()
 
     /** « Mon frigo dans les courses » : ce qui est dans Mon frigo n'est pas ajouté à la liste. */
     val useFridge: StateFlow<Boolean> = pantry.enabled
@@ -219,6 +228,7 @@ fun AccountScreen(
     val blockedCount by viewModel.blockedCount.collectAsStateWithLifecycle()
     val householdDiets by viewModel.householdDiets.collectAsStateWithLifecycle()
     val useFridge by viewModel.useFridge.collectAsStateWithLifecycle()
+    val aiQuota by viewModel.aiQuota.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -347,6 +357,7 @@ fun AccountScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        AiQuotaLine(aiQuota, viewModel.today(), Modifier.padding(top = 4.dp))
                     }
                     Switch(checked = wantedAi && entitled, onCheckedChange = null, enabled = entitled)
                 }
