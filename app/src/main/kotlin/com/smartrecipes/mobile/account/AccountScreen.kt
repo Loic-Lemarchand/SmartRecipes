@@ -54,6 +54,7 @@ import com.smartrecipes.mobile.ai.AiMode
 import com.smartrecipes.mobile.auth.AccountPrompt
 import com.smartrecipes.mobile.community.CommunityMessages
 import com.smartrecipes.mobile.community.PseudoDialog
+import com.smartrecipes.mobile.fridge.PantryPrefs
 import com.smartrecipes.mobile.safety.BlockedAuthors
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenHeader
@@ -99,8 +100,14 @@ class AccountViewModel @Inject constructor(
     private val aiMode: AiMode,
     private val accountPrompt: AccountPrompt,
     private val blockedAuthors: BlockedAuthors,
-    private val preferences: PreferencesRepository
+    private val preferences: PreferencesRepository,
+    private val pantry: PantryPrefs
 ) : ViewModel() {
+
+    /** « Mon frigo dans les courses » : ce qui est dans Mon frigo n'est pas ajouté à la liste. */
+    val useFridge: StateFlow<Boolean> = pantry.enabled
+
+    fun setUseFridge(enabled: Boolean) = pantry.setEnabled(enabled)
 
     /** Régimes et allergies du foyer (filtre « Pour mon foyer » de la bibliothèque), suivis avec le compte. */
     val householdDiets: StateFlow<Set<DietFlag>> = preferences.observePreferences()
@@ -211,6 +218,7 @@ fun AccountScreen(
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val blockedCount by viewModel.blockedCount.collectAsStateWithLifecycle()
     val householdDiets by viewModel.householdDiets.collectAsStateWithLifecycle()
+    val useFridge by viewModel.useFridge.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -305,6 +313,7 @@ fun AccountScreen(
 
             SectionLabel(stringResource(R.string.account_section_household))
             HouseholdDietsCard(diets = householdDiets, onChange = viewModel::setHouseholdDiets)
+            PantryCard(enabled = useFridge, onChange = viewModel::setUseFridge)
 
             SectionLabel(stringResource(R.string.account_section_ai))
             Surface(

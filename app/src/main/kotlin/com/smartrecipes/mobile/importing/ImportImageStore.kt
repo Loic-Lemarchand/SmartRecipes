@@ -8,7 +8,9 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.media.ExifInterface
+import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.FileProvider
@@ -66,6 +68,69 @@ class ImportImageStore @Inject constructor(@ApplicationContext private val conte
         runCatching { compress(uri) }
             .onFailure { AppLogger.warn("import_image_unreadable type=${it::class.simpleName}") }
             .getOrNull()
+    }
+
+    /**
+     * Images clés d'une vidéo partagée ([VideoFrames]) : lues une à une, les presque identiques
+     * écartées, au plus [ImageSizing.MAX_IMAGES], réduites comme des photos. Vide si illisible.
+     */
+    suspend fun addVideoFrames(uri: Uri): List<String> = withContext(Dispatchers.IO) {
+        runCatching { videoFrames(uri) }
+            .onFailure { AppLogger.warn("import_video_unreadable type=${it::class.simpleName}") }
+            .getOrDefault(emptyList())
+    }
+
+    private fun videoFrames(uri: Uri): List<String> {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(context, uri)
+            val width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+            val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+            val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            val (targetWidth, targetHeight) = if (width > 0 && height > 0) ImageSizing.target(width, height) else 0 to 0
+            val kept = mutableListOf<String>()
+            var lastSignature: IntArray? = null
+            for (ms in VideoFrames.positions(duration)) {
+                val frame = frameAt(retriever, ms * MICROS_PER_MILLI, targetWidth, targetHeight) ?: continue
+                val signature = signature(frame)
+                val previous = lastSignature
+                if (previous == null || VideoFrames.difference(previous, signature) >= VIDEO_DIFFERENCE) {
+                    kept += saveFrame(frame)
+                    lastSignature = signature
+                }
+                frame.recycle()
+            }
+            val chosen = VideoFrames.spread(kept, ImageSizing.MAX_IMAGES)
+            delete(kept - chosen.toSet())
+            return chosen
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
+    private fun frameAt(retriever: MediaMetadataRetriever, timeUs: Long, width: Int, height: Int): Bitmap? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && width > 0 && height > 0) {
+            retriever.getScaledFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, width, height)
+        } else {
+            retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+        }
+
+    /** Vignette 16 × 16 en niveaux de gris, pour écarter les images presque identiques. */
+    private fun signature(frame: Bitmap): IntArray {
+        val size = VideoFrames.SIGNATURE_SIZE
+        val small = Bitmap.createScaledBitmap(frame, size, size, true)
+        val pixels = IntArray(size * size).also { small.getPixels(it, 0, size, 0, 0, size, size) }
+        if (small !== frame) small.recycle()
+        return IntArray(pixels.size) { i ->
+            val p = pixels[i]
+            (Color.red(p) * RED + Color.green(p) * GREEN + Color.blue(p) * BLUE).roundToInt()
+        }
+    }
+
+    private fun saveFrame(frame: Bitmap): String {
+        val file = File(dir, "${UUID.randomUUID()}.jpg")
+        FileOutputStream(file).use { frame.compress(Bitmap.CompressFormat.JPEG, ImageSizing.JPEG_QUALITY, it) }
+        return file.absolutePath
     }
 
     /** Fichier où l'appareil photo enregistre la prise de vue (partagé par le FileProvider). */
@@ -146,6 +211,11 @@ class ImportImageStore @Inject constructor(@ApplicationContext private val conte
         }
 
     companion object {
+        private const val MICROS_PER_MILLI = 1_000L
+        private const val VIDEO_DIFFERENCE = 12
+        private const val RED = 0.299
+        private const val GREEN = 0.587
+        private const val BLUE = 0.114
         private const val DIR = "import-images"
         private const val CAPTURES = "captures"
         private const val AUTHORITY_SUFFIX = ".files"

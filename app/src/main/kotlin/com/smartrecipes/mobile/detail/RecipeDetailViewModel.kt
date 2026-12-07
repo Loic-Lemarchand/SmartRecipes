@@ -9,6 +9,8 @@ import androidx.lifecycle.viewModelScope
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ai.AiMessages
 import com.smartrecipes.mobile.ai.AiMode
+import com.smartrecipes.mobile.fridge.PantryPrefs
+import com.smartrecipes.mobile.fridge.withFridgeNote
 import com.smartrecipes.mobile.importing.ImportImageStore
 import com.smartrecipes.mobile.photos.FreeImage
 import com.smartrecipes.mobile.photos.FreeImageResults
@@ -143,6 +145,7 @@ sealed interface FreeImagesUi {
 class RecipeDetailViewModel @Inject constructor(
     private val ensureShoppingList: EnsureShoppingList,
     private val addRecipesToShopping: AddRecipesToShoppingList,
+    private val pantry: PantryPrefs,
     observeRecipe: ObserveRecipe,
     observeRecipeState: ObserveRecipeState,
     aiMode: AiMode,
@@ -357,12 +360,14 @@ class RecipeDetailViewModel @Inject constructor(
                 _message.value = when {
                     list == null -> UiText.of(R.string.error_sign_in_again)
                     else -> {
-                        val count = addRecipesToShopping(list, listOf(selection))
-                        if (count == 0) {
+                        val skipped = pantry.skipped(listOf(selection))
+                        val count = addRecipesToShopping(list, listOf(selection), skipped)
+                        val added = if (count == 0) {
                             UiText.of(R.string.detail_shopping_nothing, list.name)
                         } else {
                             UiText.Plural(R.plurals.detail_shopping_added, count, listOf(count, list.name))
                         }
+                        withFridgeNote(added, skipped.size)
                     }
                 }
             } finally {

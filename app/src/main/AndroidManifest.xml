@@ -15,6 +15,18 @@
          continue quand l'application est fermée. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Cuisine mains libres : commandes à la voix (« suivant », « répète »), demandé au premier usage. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Reconnaissance vocale et lecture à voix haute du système (mains libres, Android 11 et après). -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 
     <application
         android:name=".SmartRecipesApp"
@@ -70,6 +82,12 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
+            </intent-filter>
+            <!-- Vidéo de recette (TikTok, Instagram, galerie) : images clés lues sur le téléphone. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND_MULTIPLE" />

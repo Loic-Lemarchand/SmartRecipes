@@ -71,6 +71,7 @@ import com.smartrecipes.mobile.kitchen.KitchenPopup
 import com.smartrecipes.mobile.kitchen.KitchenScreen
 import com.smartrecipes.mobile.kitchen.PendingRecipeOpen
 import com.smartrecipes.mobile.library.LibraryScreen
+import com.smartrecipes.mobile.planning.BatchCookingScreen
 import com.smartrecipes.mobile.planning.PlanningScreen
 import com.smartrecipes.mobile.shopping.ShoppingScreen
 import com.smartrecipes.shared.config.FeatureFlags
@@ -91,6 +92,7 @@ object Routes {
     const val DEVICES = "devices"
     const val FRIDGE = "fridge"
     const val PLANNING = "planning"
+    const val BATCH = "planning/batch/{monday}"
     const val DETAIL = "detail/{recipeId}"
     const val COLLECTION = "collection/{collectionId}"
     const val EDIT = "edit/{recipeId}"
@@ -101,6 +103,7 @@ object Routes {
     const val COMMUNITY_ADMIN = "community/admin"
     const val LEGAL = "legal/{page}"
     fun detail(recipeId: String) = "detail/$recipeId"
+    fun batch(monday: String) = "planning/batch/$monday"
     fun legal(page: LegalPage) = "legal/${page.name}"
     fun collection(collectionId: String) = "collection/$collectionId"
     fun edit(recipeId: String) = "edit/$recipeId"
@@ -255,8 +258,16 @@ fun SmartRecipesNavHost(
                     PlanningScreen(
                         onBack = { navController.popBackStack() },
                         onOpenRecipe = { id -> navController.navigate(Routes.detail(id)) },
-                        onListCreated = { navController.popBackStack() }
+                        onListCreated = { navController.popBackStack() },
+                        onOpenBatch = { monday -> navController.navigate(Routes.batch(monday)) }
                     )
+                }
+
+                composable(
+                    route = Routes.BATCH,
+                    arguments = listOf(navArgument("monday") { type = NavType.StringType })
+                ) {
+                    BatchCookingScreen(onBack = { navController.popBackStack() })
                 }
 
                 composable(Routes.ACCOUNT) {

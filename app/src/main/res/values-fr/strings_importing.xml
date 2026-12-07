@@ -20,7 +20,7 @@
     <string name="import_start">Lancer la cuisson</string>
     <string name="import_reading_file">Lecture du fichier…</string>
     <string name="import_file">Fichier de recettes</string>
-    <string name="import_file_detail">Reçu d’un proche (.smartrecipes) : sans IA, avec les photos</string>
+    <string name="import_file_detail">Reçu d’un proche (.smartrecipes), export Paprika ou tableur CSV</string>
     <string name="import_text_too_long">Texte trop long : %1$d caractères, %2$d au maximum. Gardez le titre, les ingrédients et les étapes.</string>
     <string name="import_hint_text">La recette cuit en arrière-plan : l’IA en tire le titre, les ingrédients et les étapes, et vous êtes prévenu quand elle est prête (au moins %1$d caractères).</string>
     <string name="import_hint_link">La recette cuit en arrière-plan : lue sur la page, ou par l’IA si le site ne la décrit pas. Vous êtes prévenu quand elle est prête.</string>
@@ -54,4 +54,10 @@
     <string name="validation_abandon_title">Abandonner l’import ?</string>
     <string name="changes_lost">Les modifications seront perdues.</string>
     <string name="continue_action">Continuer</string>
+    <!-- Pile de fiches (2026-12-07) -->
+    <string name="import_one_per_photo">Une recette par photo</string>
+    <string name="import_one_per_photo_detail">Pour une pile de fiches : chaque photo devient une recette.</string>
+    <!-- Recette depuis une vidéo (2026-12-07) -->
+    <string name="import_pick_video">Ou choisir une vidéo de recette</string>
+    <string name="share_video_unreadable">Cette vidéo n’a pas pu être lue. Essayez une capture d’écran de la recette.</string>
 </resources>

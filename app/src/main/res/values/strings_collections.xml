@@ -60,4 +60,37 @@
         <item quantity="one">Estimate %d recipe</item>
         <item quantity="other">Estimate %d recipes</item>
     </plurals>
+    <!-- Printable cookbook (2026-12-07) -->
+    <string name="cookbook_menu">Cookbook (PDF)</string>
+    <string name="cookbook_making">Making the PDF…</string>
+    <string name="cookbook_failed">The PDF couldn’t be made. Try again.</string>
+    <string name="cookbook_ingredients">Ingredients</string>
+    <string name="cookbook_steps">Method</string>
+    <string name="cookbook_minutes">%1$d min</string>
+    <plurals name="cookbook_servings">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <!-- Suggest the week (2026-12-07) -->
+    <string name="planning_propose">Suggest the week</string>
+    <string name="planning_undo">Undo</string>
+    <string name="planning_week_full">Every day of the week already has a meal.</string>
+    <string name="planning_propose_none">No recipe in your library fits. Add some dishes, or check your household’s diets.</string>
+    <plurals name="planning_proposed">
+        <item quantity="one">%d meal suggested from your library</item>
+        <item quantity="other">%d meals suggested from your library</item>
+    </plurals>
+    <!-- Batch cooking (2026-12-07) -->
+    <string name="batch_title">Batch cooking</string>
+    <string name="batch_empty">Add recipes to the week to prepare a session.</string>
+    <string name="batch_phase_preheat">Preheat</string>
+    <string name="batch_phase_prep">Prep</string>
+    <string name="batch_phase_long">Long cooking, start first</string>
+    <string name="batch_phase_cook">Cooking</string>
+    <string name="batch_phase_assemble">Assembly</string>
+    <string name="batch_phase_store">Storing</string>
+    <plurals name="batch_recipes">
+        <item quantity="one">%d recipe in one session</item>
+        <item quantity="other">%d recipes in one session</item>
+    </plurals>
 </resources>

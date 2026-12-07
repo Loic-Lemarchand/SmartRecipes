@@ -6,16 +6,22 @@ import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ai.AiMessages
 import com.smartrecipes.mobile.ai.AiMode
 import com.smartrecipes.mobile.detail.AiResultsCache
+import com.smartrecipes.mobile.fridge.PantryPrefs
 import com.smartrecipes.shared.domain.ai.RecipeAi
 import com.smartrecipes.shared.domain.ai.WeekNutrition
 import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.repository.PreferencesRepository
+import com.smartrecipes.shared.domain.repository.UserStateRepository
+import com.smartrecipes.shared.domain.suggestion.WeekPlanner
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import com.smartrecipes.shared.domain.usecase.shopping.EnsureShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.SyncPlanShopping
 import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
 import java.time.LocalDate
+import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -44,7 +50,9 @@ data class PlanningUiState(
     /** Liste de courses créée : l'écran revient aux courses. */
     val listCreated: Boolean = false,
     /** La liste de courses de cette semaine existe et suit le planning. */
-    val followsShopping: Boolean = false
+    val followsShopping: Boolean = false,
+    /** Repas ajoutés par « Proposer la semaine » (message avec « Annuler »). */
+    val proposed: Int = 0
 ) {
     val mealCount: Int get() = days.sumOf { day -> day.meals.count { it.recipe != null } }
 }
@@ -63,8 +71,14 @@ class PlanningViewModel @Inject constructor(
     private val syncPlanShopping: SyncPlanShopping,
     private val nutritionCache: AiResultsCache,
     private val recipeAi: RecipeAi,
+    private val pantry: PantryPrefs,
+    private val preferences: PreferencesRepository,
+    private val userStates: UserStateRepository,
     aiMode: AiMode
 ) : ViewModel() {
+
+    /** Jours du planning avant la dernière proposition (« Annuler »). */
+    private var beforeProposal: Map<String, List<PlannedMeal>>? = null
 
     private val monday = MutableStateFlow(WeekPlan.mondayOf(LocalDate.now()))
     private val ui = MutableStateFlow(PlanningUiState())
@@ -151,6 +165,60 @@ class PlanningViewModel @Inject constructor(
 
     fun consumeMessage() = ui.update { it.copy(message = null) }
 
+    /**
+     * « Proposer la semaine » : les jours vides (à partir d'aujourd'hui) reçoivent un plat de la
+     * bibliothèque ([WeekPlanner]), pour le nombre de personnes du foyer. Annulable.
+     */
+    fun proposeWeek() {
+        val week = monday.value
+        val today = LocalDate.now()
+        val plan = store.plan.value
+        val empty = WeekPlan.weekDays(week).filter { !it.isBefore(today) && plan.meals(it).isEmpty() }
+        if (empty.isEmpty()) {
+            ui.update { it.copy(message = UiText.of(R.string.planning_week_full)) }
+            return
+        }
+        viewModelScope.launch {
+            val prefs = preferences.observePreferences().first()
+            val proposal = WeekPlanner.propose(
+                library = observeLibrary().first(),
+                states = userStates.observeAll().first(),
+                fridge = prefs.fridgeItems,
+                household = prefs.dietFlags,
+                emptyDays = empty,
+                previousDay = { day ->
+                    plan.meals(day.minusDays(1)).firstOrNull()?.recipeId
+                        ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+                },
+                now = Instant.now(),
+                today = today
+            )
+            if (proposal.isEmpty()) {
+                ui.update { it.copy(message = UiText.of(R.string.planning_propose_none)) }
+                return@launch
+            }
+            beforeProposal = store.plan.value.days
+            store.update { current ->
+                proposal.entries.fold(current) { acc, (day, recipe) ->
+                    acc.add(day, recipe, servings = prefs.defaultServings.takeIf { it > 0 })
+                }
+            }
+            ui.update { it.copy(proposed = proposal.size) }
+            planChanged(week)
+        }
+    }
+
+    /** Annule la dernière proposition (les repas ajoutés à la main depuis sont gardés). */
+    fun undoProposal() {
+        val before = beforeProposal ?: return
+        beforeProposal = null
+        store.update { it.copy(days = before) }
+        ui.update { it.copy(proposed = 0) }
+        planChanged(monday.value)
+    }
+
+    fun consumeProposed() = ui.update { it.copy(proposed = 0) }
+
     fun consumeCreated() = ui.update { it.copy(listCreated = false) }
 
     /** « Créer la liste de courses » (ou l'ouvrir, à jour, si elle suit déjà le planning). */
@@ -187,7 +255,12 @@ class PlanningViewModel @Inject constructor(
         val list = ensureShoppingList() ?: return@withLock false
         val plan = store.plan.value
         val selections = plan.selections(week, observeLibrary().first())
-        val contribution = syncPlanShopping(list, plan.contribution(week, list.id), selections)
+        val contribution = syncPlanShopping(
+            list,
+            plan.contribution(week, list.id),
+            selections,
+            pantry.skipped(selections)
+        )
         store.update { it.withShopping(week, list.id, contribution) }
         true
     }

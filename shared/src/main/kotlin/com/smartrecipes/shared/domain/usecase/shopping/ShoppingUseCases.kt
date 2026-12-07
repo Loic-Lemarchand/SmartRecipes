@@ -231,9 +231,10 @@ class SyncPlanShopping(
         list: ShoppingList,
         previous: PlanContribution,
         selections: List<RecipeSelection>,
+        pantryStaples: Set<String> = emptySet(),
         now: Instant = Instant.now()
     ): PlanContribution {
-        val target = merger.merge(selections)
+        val target = merger.merge(selections, pantryStaples = pantryStaples)
         val existing = repository.observeItems(list.id).first()
         val changes = PlanShopping.changes(list, existing, previous, target, now)
         if (changes.save.isNotEmpty()) repository.saveItems(changes.save)

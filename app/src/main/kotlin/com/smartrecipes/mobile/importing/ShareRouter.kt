@@ -8,6 +8,9 @@ sealed interface ShareTarget {
     data class Text(val text: String) : ShareTarget
     data class Images(val uris: List<String>) : ShareTarget
 
+    /** Vidéo partagée (TikTok, Instagram, galerie) : images clés vers l'import photo. */
+    data class Video(val uri: String) : ShareTarget
+
     /** Fichier de recettes `.smartrecipes` (partagé ou ouvert). */
     data class RecipeFile(val uri: String) : ShareTarget
     data object Unsupported : ShareTarget

@@ -62,4 +62,40 @@
         <item quantity="many">Estimer %d recettes</item>
         <item quantity="other">Estimer %d recettes</item>
     </plurals>
+    <!-- Livre de recettes imprimable (2026-12-07) -->
+    <string name="cookbook_menu">Livre de recettes (PDF)</string>
+    <string name="cookbook_making">Préparation du PDF…</string>
+    <string name="cookbook_failed">Le PDF n’a pas pu être créé. Réessayez.</string>
+    <string name="cookbook_ingredients">Ingrédients</string>
+    <string name="cookbook_steps">Préparation</string>
+    <string name="cookbook_minutes">%1$d min</string>
+    <plurals name="cookbook_servings">
+        <item quantity="one">%d personne</item>
+        <item quantity="many">%d personnes</item>
+        <item quantity="other">%d personnes</item>
+    </plurals>
+    <!-- Proposer la semaine (2026-12-07) -->
+    <string name="planning_propose">Proposer la semaine</string>
+    <string name="planning_undo">Annuler</string>
+    <string name="planning_week_full">Chaque jour de la semaine a déjà son repas.</string>
+    <string name="planning_propose_none">Aucune recette de votre bibliothèque ne convient. Ajoutez des plats, ou revoyez les régimes du foyer.</string>
+    <plurals name="planning_proposed">
+        <item quantity="one">%d repas proposé depuis votre bibliothèque</item>
+        <item quantity="many">%d repas proposés depuis votre bibliothèque</item>
+        <item quantity="other">%d repas proposés depuis votre bibliothèque</item>
+    </plurals>
+    <!-- Batch cooking (2026-12-07) -->
+    <string name="batch_title">Batch cooking</string>
+    <string name="batch_empty">Ajoutez des recettes à la semaine pour préparer une séance.</string>
+    <string name="batch_phase_preheat">Préchauffage</string>
+    <string name="batch_phase_prep">Préparations</string>
+    <string name="batch_phase_long">Cuissons longues, à lancer d’abord</string>
+    <string name="batch_phase_cook">Cuissons</string>
+    <string name="batch_phase_assemble">Assemblage</string>
+    <string name="batch_phase_store">Conservation</string>
+    <plurals name="batch_recipes">
+        <item quantity="one">%d recette en une séance</item>
+        <item quantity="many">%d recettes en une séance</item>
+        <item quantity="other">%d recettes en une séance</item>
+    </plurals>
 </resources>

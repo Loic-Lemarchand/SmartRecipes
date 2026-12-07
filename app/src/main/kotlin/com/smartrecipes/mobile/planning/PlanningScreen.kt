@@ -19,15 +19,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Kitchen
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -69,6 +73,7 @@ fun PlanningScreen(
     onBack: () -> Unit,
     onOpenRecipe: (String) -> Unit,
     onListCreated: () -> Unit,
+    onOpenBatch: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlanningViewModel = hiltViewModel()
 ) {
@@ -83,6 +88,19 @@ fun PlanningScreen(
         state.message?.let {
             snackbar.showSnackbar(it.resolve(context))
             viewModel.consumeMessage()
+        }
+    }
+    val undo = stringResource(R.string.planning_undo)
+    LaunchedEffect(state.proposed) {
+        val count = state.proposed
+        if (count > 0) {
+            viewModel.consumeProposed()
+            val result = snackbar.showSnackbar(
+                context.resources.getQuantityString(R.plurals.planning_proposed, count, count),
+                actionLabel = undo,
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoProposal()
         }
     }
     LaunchedEffect(state.listCreated) {
@@ -102,6 +120,14 @@ fun PlanningScreen(
                 onBack = onBack,
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
             ) {
+                if (state.mealCount >= 2) {
+                    IconButton(onClick = { onOpenBatch(state.monday.toString()) }) {
+                        Icon(Icons.Rounded.Kitchen, contentDescription = stringResource(R.string.batch_title))
+                    }
+                }
+                IconButton(onClick = viewModel::proposeWeek) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = stringResource(R.string.planning_propose))
+                }
                 IconButton(onClick = viewModel::previousWeek) {
                     Icon(
                         Icons.AutoMirrored.Rounded.KeyboardArrowLeft,

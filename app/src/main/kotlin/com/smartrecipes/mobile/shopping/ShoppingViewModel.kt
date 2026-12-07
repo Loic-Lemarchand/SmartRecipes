@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.fridge.PantryPrefs
+import com.smartrecipes.mobile.fridge.withFridgeNote
 import com.smartrecipes.shared.domain.model.Aisle
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeId
@@ -97,7 +99,8 @@ class ShoppingViewModel @Inject constructor(
     private val toggleChecked: ToggleShoppingItemChecked,
     private val deleteItems: DeleteShoppingItems,
     private val tidyShoppingList: TidyShoppingList,
-    private val aisleOrder: AisleOrder
+    private val aisleOrder: AisleOrder,
+    private val pantry: PantryPrefs
 ) : ViewModel() {
 
     /** Ordre des rayons de « mon magasin ». */
@@ -156,9 +159,14 @@ class ShoppingViewModel @Inject constructor(
         viewModelScope.launch { deleteItems(listOf(item.id)) }
     }
 
+    /** « Vider les cochés » : les achats sont rangés dans Mon frigo (réglage « Mon frigo dans les courses »). */
     fun clearChecked() {
-        val ids = state.value.checked.map { it.id }
-        viewModelScope.launch { deleteItems(ids) }
+        val checked = state.value.checked
+        viewModelScope.launch {
+            val stored = pantry.store(checked.map { it.name })
+            deleteItems(checked.map { it.id })
+            if (stored > 0) message.value = UiText.Plural(R.plurals.pantry_stored, stored)
+        }
     }
 
     /** Ajoute les ingrédients des recettes choisies, à leur nombre de portions. */
@@ -168,14 +176,15 @@ class ShoppingViewModel @Inject constructor(
             .filter { it.id in ids }
             .map { RecipeSelection(it, it.servings ?: 1) }
         viewModelScope.launch {
-            val count = addRecipes(current, selections)
+            val skipped = pantry.skipped(selections)
+            val count = addRecipes(current, selections, skipped)
             if (count == 0) {
-                message.value = UiText.of(R.string.shopping_no_ingredients)
+                message.value = withFridgeNote(UiText.of(R.string.shopping_no_ingredients), skipped.size)
                 return@launch
             }
             // La liste est déjà remplie (fusion locale) ; l'IA la range ensuite.
             val tidied = tidy(current)
-            message.value = addedMessage(count, tidied)
+            message.value = withFridgeNote(addedMessage(count, tidied), skipped.size)
         }
     }
 

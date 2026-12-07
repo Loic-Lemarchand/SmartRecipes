@@ -44,8 +44,9 @@ data class WeekPlan(
 
     fun meals(day: LocalDate): List<PlannedMeal> = days[day.toString()].orEmpty()
 
-    fun add(day: LocalDate, recipe: Recipe, defaultServings: Int = DEFAULT_SERVINGS): WeekPlan {
-        val meal = PlannedMeal(UUID.randomUUID().toString(), recipe.id.toString(), recipe.servings ?: defaultServings)
+    fun add(day: LocalDate, recipe: Recipe, defaultServings: Int = DEFAULT_SERVINGS, servings: Int? = null): WeekPlan {
+        val people = (servings ?: recipe.servings ?: defaultServings).coerceIn(1, MAX_SERVINGS)
+        val meal = PlannedMeal(UUID.randomUUID().toString(), recipe.id.toString(), people)
         return put(day, meals(day) + meal)
     }
 

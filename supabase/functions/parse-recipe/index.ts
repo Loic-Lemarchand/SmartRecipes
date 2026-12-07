@@ -17,6 +17,7 @@ import { findJsonLdRecipe } from "./jsonld.ts";
 import { findMicrodataRecipe } from "./microdata.ts";
 import { mapDeterministic } from "./extract.ts";
 import { consumeQuota, isSocialDomain, refundQuota, type QuotaState } from "./quota.ts";
+import { isYouTube, youtubeContent } from "./youtube.ts";
 
 // 6 images de 2 Mo au plus, en base64 (+33 %), plus le reste du corps.
 const MAX_BODY_BYTES = 17 * 1024 * 1024;
@@ -66,7 +67,11 @@ export async function handleParse(input: unknown, deps: ParseDeps): Promise<Pars
 
     const host = hostOf(page.finalUrl);
     let content: string;
-    if (isSocialDomain(host)) {
+    // YouTube : description complète et transcription plutôt que la légende coupée (2026-12-07).
+    const video = isYouTube(host) ? await youtubeContent(page.html, inp.locale, deps.pageHttp ?? fetch) : null;
+    if (video) {
+      content = video;
+    } else if (isSocialDomain(host)) {
       const caption = og.description ?? "";
       if (caption.length < 40) throw new AppError("SOURCE_INACCESSIBLE", { hint: "SCREENSHOT" });
       content = `${og.title ?? ""}\n${caption}`;

@@ -1,5 +1,6 @@
 package com.smartrecipes.mobile.importing
 
+import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
@@ -9,13 +10,17 @@ import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.files.RecipeFileInbox
 import com.smartrecipes.mobile.files.RecipeFiles
 import com.smartrecipes.mobile.kitchen.Kitchen
+import com.smartrecipes.shared.data.export.ForeignRecipe
+import com.smartrecipes.shared.data.export.ForeignRecipes
 import com.smartrecipes.shared.data.export.RecipeArchiveException
 import com.smartrecipes.shared.domain.model.CookingSource
 import com.smartrecipes.shared.domain.model.ImportError
 import com.smartrecipes.shared.domain.normalization.UrlNormalizer
 import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** Source d'import active (design §10.1) : texte collé, lien, photos ou captures d'écran. */
 enum class ImportSource { TEXT, LINK, IMAGES }
@@ -43,7 +49,9 @@ data class ImportUiState(
     val cookingStarted: Boolean = false,
     /** Fichier de recettes en cours de lecture, puis lu (l'aperçu s'ouvre). */
     val readingFile: Boolean = false,
-    val fileReady: Boolean = false
+    val fileReady: Boolean = false,
+    /** Pile de fiches : chaque photo est une recette à part (sinon : une recette sur plusieurs photos). */
+    val onePerPhoto: Boolean = false
 ) {
     /** Lien saisi valide (http ou https). */
     val urlValid: Boolean get() = UrlNormalizer.normalize(url) != null
@@ -74,7 +82,8 @@ class ImportViewModel @Inject constructor(
     private val imageStore: ImportImageStore,
     private val savedState: SavedStateHandle,
     private val files: RecipeFiles,
-    private val inbox: RecipeFileInbox
+    private val inbox: RecipeFileInbox,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ImportUiState())
@@ -120,6 +129,24 @@ class ImportViewModel @Inject constructor(
 
     /** Images choisies dans la galerie (dans l'ordre de sélection) ; au-delà des places : ignorées. */
     fun addImages(uris: List<Uri>) = addAll(uris) { imageStore.add(it) }
+
+    /** Vidéo choisie dans la galerie : ses images clés rejoignent les images de la recette. */
+    fun addVideo(uri: Uri) {
+        if (_state.value.imageSlots == 0) return
+        _state.update { it.copy(preparingImages = it.preparingImages + 1) }
+        viewModelScope.launch {
+            val frames = imageStore.addVideoFrames(uri)
+            _state.update { s ->
+                val room = (ImageSizing.MAX_IMAGES - s.images.size).coerceAtLeast(0)
+                imageStore.delete(frames.drop(room))
+                s.copy(
+                    images = s.images + frames.take(room),
+                    preparingImages = (s.preparingImages - 1).coerceAtLeast(0),
+                    errorMessage = if (frames.isEmpty()) UiText.of(R.string.share_video_unreadable) else s.errorMessage
+                )
+            }
+        }
+    }
 
     /** Fichier à donner à l'appareil photo ; gardé si l'écran est recréé pendant la prise de vue. */
     fun newCaptureUri(): Uri = imageStore.newCapture().also { savedState[KEY_CAPTURE] = it.toString() }
@@ -194,12 +221,18 @@ class ImportViewModel @Inject constructor(
                 ImportSource.IMAGES -> {
                     // Les images appartiennent désormais à la tâche de cuisson.
                     submitted = true
-                    kitchen.start(CookingSource.IMAGES, s.images.joinToString("\n"))
+                    if (s.onePerPhoto) {
+                        s.images.forEach { kitchen.start(CookingSource.IMAGES, it) }
+                    } else {
+                        kitchen.start(CookingSource.IMAGES, s.images.joinToString("\n"))
+                    }
                 }
             }
             _state.update { it.copy(importing = false, cookingStarted = true) }
         }
     }
+
+    fun setOnePerPhoto(value: Boolean) = _state.update { it.copy(onePerPhoto = value) }
 
     /** Remet l'état à zéro après la fermeture de l'écran. */
     fun consumeNavigation() {
@@ -215,9 +248,32 @@ class ImportViewModel @Inject constructor(
                 inbox.put(files.read(uri), open = false)
                 _state.update { it.copy(readingFile = false, fileReady = true) }
             } catch (e: RecipeArchiveException) {
-                _state.update { it.copy(readingFile = false, errorMessage = RecipeFiles.message(e.problem)) }
+                // Pas un fichier Mijote : export d'une autre application (Paprika, tableur CSV) ?
+                val foreign = readForeign(uri)
+                if (foreign.isEmpty()) {
+                    _state.update { it.copy(readingFile = false, errorMessage = RecipeFiles.message(e.problem)) }
+                } else {
+                    // Chaque recette part en cuisson ; l'analyse sur le téléphone suffit le plus souvent.
+                    foreign.forEach { kitchen.start(CookingSource.TEXT, it.toText()) }
+                    _state.update { it.copy(readingFile = false, cookingStarted = true) }
+                }
             }
         }
+    }
+
+    private suspend fun readForeign(uri: Uri): List<ForeignRecipe> = withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(BUFFER)
+                while (out.size() < MAX_FOREIGN_BYTES) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                }
+                ForeignRecipes.read(out.toByteArray())
+            }.orEmpty()
+        }.getOrDefault(emptyList())
     }
 
     /** Écran fermé sans lancer la cuisson : les images réduites ne servent plus. */
@@ -227,6 +283,8 @@ class ImportViewModel @Inject constructor(
 
     companion object {
         private const val KEY_CAPTURE = "pending_capture"
+        private const val BUFFER = 64 * 1024
+        private const val MAX_FOREIGN_BYTES = 64 * 1024 * 1024
 
         @StringRes
         fun messageFor(error: ImportError, source: ImportSource): Int = when (error) {

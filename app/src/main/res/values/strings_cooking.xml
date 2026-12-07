@@ -44,4 +44,10 @@
     <string name="timer_running">Running</string>
     <string name="timer_paused_with">Paused · %1$s</string>
     <string name="timer_pause_short">Pause</string>
+    <!-- Hands-free (2026-12-07) -->
+    <string name="cooking_hands_free">Hands-free</string>
+    <string name="cooking_hands_free_on">Hands-free: say “next”, “back”, “repeat” or “timer”.</string>
+    <string name="cooking_hands_free_unavailable">Speech recognition isn’t available on this phone.</string>
+    <string name="cooking_hands_free_denied">Without the microphone, hands-free mode can’t hear you.</string>
+    <string name="cooking_no_timer">No timer for this step.</string>
 </resources>

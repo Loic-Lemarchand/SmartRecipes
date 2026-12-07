@@ -3,6 +3,7 @@ package com.smartrecipes.mobile.collections
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.mobile.files.CookbookPdf
 import com.smartrecipes.shared.domain.model.CollectionId
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeCollection
@@ -15,12 +16,16 @@ import com.smartrecipes.shared.domain.usecase.collection.ObserveCollections
 import com.smartrecipes.shared.domain.usecase.collection.RemoveRecipeFromCollection
 import com.smartrecipes.shared.domain.usecase.collection.RenameCollection
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
+import com.smartrecipes.shared.logging.AppLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.File
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -85,8 +90,43 @@ class CollectionDetailViewModel @Inject constructor(
     private val removeRecipe: RemoveRecipeFromCollection,
     private val renameCollection: RenameCollection,
     private val deleteCollection: DeleteCollection,
+    private val cookbook: CookbookPdf,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    private val _makingPdf = MutableStateFlow(false)
+    val makingPdf: StateFlow<Boolean> = _makingPdf.asStateFlow()
+
+    /** Livre de recettes prêt à partager (consommé par l'écran). */
+    private val _pdf = MutableStateFlow<File?>(null)
+    val pdf: StateFlow<File?> = _pdf.asStateFlow()
+
+    private val _pdfFailed = MutableStateFlow(false)
+    val pdfFailed: StateFlow<Boolean> = _pdfFailed.asStateFlow()
+
+    /** « Livre de recettes (PDF) » : la collection mise en page, à partager ou imprimer. */
+    fun makePdf() {
+        val summary = state.value.summary ?: return
+        if (_makingPdf.value || summary.recipes.isEmpty()) return
+        _makingPdf.value = true
+        viewModelScope.launch {
+            try {
+                _pdf.value = cookbook.write(summary.collection.name, summary.recipes)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                AppLogger.warn("cookbook_pdf_failed type=${e::class.simpleName}")
+                _pdfFailed.value = true
+            } finally {
+                _makingPdf.value = false
+            }
+        }
+    }
+
+    fun consumePdf() {
+        _pdf.value = null
+        _pdfFailed.value = false
+    }
 
     private val collectionId: CollectionId = UUID.fromString(requireNotNull(savedStateHandle["collectionId"]))
     private val deleted = MutableStateFlow(false)

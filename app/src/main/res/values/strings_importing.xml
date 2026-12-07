@@ -20,7 +20,7 @@
     <string name="import_start">Start cooking it</string>
     <string name="import_reading_file">Reading the file…</string>
     <string name="import_file">Recipe file</string>
-    <string name="import_file_detail">Received from someone (.smartrecipes): no AI, with photos</string>
+    <string name="import_file_detail">From someone (.smartrecipes), a Paprika export or a CSV sheet</string>
     <string name="import_text_too_long">Text too long: %1$d characters, %2$d max. Keep the title, ingredients and steps.</string>
     <string name="import_hint_text">The recipe cooks in the background: the AI extracts the title, ingredients and steps, and you’re notified when it’s ready (at least %1$d characters).</string>
     <string name="import_hint_link">The recipe cooks in the background: read from the page, or by the AI if the site doesn’t describe it. You’re notified when it’s ready.</string>
@@ -54,4 +54,10 @@
     <string name="validation_abandon_title">Discard the import?</string>
     <string name="changes_lost">Your changes will be lost.</string>
     <string name="continue_action">Continue</string>
+    <!-- Stack of recipe cards (2026-12-07) -->
+    <string name="import_one_per_photo">One recipe per photo</string>
+    <string name="import_one_per_photo_detail">For a stack of recipe cards: each photo becomes a recipe.</string>
+    <!-- Recipe from a video (2026-12-07) -->
+    <string name="import_pick_video">Or pick a recipe video</string>
+    <string name="share_video_unreadable">This video couldn’t be read. Try a screenshot of the recipe.</string>
 </resources>

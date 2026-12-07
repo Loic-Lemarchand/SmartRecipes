@@ -86,6 +86,8 @@ object ShareIntents {
         action == Intent.ACTION_SEND_MULTIPLE -> ShareRouter.routeImages(streams)
         action != Intent.ACTION_SEND -> ShareTarget.Unsupported
         type?.startsWith("image/") == true -> ShareRouter.routeImages(streams)
+        type?.startsWith("video/") == true ->
+            streams.firstOrNull()?.let { ShareTarget.Video(it) } ?: ShareTarget.Unsupported
         // Un fichier qui n'est ni du texte ni une image : peut-être un fichier de recettes (vérifié à la lecture).
         streams.isNotEmpty() && type?.startsWith("text/") != true -> ShareTarget.RecipeFile(streams.first())
         else -> {
@@ -184,6 +186,12 @@ class ShareReceiverActivity : ComponentActivity() {
                 // Les droits de lecture des images partagées ne durent que le temps de cette activité.
                 val paths = target.uris.take(ImageSizing.MAX_IMAGES).mapNotNull { images.add(Uri.parse(it)) }
                 if (paths.isEmpty()) return ShareUi.Unsupported(UiText.of(R.string.share_images_unreadable))
+                kitchen.start(CookingSource.IMAGES, paths.joinToString("\n"))
+            }
+            is ShareTarget.Video -> {
+                // Lue ici aussi (droit de lecture limité à cette activité) : images clés, puis import photo.
+                val paths = images.addVideoFrames(Uri.parse(target.uri))
+                if (paths.isEmpty()) return ShareUi.Unsupported(UiText.of(R.string.share_video_unreadable))
                 kitchen.start(CookingSource.IMAGES, paths.joinToString("\n"))
             }
             ShareTarget.Unsupported ->

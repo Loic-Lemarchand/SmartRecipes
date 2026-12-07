@@ -44,4 +44,10 @@
     <string name="timer_running">En cours</string>
     <string name="timer_paused_with">En pause · %1$s</string>
     <string name="timer_pause_short">Pause</string>
+    <!-- Mains libres (2026-12-07) -->
+    <string name="cooking_hands_free">Mains libres</string>
+    <string name="cooking_hands_free_on">Mains libres : dites « suivant », « retour », « répète » ou « minuteur ».</string>
+    <string name="cooking_hands_free_unavailable">La reconnaissance vocale n’est pas disponible sur ce téléphone.</string>
+    <string name="cooking_hands_free_denied">Sans le micro, le mode mains libres ne peut pas vous entendre.</string>
+    <string name="cooking_no_timer">Pas de minuteur pour cette étape.</string>
 </resources>

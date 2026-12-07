@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +46,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,6 +59,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -141,6 +144,12 @@ fun ImportScreen(
     // Fichier `.smartrecipes` : type inconnu des stockages (souvent application/octet-stream), d'où « tout fichier ».
     val recipeFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.openRecipeFile(uri)
+    }
+    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.addVideo(uri)
+    }
+    val pickVideo: () -> Unit = {
+        videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
     }
     val pickRecipeFile: () -> Unit = {
         try {
@@ -238,6 +247,27 @@ fun ImportScreen(
                     onPickImages = pickImages,
                     onRemove = viewModel::removeImage
                 )
+            }
+            if (state.source == ImportSource.IMAGES && state.imageSlots > 0) {
+                TextButton(onClick = pickVideo) { Text(stringResource(R.string.import_pick_video)) }
+            }
+            if (state.source == ImportSource.IMAGES && state.images.size >= 2) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .toggleable(state.onePerPhoto, role = Role.Switch, onValueChange = viewModel::setOnePerPhoto),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.import_one_per_photo), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(R.string.import_one_per_photo_detail),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = state.onePerPhoto, onCheckedChange = null)
+                }
             }
 
             if (state.source == ImportSource.TEXT && state.textTooLong) {

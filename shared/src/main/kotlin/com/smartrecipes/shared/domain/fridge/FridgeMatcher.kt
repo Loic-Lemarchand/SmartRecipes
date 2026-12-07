@@ -59,6 +59,12 @@ class FridgeMatcher(
         }.sortedWith(compareBy({ it.missingCount }, { -it.matchedCount }))
     }
 
+    /** [name] (nom normalisé d'un ingrédient) est parmi [fridgeEntries] (saisies libres de Mon frigo). */
+    fun isAvailable(name: String, fridgeEntries: List<String>): Boolean = isAvailable(
+        name,
+        fridgeEntries.map { IngredientNameNormalizer.normalize(it) }.filter { it.isNotBlank() }.toSet()
+    )
+
     private fun isAvailable(name: String, available: Set<String>): Boolean {
         if (name in available) return true
         for (entry in available) {

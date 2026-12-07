@@ -3,6 +3,7 @@ package com.smartrecipes.mobile.cooking
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -30,6 +31,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
@@ -39,6 +42,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -53,6 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -79,6 +84,7 @@ import com.smartrecipes.shared.domain.normalization.TimerDetector
 import com.smartrecipes.shared.kitchen.KitchenState
 import com.smartrecipes.shared.kitchen.KitchenTimer
 import com.smartrecipes.shared.kitchen.TimerMath
+import com.smartrecipes.shared.kitchen.VoiceCommand
 import kotlinx.coroutines.launch
 
 object CookingPanelTestTags {
@@ -127,6 +133,44 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
 
     val requestTimer = rememberTimerStarter { step, seconds -> controls.startTimer(recipe, step, seconds) }
 
+    // Mains libres : commandes à la voix, étapes lues à voix haute (micro demandé au premier usage).
+    val context = LocalContext.current
+    var handsFree by rememberSaveable { mutableStateOf(false) }
+    val noTimer = stringResource(R.string.cooking_no_timer)
+    val voice = rememberHandsFree(handsFree) { session, command ->
+        val page = pager.currentPage
+        when (command) {
+            VoiceCommand.NEXT -> controls.goTo((page + 1).coerceAtMost(recipe.steps.lastIndex))
+            VoiceCommand.PREVIOUS -> controls.goTo((page - 1).coerceAtLeast(0))
+            VoiceCommand.REPEAT -> session.speak(recipe.steps[page].text)
+            VoiceCommand.TIMER -> {
+                val step = recipe.steps[page]
+                val seconds = step.timerSeconds ?: TimerDetector.detect(step.text)
+                if (seconds != null && seconds > 0) requestTimer(page, seconds) else session.speak(noTimer)
+            }
+        }
+    }
+    LaunchedEffect(handsFree, pager.settledPage) {
+        if (handsFree) voice.speak(recipe.steps[pager.settledPage].text)
+    }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            handsFree = true
+        } else {
+            Toast.makeText(context, R.string.cooking_hands_free_denied, Toast.LENGTH_LONG).show()
+        }
+    }
+    val toggleHandsFree: () -> Unit = {
+        when {
+            handsFree -> handsFree = false
+            !voice.available ->
+                Toast.makeText(context, R.string.cooking_hands_free_unavailable, Toast.LENGTH_LONG).show()
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED -> handsFree = true
+            else -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = controls::minimize,
         sheetState = sheetState,
@@ -143,8 +187,18 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
                 step = pager.currentPage,
                 count = recipe.steps.size,
                 onMinimize = { scope.launch { sheetState.hide() }.invokeOnCompletion { controls.minimize() } },
-                onFinish = { controls.finish(cooked = false) }
+                onFinish = { controls.finish(cooked = false) },
+                handsFree = handsFree,
+                onHandsFree = toggleHandsFree
             )
+            if (handsFree) {
+                Text(
+                    stringResource(R.string.cooking_hands_free_on),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = ScreenPadding)
+                )
+            }
             StepProgress(count = recipe.steps.size, current = pager.currentPage, onSelect = controls::goTo)
             OtherTimers(
                 state = state,
@@ -198,7 +252,15 @@ internal fun rememberTimerStarter(start: (step: Int, seconds: Int) -> Unit): (In
 }
 
 @Composable
-private fun PanelHeader(title: String, step: Int, count: Int, onMinimize: () -> Unit, onFinish: () -> Unit) {
+private fun PanelHeader(
+    title: String,
+    step: Int,
+    count: Int,
+    onMinimize: () -> Unit,
+    onFinish: () -> Unit,
+    handsFree: Boolean,
+    onHandsFree: () -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -217,6 +279,12 @@ private fun PanelHeader(title: String, step: Int, count: Int, onMinimize: () -> 
             Text(
                 stringResource(com.smartrecipes.shared.R.string.kitchen_step_of, step + 1, count),
                 style = MaterialTheme.typography.titleMedium
+            )
+        }
+        IconToggleButton(checked = handsFree, onCheckedChange = { onHandsFree() }) {
+            Icon(
+                if (handsFree) Icons.Rounded.Mic else Icons.Rounded.MicOff,
+                contentDescription = stringResource(R.string.cooking_hands_free)
             )
         }
         TextButton(onClick = onFinish) { Text(stringResource(R.string.stop)) }

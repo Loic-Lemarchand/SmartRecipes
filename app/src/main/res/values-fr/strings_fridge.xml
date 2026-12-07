@@ -52,4 +52,17 @@
     <string name="fridge_missing">Il manque : %1$s</string>
     <string name="fridge_add_missing">Ajouter les manquants aux courses</string>
     <string name="fridge_try_example">Essayer avec une photo d’exemple</string>
+    <!-- Mon frigo dans les courses (2026-12-07) -->
+    <string name="pantry_setting">Mon frigo dans les courses</string>
+    <string name="pantry_setting_detail">Ce qui est dans Mon frigo n’est pas ajouté à la liste ; en vidant les articles cochés, ils y sont rangés.</string>
+    <plurals name="pantry_skipped">
+        <item quantity="one">(%d déjà dans Mon frigo)</item>
+        <item quantity="many">(%d déjà dans Mon frigo)</item>
+        <item quantity="other">(%d déjà dans Mon frigo)</item>
+    </plurals>
+    <plurals name="pantry_stored">
+        <item quantity="one">%d article rangé dans Mon frigo</item>
+        <item quantity="many">%d articles rangés dans Mon frigo</item>
+        <item quantity="other">%d articles rangés dans Mon frigo</item>
+    </plurals>
 </resources>

@@ -31,12 +31,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.files.CookbookPdf
 import com.smartrecipes.mobile.library.RecipeCard
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.EmptyState
@@ -60,6 +62,14 @@ fun CollectionDetailScreen(
     viewModel: CollectionDetailViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val makingPdf by viewModel.makingPdf.collectAsStateWithLifecycle()
+    val pdf by viewModel.pdf.collectAsStateWithLifecycle()
+    val pdfFailed by viewModel.pdfFailed.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(pdf) {
+        pdf?.let { context.startActivity(CookbookPdf.shareIntent(context, it)) }
+        if (pdf != null) viewModel.consumePdf()
+    }
     var picking by rememberSaveable { mutableStateOf(false) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf(false) }
@@ -76,6 +86,13 @@ fun CollectionDetailScreen(
         }
     }
     val summary = state.summary ?: return
+    if (pdfFailed) {
+        AlertDialog(
+            onDismissRequest = viewModel::consumePdf,
+            text = { Text(stringResource(R.string.cookbook_failed)) },
+            confirmButton = { TextButton(onClick = viewModel::consumePdf) { Text(stringResource(R.string.close)) } }
+        )
+    }
     val collection = summary.collection
 
     Scaffold(
@@ -99,6 +116,22 @@ fun CollectionDetailScreen(
                             menuOpen = false
                             renaming = true
                         })
+                        if (summary.recipes.isNotEmpty()) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        stringResource(
+                                            if (makingPdf) R.string.cookbook_making else R.string.cookbook_menu
+                                        )
+                                    )
+                                },
+                                enabled = !makingPdf,
+                                onClick = {
+                                    menuOpen = false
+                                    viewModel.makePdf()
+                                }
+                            )
+                        }
                         DropdownMenuItem(
                             text = {
                                 Text(
