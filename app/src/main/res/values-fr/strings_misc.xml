@@ -37,4 +37,16 @@
     </plurals>
     <string name="notif_watch_sign_in">Connexion de la montre</string>
     <string name="notif_watch_signing_in">Connexion de la montre…</string>
+    <!-- Widget « Ce soir » (2026-12-07) -->
+    <string name="widget_name">Ce soir</string>
+    <string name="widget_description">Le repas prévu ce soir et la liste de courses</string>
+    <string name="widget_tonight">Ce soir</string>
+    <string name="widget_idea">Une idée pour ce soir</string>
+    <string name="widget_nothing">Rien de prévu</string>
+    <string name="widget_list_empty">Liste de courses vide</string>
+    <plurals name="widget_to_buy">
+        <item quantity="one">%d article à acheter</item>
+        <item quantity="many">%d articles à acheter</item>
+        <item quantity="other">%d articles à acheter</item>
+    </plurals>
 </resources>

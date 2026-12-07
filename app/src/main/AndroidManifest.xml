@@ -137,6 +137,19 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
+        <!-- Widget d'écran d'accueil « Ce soir » : repas prévu et liste de courses. -->
+        <receiver
+            android:name=".widget.TonightWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tonight_info" />
+        </receiver>
+
         <!-- Configuration.Provider personnalisée : désactiver l'initialiseur WorkManager par défaut. -->
         <provider
             android:name="androidx.startup.InitializationProvider"

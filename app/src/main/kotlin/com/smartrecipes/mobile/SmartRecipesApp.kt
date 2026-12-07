@@ -6,6 +6,7 @@ import androidx.work.Configuration
 import com.smartrecipes.mobile.importing.OnDeviceOcr
 import com.smartrecipes.mobile.sync.SyncTriggers
 import com.smartrecipes.mobile.wear.WatchAuthCoordinator
+import com.smartrecipes.mobile.widget.TonightWidget
 import com.smartrecipes.shared.data.auth.GuestToken
 import com.smartrecipes.shared.domain.repository.AuthRepository
 import com.smartrecipes.shared.logging.AppLogger
@@ -64,6 +65,8 @@ class SmartRecipesApp : Application(), Configuration.Provider {
         syncTriggers.get().start(appScope)
         // Modèle de lecture des photos (services Google Play) demandé tôt : prêt au premier import photo.
         appScope.launch(Dispatchers.Default) { ocr.get().prefetch() }
+        // Widget « Ce soir » posé : il suit le planning, la bibliothèque et la liste de courses.
+        TonightWidget.watch(this)
         // Connexion automatique des montres après une connexion réussie sur le téléphone (design
         // §9.3, Ex. 10.1). Une session restaurée ou rafraîchie (isNew = false) ne déclenche rien.
         appScope.launch {

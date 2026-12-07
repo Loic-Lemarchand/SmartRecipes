@@ -37,4 +37,15 @@
     </plurals>
     <string name="notif_watch_sign_in">Watch sign-in</string>
     <string name="notif_watch_signing_in">Signing in the watch…</string>
+    <!-- "Tonight" widget (2026-12-07) -->
+    <string name="widget_name">Tonight</string>
+    <string name="widget_description">Tonight’s planned meal and the shopping list</string>
+    <string name="widget_tonight">Tonight</string>
+    <string name="widget_idea">An idea for tonight</string>
+    <string name="widget_nothing">Nothing planned</string>
+    <string name="widget_list_empty">Shopping list empty</string>
+    <plurals name="widget_to_buy">
+        <item quantity="one">%d item to buy</item>
+        <item quantity="other">%d items to buy</item>
+    </plurals>
 </resources>

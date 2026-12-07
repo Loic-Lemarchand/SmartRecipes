@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget « Ce soir » : crème et brun de Mijote. -->
+    <color name="widget_background">#F7E6C6</color>
+    <color name="widget_ink">#24110A</color>
+    <color name="widget_soft">#6D5446</color>
+</resources>
