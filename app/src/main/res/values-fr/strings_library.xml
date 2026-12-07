@@ -66,4 +66,20 @@
     </plurals>
     <string name="tag_action">Étiqueter</string>
     <string name="export_failed">L’export a échoué. Libérez de l’espace et réessayez.</string>
+    <!-- « Ce soir ? » : recettes à refaire (2026-12-07) -->
+    <string name="cook_again_title">Ce soir ?</string>
+    <string name="cook_again_never">Jamais cuisinée</string>
+    <string name="cook_again_favorite">Favori</string>
+    <string name="cook_again_favorite_since">Favori · %1$s</string>
+    <string name="cook_again_already">Déjà cuisinée</string>
+    <plurals name="cook_again_weeks">
+        <item quantity="one">Il y a %d semaine</item>
+        <item quantity="many">Il y a %d semaines</item>
+        <item quantity="other">Il y a %d semaines</item>
+    </plurals>
+    <plurals name="cook_again_months">
+        <item quantity="one">Il y a %d mois</item>
+        <item quantity="many">Il y a %d mois</item>
+        <item quantity="other">Il y a %d mois</item>
+    </plurals>
 </resources>

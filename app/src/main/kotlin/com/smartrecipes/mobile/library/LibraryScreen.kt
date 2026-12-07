@@ -87,6 +87,7 @@ object LibraryTestTags {
     const val EMPTY = "library_empty"
     const val FAB = "library_fab"
     const val SEARCH = "library_search"
+    const val COOK_AGAIN = "library_cook_again"
 }
 
 /** Bibliothèque (accueil) : recherche, filtres par étiquettes, grille ou liste de recettes (design §11.1). */
@@ -102,6 +103,7 @@ fun LibraryScreen(
     actions: LibraryActionsViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val cookAgain by viewModel.cookAgain.collectAsStateWithLifecycle()
     // Texte du champ tenu par Compose : chaque lettre s'affiche aussitôt, le filtrage suit en arrière-plan.
     var searchText by rememberSaveable { mutableStateOf(viewModel.query.value) }
     val selection by actions.state.collectAsStateWithLifecycle()
@@ -234,6 +236,11 @@ fun LibraryScreen(
                     onClear = viewModel::clearTags,
                     onOpenAll = { filtersOpen = true }
                 )
+            }
+            if (!selecting && searchText.isBlank() && state.selectedTags.isEmpty() && cookAgain.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    CookAgainRow(suggestions = cookAgain, onOpen = onOpenRecipe)
+                }
             }
             if (state.noMatch) {
                 item(span = { GridItemSpan(maxLineSpan) }) {

@@ -66,4 +66,18 @@
     </plurals>
     <string name="tag_action">Tag</string>
     <string name="export_failed">Export failed. Free up some space and try again.</string>
+    <!-- "Tonight?": recipes to cook again (2026-12-07) -->
+    <string name="cook_again_title">Tonight?</string>
+    <string name="cook_again_never">Never cooked</string>
+    <string name="cook_again_favorite">Favourite</string>
+    <string name="cook_again_favorite_since">Favourite · %1$s</string>
+    <string name="cook_again_already">Cooked before</string>
+    <plurals name="cook_again_weeks">
+        <item quantity="one">%d week ago</item>
+        <item quantity="other">%d weeks ago</item>
+    </plurals>
+    <plurals name="cook_again_months">
+        <item quantity="one">%d month ago</item>
+        <item quantity="other">%d months ago</item>
+    </plurals>
 </resources>

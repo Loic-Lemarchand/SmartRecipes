@@ -4,12 +4,17 @@ import com.smartrecipes.shared.domain.model.ShoppingItem
 import com.smartrecipes.shared.domain.model.ShoppingItemId
 import com.smartrecipes.shared.domain.model.ShoppingList
 import com.smartrecipes.shared.domain.model.ShoppingListId
+import com.smartrecipes.shared.domain.model.UnitCode
+import com.smartrecipes.shared.domain.model.UnitSystem
 import com.smartrecipes.shared.domain.normalization.IngredientNameNormalizer
+import com.smartrecipes.shared.domain.normalization.QuantityFormatter
 import com.smartrecipes.shared.domain.normalization.QuantityParser
 import com.smartrecipes.shared.domain.repository.ShoppingRepository
 import com.smartrecipes.shared.domain.shopping.AisleClassifier
 import com.smartrecipes.shared.domain.shopping.ExistingItem
 import com.smartrecipes.shared.domain.shopping.MergedItem
+import com.smartrecipes.shared.domain.shopping.PlanContribution
+import com.smartrecipes.shared.domain.shopping.PlanShopping
 import com.smartrecipes.shared.domain.shopping.RecipeSelection
 import com.smartrecipes.shared.domain.shopping.ShoppingListMerger
 import com.smartrecipes.shared.domain.shopping.ShoppingListTidier
@@ -124,24 +129,16 @@ class AddManualShoppingItem(
     private val aisleClassifier: AisleClassifier
 ) {
     suspend operator fun invoke(list: ShoppingList, name: String, now: Instant = Instant.now()): ShoppingItem? {
-        val clean = name.trim().take(MAX_NAME)
-        if (clean.isEmpty()) return null
-        // « 2 citrons », « 500 g de farine » : quantité et unité séparées du nom, comme pour les
-        // ingrédients d'une recette (regroupement et affichage). Une unité hors catalogue
-        // (« 2 pots de yaourt ») garde la saisie telle quelle.
-        val parsed = QuantityParser.parse(clean)
-        val split = parsed.quantity != null && parsed.customUnit == null && parsed.name.isNotBlank()
-        val label = if (split) parsed.name.trim() else clean
-        val key = IngredientNameNormalizer.normalize(label)
+        val entry = ManualEntry.parse(name) ?: return null
         val item = ShoppingItem(
             id = UUID.randomUUID(),
             listId = list.id,
             ownerId = list.ownerId,
-            name = label,
-            normalizedName = key,
-            quantity = if (split) parsed.quantity else null,
-            unit = if (split) parsed.unit else null,
-            aisle = aisleClassifier.classify(key),
+            name = entry.name,
+            normalizedName = entry.normalizedName,
+            quantity = entry.quantity,
+            unit = entry.unit,
+            aisle = aisleClassifier.classify(entry.normalizedName),
             isChecked = false,
             isManual = true,
             inPantry = false,
@@ -156,6 +153,92 @@ class AddManualShoppingItem(
 
     companion object {
         const val MAX_NAME = 120
+    }
+}
+
+/** Saisie à la main d'un article (« 2 citrons », « 500 g de farine ») : nom, quantité, unité. */
+data class ManualEntry(
+    val name: String,
+    val normalizedName: String,
+    val quantity: Double?,
+    val unit: UnitCode?
+) {
+    companion object {
+        /**
+         * Quantité et unité séparées du nom, comme pour les ingrédients d'une recette (regroupement
+         * et affichage). Une unité hors catalogue (« 2 pots de yaourt ») garde la saisie telle
+         * quelle. Null si la saisie est vide.
+         */
+        fun parse(text: String): ManualEntry? {
+            val clean = text.trim().take(AddManualShoppingItem.MAX_NAME)
+            if (clean.isEmpty()) return null
+            val parsed = QuantityParser.parse(clean)
+            val split = parsed.quantity != null && parsed.customUnit == null && parsed.name.isNotBlank()
+            val label = if (split) parsed.name.trim() else clean
+            return ManualEntry(
+                name = label,
+                normalizedName = IngredientNameNormalizer.normalize(label),
+                quantity = if (split) parsed.quantity else null,
+                unit = if (split) parsed.unit else null
+            )
+        }
+    }
+}
+
+/**
+ * Modifier un article de la liste (appui long, demandé le 2026-12-04) : une seule saisie relue
+ * comme un ajout à la main. Le rayon est recalculé si le nom change. L'article devient « manuel » :
+ * la correction de l'utilisateur n'est plus fusionnée ni rangée par l'IA. Null si la saisie est vide.
+ */
+class EditShoppingItem(
+    private val repository: ShoppingRepository,
+    private val aisleClassifier: AisleClassifier
+) {
+    suspend operator fun invoke(item: ShoppingItem, text: String, now: Instant = Instant.now()): ShoppingItem? {
+        val entry = ManualEntry.parse(text) ?: return null
+        val renamed = entry.normalizedName != item.normalizedName
+        val updated = item.copy(
+            name = entry.name,
+            normalizedName = entry.normalizedName,
+            quantity = entry.quantity,
+            unit = entry.unit,
+            aisle = if (renamed) aisleClassifier.classify(entry.normalizedName) else item.aisle,
+            isManual = true,
+            updatedAt = now
+        )
+        if (updated.copy(updatedAt = item.updatedAt) != item) repository.saveItems(listOf(updated))
+        return updated
+    }
+
+    companion object {
+        /** Texte proposé dans le champ : « 200 g farine », « 3 citrons », « sel ». */
+        fun editText(item: ShoppingItem): String =
+            listOf(QuantityFormatter.format(item.quantity, item.unit, UnitSystem.METRIC), item.name)
+                .filter { it.isNotBlank() }
+                .joinToString(" ")
+    }
+}
+
+/**
+ * Applique à la liste les changements du planning d'une semaine ([PlanShopping]) et renvoie la
+ * nouvelle contribution du planning, à garder pour la prochaine fois.
+ */
+class SyncPlanShopping(
+    private val repository: ShoppingRepository,
+    private val merger: ShoppingListMerger
+) {
+    suspend operator fun invoke(
+        list: ShoppingList,
+        previous: PlanContribution,
+        selections: List<RecipeSelection>,
+        now: Instant = Instant.now()
+    ): PlanContribution {
+        val target = merger.merge(selections)
+        val existing = repository.observeItems(list.id).first()
+        val changes = PlanShopping.changes(list, existing, previous, target, now)
+        if (changes.save.isNotEmpty()) repository.saveItems(changes.save)
+        if (changes.delete.isNotEmpty()) repository.deleteItems(changes.delete)
+        return PlanShopping.contribution(target)
     }
 }
 

@@ -46,4 +46,9 @@
     <string name="shopping_add_item">Ajouter un article…</string>
     <string name="delete_item">Supprimer %1$s</string>
     <string name="shopping_tidying">L’IA range votre liste : doublons, noms et rayons…</string>
+    <!-- Appui long sur un article (2026-12-04) -->
+    <string name="shopping_edit_title">Modifier l’article</string>
+    <string name="shopping_edit_hint">Quantité puis nom, par exemple « 500 g de farine ».</string>
+    <string name="shopping_edit_action">Modifier</string>
+    <string name="shopping_edit_empty">Saisissez un article, ou supprimez-le avec la croix.</string>
 </resources>

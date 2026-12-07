@@ -37,4 +37,11 @@
     <string name="today">aujourd’hui</string>
     <string name="recipe_deleted">Recette supprimée</string>
     <string name="planning_remove">Retirer du planning</string>
+    <!-- La liste suit le planning (2026-12-07) -->
+    <plurals name="planning_open_list">
+        <item quantity="one">Liste de courses à jour · %d recette</item>
+        <item quantity="many">Liste de courses à jour · %d recettes</item>
+        <item quantity="other">Liste de courses à jour · %d recettes</item>
+    </plurals>
+    <string name="planning_list_updated">Liste de courses mise à jour</string>
 </resources>

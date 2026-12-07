@@ -14,6 +14,7 @@ import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import com.smartrecipes.shared.domain.usecase.shopping.AddManualShoppingItem
 import com.smartrecipes.shared.domain.usecase.shopping.AddRecipesToShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.DeleteShoppingItems
+import com.smartrecipes.shared.domain.usecase.shopping.EditShoppingItem
 import com.smartrecipes.shared.domain.usecase.shopping.EnsureShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.ObserveShoppingItems
 import com.smartrecipes.shared.domain.usecase.shopping.TidyResult
@@ -85,6 +86,7 @@ class ShoppingViewModel @Inject constructor(
     observeLibrary: ObserveLibrary,
     private val addRecipes: AddRecipesToShoppingList,
     private val addManualItem: AddManualShoppingItem,
+    private val editItem: EditShoppingItem,
     private val toggleChecked: ToggleShoppingItemChecked,
     private val deleteItems: DeleteShoppingItems,
     private val tidyShoppingList: TidyShoppingList
@@ -125,6 +127,13 @@ class ShoppingViewModel @Inject constructor(
     fun addItem(name: String) {
         val current = list.value ?: return
         viewModelScope.launch { addManualItem(current, name) }
+    }
+
+    /** Appui long : nouvelle saisie de l'article (« 3 citrons », « 1 kg de farine »). */
+    fun edit(item: ShoppingItem, text: String) {
+        viewModelScope.launch {
+            if (editItem(item, text) == null) message.value = UiText.of(R.string.shopping_edit_empty)
+        }
     }
 
     fun delete(item: ShoppingItem) {

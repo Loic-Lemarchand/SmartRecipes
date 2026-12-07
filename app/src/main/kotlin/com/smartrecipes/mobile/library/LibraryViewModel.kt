@@ -15,10 +15,15 @@ import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.normalization.TagVocabulary
 import com.smartrecipes.shared.domain.repository.CookingJobRepository
 import com.smartrecipes.shared.domain.repository.RecipeRepository
+import com.smartrecipes.shared.domain.repository.UserStateRepository
+import com.smartrecipes.shared.domain.suggestion.CookAgain
+import com.smartrecipes.shared.domain.suggestion.CookAgainSuggestion
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.text.Normalizer
+import java.time.Instant
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -111,8 +116,20 @@ class LibraryViewModel @Inject constructor(
     aiMode: AiMode,
     private val recipes: RecipeRepository,
     private val recipeAi: RecipeAi,
-    private val prefs: LibraryPrefs
+    private val prefs: LibraryPrefs,
+    userStates: UserStateRepository
 ) : ViewModel() {
+
+    /**
+     * « Ce soir ? » (2026-12-07) : recettes appréciées à refaire et recettes jamais cuisinées,
+     * tirées de la bibliothèque ([CookAgain]). Affichées en tête, sans recherche ni filtre.
+     */
+    val cookAgain: StateFlow<List<CookAgainSuggestion>> =
+        combine(observeLibrary(), userStates.observeAll()) { all, states ->
+            CookAgain.suggest(all, states, Instant.now(), LocalDate.now())
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val settings = MutableStateFlow(LibrarySettings(sort = prefs.sort, layout = prefs.layout))
     private val tagging = MutableStateFlow<TaggingProgress?>(null)

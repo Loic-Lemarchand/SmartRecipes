@@ -105,6 +105,15 @@ class ShoppingListMerger(private val aisleClassifier: AisleClassifier) {
             unit.dimension == Dimension.VOLUME -> "VOLUME"
             else -> "COUNT:${unit.name}"
         }
+
+        /** Quantité affichée d'un total en unités de base : g/kg, ml/l, sinon l'unité de comptage. */
+        fun display(dimKey: String, totalBase: Double, fallbackUnit: UnitCode?): Pair<Double?, UnitCode?> = when {
+            dimKey == "MASS" ->
+                if (totalBase >= 1000.0) totalBase / UnitCode.KG.baseFactor to UnitCode.KG else totalBase to UnitCode.G
+            dimKey == "VOLUME" ->
+                if (totalBase >= 1000.0) totalBase / UnitCode.L.baseFactor to UnitCode.L else totalBase to UnitCode.ML
+            else -> totalBase to fallbackUnit
+        }
     }
 
     private fun baseValue(quantity: Double?, unit: UnitCode?): Double? {
@@ -181,11 +190,6 @@ class ShoppingListMerger(private val aisleClassifier: AisleClassifier) {
         return result
     }
 
-    private fun reDisplay(dimKey: String, totalBase: Double, fallbackUnit: UnitCode?): Pair<Double?, UnitCode?> = when {
-        dimKey == "MASS" ->
-            if (totalBase >= 1000.0) totalBase / UnitCode.KG.baseFactor to UnitCode.KG else totalBase to UnitCode.G
-        dimKey == "VOLUME" ->
-            if (totalBase >= 1000.0) totalBase / UnitCode.L.baseFactor to UnitCode.L else totalBase to UnitCode.ML
-        else -> totalBase to fallbackUnit
-    }
+    private fun reDisplay(dimKey: String, totalBase: Double, fallbackUnit: UnitCode?): Pair<Double?, UnitCode?> =
+        display(dimKey, totalBase, fallbackUnit)
 }

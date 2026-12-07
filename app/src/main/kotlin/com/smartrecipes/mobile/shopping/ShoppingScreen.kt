@@ -6,7 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,11 +29,13 @@ import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -52,14 +54,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,6 +84,7 @@ import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.model.ShoppingItem
 import com.smartrecipes.shared.domain.model.UnitSystem
 import com.smartrecipes.shared.domain.normalization.QuantityFormatter
+import com.smartrecipes.shared.domain.usecase.shopping.EditShoppingItem
 
 object ShoppingTestTags {
     const val LIST = "shopping_list"
@@ -84,6 +93,7 @@ object ShoppingTestTags {
     const val ADD_RECIPES = "shopping_add_recipes"
     const val CLEAR_CHECKED = "shopping_clear_checked"
     const val TIDY = "shopping_tidy"
+    const val EDIT_FIELD = "shopping_edit_field"
 }
 
 /** Onglet Courses (design §11.6). */
@@ -96,6 +106,7 @@ fun ShoppingScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var picking by rememberSaveable { mutableStateOf(false) }
     var picked by remember { mutableStateOf(emptySet<RecipeId>()) }
+    var editing by remember { mutableStateOf<ShoppingItem?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
 
@@ -158,7 +169,12 @@ fun ShoppingScreen(
                     )
                 }
                 items(section.items, key = { it.id.toString() }) { item ->
-                    ItemRow(item, onToggle = { viewModel.toggle(item) }, onDelete = { viewModel.delete(item) })
+                    ItemRow(
+                        item,
+                        onToggle = { viewModel.toggle(item) },
+                        onEdit = { editing = item },
+                        onDelete = { viewModel.delete(item) }
+                    )
                 }
             }
 
@@ -179,10 +195,26 @@ fun ShoppingScreen(
                     }
                 }
                 items(state.checked, key = { it.id.toString() }) { item ->
-                    ItemRow(item, onToggle = { viewModel.toggle(item) }, onDelete = { viewModel.delete(item) })
+                    ItemRow(
+                        item,
+                        onToggle = { viewModel.toggle(item) },
+                        onEdit = { editing = item },
+                        onDelete = { viewModel.delete(item) }
+                    )
                 }
             }
         }
+    }
+
+    editing?.let { item ->
+        EditItemDialog(
+            item = item,
+            onConfirm = { text ->
+                viewModel.edit(item, text)
+                editing = null
+            },
+            onDismiss = { editing = null }
+        )
     }
 
     if (picking) {
@@ -280,9 +312,44 @@ private fun AddItemField(onAdd: (String) -> Unit) {
     )
 }
 
+/** Modifier un article (appui long) : une seule saisie, relue comme un ajout à la main. */
 @Composable
-private fun ItemRow(item: ShoppingItem, onToggle: () -> Unit, onDelete: () -> Unit) {
+private fun EditItemDialog(item: ShoppingItem, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    val initial = EditShoppingItem.editText(item)
+    var text by rememberSaveable(item.id, stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(initial, selection = TextRange(initial.length)))
+    }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val submit = { if (text.text.isNotBlank()) onConfirm(text.text) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.shopping_edit_title)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                singleLine = true,
+                supportingText = { Text(stringResource(R.string.shopping_edit_hint)) },
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag(ShoppingTestTags.EDIT_FIELD)
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = submit, enabled = text.text.isNotBlank()) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+}
+
+@Composable
+private fun ItemRow(item: ShoppingItem, onToggle: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     val quantity = QuantityFormatter.format(item.quantity, item.unit, UnitSystem.METRIC)
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -293,7 +360,14 @@ private fun ItemRow(item: ShoppingItem, onToggle: () -> Unit, onDelete: () -> Un
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .clickable(onClick = onToggle)
+                .combinedClickable(
+                    onClick = onToggle,
+                    onLongClickLabel = stringResource(R.string.shopping_edit_action),
+                    onLongClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onEdit()
+                    }
+                )
                 .padding(start = 4.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

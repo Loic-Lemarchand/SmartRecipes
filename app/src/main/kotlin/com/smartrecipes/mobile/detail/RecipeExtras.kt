@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -348,5 +350,30 @@ private fun NutritionGrid(estimate: NutritionEstimate) {
             }
         }
         estimate.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
+    }
+}
+
+/**
+ * « Ajouter aux courses » sous les ingrédients : les ingrédients cochés (déjà à la maison) ne sont
+ * pas ajoutés ; les quantités suivent le nombre de personnes affiché.
+ */
+@Composable
+fun AddToShoppingButton(haveCount: Int, adding: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedButton(onClick = onClick, enabled = !adding, modifier = Modifier.fillMaxWidth()) {
+            if (adding) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(Icons.Rounded.AddShoppingCart, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
+            Text(stringResource(R.string.detail_shopping_add), modifier = Modifier.padding(start = 8.dp))
+        }
+        Text(
+            stringResource(
+                if (haveCount > 0) R.string.detail_shopping_hint_checked else R.string.detail_shopping_hint
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

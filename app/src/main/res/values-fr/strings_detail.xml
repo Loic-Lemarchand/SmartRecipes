@@ -74,4 +74,15 @@
     <string name="detail_local_body">Cette recette a été découpée sur votre téléphone. Vérifiez les quantités et les étapes, ou laissez l’IA la relire.</string>
     <string name="detail_local_improve">Améliorer avec l’IA</string>
     <string name="detail_local_improved">Recette relue par l’IA</string>
+    <!-- « Ajouter aux courses » depuis la fiche (2026-12-03) -->
+    <string name="detail_shopping_add">Ajouter aux courses</string>
+    <string name="detail_shopping_hint">Cochez ce que vous avez déjà : le reste part dans la liste de courses.</string>
+    <string name="detail_shopping_hint_checked">Les ingrédients cochés (déjà chez vous) ne sont pas ajoutés.</string>
+    <string name="detail_shopping_all_checked">Tout est coché : rien à ajouter aux courses.</string>
+    <string name="detail_shopping_nothing">Rien à ajouter à « %1$s ».</string>
+    <plurals name="detail_shopping_added">
+        <item quantity="one">%1$d article ajouté à « %2$s ».</item>
+        <item quantity="many">%1$d articles ajoutés à « %2$s ».</item>
+        <item quantity="other">%1$d articles ajoutés à « %2$s ».</item>
+    </plurals>
 </resources>

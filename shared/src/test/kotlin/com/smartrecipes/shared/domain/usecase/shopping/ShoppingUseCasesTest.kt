@@ -176,6 +176,46 @@ class ShoppingUseCasesTest {
         cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH
     )
 
+    @Test
+    fun `modifier un article - quantite, unite et nom relus, rayon recalcule si le nom change`() = runTest {
+        val repo = FakeShoppingRepository()
+        val list = repo.createList("Ma liste")
+        val farine = AddManualShoppingItem(repo, classifier)(list, "200 g de farine")!!
+        assertEquals("200 g farine", EditShoppingItem.editText(farine))
+
+        val citrons = EditShoppingItem(repo, classifier)(farine, "3 citrons", Instant.EPOCH.plusSeconds(60))!!
+        assertEquals("citrons", citrons.name)
+        assertEquals(3.0, citrons.quantity!!, 1e-9)
+        assertNull(citrons.unit)
+        assertEquals(Aisle.PRODUCE, citrons.aisle)
+        assertTrue(citrons.isManual)
+        assertEquals(citrons, repo.items.value.getValue(farine.id))
+        assertEquals(1, repo.items.value.size)
+    }
+
+    @Test
+    fun `modifier un article - texte propose relu a l identique`() = runTest {
+        val repo = FakeShoppingRepository()
+        val list = repo.createList("Ma liste")
+        listOf("2 citrons", "500 g de farine", "1,5 kg de pommes", "2 pots de yaourt", "sel").forEach { text ->
+            val item = AddManualShoppingItem(repo, classifier)(list, text)!!
+            val again = EditShoppingItem(repo, classifier)(item, EditShoppingItem.editText(item))!!
+            assertEquals(item.name, again.name, text)
+            assertEquals(item.quantity, again.quantity, text)
+            assertEquals(item.unit, again.unit, text)
+            assertEquals(item.aisle, again.aisle, text)
+        }
+    }
+
+    @Test
+    fun `modifier un article - saisie vide ignoree`() = runTest {
+        val repo = FakeShoppingRepository()
+        val list = repo.createList("Ma liste")
+        val item = AddManualShoppingItem(repo, classifier)(list, "sel")!!
+        assertNull(EditShoppingItem(repo, classifier)(item, "   "))
+        assertEquals(item, repo.items.value.getValue(item.id))
+    }
+
     private companion object {
         val OWNER: UUID = UUID.fromString("00000000-0000-0000-0000-000000000009")
     }

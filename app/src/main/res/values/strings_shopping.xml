@@ -46,4 +46,9 @@
     <string name="shopping_add_item">Add an item…</string>
     <string name="delete_item">Delete %1$s</string>
     <string name="shopping_tidying">The AI is tidying your list: duplicates, names and aisles…</string>
+    <!-- Long press on an item (2026-12-04) -->
+    <string name="shopping_edit_title">Edit item</string>
+    <string name="shopping_edit_hint">Quantity then name, for example “500 g flour”.</string>
+    <string name="shopping_edit_action">Edit</string>
+    <string name="shopping_edit_empty">Type an item, or delete it with the cross.</string>
 </resources>

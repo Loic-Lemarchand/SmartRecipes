@@ -28,8 +28,10 @@ import com.smartrecipes.shared.domain.usecase.recipe.EditRecipe
 import com.smartrecipes.shared.domain.usecase.shopping.AddManualShoppingItem
 import com.smartrecipes.shared.domain.usecase.shopping.AddRecipesToShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.DeleteShoppingItems
+import com.smartrecipes.shared.domain.usecase.shopping.EditShoppingItem
 import com.smartrecipes.shared.domain.usecase.shopping.EnsureShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.ObserveShoppingItems
+import com.smartrecipes.shared.domain.usecase.shopping.SyncPlanShopping
 import com.smartrecipes.shared.domain.usecase.shopping.TidyShoppingList
 import com.smartrecipes.shared.domain.usecase.shopping.ToggleShoppingItemChecked
 import com.smartrecipes.shared.i18n.AppLocale
@@ -77,6 +79,13 @@ object FeatureUseCaseModule {
     @Provides
     fun provideAddManualShoppingItem(repo: ShoppingRepository, classifier: AisleClassifier) =
         AddManualShoppingItem(repo, classifier)
+
+    @Provides
+    fun provideSyncPlanShopping(repo: ShoppingRepository, merger: ShoppingListMerger) = SyncPlanShopping(repo, merger)
+
+    @Provides
+    fun provideEditShoppingItem(repo: ShoppingRepository, classifier: AisleClassifier) =
+        EditShoppingItem(repo, classifier)
 
     @Provides fun provideToggleShoppingItemChecked(repo: ShoppingRepository) = ToggleShoppingItemChecked(repo)
 

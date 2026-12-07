@@ -74,4 +74,14 @@
     <string name="detail_local_body">This recipe was split up on your phone. Check the quantities and steps, or let the AI read it again.</string>
     <string name="detail_local_improve">Improve with AI</string>
     <string name="detail_local_improved">Recipe reviewed by the AI</string>
+    <!-- "Add to shopping list" from the recipe page (2026-12-03) -->
+    <string name="detail_shopping_add">Add to shopping list</string>
+    <string name="detail_shopping_hint">Tick what you already have: the rest goes to the shopping list.</string>
+    <string name="detail_shopping_hint_checked">Ticked ingredients (already at home) are not added.</string>
+    <string name="detail_shopping_all_checked">Everything is ticked: nothing to add to the shopping list.</string>
+    <string name="detail_shopping_nothing">Nothing to add to “%1$s”.</string>
+    <plurals name="detail_shopping_added">
+        <item quantity="one">%1$d item added to “%2$s”.</item>
+        <item quantity="other">%1$d items added to “%2$s”.</item>
+    </plurals>
 </resources>

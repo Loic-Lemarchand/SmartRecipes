@@ -12,7 +12,16 @@ Android phone app + Wear OS watch app for recipes, on Supabase. Read this first 
   every block, newest at the bottom: blocks 17–19, S1–S6), `community.md` (Communauté design).
 - Setup and how to test: `docs/setup-checklist.md` (local stack, testing the app against it, resilience
   tests with `tools/resilience`).
-- Work branch: `feat/smartrecipes-foundations-wear-auth` (pushed to `Loic-Lemarchand/SmartRecipes`).
+- The app is **Mijote** (app ID `io.github.loic_lemarchand.mijote`); `HANDOFF.md` describes it (state on
+  2026-11-09). Branches on `Loic-Lemarchand/SmartRecipes`: `feat/smartrecipes-foundations-wear-auth`
+  (Mijote up to 2026-11-09) and `feat/smartrecipes-foundations-wear-auth-9e9k4z` (release work since
+  2026-12-07). A cloud session once started from an older commit (8a407e4, "SmartRecipes") and built
+  the wrong app: check that `HANDOFF.md` exists and compare `git log -1` with the remote first.
+- The release branch hides the Communauté with `FeatureFlags.COMMUNITY_IN_APP = false` (tab, pseudo,
+  card on the recipe page, "Publier", community rules page). Code and server are unchanged; branch
+  `communautaire` keeps it visible. Merging back = set the flag to `true`.
+- Push as soon as something is committed: a cloud container can be replaced at any time, and
+  uncommitted or unpushed work is then lost (it happened on 2026-12-07).
 
 ## Rules the owner set (keep them)
 
@@ -23,13 +32,19 @@ Android phone app + Wear OS watch app for recipes, on Supabase. Read this first 
   ending with the Co-Authored-By line.
 - Downloads need the owner's permission. Never send the owner's e-mail address to any service.
 - Don't change the owner's real data (shopping list, recipes) without asking.
-- The owner tests on a phone: build `./gradlew assembleDebug` and send `app/build/outputs/apk/debug/app-debug.apk`.
+- The owner tests on a phone. Always build **both** a debug and a release APK and send both (asked on
+  2026-12-05): `./gradlew assembleDebug assembleLocalRelease` → `app/build/outputs/apk/debug/app-debug.apk`
+  and `app/build/outputs/apk/localRelease/app-localRelease.apk` (R8, about 5 MB, debug key). The real
+  `release` needs `keystore.properties` (owner's PC only). In a cloud session add `-Papp.idSuffix=.cloud`:
+  the cloud debug key differs from the PC's and Android refuses the update ("package en conflit"); the
+  suffix installs "Mijote (cloud)" alongside.
 - The owner's production account is the Communauté administrator (`profiles.role = 'admin'`, no AI limit).
 
 ## Conventions
 
 - UI text, code comments, docs in `.kiro` and commit messages: French. Talk to the owner in the
-  language they write in.
+  language they write in. The app is bilingual: every new UI text goes in `app/src/main/res/values/`
+  and `values-fr/`; view models send `UiText`, never a hard-coded string.
 - Lint: ktlint + detekt (max line 120). Run `./gradlew ktlintFormat` then `./gradlew assembleDebug check`.
   Android unit test names can't contain `:`.
 - Server functions: `security definer` with `set search_path = ''`; RLS everywhere; LWW sync trigger
@@ -47,13 +62,21 @@ Android phone app + Wear OS watch app for recipes, on Supabase. Read this first 
 
 ## In a cloud session
 
-No emulator, no Docker (so no local Supabase, no pgTAP), no Supabase CLI login, no `local.properties`
-(production URL and anon key: ask the owner to add them as environment variables of the cloud
-environment, then build with `-PSUPABASE_URL=… -PSUPABASE_ANON_KEY=…`). Code, unit tests, Deno tests,
-commits and PRs work. Device tests and deploys happen on the owner's PC.
+No emulator, no Docker (so no local Supabase, no pgTAP), no Supabase CLI login, no `local.properties`.
+The environment has `SUPABASE_URL` and `SUPABASE_ANON_KEY`: build with
+`ORG_GRADLE_PROJECT_SUPABASE_URL="$SUPABASE_URL" ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" bash ./gradlew …`
+(`gradlew` is not executable). Needs JDK 17 (`apt-get install openjdk-17-jdk-headless`) and the Android
+SDK in `/opt/android-sdk` (command-line tools from dl.google.com, then `platforms;android-36`,
+`build-tools;36.0.0`). Maven Central often answers 429: `--no-parallel --max-workers=1
+-Dorg.gradle.internal.repository.max.retries=10 -Dorg.gradle.internal.repository.initial.backoff=8000`
+and retry. Code, unit tests, Deno tests, commits and pushes work. Device tests and deploys happen on
+the owner's PC.
 
-## Open items (2026-11-05)
+## Open items (2026-12-07)
 
+- To check on the phone: analysis that keeps going after the app is closed (foreground service, type
+  `dataSync`: declare it in the Play Console before publishing), "Améliorer avec l'IA" now replaces the
+  title, "Ajouter aux courses" on the recipe page, long press on a shopping item.
 - Signing in with another account without signing out keeps (and may upload) the previous account's
   local recipes: wipe local data when the user id changes (session for it was stopped, not done).
 - Not yet covered by the UI journeys: publishing and reviewing in the Communauté, the watch, an expired

@@ -3,11 +3,13 @@ package com.smartrecipes.mobile.planning
 import com.smartrecipes.shared.domain.model.Origin
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.Visibility
+import com.smartrecipes.shared.domain.shopping.PlanContribution
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -64,5 +66,24 @@ class WeekPlanTest {
         val restored = Json.decodeFromString(WeekPlan.serializer(), Json.encodeToString(WeekPlan.serializer(), plan))
         assertEquals(plan, restored)
         assertTrue(restored.remove(wednesday, restored.meals(wednesday).single().id).days.isEmpty())
+    }
+
+    @Test
+    fun `liste qui suit le planning - contribution gardee par semaine et par liste, et en JSON`() {
+        val curry = recipe("Curry")
+        val list = UUID.randomUUID()
+        val contribution = PlanContribution(mapOf("riz|MASS" to 300.0, "sel|NONE" to null), setOf(curry.id))
+        var plan = WeekPlan().add(wednesday, curry)
+        assertFalse(plan.followsShopping(monday))
+
+        plan = plan.withShopping(monday, list, contribution).add(wednesday, curry)
+
+        assertTrue(plan.followsShopping(monday))
+        assertEquals(contribution, plan.contribution(monday, list))
+        assertEquals(PlanContribution(), plan.contribution(monday, UUID.randomUUID()), "autre liste : rien")
+        assertFalse(plan.followsShopping(monday.plusWeeks(1)))
+        val restored = Json.decodeFromString(WeekPlan.serializer(), Json.encodeToString(WeekPlan.serializer(), plan))
+        assertEquals(plan, restored)
+        assertFalse(plan.pruned(wednesday.plusWeeks(6)).followsShopping(monday), "vieille semaine oubliée")
     }
 }

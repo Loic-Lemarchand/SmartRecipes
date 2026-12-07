@@ -18,15 +18,19 @@ import com.smartrecipes.shared.domain.ai.NutritionEstimate
 import com.smartrecipes.shared.domain.ai.RecipeAi
 import com.smartrecipes.shared.domain.ai.withEnrichment
 import com.smartrecipes.shared.domain.model.ImportException
+import com.smartrecipes.shared.domain.model.IngredientId
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.normalization.TagVocabulary
 import com.smartrecipes.shared.domain.repository.CookingJobRepository
 import com.smartrecipes.shared.domain.repository.RecipeRepository
 import com.smartrecipes.shared.domain.repository.UserStateRepository
+import com.smartrecipes.shared.domain.shopping.RecipeShopping
 import com.smartrecipes.shared.domain.usecase.cooking.ObserveRecipeState
 import com.smartrecipes.shared.domain.usecase.importing.ReanalyzeWithAi
 import com.smartrecipes.shared.domain.usecase.importing.withAiReading
 import com.smartrecipes.shared.domain.usecase.recipe.ObserveRecipe
+import com.smartrecipes.shared.domain.usecase.shopping.AddRecipesToShoppingList
+import com.smartrecipes.shared.domain.usecase.shopping.EnsureShoppingList
 import com.smartrecipes.shared.i18n.UiText
 import com.smartrecipes.shared.logging.AppLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -89,6 +93,8 @@ sealed interface FreeImagesUi {
 /** Détail d'une recette (design §11.5). L'id est passé par l'argument de navigation « recipeId ». */
 @HiltViewModel
 class RecipeDetailViewModel @Inject constructor(
+    private val ensureShoppingList: EnsureShoppingList,
+    private val addRecipesToShopping: AddRecipesToShoppingList,
     observeRecipe: ObserveRecipe,
     observeRecipeState: ObserveRecipeState,
     aiMode: AiMode,
@@ -280,6 +286,40 @@ class RecipeDetailViewModel @Inject constructor(
                 _message.value = AiMessages.of(e.importError)
             } finally {
                 _improving.value = false
+            }
+        }
+    }
+
+    // --- Courses ---
+
+    private val _addingToShopping = MutableStateFlow(false)
+    val addingToShopping: StateFlow<Boolean> = _addingToShopping.asStateFlow()
+
+    /** Ajoute aux courses les ingrédients non cochés ([have] : déjà à la maison), pour [servings] personnes. */
+    fun addToShopping(have: Set<IngredientId>, servings: Int) {
+        val r = recipe.value ?: return
+        if (_addingToShopping.value) return
+        val selection = RecipeShopping.selection(r, have, servings) ?: run {
+            _message.value = UiText.of(R.string.detail_shopping_all_checked)
+            return
+        }
+        _addingToShopping.value = true
+        viewModelScope.launch {
+            try {
+                val list = ensureShoppingList()
+                _message.value = when {
+                    list == null -> UiText.of(R.string.error_sign_in_again)
+                    else -> {
+                        val count = addRecipesToShopping(list, listOf(selection))
+                        if (count == 0) {
+                            UiText.of(R.string.detail_shopping_nothing, list.name)
+                        } else {
+                            UiText.Plural(R.plurals.detail_shopping_added, count, listOf(count, list.name))
+                        }
+                    }
+                }
+            } finally {
+                _addingToShopping.value = false
             }
         }
     }

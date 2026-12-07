@@ -124,6 +124,7 @@ fun RecipeDetailScreen(
     val photoBusy by viewModel.photoBusy.collectAsStateWithLifecycle()
     val freeImages by viewModel.freeImages.collectAsStateWithLifecycle()
     val illustrating by viewModel.illustrating.collectAsStateWithLifecycle()
+    val addingToShopping by viewModel.addingToShopping.collectAsStateWithLifecycle()
     val nutrition by viewModel.nutrition.collectAsStateWithLifecycle()
     val enriching by viewModel.enriching.collectAsStateWithLifecycle()
     val analyzedLocally by viewModel.analyzedLocally.collectAsStateWithLifecycle()
@@ -272,6 +273,22 @@ fun RecipeDetailScreen(
                     }
                     DetailTab.STEPS -> itemsIndexed(r.steps, key = { _, step -> step.id.toString() }) { index, step ->
                         StepRow(number = index + 1, text = step.text, timerSeconds = step.timerSeconds)
+                    }
+                }
+                if (tab == DetailTab.INGREDIENTS && r.ingredients.isNotEmpty()) {
+                    item {
+                        AddToShoppingButton(
+                            haveCount = checked.count { it },
+                            adding = addingToShopping,
+                            onClick = {
+                                val have = r.ingredients
+                                    .filterIndexed { index, _ -> checked.getOrElse(index) { false } }
+                                    .map { it.id }
+                                    .toSet()
+                                viewModel.addToShopping(have, servings)
+                            },
+                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp)
+                        )
                     }
                 }
                 val emptyList = if (tab == DetailTab.INGREDIENTS) r.ingredients.isEmpty() else r.steps.isEmpty()

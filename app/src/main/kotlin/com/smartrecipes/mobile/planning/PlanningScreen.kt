@@ -117,8 +117,10 @@ fun PlanningScreen(
         },
         bottomBar = {
             PrimaryButton(
-                when (state.mealCount) {
-                    0 -> stringResource(R.string.planning_add_to_week)
+                when {
+                    state.mealCount == 0 -> stringResource(R.string.planning_add_to_week)
+                    state.followsShopping ->
+                        pluralStringResource(R.plurals.planning_open_list, state.mealCount, state.mealCount)
                     else -> pluralStringResource(R.plurals.planning_create_list, state.mealCount, state.mealCount)
                 },
                 onClick = viewModel::createShoppingList,

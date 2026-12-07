@@ -2,6 +2,7 @@ package com.smartrecipes.mobile.planning
 
 import android.content.Context
 import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.shopping.PlanContribution
 import com.smartrecipes.shared.domain.shopping.RecipeSelection
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.DayOfWeek
@@ -20,9 +21,26 @@ import kotlinx.serialization.json.Json
 @Serializable
 data class PlannedMeal(val id: String, val recipeId: String, val servings: Int)
 
-/** Planning des repas, par jour (date ISO « 2026-11-04 »). */
+/**
+ * Ce que le planning d'une semaine a mis dans la liste [listId] (voir [PlanContribution]) : clé
+ * « nom|dimension » → quantité en unités de base, et les recettes prévues à ce moment-là.
+ */
 @Serializable
-data class WeekPlan(val days: Map<String, List<PlannedMeal>> = emptyMap()) {
+data class PlanShoppingRecord(
+    val listId: String,
+    val amounts: Map<String, Double?> = emptyMap(),
+    val recipeIds: List<String> = emptyList()
+)
+
+/**
+ * Planning des repas, par jour (date ISO « 2026-11-04 »). [shopping] : par semaine (lundi ISO), ce
+ * que le planning a ajouté à la liste de courses ; présent, la liste suit le planning.
+ */
+@Serializable
+data class WeekPlan(
+    val days: Map<String, List<PlannedMeal>> = emptyMap(),
+    val shopping: Map<String, PlanShoppingRecord> = emptyMap()
+) {
 
     fun meals(day: LocalDate): List<PlannedMeal> = days[day.toString()].orEmpty()
 
@@ -52,14 +70,39 @@ data class WeekPlan(val days: Map<String, List<PlannedMeal>> = emptyMap()) {
         }
     }
 
+    /** La liste de courses de la semaine a été créée : elle suit maintenant le planning. */
+    fun followsShopping(monday: LocalDate): Boolean = monday.toString() in shopping
+
+    /** Ce que le planning de la semaine a déjà mis dans la liste [listId] (rien pour une autre liste). */
+    fun contribution(monday: LocalDate, listId: UUID): PlanContribution =
+        shopping[monday.toString()]?.takeIf { it.listId == listId.toString() }?.let { record ->
+            PlanContribution(
+                amounts = record.amounts,
+                recipeIds = record.recipeIds.mapNotNull { runCatching { UUID.fromString(it) }.getOrNull() }.toSet()
+            )
+        } ?: PlanContribution()
+
+    fun withShopping(monday: LocalDate, listId: UUID, contribution: PlanContribution): WeekPlan = copy(
+        shopping = shopping + (
+            monday.toString() to PlanShoppingRecord(
+                listId = listId.toString(),
+                amounts = contribution.amounts,
+                recipeIds = contribution.recipeIds.map { it.toString() }
+            )
+            )
+    )
+
     /** Les jours passés de plus de 4 semaines sont oubliés. */
     fun pruned(today: LocalDate): WeekPlan {
         val oldest = today.minusWeeks(KEEP_WEEKS)
-        return WeekPlan(days.filter { (day, meals) -> meals.isNotEmpty() && LocalDate.parse(day) >= oldest })
+        return WeekPlan(
+            days = days.filter { (day, meals) -> meals.isNotEmpty() && LocalDate.parse(day) >= oldest },
+            shopping = shopping.filterKeys { LocalDate.parse(it) >= mondayOf(oldest) }
+        )
     }
 
     private fun put(day: LocalDate, meals: List<PlannedMeal>): WeekPlan =
-        WeekPlan(if (meals.isEmpty()) days - day.toString() else days + (day.toString() to meals))
+        copy(days = if (meals.isEmpty()) days - day.toString() else days + (day.toString() to meals))
 
     companion object {
         const val DEFAULT_SERVINGS = 4
