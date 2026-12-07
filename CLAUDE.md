@@ -75,6 +75,10 @@ the owner's PC.
 
 ## Open items (2026-12-07)
 
+- **Start with `docs/passation-2026-12-07.md`**: the handover from the cloud session (getting the
+  `-9e9k4z` branch on the PC, deploying `parse-recipe` with YouTube support, generating the price file,
+  what to check on the phone and watch, household sharing not started).
+
 - To check on the phone: analysis that keeps going after the app is closed (foreground service, type
   `dataSync`: declare it in the Play Console before publishing), "Améliorer avec l'IA" now replaces the
   title, "Ajouter aux courses" on the recipe page, long press on a shopping item.
