@@ -317,15 +317,17 @@ fun RecipeDetailScreen(
                     }
                 }
                 item { ProvenanceLine(r, modifier = Modifier.padding(horizontal = ScreenPadding)) }
-                if (FeatureFlags.COMMUNITY_IN_APP) item {
-                    CommunityCard(
-                        state = communityState,
-                        outdated = communityState.publication?.outdatedBy(r.updatedAt) == true,
-                        onPublish = community::publish,
-                        onVariants = community::openVariants,
-                        onRetry = community::refresh,
-                        modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp)
-                    )
+                if (FeatureFlags.COMMUNITY_IN_APP) {
+                    item {
+                        CommunityCard(
+                            state = communityState,
+                            outdated = communityState.publication?.outdatedBy(r.updatedAt) == true,
+                            onPublish = community::publish,
+                            onVariants = community::openVariants,
+                            onRetry = community::refresh,
+                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp)
+                        )
+                    }
                 }
             }
             CircleIconButton(

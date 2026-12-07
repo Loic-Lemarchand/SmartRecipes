@@ -30,11 +30,7 @@ import com.smartrecipes.shared.domain.suggestion.CookAgainSuggestion
  * ([com.smartrecipes.shared.domain.suggestion.CookAgain]), en une rangée qui défile.
  */
 @Composable
-fun CookAgainRow(
-    suggestions: List<CookAgainSuggestion>,
-    onOpen: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun CookAgainRow(suggestions: List<CookAgainSuggestion>, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().testTag(LibraryTestTags.COOK_AGAIN),
         verticalArrangement = Arrangement.spacedBy(8.dp)

@@ -53,12 +53,19 @@ val Aisle.label: Int
 
 data class AisleSection(val aisle: Aisle, val items: List<ShoppingItem>)
 
-/** Articles à acheter groupés par rayon (ordre de l'enum), puis articles cochés à part. */
-internal fun groupByAisle(items: List<ShoppingItem>): Pair<List<AisleSection>, List<ShoppingItem>> {
+/**
+ * Articles à acheter groupés par rayon, dans l'ordre de [order] (le parcours de « mon magasin »,
+ * l'ordre de l'enum par défaut), puis articles cochés à part.
+ */
+internal fun groupByAisle(
+    items: List<ShoppingItem>,
+    order: List<Aisle> = Aisle.entries
+): Pair<List<AisleSection>, List<ShoppingItem>> {
     val (checked, toBuy) = items.partition { it.isChecked }
+    val rank = AisleOrder.complete(order).withIndex().associate { (index, aisle) -> aisle to index }
     val sections = toBuy
         .groupBy { it.aisle }
-        .toSortedMap(compareBy { it.ordinal })
+        .toSortedMap(compareBy { rank.getValue(it) })
         .map { (aisle, list) -> AisleSection(aisle, list.sortedBy { it.name.lowercase() }) }
     return sections to checked.sortedBy { it.name.lowercase() }
 }
@@ -89,8 +96,16 @@ class ShoppingViewModel @Inject constructor(
     private val editItem: EditShoppingItem,
     private val toggleChecked: ToggleShoppingItemChecked,
     private val deleteItems: DeleteShoppingItems,
-    private val tidyShoppingList: TidyShoppingList
+    private val tidyShoppingList: TidyShoppingList,
+    private val aisleOrder: AisleOrder
 ) : ViewModel() {
+
+    /** Ordre des rayons de « mon magasin ». */
+    val aisles: StateFlow<List<Aisle>> = aisleOrder.order
+
+    fun moveAisle(aisle: Aisle, by: Int) = aisleOrder.set(AisleOrder.move(aisleOrder.order.value, aisle, by))
+
+    fun resetAisles() = aisleOrder.reset()
 
     private val list = MutableStateFlow<ShoppingList?>(null)
     private val message = MutableStateFlow<UiText?>(null)
@@ -106,9 +121,10 @@ class ShoppingViewModel @Inject constructor(
         },
         observeLibrary(),
         message,
-        tidying
-    ) { (current, items), recipes, msg, busy ->
-        val (sections, checked) = groupByAisle(items)
+        tidying,
+        aisleOrder.order
+    ) { (current, items), recipes, msg, busy, order ->
+        val (sections, checked) = groupByAisle(items, order)
         ShoppingUiState(
             list = current,
             sections = sections,

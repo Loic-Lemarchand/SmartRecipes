@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -107,6 +108,8 @@ fun ShoppingScreen(
     var picking by rememberSaveable { mutableStateOf(false) }
     var picked by remember { mutableStateOf(emptySet<RecipeId>()) }
     var editing by remember { mutableStateOf<ShoppingItem?>(null) }
+    var orderingAisles by rememberSaveable { mutableStateOf(false) }
+    val aisles by viewModel.aisles.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
 
@@ -131,6 +134,7 @@ fun ShoppingScreen(
                     toBuy = state.toBuyCount,
                     tidying = state.tidying,
                     onTidy = viewModel::tidyNow,
+                    onAisles = { orderingAisles = true },
                     onPlanning = onOpenPlanning,
                     onAddRecipes = {
                         picked = emptySet()
@@ -206,6 +210,15 @@ fun ShoppingScreen(
         }
     }
 
+    if (orderingAisles) {
+        AisleOrderSheet(
+            order = aisles,
+            onMove = viewModel::moveAisle,
+            onReset = viewModel::resetAisles,
+            onDismiss = { orderingAisles = false }
+        )
+    }
+
     editing?.let { item ->
         EditItemDialog(
             item = item,
@@ -237,7 +250,14 @@ fun ShoppingScreen(
 }
 
 @Composable
-private fun Header(toBuy: Int, tidying: Boolean, onTidy: () -> Unit, onPlanning: () -> Unit, onAddRecipes: () -> Unit) {
+private fun Header(
+    toBuy: Int,
+    tidying: Boolean,
+    onTidy: () -> Unit,
+    onAisles: () -> Unit,
+    onPlanning: () -> Unit,
+    onAddRecipes: () -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -262,6 +282,11 @@ private fun Header(toBuy: Int, tidying: Boolean, onTidy: () -> Unit, onPlanning:
                 modifier = Modifier.testTag(ShoppingTestTags.TIDY)
             )
         }
+        CircleIconButton(
+            Icons.Rounded.SwapVert,
+            contentDescription = stringResource(R.string.aisle_order_title),
+            onClick = onAisles
+        )
         CircleIconButton(
             Icons.Outlined.CalendarMonth,
             contentDescription = stringResource(R.string.planning_title),

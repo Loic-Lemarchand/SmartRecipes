@@ -10,10 +10,13 @@ import com.smartrecipes.shared.domain.ai.RecipeAi
 import com.smartrecipes.shared.domain.ai.withEnrichment
 import com.smartrecipes.shared.domain.model.CookingJob
 import com.smartrecipes.shared.domain.model.CookingStatus
+import com.smartrecipes.shared.domain.model.DietFlag
 import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.normalization.DietRules
 import com.smartrecipes.shared.domain.normalization.TagVocabulary
 import com.smartrecipes.shared.domain.repository.CookingJobRepository
+import com.smartrecipes.shared.domain.repository.PreferencesRepository
 import com.smartrecipes.shared.domain.repository.RecipeRepository
 import com.smartrecipes.shared.domain.repository.UserStateRepository
 import com.smartrecipes.shared.domain.suggestion.CookAgain
@@ -34,6 +37,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -60,7 +64,9 @@ data class LibrarySettings(
     /** Étiquettes choisies comme filtres (clés sans accents) : une recette doit toutes les porter. */
     val selectedTags: Set<String> = emptySet(),
     val sort: LibrarySortOrder = LibrarySortOrder.RECENT,
-    val layout: LibraryLayout = LibraryLayout.GRID
+    val layout: LibraryLayout = LibraryLayout.GRID,
+    /** « Pour mon foyer » : masquer les recettes qui ne respectent pas les régimes du foyer. */
+    val householdOnly: Boolean = false
 )
 
 /** Étiquetage des recettes qui n'en ont pas (mode IA avancée). */
@@ -82,7 +88,12 @@ data class LibraryUiState(
     val tagging: TaggingProgress? = null,
     val loading: Boolean = true,
     /** Recettes en cuisson ou ratées, affichées en tête de la bibliothèque. */
-    val cooking: List<CookingJob> = emptyList()
+    val cooking: List<CookingJob> = emptyList(),
+    /** Régimes et allergies du foyer (compte) : le filtre « Pour mon foyer » n'apparaît qu'avec eux. */
+    val householdDiets: Set<DietFlag> = emptySet(),
+    val householdOnly: Boolean = false,
+    /** Recettes masquées par « Pour mon foyer ». */
+    val hiddenForHousehold: Int = 0
 ) {
     /** Bibliothèque vide (aucune recette du tout, pas seulement filtrée, et rien en cuisson). */
     val isEmpty: Boolean get() = !loading && totalCount == 0 && cooking.isEmpty()
@@ -107,6 +118,10 @@ class LibraryPrefs @Inject constructor(@ApplicationContext context: Context) {
         get() = runCatching { LibrarySortOrder.valueOf(prefs.getString("sort", null).orEmpty()) }
             .getOrDefault(LibrarySortOrder.RECENT)
         set(value) = prefs.edit().putString("sort", value.name).apply()
+
+    var householdOnly: Boolean
+        get() = prefs.getBoolean("household_only", false)
+        set(value) = prefs.edit().putBoolean("household_only", value).apply()
 }
 
 @HiltViewModel
@@ -117,7 +132,8 @@ class LibraryViewModel @Inject constructor(
     private val recipes: RecipeRepository,
     private val recipeAi: RecipeAi,
     private val prefs: LibraryPrefs,
-    userStates: UserStateRepository
+    userStates: UserStateRepository,
+    preferences: PreferencesRepository
 ) : ViewModel() {
 
     /**
@@ -131,7 +147,11 @@ class LibraryViewModel @Inject constructor(
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private val settings = MutableStateFlow(LibrarySettings(sort = prefs.sort, layout = prefs.layout))
+    private val settings = MutableStateFlow(
+        LibrarySettings(sort = prefs.sort, layout = prefs.layout, householdOnly = prefs.householdOnly)
+    )
+
+    private val householdDiets = preferences.observePreferences().map { it.dietFlags }.distinctUntilChanged()
     private val tagging = MutableStateFlow<TaggingProgress?>(null)
 
     /**
@@ -158,10 +178,17 @@ class LibraryViewModel @Inject constructor(
     }
 
     val state: StateFlow<LibraryUiState> =
-        combine(base, aiMode.heavyAiTask, tagging.asStateFlow()) { (lib, jobs, s), heavy, progress ->
+        combine(
+            base,
+            aiMode.heavyAiTask,
+            tagging.asStateFlow(),
+            householdDiets
+        ) { (lib, jobs, s), heavy, progress, diets ->
             val words = searchWords(s.query)
+            val household = if (s.householdOnly) diets else emptySet()
+            val fits = { recipe: Recipe -> lib.contradicted.getValue(recipe.id).none { it in household } }
             val visible = lib.recipes.filter {
-                matchesTags(it, s.selectedTags) && matchesWords(lib.haystacks.getValue(it.id), words)
+                matchesTags(it, s.selectedTags) && matchesWords(lib.haystacks.getValue(it.id), words) && fits(it)
             }
             LibraryUiState(
                 recipes = sorted(visible, s.sort),
@@ -175,7 +202,10 @@ class LibraryViewModel @Inject constructor(
                 heavyAi = heavy,
                 tagging = progress,
                 loading = false,
-                cooking = jobs.filter { it.status == CookingStatus.COOKING || it.status == CookingStatus.FAILED }
+                cooking = jobs.filter { it.status == CookingStatus.COOKING || it.status == CookingStatus.FAILED },
+                householdDiets = diets,
+                householdOnly = s.householdOnly && diets.isNotEmpty(),
+                hiddenForHousehold = lib.recipes.count { !fits(it) }
             )
         }
             .flowOn(Dispatchers.Default)
@@ -196,16 +226,24 @@ class LibraryViewModel @Inject constructor(
         val recipes: List<Recipe>,
         val haystacks: Map<java.util.UUID, String>,
         val tags: List<TagCount>,
-        val untagged: Int
+        val untagged: Int,
+        /** Régimes contredits par les ingrédients de chaque recette ([DietRules]), calculés une fois. */
+        val contradicted: Map<java.util.UUID, Set<DietFlag>>
     ) {
         companion object {
             fun of(all: List<Recipe>) = IndexedLibrary(
                 recipes = all,
                 haystacks = all.associate { it.id to haystack(it) },
                 tags = tagCounts(all),
-                untagged = all.count { it.tags.isEmpty() }
+                untagged = all.count { it.tags.isEmpty() },
+                contradicted = all.associate { it.id to DietRules.conflicts(it, DietFlag.entries.toSet()) }
             )
         }
+    }
+
+    /** « Pour mon foyer » : active ou retire le filtre des régimes du foyer. */
+    fun toggleHousehold() = settings.update { s ->
+        s.copy(householdOnly = !s.householdOnly).also { prefs.householdOnly = it.householdOnly }
     }
 
     /** Ajoute ou retire une étiquette des filtres. */

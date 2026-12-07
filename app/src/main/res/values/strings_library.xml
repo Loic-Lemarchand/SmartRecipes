@@ -80,4 +80,10 @@
         <item quantity="one">%d month ago</item>
         <item quantity="other">%d months ago</item>
     </plurals>
+    <!-- "For my household" filter (2026-12-07) -->
+    <string name="library_household">For my household</string>
+    <plurals name="library_household_hidden">
+        <item quantity="one">%d recipe hidden for your household</item>
+        <item quantity="other">%d recipes hidden for your household</item>
+    </plurals>
 </resources>

@@ -51,4 +51,10 @@
     <string name="shopping_edit_hint">Quantity then name, for example “500 g flour”.</string>
     <string name="shopping_edit_action">Edit</string>
     <string name="shopping_edit_empty">Type an item, or delete it with the cross.</string>
+    <!-- My store's aisle order (2026-12-07) -->
+    <string name="aisle_order_title">Aisle order</string>
+    <string name="aisle_order_detail">Put the aisles in your store’s order: the list will follow your route.</string>
+    <string name="aisle_order_up">Move %1$s up</string>
+    <string name="aisle_order_down">Move %1$s down</string>
+    <string name="aisle_order_reset">Default order</string>
 </resources>

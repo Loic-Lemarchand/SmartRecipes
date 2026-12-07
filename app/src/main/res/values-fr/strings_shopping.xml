@@ -51,4 +51,10 @@
     <string name="shopping_edit_hint">Quantité puis nom, par exemple « 500 g de farine ».</string>
     <string name="shopping_edit_action">Modifier</string>
     <string name="shopping_edit_empty">Saisissez un article, ou supprimez-le avec la croix.</string>
+    <!-- Ordre des rayons de mon magasin (2026-12-07) -->
+    <string name="aisle_order_title">Ordre des rayons</string>
+    <string name="aisle_order_detail">Rangez les rayons dans l’ordre de votre magasin : la liste suivra votre parcours.</string>
+    <string name="aisle_order_up">Monter %1$s</string>
+    <string name="aisle_order_down">Descendre %1$s</string>
+    <string name="aisle_order_reset">Ordre par défaut</string>
 </resources>

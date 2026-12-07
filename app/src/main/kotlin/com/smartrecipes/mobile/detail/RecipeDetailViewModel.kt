@@ -1,5 +1,6 @@
 package com.smartrecipes.mobile.detail
 
+import android.content.Context
 import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.SavedStateHandle
@@ -34,6 +35,7 @@ import com.smartrecipes.shared.domain.usecase.shopping.EnsureShoppingList
 import com.smartrecipes.shared.i18n.UiText
 import com.smartrecipes.shared.logging.AppLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -49,19 +51,65 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
-/** Résultats IA déjà calculés pour une version d'une recette (id + date de modification). */
+/**
+ * Résultats IA déjà calculés pour une version d'une recette (id + date de modification). Gardés
+ * aussi sur l'appareil (2026-12-07) : la nutrition de la semaine réutilise les estimations sans
+ * repayer l'IA ; une recette modifiée depuis est estimée de nouveau.
+ */
 @Singleton
-class AiResultsCache @Inject constructor() {
+class AiResultsCache @Inject constructor(@ApplicationContext context: Context) {
+    private val prefs = context.getSharedPreferences("ai_results", Context.MODE_PRIVATE)
+    private val json = Json { ignoreUnknownKeys = true }
     private val nutrition = ConcurrentHashMap<String, NutritionEstimate>()
+    private val _version = MutableStateFlow(0)
 
-    fun nutrition(recipe: Recipe): NutritionEstimate? = nutrition[key(recipe)]
+    /** Change à chaque nouvelle estimation (pour recalculer ce qui en dépend). */
+    val version: StateFlow<Int> = _version.asStateFlow()
+
+    fun nutrition(recipe: Recipe): NutritionEstimate? = nutrition[key(recipe)] ?: stored(recipe)
 
     fun put(recipe: Recipe, estimate: NutritionEstimate) {
         nutrition[key(recipe)] = estimate
+        val value = StoredNutrition(
+            updatedAt = recipe.updatedAt.toEpochMilli(),
+            servings = estimate.servings,
+            kcal = estimate.kcal,
+            proteinG = estimate.proteinG,
+            carbsG = estimate.carbsG,
+            fatG = estimate.fatG,
+            fiberG = estimate.fiberG,
+            confidence = estimate.confidence,
+            note = estimate.note
+        )
+        prefs.edit().putString("n:${recipe.id}", json.encodeToString(StoredNutrition.serializer(), value)).apply()
+        _version.value += 1
+    }
+
+    private fun stored(recipe: Recipe): NutritionEstimate? {
+        val raw = prefs.getString("n:${recipe.id}", null) ?: return null
+        val s = runCatching { json.decodeFromString(StoredNutrition.serializer(), raw) }.getOrNull() ?: return null
+        if (s.updatedAt != recipe.updatedAt.toEpochMilli()) return null
+        return NutritionEstimate(s.servings, s.kcal, s.proteinG, s.carbsG, s.fatG, s.fiberG, s.confidence, s.note)
+            .also { nutrition[key(recipe)] = it }
     }
 
     private fun key(recipe: Recipe) = "${recipe.id}:${recipe.updatedAt.toEpochMilli()}"
+
+    @Serializable
+    private data class StoredNutrition(
+        val updatedAt: Long,
+        val servings: Int,
+        val kcal: Int,
+        val proteinG: Int,
+        val carbsG: Int,
+        val fatG: Int,
+        val fiberG: Int,
+        val confidence: Double,
+        val note: String? = null
+    )
 }
 
 /** Estimation nutritionnelle affichée sur la fiche. */
@@ -191,7 +239,6 @@ class RecipeDetailViewModel @Inject constructor(
         savedState.remove<String>(KEY_CAPTURE)
         _message.value = UiText.of(R.string.photo_error_no_camera)
     }
-
 
     fun removePhoto() = launchPhoto { photos.remove(recipeId) }
 

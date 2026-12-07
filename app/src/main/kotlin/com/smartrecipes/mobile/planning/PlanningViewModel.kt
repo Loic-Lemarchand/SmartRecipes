@@ -3,10 +3,16 @@ package com.smartrecipes.mobile.planning
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.ai.AiMessages
+import com.smartrecipes.mobile.ai.AiMode
+import com.smartrecipes.mobile.detail.AiResultsCache
+import com.smartrecipes.shared.domain.ai.RecipeAi
+import com.smartrecipes.shared.domain.ai.WeekNutrition
+import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
-import com.smartrecipes.shared.domain.usecase.shopping.SyncPlanShopping
 import com.smartrecipes.shared.domain.usecase.shopping.EnsureShoppingList
+import com.smartrecipes.shared.domain.usecase.shopping.SyncPlanShopping
 import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -54,7 +60,10 @@ class PlanningViewModel @Inject constructor(
     private val observeLibrary: ObserveLibrary,
     private val store: WeekPlanStore,
     private val ensureShoppingList: EnsureShoppingList,
-    private val syncPlanShopping: SyncPlanShopping
+    private val syncPlanShopping: SyncPlanShopping,
+    private val nutritionCache: AiResultsCache,
+    private val recipeAi: RecipeAi,
+    aiMode: AiMode
 ) : ViewModel() {
 
     private val monday = MutableStateFlow(WeekPlan.mondayOf(LocalDate.now()))
@@ -74,6 +83,48 @@ class PlanningViewModel @Inject constructor(
                 followsShopping = plan.followsShopping(week)
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanningUiState())
+
+    private val estimating = MutableStateFlow(false)
+
+    /** « Nutrition de la semaine » : estimations connues des repas prévus, par personne. */
+    val nutrition: StateFlow<WeekNutritionUi> =
+        combine(state, nutritionCache.version, aiMode.heavyAiTask, estimating) { s, _, heavy, busy ->
+            val recipes = plannedRecipes(s)
+            WeekNutritionUi(
+                nutrition = WeekNutrition.of(recipes.map(nutritionCache::nutrition)),
+                missing = recipes.distinctBy { it.id }.count { nutritionCache.nutrition(it) == null },
+                estimating = busy,
+                heavyAi = heavy
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeekNutritionUi())
+
+    /** Estime par l'IA la nutrition des recettes prévues qui ne l'ont pas encore (une à une). */
+    fun estimateNutrition() {
+        if (estimating.value) return
+        val todo = plannedRecipes(state.value)
+            .distinctBy { it.id }
+            .filter { nutritionCache.nutrition(it) == null }
+        if (todo.isEmpty()) return
+        estimating.value = true
+        viewModelScope.launch {
+            try {
+                for (recipe in todo) {
+                    val estimate = try {
+                        recipeAi.nutrition(recipe)
+                    } catch (e: ImportException) {
+                        ui.update { it.copy(message = AiMessages.of(e.importError)) }
+                        break
+                    }
+                    nutritionCache.put(recipe, estimate)
+                }
+            } finally {
+                estimating.value = false
+            }
+        }
+    }
+
+    private fun plannedRecipes(s: PlanningUiState): List<Recipe> =
+        s.days.flatMap { day -> day.meals.mapNotNull { it.recipe } }
 
     fun previousWeek() = monday.update { it.minusWeeks(1) }
 

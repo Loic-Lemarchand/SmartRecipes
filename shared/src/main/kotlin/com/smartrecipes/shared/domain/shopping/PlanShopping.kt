@@ -76,7 +76,11 @@ object PlanShopping {
             when {
                 line != null && lineBase != null && lineBase + delta <= EPSILON -> delete += line.id
                 line != null && lineBase != null -> {
-                    val (quantity, unit) = ShoppingListMerger.display(k.substringAfter('|'), lineBase + delta, line.unit)
+                    val (quantity, unit) = ShoppingListMerger.display(
+                        k.substringAfter('|'),
+                        lineBase + delta,
+                        line.unit
+                    )
                     save += line.copy(
                         quantity = quantity,
                         unit = unit,

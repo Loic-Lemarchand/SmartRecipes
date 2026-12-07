@@ -32,6 +32,22 @@ class ShoppingGroupingTest {
     }
 
     @Test
+    fun `ordre de mon magasin - rayons dans l ordre choisi, rayons oublies a la fin`() {
+        val items = listOf(item("lait", Aisle.DAIRY), item("tomate", Aisle.PRODUCE), item("riz", Aisle.GROCERY))
+        val (sections, _) = groupByAisle(items, listOf(Aisle.GROCERY, Aisle.DAIRY))
+        assertEquals(listOf(Aisle.GROCERY, Aisle.DAIRY, Aisle.PRODUCE), sections.map { it.aisle })
+    }
+
+    @Test
+    fun `deplacer un rayon d une place, sans sortir de la liste`() {
+        val order = Aisle.entries.toList()
+        assertEquals(Aisle.DAIRY, AisleOrder.move(order, Aisle.DAIRY, -1)[1])
+        assertEquals(order, AisleOrder.move(order, Aisle.PRODUCE, -1))
+        assertEquals(order, AisleOrder.move(order, Aisle.OTHER, 1))
+        assertEquals(Aisle.entries.toList(), AisleOrder.complete(listOf(Aisle.PRODUCE, Aisle.PRODUCE)))
+    }
+
+    @Test
     fun `les articles coches sortent de leur rayon`() {
         val (sections, checked) = groupByAisle(
             listOf(item("lait", Aisle.DAIRY, checked = true), item("beurre", Aisle.DAIRY))

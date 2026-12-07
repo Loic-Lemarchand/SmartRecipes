@@ -31,4 +31,9 @@
     <string name="guest_title">You’re using Mijote without an account</string>
     <string name="guest_detail">Everything works on this phone. A free account adds sync with your other devices and your watch, publishing to the community, and more AI each day (20 instead of 5). Your recipes come with you.</string>
     <string name="guest_create">Create an account</string>
+    <!-- My household: diets and allergies (2026-12-07) -->
+    <string name="account_section_household">My household</string>
+    <string name="household_diets">Diets and allergies</string>
+    <string name="household_diets_none">None: all recipes are shown</string>
+    <string name="household_diets_note">The library can hide recipes with an ingredient that doesn’t fit. This is based on the ingredients as written: with an allergy, always check the recipe.</string>
 </resources>

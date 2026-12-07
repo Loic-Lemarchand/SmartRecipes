@@ -73,6 +73,7 @@ fun PlanningScreen(
     viewModel: PlanningViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val nutrition by viewModel.nutrition.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var pickingFor by remember { mutableStateOf<LocalDate?>(null) }
     var picked by remember { mutableStateOf(emptySet<RecipeId>()) }
@@ -153,6 +154,9 @@ fun PlanningScreen(
                     onRemove = { viewModel.remove(day.date, it) },
                     onServings = { id, servings -> viewModel.setServings(day.date, id, servings) }
                 )
+            }
+            if (state.mealCount > 0) {
+                item(key = "nutrition") { WeekNutritionCard(nutrition, onEstimate = viewModel::estimateNutrition) }
             }
         }
     }

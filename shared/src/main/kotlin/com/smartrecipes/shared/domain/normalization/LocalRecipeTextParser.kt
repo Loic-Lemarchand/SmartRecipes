@@ -250,7 +250,7 @@ object LocalRecipeTextParser {
             sourceName = null,
             imageUrl = null,
             language = language,
-            tags = (d.tags + quickTag(d, language)).distinct(),
+            tags = (d.tags + quickTag(d, language) + autoTags(d, language)).distinct(),
             ingredients = d.ingredients,
             steps = steps.map { ParsedStep(it, timerSeconds = null) },
             confidence = CONFIDENCE
@@ -599,6 +599,16 @@ object LocalRecipeTextParser {
     }
 
     /** « rapide » pour une recette française de 30 min au plus (même règle que le serveur, `_shared/tags.ts`). */
+    /** Type de plat et ingrédients principaux déduits sans IA (vocabulaire français). */
+    private fun autoTags(d: Draft, language: String?): List<String> = if (language == "fr") {
+        AutoTags.derive(
+            d.title?.let(::cleanTitle),
+            d.ingredients.map { it.name }
+        )
+    } else {
+        emptyList()
+    }
+
     private fun quickTag(d: Draft, language: String?): List<String> {
         val total = d.total ?: if (d.prep != null || d.cook != null) (d.prep ?: 0) + (d.cook ?: 0) else null
         return if (language == "fr" && total != null && total in 1..QUICK_MINUTES) listOf("rapide") else emptyList()

@@ -43,4 +43,21 @@
         <item quantity="other">Shopping list up to date · %d recipes</item>
     </plurals>
     <string name="planning_list_updated">Shopping list updated</string>
+    <!-- Weekly nutrition (2026-12-07) -->
+    <string name="week_nutrition_title">Nutrition this week</string>
+    <string name="week_nutrition_total">%1$d kcal per person · %2$d of %3$d meals estimated</string>
+    <string name="week_nutrition_protein">Protein</string>
+    <string name="week_nutrition_carbs">Carbs</string>
+    <string name="week_nutrition_fat">Fat</string>
+    <string name="week_nutrition_reference">%1$s (guideline %2$s)</string>
+    <string name="week_nutrition_low">a bit low</string>
+    <string name="week_nutrition_ok">within guidelines</string>
+    <string name="week_nutrition_high">a bit high</string>
+    <string name="week_nutrition_note">Fibre: %1$d g. AI estimate, per person, for the planned meals only. A guide, not advice.</string>
+    <string name="week_nutrition_estimating">Estimating…</string>
+    <string name="week_nutrition_needs_ai">Turn on advanced AI in Account to estimate nutrition.</string>
+    <plurals name="week_nutrition_estimate">
+        <item quantity="one">Estimate %d recipe</item>
+        <item quantity="other">Estimate %d recipes</item>
+    </plurals>
 </resources>

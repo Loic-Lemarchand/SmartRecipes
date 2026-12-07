@@ -44,4 +44,22 @@
         <item quantity="other">Liste de courses à jour · %d recettes</item>
     </plurals>
     <string name="planning_list_updated">Liste de courses mise à jour</string>
+    <!-- Nutrition de la semaine (2026-12-07) -->
+    <string name="week_nutrition_title">Nutrition de la semaine</string>
+    <string name="week_nutrition_total">%1$d kcal par personne · %2$d repas estimés sur %3$d</string>
+    <string name="week_nutrition_protein">Protéines</string>
+    <string name="week_nutrition_carbs">Glucides</string>
+    <string name="week_nutrition_fat">Lipides</string>
+    <string name="week_nutrition_reference">%1$s (repère %2$s)</string>
+    <string name="week_nutrition_low">un peu bas</string>
+    <string name="week_nutrition_ok">dans les repères</string>
+    <string name="week_nutrition_high">un peu haut</string>
+    <string name="week_nutrition_note">Fibres : %1$d g. Estimation par l’IA, par personne et pour les repas prévus, à titre indicatif.</string>
+    <string name="week_nutrition_estimating">Estimation en cours…</string>
+    <string name="week_nutrition_needs_ai">Activez l’IA avancée dans Compte pour estimer la nutrition.</string>
+    <plurals name="week_nutrition_estimate">
+        <item quantity="one">Estimer %d recette</item>
+        <item quantity="many">Estimer %d recettes</item>
+        <item quantity="other">Estimer %d recettes</item>
+    </plurals>
 </resources>

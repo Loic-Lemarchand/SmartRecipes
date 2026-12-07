@@ -31,4 +31,9 @@
     <string name="guest_title">Vous utilisez Mijote sans compte</string>
     <string name="guest_detail">Tout fonctionne sur ce téléphone. Un compte gratuit ajoute la synchronisation avec vos autres appareils et la montre, la publication dans la communauté et plus d’IA chaque jour (20 au lieu de 5). Vos recettes vous suivent.</string>
     <string name="guest_create">Créer un compte</string>
+    <!-- Mon foyer : régimes et allergies (2026-12-07) -->
+    <string name="account_section_household">Mon foyer</string>
+    <string name="household_diets">Régimes et allergies</string>
+    <string name="household_diets_none">Aucun : toutes les recettes s’affichent</string>
+    <string name="household_diets_note">La bibliothèque peut masquer les recettes dont un ingrédient ne convient pas. Ce tri se fait d’après les ingrédients écrits : en cas d’allergie, vérifiez toujours la recette.</string>
 </resources>

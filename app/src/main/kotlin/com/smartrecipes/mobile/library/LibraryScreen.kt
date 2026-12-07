@@ -113,6 +113,8 @@ fun LibraryScreen(
     val brand = SmartRecipesTheme.brand
     val snackbar = remember { SnackbarHostState() }
     val selecting = selection.selecting
+    // « Ce soir ? » : seulement en simple consultation (ni sélection, ni recherche, ni filtre).
+    val browsing = !selecting && searchText.isBlank() && state.selectedTags.isEmpty()
     val context = LocalContext.current
     val importLabel = stringResource(R.string.import_recipe)
     val visibleIds = state.recipes.map { it.id }
@@ -232,12 +234,26 @@ fun LibraryScreen(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 TagFilterRow(
                     state = state,
+                    onHousehold = viewModel::toggleHousehold,
                     onToggle = viewModel::toggleTag,
                     onClear = viewModel::clearTags,
                     onOpenAll = { filtersOpen = true }
                 )
             }
-            if (!selecting && searchText.isBlank() && state.selectedTags.isEmpty() && cookAgain.isNotEmpty()) {
+            if (state.householdOnly && state.hiddenForHousehold > 0) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.library_household_hidden,
+                            state.hiddenForHousehold,
+                            state.hiddenForHousehold
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (browsing && cookAgain.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     CookAgainRow(suggestions = cookAgain, onOpen = onOpenRecipe)
                 }
@@ -413,6 +429,7 @@ private fun SearchField(query: String, onQueryChanged: (String) -> Unit) {
 @Composable
 private fun TagFilterRow(
     state: LibraryUiState,
+    onHousehold: () -> Unit,
     onToggle: (String) -> Unit,
     onClear: () -> Unit,
     onOpenAll: () -> Unit
@@ -421,6 +438,15 @@ private fun TagFilterRow(
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             TagChip(stringResource(R.string.select_all), selected = state.selectedTags.isEmpty(), onClick = onClear)
+        }
+        if (state.householdDiets.isNotEmpty()) {
+            item {
+                TagChip(
+                    stringResource(R.string.library_household),
+                    selected = state.householdOnly,
+                    onClick = onHousehold
+                )
+            }
         }
         items(ordered, key = { it.tag }) { (tag, _) ->
             TagChip(tag, selected = state.isSelected(tag), onClick = { onToggle(tag) })

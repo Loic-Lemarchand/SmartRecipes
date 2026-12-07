@@ -63,15 +63,19 @@ import com.smartrecipes.mobile.ui.components.SectionLabel
 import com.smartrecipes.shared.config.FeatureFlags
 import com.smartrecipes.shared.domain.community.CommunityException
 import com.smartrecipes.shared.domain.community.CommunityRepository
+import com.smartrecipes.shared.domain.model.DietFlag
 import com.smartrecipes.shared.domain.repository.AuthRepository
+import com.smartrecipes.shared.domain.repository.PreferencesRepository
 import com.smartrecipes.shared.domain.repository.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.jan.supabase.auth.Auth
+import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -94,8 +98,23 @@ class AccountViewModel @Inject constructor(
     private val community: CommunityRepository,
     private val aiMode: AiMode,
     private val accountPrompt: AccountPrompt,
-    private val blockedAuthors: BlockedAuthors
+    private val blockedAuthors: BlockedAuthors,
+    private val preferences: PreferencesRepository
 ) : ViewModel() {
+
+    /** Régimes et allergies du foyer (filtre « Pour mon foyer » de la bibliothèque), suivis avec le compte. */
+    val householdDiets: StateFlow<Set<DietFlag>> = preferences.observePreferences()
+        .map { it.dietFlags }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    fun setHouseholdDiets(diets: Set<DietFlag>) {
+        viewModelScope.launch {
+            val current = preferences.observePreferences().first()
+            if (current.dietFlags != diets) {
+                preferences.update(current.copy(dietFlags = diets, updatedAt = Instant.now()))
+            }
+        }
+    }
 
     /** Auteurs masqués dans la communauté (réaffichables ici). */
     val blockedCount: StateFlow<Int> = blockedAuthors.blocked
@@ -191,6 +210,7 @@ fun AccountScreen(
     val pseudo by viewModel.pseudo.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val blockedCount by viewModel.blockedCount.collectAsStateWithLifecycle()
+    val householdDiets by viewModel.householdDiets.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -243,45 +263,48 @@ fun AccountScreen(
 
             // Communauté coupée : seule l'entrée « Administration » reste (signalements de l'IA).
             if (FeatureFlags.COMMUNITY_IN_APP || isAdmin) {
-            SectionLabel(stringResource(R.string.account_section_community))
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column {
-                    if (FeatureFlags.COMMUNITY_IN_APP) {
-                        AccountRow(
-                            Icons.Rounded.AlternateEmail,
-                            stringResource(R.string.account_pseudo),
-                            if (pseudo.isBlank()) stringResource(R.string.account_pseudo_none) else "@$pseudo",
-                            onClick = { viewModel.editPseudo(true) }
-                        )
-                    }
-                    if (FeatureFlags.COMMUNITY_IN_APP && blockedCount > 0) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        AccountRow(
-                            Icons.Outlined.Block,
-                            stringResource(R.string.blocked_authors),
-                            stringResource(R.string.blocked_authors_detail, blockedCount),
-                            onClick = viewModel::unblockAll,
-                            showChevron = false
-                        )
-                    }
-                    if (isAdmin) {
+                SectionLabel(stringResource(R.string.account_section_community))
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column {
                         if (FeatureFlags.COMMUNITY_IN_APP) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            AccountRow(
+                                Icons.Rounded.AlternateEmail,
+                                stringResource(R.string.account_pseudo),
+                                if (pseudo.isBlank()) stringResource(R.string.account_pseudo_none) else "@$pseudo",
+                                onClick = { viewModel.editPseudo(true) }
+                            )
                         }
-                        AccountRow(
-                            Icons.Outlined.Shield,
-                            stringResource(R.string.account_admin),
-                            stringResource(R.string.account_admin_detail),
-                            onClick = onOpenAdmin
-                        )
+                        if (FeatureFlags.COMMUNITY_IN_APP && blockedCount > 0) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            AccountRow(
+                                Icons.Outlined.Block,
+                                stringResource(R.string.blocked_authors),
+                                stringResource(R.string.blocked_authors_detail, blockedCount),
+                                onClick = viewModel::unblockAll,
+                                showChevron = false
+                            )
+                        }
+                        if (isAdmin) {
+                            if (FeatureFlags.COMMUNITY_IN_APP) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
+                            AccountRow(
+                                Icons.Outlined.Shield,
+                                stringResource(R.string.account_admin),
+                                stringResource(R.string.account_admin_detail),
+                                onClick = onOpenAdmin
+                            )
+                        }
                     }
                 }
             }
-            }
+
+            SectionLabel(stringResource(R.string.account_section_household))
+            HouseholdDietsCard(diets = householdDiets, onChange = viewModel::setHouseholdDiets)
 
             SectionLabel(stringResource(R.string.account_section_ai))
             Surface(
