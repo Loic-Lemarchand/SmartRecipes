@@ -52,6 +52,38 @@
                     android:scheme="wear" />
             </intent-filter>
         </service>
+        <!-- Tuile « Cuisine en cours » (tâche 47). -->
+        <service
+            android:name=".cooking.CookingTileService"
+            android:description="@string/watch_tile_description"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="@string/watch_tile_name"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_launcher" />
+        </service>
+        <!-- Complication « Minuteur Mijote » (texte court), mise à jour à la demande. -->
+        <service
+            android:name=".cooking.TimerComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="@string/watch_complication_name"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="0" />
+        </service>
         <!-- Minuteurs de cuisine : garde la montre éveillée jusqu'à l'alarme. -->
         <service
             android:name=".cooking.WatchTimerService"

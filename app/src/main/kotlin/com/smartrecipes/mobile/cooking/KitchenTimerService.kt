@@ -195,6 +195,10 @@ class KitchenTimerService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+            // Écran verrouillé et « Live Update » d'Android 16 (2026-12-07) : le décompte reste
+            // visible sans déverrouiller ; étape et titre de la recette n'ont rien de sensible.
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setRequestPromotedOngoing(true)
         if (timer == null) return builder.setContentTitle(getString(R.string.timers)).build()
 
         val stepLabel = getString(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber)
@@ -204,11 +208,12 @@ class KitchenTimerService : Service() {
         if (others > 0) builder.setSubText(resources.getQuantityString(R.plurals.timer_others, others, others))
         when {
             timer.finished(now) -> builder.setContentText(getString(R.string.timer_finished_short))
+                .setShortCriticalText(getString(R.string.timer_done))
             timer.running -> builder.setUsesChronometer(true).setChronometerCountDown(true)
                 .setWhen(timer.endsAtMillis!!).setShowWhen(true).setContentText(getString(R.string.timer_running))
             else -> builder.setContentText(
                 getString(R.string.timer_paused_with, TimerMath.formatClock(timer.remainingSeconds(now)))
-            )
+            ).setShortCriticalText(TimerMath.formatClock(timer.remainingSeconds(now)))
         }
         if (!timer.finished(now)) {
             builder.addAction(

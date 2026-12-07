@@ -64,6 +64,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,6 +76,7 @@ import com.smartrecipes.mobile.community.PseudoDialog
 import com.smartrecipes.mobile.community.photoCredit
 import com.smartrecipes.mobile.cooking.CookingPanel
 import com.smartrecipes.mobile.cooking.KitchenControlsViewModel
+import com.smartrecipes.mobile.cooking.rememberTimerStarter
 import com.smartrecipes.mobile.files.DeleteRecipeDialog
 import com.smartrecipes.mobile.files.ExportSheet
 import com.smartrecipes.mobile.files.RecipeFileActionsViewModel
@@ -95,6 +98,8 @@ import com.smartrecipes.shared.domain.model.Ingredient
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.UnitSystem
 import com.smartrecipes.shared.domain.normalization.QuantityFormatter
+import com.smartrecipes.shared.domain.normalization.TimerDetector
+import com.smartrecipes.shared.kitchen.TimerMath
 
 private enum class DetailTab { INGREDIENTS, STEPS }
 
@@ -172,6 +177,7 @@ fun RecipeDetailScreen(
     }
 
     var tab by rememberSaveable { mutableStateOf(DetailTab.INGREDIENTS) }
+    val requestTimer = rememberTimerStarter { step, seconds -> controls.startTimer(r, step, seconds) }
     var servings by rememberSaveable(r.id) { mutableIntStateOf(r.servings ?: 0) }
     val checked = remember(r.id) { List(r.ingredients.size) { false }.toMutableStateList() }
 
@@ -272,7 +278,14 @@ fun RecipeDetailScreen(
                         )
                     }
                     DetailTab.STEPS -> itemsIndexed(r.steps, key = { _, step -> step.id.toString() }) { index, step ->
-                        StepRow(number = index + 1, text = step.text, timerSeconds = step.timerSeconds)
+                        // Durée enregistrée, sinon lue dans le texte (« cuire 20 min ») ; la toucher lance le minuteur.
+                        val seconds = step.timerSeconds ?: TimerDetector.detect(step.text)
+                        StepRow(
+                            number = index + 1,
+                            text = step.text,
+                            timerSeconds = seconds,
+                            onStartTimer = { requestTimer(index, it) }
+                        )
                     }
                 }
                 if (tab == DetailTab.INGREDIENTS && r.ingredients.isNotEmpty()) {
@@ -640,7 +653,7 @@ private fun IngredientRow(
 }
 
 @Composable
-private fun StepRow(number: Int, text: String, timerSeconds: Int?) {
+private fun StepRow(number: Int, text: String, timerSeconds: Int?, onStartTimer: (Int) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -662,11 +675,14 @@ private fun StepRow(number: Int, text: String, timerSeconds: Int?) {
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text, style = MaterialTheme.typography.bodyLarge)
-            timerSeconds?.let {
+            timerSeconds?.takeIf { it > 0 }?.let {
+                val label = stringResource(R.string.timer_start_with, TimerMath.formatClock(it))
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .clickable(onClickLabel = label) { onStartTimer(it) }
+                        .semantics { contentDescription = label }
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically

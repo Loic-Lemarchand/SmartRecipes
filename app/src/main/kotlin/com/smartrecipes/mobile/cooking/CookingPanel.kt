@@ -177,7 +177,7 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
 
 /** Démarre un minuteur, après avoir demandé une fois la permission des notifications (alarme). */
 @Composable
-private fun rememberTimerStarter(start: (step: Int, seconds: Int) -> Unit): (Int, Int) -> Unit {
+internal fun rememberTimerStarter(start: (step: Int, seconds: Int) -> Unit): (Int, Int) -> Unit {
     val context = LocalContext.current
     var pending by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {

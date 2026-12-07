@@ -60,4 +60,14 @@
     <string name="watch_channel_cooking">Cooking in progress</string>
     <string name="watch_phone_unreachable">Phone unreachable</string>
     <string name="watch_device_default">Wear OS watch</string>
+    <!-- Tile and complication (2026-12-07, task 47) -->
+    <string name="watch_tile_name">Cooking now</string>
+    <string name="watch_tile_idle">Nothing cooking</string>
+    <string name="watch_tile_open">Tap to open Mijote</string>
+    <string name="watch_tile_minutes">%1$d min</string>
+    <string name="watch_tile_seconds">%1$d s</string>
+    <string name="watch_tile_paused">Paused · %1$s</string>
+    <string name="watch_tile_done">Done!</string>
+    <string name="watch_tile_description">The recipe being cooked, the step and the timer</string>
+    <string name="watch_complication_name">Mijote timer</string>
 </resources>

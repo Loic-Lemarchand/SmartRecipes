@@ -60,4 +60,14 @@
     <string name="watch_channel_cooking">Cuisine en cours</string>
     <string name="watch_phone_unreachable">Téléphone injoignable</string>
     <string name="watch_device_default">Montre Wear OS</string>
+    <!-- Tuile et complication (2026-12-07, tâche 47) -->
+    <string name="watch_tile_name">Cuisine en cours</string>
+    <string name="watch_tile_idle">Rien en cuisson</string>
+    <string name="watch_tile_open">Touchez pour ouvrir Mijote</string>
+    <string name="watch_tile_minutes">%1$d min</string>
+    <string name="watch_tile_seconds">%1$d s</string>
+    <string name="watch_tile_paused">En pause · %1$s</string>
+    <string name="watch_tile_done">Terminé !</string>
+    <string name="watch_tile_description">La recette en cours, l’étape et le minuteur</string>
+    <string name="watch_complication_name">Minuteur Mijote</string>
 </resources>

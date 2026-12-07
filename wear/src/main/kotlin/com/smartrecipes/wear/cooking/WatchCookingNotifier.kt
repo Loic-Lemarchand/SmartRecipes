@@ -23,6 +23,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -47,6 +48,12 @@ class WatchCookingNotifier @Inject constructor(
 
     fun start() {
         if (!started.compareAndSet(false, true)) return
+        // Tuile « Cuisine en cours » et complication du minuteur : redessinées à chaque changement.
+        scope.launch {
+            kitchen.state.map { it.session to it.timers }
+                .distinctUntilChanged()
+                .collect { CookingGlanceUpdates.request(context) }
+        }
         scope.launch {
             combine(kitchen.state, appVisible) { state, visible -> state.session to visible }
                 .distinctUntilChanged()
