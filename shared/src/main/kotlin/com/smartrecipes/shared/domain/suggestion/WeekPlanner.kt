@@ -36,7 +36,8 @@ object WeekPlanner {
 
     private const val RECENT_DAYS = 14L
     private const val FRIDGE_WEIGHT = 2.0
-    private const val SAME_MAIN_PENALTY = 1.5
+    // Plus fort qu'un favori : la variété passe avant (deux poulets de suite seulement faute d'autre plat).
+    private const val SAME_MAIN_PENALTY = 3.0
 
     fun propose(
         library: List<Recipe>,

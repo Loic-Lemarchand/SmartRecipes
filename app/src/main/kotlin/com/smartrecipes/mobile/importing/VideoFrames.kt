@@ -1,6 +1,7 @@
 package com.smartrecipes.mobile.importing
 
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 /**
  * Recette depuis une vidéo partagée (2026-12-07, #1 de l'étude), sur le téléphone : quelques images
@@ -21,7 +22,7 @@ object VideoFrames {
         if (count == 1) return listOf(durationMs / 2)
         val first = durationMs * START
         val step = durationMs * (END - START) / (count - 1)
-        return (0 until count).map { (first + it * step).toLong() }.distinct()
+        return (0 until count).map { (first + it * step).roundToLong() }.distinct()
     }
 
     /**
