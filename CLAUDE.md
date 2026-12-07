@@ -73,18 +73,16 @@ SDK in `/opt/android-sdk` (command-line tools from dl.google.com, then `platform
 and retry. Code, unit tests, Deno tests, commits and pushes work. Device tests and deploys happen on
 the owner's PC.
 
-## Open items (2026-12-07)
+## Open items (updated 2026-12-07, evening)
 
-- **Start with `docs/passation-2026-12-07.md`**: the handover from the cloud session (getting the
-  `-9e9k4z` branch on the PC, deploying `parse-recipe` with YouTube support, generating the price file,
-  what to check on the phone and watch, household sharing not started).
-
-- To check on the phone: analysis that keeps going after the app is closed (foreground service, type
-  `dataSync`: declare it in the Play Console before publishing), "Améliorer avec l'IA" now replaces the
-  title, "Ajouter aux courses" on the recipe page, long press on a shopping item.
-- Done 2026-12-07: signing in with another account without signing out now pushes the previous
-  account's queue with its own session, vaults what is left and wipes its local copy
-  (`AuthRepositoryImpl.fromGuest`, `AccountSwitchPolicy`). Still to check on the phone.
-- Not yet covered by the UI journeys: publishing and reviewing in the Communauté, the watch, an expired
-  session.
+- **Single to-do list: `.kiro/specs/smart-recipes/tasks.md`, block 23** ("Tout ce qui reste ouvert"). Any request
+  made in a conversation goes there too; [seul] = can be done without the owner, [propriétaire] = waits for the owner.
+  The night review (scheduled task `mijote-nuit-todolist`, 1h/3h/5h/7h) reads it and writes
+  `docs/rapport-nuit.md`.
+- Unchecked boxes in blocks 2 to 22 are mostly done but were never ticked: check the code before redoing one
+  (audit = task N1).
+- Done on the PC on 2026-12-07 (S33): `parse-recipe` v22 (YouTube) deployed, price file generated (112/148),
+  account switch wipe, duplicate shopping lists merged, per-ingredient prices, partial total, "my prices vs
+  the average" setting, Docker Desktop installed (first launch and terms: owner).
+- `docs/passation-2026-12-07.md` is the cloud-to-PC handover; its §2 and §4 are now done or moved to block 23.
 - A test recipe "Gâteau au yaourt de Mamie" is still in the owner's library (ask before deleting).

@@ -25,6 +25,9 @@ propriétaire (Remote Control ou Claude Code lancé sur le PC). Lire aussi `CLAU
 
 ## 2. À faire en priorité (ce qui demandait le PC)
 
+> **État au 2026-12-07 au soir :** §2.1 fait (`parse-recipe` v22 en production), §2.2 fait (112 ingrédients
+> chiffrés sur 148 : Insee pour une partie, Open Prices pour le reste), §2.3 repris dans `tasks.md`, bloc 23, tâche P1.
+
 ### 2.1 Déployer `parse-recipe` (vidéos YouTube)
 
 - Code : `supabase/functions/parse-recipe/youtube.ts` (+ 6 lignes dans `index.ts`), tests
@@ -101,6 +104,9 @@ Origine de la liste des fonctionnalités : l'étude « discovery » publiée en 
 l'impact le plus fort vers l'inverse.
 
 ## 4. Encore ouvert (par ordre conseillé)
+
+> **État au 2026-12-07 au soir :** points 1 et 3 faits (S33) ; tout le reste est recopié dans `tasks.md`,
+> bloc 23, qui fait foi désormais.
 
 1. Déployer `parse-recipe` (§2.1) et générer les prix (§2.2).
 2. **S28 Partage du foyer** (#4 de l'étude) : pas commencé. Migrations en production (foyer, membres,
