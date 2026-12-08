@@ -5,7 +5,11 @@
     <string name="block_author_detail">Ses recettes n’apparaîtront plus dans la communauté sur ce téléphone. Vous pourrez les réafficher dans les Réglages.</string>
     <string name="block_author_confirm">Masquer</string>
     <string name="blocked_authors">Auteurs masqués</string>
-    <string name="blocked_authors_detail">%1$d masqué(s) · toucher pour les réafficher</string>
+    <plurals name="blocked_authors_detail">
+        <item quantity="one">%1$d masqué · toucher pour le réafficher</item>
+        <item quantity="many">%1$d masqués · toucher pour les réafficher</item>
+        <item quantity="other">%1$d masqués · toucher pour les réafficher</item>
+    </plurals>
     <string name="photo_credit">Photo : %1$s (%2$s)</string>
     <string name="photo_credit_unknown">auteur inconnu</string>
     <string name="ai_illustration_label">Illustration générée par l’IA</string>

@@ -2,6 +2,7 @@
 <resources>
     <plurals name="import_images_skipped">
         <item quantity="one">%1$d images au plus : %2$d ignorée.</item>
+        <item quantity="many">%1$d images au plus : %2$d ignorées.</item>
         <item quantity="other">%1$d images au plus : %2$d ignorées.</item>
     </plurals>
     <string name="import_image_unreadable">Une image n’a pas pu être lue.</string>

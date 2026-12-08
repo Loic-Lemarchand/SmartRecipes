@@ -2,6 +2,7 @@
 <resources>
     <plurals name="library_deleted">
         <item quantity="one">%d recette supprimée.</item>
+        <item quantity="many">%d recettes supprimées.</item>
         <item quantity="other">%d recettes supprimées.</item>
     </plurals>
     <string name="library_export_max">Exportez au plus %1$d recettes à la fois.</string>
@@ -19,6 +20,7 @@
     <string name="selection_hint">Touchez des recettes</string>
     <plurals name="selection_count">
         <item quantity="one">%d sélectionnée</item>
+        <item quantity="many">%d sélectionnées</item>
         <item quantity="other">%d sélectionnées</item>
     </plurals>
     <string name="select_none">Aucune</string>
@@ -27,6 +29,7 @@
     <string name="export">Exporter</string>
     <plurals name="delete_recipes_title">
         <item quantity="one">Supprimer %d recette ?</item>
+        <item quantity="many">Supprimer ces %d recettes ?</item>
         <item quantity="other">Supprimer ces %d recettes ?</item>
     </plurals>
     <string name="delete_recipes_detail">Elles disparaissent de votre bibliothèque sur tous vos appareils. Ce qui a été publié dans la Communauté y reste.</string>
@@ -44,6 +47,7 @@
     <string name="library_no_results_detail">Essayez un autre mot ou retirez une étiquette.</string>
     <plurals name="recipes_count">
         <item quantity="one">%d recette</item>
+        <item quantity="many">%d recettes</item>
         <item quantity="other">%d recettes</item>
     </plurals>
     <string name="select">Sélectionner</string>
@@ -58,10 +62,12 @@
     <string name="sort_by">Trier par</string>
     <plurals name="show_recipes">
         <item quantity="one">Voir %d recette</item>
+        <item quantity="many">Voir %d recettes</item>
         <item quantity="other">Voir %d recettes</item>
     </plurals>
     <plurals name="untagged_recipes">
         <item quantity="one">%d recette sans étiquette</item>
+        <item quantity="many">%d recettes sans étiquette</item>
         <item quantity="other">%d recettes sans étiquette</item>
     </plurals>
     <string name="tag_action">Étiqueter</string>

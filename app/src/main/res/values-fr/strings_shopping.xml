@@ -14,6 +14,7 @@
     <string name="shopping_tidy_unavailable">Rangement indisponible pour le moment : la liste reste telle quelle.</string>
     <plurals name="shopping_duplicates">
         <item quantity="one">%d doublon regroupé</item>
+        <item quantity="many">%d doublons regroupés</item>
         <item quantity="other">%d doublons regroupés</item>
     </plurals>
     <string name="shopping_tidied_merged">Liste rangée : %1$s.</string>
@@ -21,6 +22,7 @@
     <string name="shopping_already_tidy">La liste est déjà rangée.</string>
     <plurals name="shopping_added">
         <item quantity="one">%d article ajouté</item>
+        <item quantity="many">%d articles ajoutés</item>
         <item quantity="other">%d articles ajoutés</item>
     </plurals>
     <string name="shopping_added_to_list">%1$s à la liste.</string>
@@ -33,11 +35,13 @@
     <string name="shopping_pick_recipes">Choisissez des recettes</string>
     <plurals name="shopping_add_n_recipes">
         <item quantity="one">Ajouter %d recette</item>
+        <item quantity="many">Ajouter %d recettes</item>
         <item quantity="other">Ajouter %d recettes</item>
     </plurals>
     <string name="shopping_nothing_to_buy">Rien à acheter</string>
     <plurals name="shopping_to_buy">
         <item quantity="one">%d article à acheter</item>
+        <item quantity="many">%d articles à acheter</item>
         <item quantity="other">%d articles à acheter</item>
     </plurals>
     <string name="shopping_title">Courses</string>

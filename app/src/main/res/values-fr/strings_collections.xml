@@ -7,6 +7,7 @@
     <string name="collections_count_zero">Aucune collection</string>
     <plurals name="collections_count">
         <item quantity="one">%d collection</item>
+        <item quantity="many">%d collections</item>
         <item quantity="other">%d collections</item>
     </plurals>
     <string name="recipes_count_zero">Aucune recette</string>
@@ -30,6 +31,7 @@
     <string name="planning_add_to_week">Ajoutez des recettes à la semaine</string>
     <plurals name="planning_create_list">
         <item quantity="one">Créer la liste de courses · %d recette</item>
+        <item quantity="many">Créer la liste de courses · %d recettes</item>
         <item quantity="other">Créer la liste de courses · %d recettes</item>
     </plurals>
     <string name="planning_this_week">Revenir à cette semaine</string>
@@ -69,6 +71,11 @@
     <string name="cookbook_ingredients">Ingrédients</string>
     <string name="cookbook_steps">Préparation</string>
     <string name="cookbook_minutes">%1$d min</string>
+    <plurals name="planning_servings_short">
+        <item quantity="one">%d pers.</item>
+        <item quantity="many">%d pers.</item>
+        <item quantity="other">%d pers.</item>
+    </plurals>
     <plurals name="cookbook_servings">
         <item quantity="one">%d personne</item>
         <item quantity="many">%d personnes</item>

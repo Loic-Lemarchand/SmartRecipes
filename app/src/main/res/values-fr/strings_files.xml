@@ -2,6 +2,7 @@
 <resources>
     <plurals name="share_text">
         <item quantity="one">%d recette pour toi ! Ouvre le fichier avec l’application Mijote pour l’ajouter.</item>
+        <item quantity="many">%d recettes pour toi ! Ouvre le fichier avec l’application Mijote pour les ajouter.</item>
         <item quantity="other">%d recettes pour toi ! Ouvre le fichier avec l’application Mijote pour les ajouter.</item>
     </plurals>
     <string name="file_not_recipes">Ce fichier n’est pas un fichier de recettes Mijote.</string>
@@ -23,24 +24,29 @@
     <string name="received_already">Déjà dans vos recettes</string>
     <plurals name="ingredients_n">
         <item quantity="one">%d ingrédient</item>
+        <item quantity="many">%d ingrédients</item>
         <item quantity="other">%d ingrédients</item>
     </plurals>
     <plurals name="steps_n">
         <item quantity="one">%d étape</item>
+        <item quantity="many">%d étapes</item>
         <item quantity="other">%d étapes</item>
     </plurals>
     <plurals name="received_added">
         <item quantity="one">%d recette ajoutée</item>
+        <item quantity="many">%d recettes ajoutées</item>
         <item quantity="other">%d recettes ajoutées</item>
     </plurals>
     <string name="received_see">Voir mes recettes</string>
     <plurals name="export_ready">
         <item quantity="one">%d recette prête à partager</item>
+        <item quantity="many">%d recettes prêtes à partager</item>
         <item quantity="other">%d recettes prêtes à partager</item>
     </plurals>
     <string name="export_detail">Le fichier reste privé : il n’est pas publié. La personne qui le reçoit l’ouvre avec Mijote pour ajouter les recettes, avec leurs photos, à sa bibliothèque.</string>
     <plurals name="export_missing_photos">
         <item quantity="one">%d photo n’a pas pu être ajoutée (hors ligne ?).</item>
+        <item quantity="many">%d photos n’ont pas pu être ajoutées (hors ligne ?).</item>
         <item quantity="other">%d photos n’ont pas pu être ajoutées (hors ligne ?).</item>
     </plurals>
     <string name="share_dots">Partager…</string>

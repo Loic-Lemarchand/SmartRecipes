@@ -23,6 +23,7 @@
     <string name="ai_tags">Étiquettes</string>
     <plurals name="ai_nutrition_per_person">
         <item quantity="one">Par personne (estimation pour %d pers.)</item>
+        <item quantity="many">Par personne (estimation pour %d pers.)</item>
         <item quantity="other">Par personne (estimation pour %d pers.)</item>
     </plurals>
     <string name="ai_kcal">kcal</string>
@@ -46,6 +47,7 @@
     <string name="ai_tags_none">Aucune étiquette à ajouter.</string>
     <plurals name="ai_tags_added">
         <item quantity="one">%d étiquette ajoutée par l’IA.</item>
+        <item quantity="many">%d étiquettes ajoutées par l’IA.</item>
         <item quantity="other">%d étiquettes ajoutées par l’IA.</item>
     </plurals>
     <string name="detail_no_ingredients">Aucun ingrédient pour l’instant.</string>
@@ -59,6 +61,7 @@
     <string name="detail_resume_step">Reprendre · étape %1$d/%2$d</string>
     <plurals name="detail_cooked_times">
         <item quantity="one">cuisinée %d fois</item>
+        <item quantity="many">cuisinée %d fois</item>
         <item quantity="other">cuisinée %d fois</item>
     </plurals>
     <string name="detail_tab_ingredients">Ingrédients</string>
@@ -67,6 +70,7 @@
     <string name="detail_more_servings">Plus de personnes</string>
     <plurals name="servings_short">
         <item quantity="one">%d pers.</item>
+        <item quantity="many">%d pers.</item>
         <item quantity="other">%d pers.</item>
     </plurals>
     <!-- Analyse locale des imports gratuits (2026-11-09) -->

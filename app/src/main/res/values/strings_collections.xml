@@ -71,6 +71,11 @@
         <item quantity="one">%d person</item>
         <item quantity="other">%d people</item>
     </plurals>
+    <!-- Portions d'un repas du planning, en libellé court -->
+    <plurals name="planning_servings_short">
+        <item quantity="one">%d serving</item>
+        <item quantity="other">%d servings</item>
+    </plurals>
     <!-- Suggest the week (2026-12-07) -->
     <string name="planning_propose">Suggest the week</string>
     <string name="planning_undo">Undo</string>

@@ -4,16 +4,19 @@
     <string name="fridge_scan_nothing_new">Rien de nouveau : tout était déjà dans la liste.</string>
     <plurals name="fridge_scan_added">
         <item quantity="one">%d aliment ajouté. Retirez ou corrigez ce qui ne va pas.</item>
+        <item quantity="many">%d aliments ajoutés. Retirez ou corrigez ce qui ne va pas.</item>
         <item quantity="other">%d aliments ajoutés. Retirez ou corrigez ce qui ne va pas.</item>
     </plurals>
     <plurals name="fridge_scan_added_short">
         <item quantity="one">%d aliment ajouté</item>
+        <item quantity="many">%d aliments ajoutés</item>
         <item quantity="other">%d aliments ajoutés</item>
     </plurals>
     <string name="fridge_scan_added_check">%1$s, %2$d à vérifier (en pointillés).</string>
     <string name="fridge_generating">La recette est en cuisson : elle arrivera dans votre bibliothèque.</string>
     <plurals name="shopping_items_added">
         <item quantity="one">%d article ajouté aux courses</item>
+        <item quantity="many">%d articles ajoutés aux courses</item>
         <item quantity="other">%d articles ajoutés aux courses</item>
     </plurals>
     <string name="fridge_scan_none_photo">Aucun aliment reconnu sur la photo.</string>
@@ -46,6 +49,7 @@
     <string name="fridge_invent">Inventer</string>
     <plurals name="fridge_matched">
         <item quantity="one">%1$d ingrédient sur %2$d</item>
+        <item quantity="many">%1$d ingrédients sur %2$d</item>
         <item quantity="other">%1$d ingrédients sur %2$d</item>
     </plurals>
     <string name="fridge_have_all">Vous avez tout !</string>

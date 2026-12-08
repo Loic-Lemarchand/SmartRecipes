@@ -24,18 +24,22 @@
     <string name="community_quota_reached_until">Limite atteinte · prochaine publication %1$s</string>
     <plurals name="community_quota_day">
         <item quantity="one">%d publication restante sur 24 h</item>
+        <item quantity="many">%d publications restantes sur 24 h</item>
         <item quantity="other">%d publications restantes sur 24 h</item>
     </plurals>
     <plurals name="community_quota_week">
         <item quantity="one">%d publication restante sur 7 jours</item>
+        <item quantity="many">%d publications restantes sur 7 jours</item>
         <item quantity="other">%d publications restantes sur 7 jours</item>
     </plurals>
     <plurals name="community_quota_left">
         <item quantity="one">%d publication restante</item>
+        <item quantity="many">%d publications restantes</item>
         <item quantity="other">%d publications restantes</item>
     </plurals>
     <plurals name="community_quota_hours">
         <item quantity="one">%1$d publication restante sur %2$d h</item>
+        <item quantity="many">%1$d publications restantes sur %2$d h</item>
         <item quantity="other">%1$d publications restantes sur %2$d h</item>
     </plurals>
     <string name="community_status_hidden">Masquée après un signalement</string>
@@ -58,6 +62,7 @@
     <string name="community_published_sent">Publication envoyée.</string>
     <plurals name="community_approvals">
         <item quantity="one">%1$d/%2$d avis favorable</item>
+        <item quantity="many">%1$d/%2$d avis favorables</item>
         <item quantity="other">%1$d/%2$d avis favorables</item>
     </plurals>
     <string name="moment_today">aujourd’hui à %1$s</string>
@@ -79,6 +84,7 @@
     <string name="community_badge_unverified">Non vérifiée</string>
     <plurals name="community_variants">
         <item quantity="one">%d variante</item>
+        <item quantity="many">%d variantes</item>
         <item quantity="other">%d variantes</item>
     </plurals>
     <string name="servings">Personnes</string>
@@ -129,6 +135,7 @@
     <string name="public_your_rating">Votre note</string>
     <plurals name="public_stars">
         <item quantity="one">%d étoile</item>
+        <item quantity="many">%d étoiles</item>
         <item quantity="other">%d étoiles</item>
     </plurals>
     <string name="report_copyright">Droits d’auteur (copie d’un livre, d’un site…)</string>
@@ -149,6 +156,7 @@
     <string name="skip">Passer</string>
     <plurals name="review_done">
         <item quantity="one">%d relue · merci !</item>
+        <item quantity="many">%d relues · merci !</item>
         <item quantity="other">%d relues · merci !</item>
     </plurals>
     <string name="review_help">Aidez à vérifier 3 recettes</string>
@@ -157,10 +165,12 @@
     <string name="review_dish_version">Plat « %1$s » · version %2$d</string>
     <plurals name="review_positive">
         <item quantity="one">%d avis favorable</item>
+        <item quantity="many">%d avis favorables</item>
         <item quantity="other">%d avis favorables</item>
     </plurals>
     <plurals name="review_negative">
         <item quantity="one">%d défavorable</item>
+        <item quantity="many">%d défavorables</item>
         <item quantity="other">%d défavorables</item>
     </plurals>
     <string name="review_what_wrong">Qu’est-ce qui ne va pas ?</string>
@@ -175,6 +185,7 @@
     <string name="admin_empty_detail">Aucun signalement ouvert ni recette masquée.</string>
     <plurals name="admin_open_reports">
         <item quantity="one">%d signalement ouvert</item>
+        <item quantity="many">%d signalements ouverts</item>
         <item quantity="other">%d signalements ouverts</item>
     </plurals>
     <string name="admin_no_open_reports">Aucun signalement ouvert</string>

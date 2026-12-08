@@ -33,6 +33,7 @@
     <string name="picker_empty">Aucune recette dans la bibliothèque pour l’instant.</string>
     <plurals name="servings_long">
         <item quantity="one">%d personne</item>
+        <item quantity="many">%d personnes</item>
         <item quantity="other">%d personnes</item>
     </plurals>
     <string name="notif_watch_sign_in">Connexion de la montre</string>

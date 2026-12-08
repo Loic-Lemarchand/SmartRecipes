@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -312,7 +313,7 @@ fun AccountScreen(
                             AccountRow(
                                 Icons.Outlined.Block,
                                 stringResource(R.string.blocked_authors),
-                                stringResource(R.string.blocked_authors_detail, blockedCount),
+                                pluralStringResource(R.plurals.blocked_authors_detail, blockedCount, blockedCount),
                                 onClick = viewModel::unblockAll,
                                 showChevron = false
                             )

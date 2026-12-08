@@ -20,14 +20,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -53,8 +52,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.EmptyState
+import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
+import com.smartrecipes.mobile.ui.components.SecondaryButton
+import com.smartrecipes.mobile.ui.components.SectionLabel
 import com.smartrecipes.shared.domain.household.Household
 import com.smartrecipes.shared.domain.household.HouseholdKind
 import com.smartrecipes.shared.domain.household.HouseholdMember
@@ -124,10 +126,12 @@ fun HouseholdsScreen(
                             stringResource(R.string.household_family_none),
                             style = MaterialTheme.typography.bodyMedium
                         )
-                        Button(
+                        PrimaryButton(
+                            stringResource(R.string.household_family_create),
                             onClick = { dialog = HouseholdDialog.Create(HouseholdKind.FAMILY) },
-                            enabled = !state.busy
-                        ) { Text(stringResource(R.string.household_family_create)) }
+                            enabled = !state.busy,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 } else {
                     HouseholdCard(
@@ -151,14 +155,19 @@ fun HouseholdsScreen(
                 )
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton(
+                        stringResource(R.string.household_group_create),
                         onClick = { dialog = HouseholdDialog.Create(HouseholdKind.GROUP) },
-                        enabled = !state.busy
-                    ) { Text(stringResource(R.string.household_group_create)) }
-                    OutlinedButton(onClick = { dialog = HouseholdDialog.Join }, enabled = !state.busy) {
-                        Text(stringResource(R.string.household_join))
-                    }
+                        enabled = !state.busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    SecondaryButton(
+                        stringResource(R.string.household_join),
+                        onClick = { dialog = HouseholdDialog.Join },
+                        enabled = !state.busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
             if (state.busy) {
@@ -248,7 +257,7 @@ private fun HouseholdMember.label(): String = if (isMe) {
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+    SectionLabel(text, Modifier.padding(top = 14.dp, bottom = 2.dp))
 }
 
 @Composable
@@ -296,14 +305,18 @@ private fun HouseholdCard(
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            onOpen?.let { open ->
-                Button(onClick = open) { Text(stringResource(R.string.group_recipes)) }
-            }
-            OutlinedButton(onClick = onInvite, enabled = !busy) { Text(stringResource(R.string.household_invite)) }
-            TextButton(onClick = onLeave, enabled = !busy) {
-                Text(stringResource(R.string.household_leave), color = MaterialTheme.colorScheme.error)
-            }
+        // Boutons empilés : côte à côte, ils étaient écrasés sur un téléphone ordinaire.
+        onOpen?.let { open ->
+            PrimaryButton(stringResource(R.string.group_recipes), onClick = open, modifier = Modifier.fillMaxWidth())
+        }
+        SecondaryButton(
+            stringResource(R.string.household_invite),
+            onClick = onInvite,
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth()
+        )
+        TextButton(onClick = onLeave, enabled = !busy) {
+            Text(stringResource(R.string.household_leave), color = MaterialTheme.colorScheme.error)
         }
     }
 }
@@ -467,9 +480,13 @@ fun GroupScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     item {
-                        Button(onClick = { picking = true }, enabled = !state.busy) {
-                            Text(stringResource(R.string.group_share_recipe))
-                        }
+                        PrimaryButton(
+                            stringResource(R.string.group_share_recipe),
+                            onClick = { picking = true },
+                            enabled = !state.busy,
+                            icon = Icons.Rounded.Add,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                     if (recipes.isEmpty()) {
                         item {
@@ -599,13 +616,12 @@ fun SharedRecipeScreen(
                         }
                     }
                     item {
-                        Button(
+                        PrimaryButton(
+                            stringResource(R.string.shared_recipe_copy),
                             onClick = viewModel::copy,
-                            enabled = !state.copying,
-                            modifier = Modifier.padding(vertical = 8.dp)
-                        ) {
-                            Text(stringResource(R.string.shared_recipe_copy))
-                        }
+                            loading = state.copying,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                        )
                     }
                     item { SectionTitle(stringResource(R.string.shared_recipe_ingredients)) }
                     items(recipe.ingredients, key = { it.id }) { ing ->

@@ -283,7 +283,10 @@ private fun MealRow(
             IconButton(onClick = { onServings(meal.meal.id, servings - 1) }, modifier = Modifier.size(32.dp)) {
                 Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.detail_fewer_servings))
             }
-            Text("${meal.meal.servings} p.", style = MaterialTheme.typography.labelLarge)
+            Text(
+                pluralStringResource(R.plurals.planning_servings_short, meal.meal.servings, meal.meal.servings),
+                style = MaterialTheme.typography.labelLarge
+            )
             IconButton(onClick = { onServings(meal.meal.id, servings + 1) }, modifier = Modifier.size(32.dp)) {
                 Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.detail_more_servings))
             }

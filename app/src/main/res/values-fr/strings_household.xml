@@ -5,7 +5,7 @@
     <string name="account_required_households">Créez un compte pour partager avec votre famille ou un groupe.</string>
 
     <string name="household_title">Famille et groupes</string>
-    <string name="household_intro">Gratuit. Votre famille partage la liste de courses et le planning des repas. Un groupe partage des recettes, rien d\'autre.</string>
+    <string name="household_intro">Gratuit. Votre famille partage la liste de courses et le planning des repas. Un groupe partage des recettes, rien d’autre.</string>
     <string name="household_family_section">Ma famille</string>
     <string name="household_groups_section">Mes groupes</string>
     <string name="household_family_none">Créez votre famille, puis invitez les vôtres avec un code. Votre liste de courses et votre planning deviennent communs.</string>
@@ -26,21 +26,21 @@
     <string name="household_invite_title">Inviter dans « %1$s »</string>
     <string name="household_invite_detail">Ce code sert à une seule personne et reste valable 7 jours.</string>
     <string name="household_invite_share">Partager</string>
-    <string name="household_invite_message_family">Rejoins ma famille « %1$s » sur Mijote pour partager la liste de courses et le planning. Dans l\'appli : Réglages › Famille et groupes › Rejoindre avec un code, puis saisis %2$s. Ou ouvre ce lien sur ton téléphone : %3$s</string>
-    <string name="household_invite_message_group">Rejoins mon groupe « %1$s » sur Mijote pour partager nos recettes. Dans l\'appli : Réglages › Famille et groupes › Rejoindre avec un code, puis saisis %2$s. Ou ouvre ce lien sur ton téléphone : %3$s</string>
+    <string name="household_invite_message_family">Rejoins ma famille « %1$s » sur Mijote pour partager la liste de courses et le planning. Dans l’appli : Réglages › Famille et groupes › Rejoindre avec un code, puis saisis %2$s. Ou ouvre ce lien sur ton téléphone : %3$s</string>
+    <string name="household_invite_message_group">Rejoins mon groupe « %1$s » sur Mijote pour partager nos recettes. Dans l’appli : Réglages › Famille et groupes › Rejoindre avec un code, puis saisis %2$s. Ou ouvre ce lien sur ton téléphone : %3$s</string>
     <string name="household_join">Rejoindre avec un code</string>
     <string name="household_join_detail">Saisissez le code reçu (8 caractères).</string>
-    <string name="household_code">Code d\'invitation</string>
+    <string name="household_code">Code d’invitation</string>
     <string name="household_join_confirm">Rejoindre</string>
     <string name="household_join_link">Rejoindre avec le code %1$s ?</string>
     <string name="household_joined_family">Vous avez rejoint la famille. La liste et le planning arrivent.</string>
     <string name="household_joined_group">Vous avez rejoint le groupe.</string>
-    <string name="household_join_invalid">Ce code n\'existe pas. Vérifiez-le ou demandez-en un nouveau.</string>
+    <string name="household_join_invalid">Ce code n’existe pas. Vérifiez-le ou demandez-en un nouveau.</string>
     <string name="household_join_expired">Ce code a expiré. Demandez-en un nouveau.</string>
     <string name="household_join_used">Ce code a déjà servi. Demandez-en un nouveau.</string>
     <string name="household_join_full">Complet : 6 personnes par famille, 20 par groupe.</string>
     <string name="household_join_already_member">Vous en faites déjà partie.</string>
-    <string name="household_join_already_in_family">Vous avez déjà une famille. Quittez-la d\'abord.</string>
+    <string name="household_join_already_in_family">Vous avez déjà une famille. Quittez-la d’abord.</string>
     <string name="household_join_too_many">Trop de codes essayés. Réessayez dans une heure.</string>
     <string name="household_leave">Quitter</string>
     <string name="household_leave_family_title">Quitter la famille ?</string>
@@ -48,7 +48,7 @@
     <string name="household_leave_keep">Garder une copie</string>
     <string name="household_leave_empty">Repartir à vide</string>
     <string name="household_leave_group_title">Quitter le groupe ?</string>
-    <string name="household_leave_group_text">Les recettes que vous y avez partagées n\'y seront plus. Vos recettes restent les vôtres.</string>
+    <string name="household_leave_group_text">Les recettes que vous y avez partagées n’y seront plus. Vos recettes restent les vôtres.</string>
     <string name="household_left">Vous avez quitté « %1$s ».</string>
     <string name="household_remove">Retirer</string>
     <string name="household_remove_title">Retirer ce membre ?</string>
@@ -56,15 +56,15 @@
     <string name="household_error_network">Pas de connexion. Réessayez.</string>
     <string name="household_error_account">Il faut un compte pour partager.</string>
     <string name="household_error_not_owner">Seul le responsable peut faire cela.</string>
-    <string name="household_error_not_member">Vous n\'en faites plus partie.</string>
-    <string name="household_error_too_many_invitations">Trop de codes en attente. Attendez qu\'ils servent ou expirent.</string>
-    <string name="household_error_unknown">Ça n\'a pas marché. Réessayez.</string>
+    <string name="household_error_not_member">Vous n’en faites plus partie.</string>
+    <string name="household_error_too_many_invitations">Trop de codes en attente. Attendez qu’ils servent ou expirent.</string>
+    <string name="household_error_unknown">Ça n’a pas marché. Réessayez.</string>
 
     <string name="group_recipes">Recettes</string>
     <string name="group_share_recipe">Partager une de mes recettes</string>
     <string name="group_shared">Recette partagée avec le groupe.</string>
     <string name="group_unshare">Retirer du groupe</string>
-    <string name="group_empty">Aucune recette pour l\'instant</string>
+    <string name="group_empty">Aucune recette pour l’instant</string>
     <string name="group_empty_detail">Partagez une de vos recettes : les membres pourront la lire et la copier.</string>
     <string name="group_by">Par %1$s</string>
     <string name="group_by_me">Partagée par vous</string>

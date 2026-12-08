@@ -12,6 +12,7 @@
     <string name="assistant_close">Fermer l’assistant</string>
     <plurals name="cooking_timers">
         <item quantity="one">%d minuteur</item>
+        <item quantity="many">%d minuteurs</item>
         <item quantity="other">%d minuteurs</item>
     </plurals>
     <string name="timer_stop">Arrêter le minuteur</string>
@@ -38,6 +39,7 @@
     <string name="timers">Minuteurs</string>
     <plurals name="timer_others">
         <item quantity="one">+%d autre minuteur</item>
+        <item quantity="many">+%d autres minuteurs</item>
         <item quantity="other">+%d autres minuteurs</item>
     </plurals>
     <string name="timer_finished_short">Terminé !</string>
