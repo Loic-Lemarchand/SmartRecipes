@@ -445,7 +445,14 @@ fun SmartRecipesNavHost(
                     RecipeDetailScreen(
                         onBack = { navController.popBackStack() },
                         onEdit = { id -> navController.navigate(Routes.edit(id)) },
-                        onOpenCommunityRecipe = { id -> navController.navigate(Routes.communityRecipe(id)) }
+                        onOpenCommunityRecipe = { id -> navController.navigate(Routes.communityRecipe(id)) },
+                        onShowLibraryTag = {
+                            // Retour à la bibliothèque, qui filtre sur l'étiquette demandée.
+                            if (!navController.popBackStack(Routes.LIBRARY, inclusive = false)) {
+                                navController.navigate(Routes.LIBRARY) { launchSingleTop = true }
+                            }
+                        },
+                        onOpenCollection = { id -> navController.navigate(Routes.collection(id)) }
                     )
                 }
 

@@ -21,8 +21,8 @@ import com.smartrecipes.shared.domain.repository.RecipeRepository
 import com.smartrecipes.shared.domain.repository.UserStateRepository
 import com.smartrecipes.shared.domain.suggestion.CookAgain
 import com.smartrecipes.shared.domain.suggestion.CookAgainSuggestion
-import com.smartrecipes.shared.domain.usecase.collection.AddRecipeToCollection
 import com.smartrecipes.shared.domain.usecase.collection.CreateCollection
+import com.smartrecipes.shared.domain.usecase.collection.CreateCollectionWithRecipes
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -146,8 +147,8 @@ class LibraryViewModel @Inject constructor(
     private val prefs: LibraryPrefs,
     userStates: UserStateRepository,
     preferences: PreferencesRepository,
-    private val createCollection: CreateCollection,
-    private val addToCollection: AddRecipeToCollection
+    private val createWithRecipes: CreateCollectionWithRecipes,
+    tagRequest: LibraryTagRequest
 ) : ViewModel() {
 
     private val _createdCollection = MutableStateFlow<CreatedCollection?>(null)
@@ -164,8 +165,7 @@ class LibraryViewModel @Inject constructor(
         val ids = state.value.recipes.map { it.id }
         if (ids.isEmpty()) return
         viewModelScope.launch {
-            val collection = createCollection(name, emoji = null) ?: return@launch
-            ids.forEach { addToCollection(collection.id, it) }
+            val collection = createWithRecipes(name, ids) ?: return@launch
             _createdCollection.value = CreatedCollection(collection.id.toString(), collection.name, ids.size)
         }
     }
@@ -198,6 +198,16 @@ class LibraryViewModel @Inject constructor(
      */
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
+
+    init {
+        // Étiquette touchée sur la fiche d'une recette : la bibliothèque n'affiche plus qu'elle.
+        viewModelScope.launch {
+            tagRequest.tag.filterNotNull().collect { tag ->
+                settings.update { it.copy(selectedTags = setOf(TagVocabulary.key(tag))) }
+                tagRequest.consume()
+            }
+        }
+    }
 
     /**
      * Bibliothèque préparée une fois par changement (texte de recherche sans accents, étiquettes),

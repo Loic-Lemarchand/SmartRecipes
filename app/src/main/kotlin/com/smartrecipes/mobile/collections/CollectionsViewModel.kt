@@ -12,7 +12,7 @@ import com.smartrecipes.shared.domain.model.RecipeCollection
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.normalization.TagVocabulary
 import com.smartrecipes.shared.domain.usecase.collection.AddRecipeToCollection
-import com.smartrecipes.shared.domain.usecase.collection.CreateCollection
+import com.smartrecipes.shared.domain.usecase.collection.CreateCollectionWithRecipes
 import com.smartrecipes.shared.domain.usecase.collection.DeleteCollection
 import com.smartrecipes.shared.domain.usecase.collection.ObserveCollectionMemberships
 import com.smartrecipes.shared.domain.usecase.collection.ObserveCollections
@@ -67,10 +67,14 @@ class CollectionsViewModel @Inject constructor(
     observeCollections: ObserveCollections,
     observeMemberships: ObserveCollectionMemberships,
     observeLibrary: ObserveLibrary,
-    private val createCollection: CreateCollection,
-    private val addToCollection: AddRecipeToCollection,
+    private val createWithRecipes: CreateCollectionWithRecipes,
     private val covers: CollectionCovers
 ) : ViewModel() {
+
+    private val _opened = MutableStateFlow<String?>(null)
+
+    /** Collection tout juste créée, ouverte par l'écran pour montrer ce qu'elle contient. */
+    val opened: StateFlow<String?> = _opened.asStateFlow()
 
     /** Bibliothèque vue par le dernier calcul de [state]. */
     private var recipesNow: List<Recipe> = emptyList()
@@ -91,10 +95,13 @@ class CollectionsViewModel @Inject constructor(
     fun create(name: String, tag: String? = null) {
         val library = recipesNow
         viewModelScope.launch {
-            val collection = createCollection(name, emoji = null) ?: return@launch
-            tag ?: return@launch
-            library.filter { TagVocabulary.has(it.tags, tag) }.forEach { addToCollection(collection.id, it.id) }
+            val ids = tag?.let { t -> library.filter { TagVocabulary.has(it.tags, t) }.map { it.id } }.orEmpty()
+            _opened.value = createWithRecipes(name, ids)?.id?.toString()
         }
+    }
+
+    fun consumeOpened() {
+        _opened.value = null
     }
 }
 

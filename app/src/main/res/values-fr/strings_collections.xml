@@ -16,6 +16,8 @@
     <string name="name">Nom</string>
     <string name="collections_name_placeholder">Desserts, apéros…</string>
     <string name="collections_fill_with_tag">Remplir avec une étiquette (facultatif)</string>
+    <string name="tag_show_recipes">Voir ces recettes</string>
+    <string name="tag_create_collection">Créer la collection « %1$s »</string>
     <string name="more_options">Plus d’options</string>
     <string name="rename">Renommer</string>
     <string name="collections_delete">Supprimer la collection</string>

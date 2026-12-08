@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -82,6 +83,13 @@ fun CollectionsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var creating by rememberSaveable { mutableStateOf(false) }
+    val opened by viewModel.opened.collectAsStateWithLifecycle()
+    LaunchedEffect(opened) {
+        opened?.let { id ->
+            viewModel.consumeOpened()
+            onOpenCollection(id)
+        }
+    }
 
     Scaffold(modifier = modifier) { padding ->
         if (state.isEmpty) {

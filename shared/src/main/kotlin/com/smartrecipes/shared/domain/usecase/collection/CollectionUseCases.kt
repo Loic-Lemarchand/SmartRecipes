@@ -59,3 +59,19 @@ class RenameCollection(private val repository: CollectionRepository) {
 class DeleteCollection(private val repository: CollectionRepository) {
     suspend operator fun invoke(id: CollectionId) = repository.softDelete(id)
 }
+
+/**
+ * S32 : crée une collection et y range des recettes d'un coup (copie ponctuelle : depuis une
+ * étiquette ou le filtre de la bibliothèque). Null si la collection n'a pas pu être créée (nom vide,
+ * personne de connecté).
+ */
+class CreateCollectionWithRecipes(
+    private val createCollection: CreateCollection,
+    private val addRecipe: AddRecipeToCollection
+) {
+    suspend operator fun invoke(name: String, recipeIds: List<RecipeId>): RecipeCollection? {
+        val collection = createCollection(name, emoji = null) ?: return null
+        recipeIds.distinct().forEach { addRecipe(collection.id, it) }
+        return collection
+    }
+}

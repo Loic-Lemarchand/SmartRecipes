@@ -16,6 +16,7 @@ import com.smartrecipes.shared.domain.shopping.ShoppingListMerger
 import com.smartrecipes.shared.domain.shopping.ShoppingListTidier
 import com.smartrecipes.shared.domain.usecase.collection.AddRecipeToCollection
 import com.smartrecipes.shared.domain.usecase.collection.CreateCollection
+import com.smartrecipes.shared.domain.usecase.collection.CreateCollectionWithRecipes
 import com.smartrecipes.shared.domain.usecase.collection.DeleteCollection
 import com.smartrecipes.shared.domain.usecase.collection.ObserveCollectionMemberships
 import com.smartrecipes.shared.domain.usecase.collection.ObserveCollections
@@ -52,6 +53,9 @@ object FeatureUseCaseModule {
     @Provides fun provideObserveCollectionMemberships(repo: CollectionRepository) = ObserveCollectionMemberships(repo)
 
     @Provides fun provideCreateCollection(repo: CollectionRepository) = CreateCollection(repo)
+
+    @Provides fun provideCreateCollectionWithRecipes(repo: CollectionRepository) =
+        CreateCollectionWithRecipes(CreateCollection(repo), AddRecipeToCollection(repo))
 
     @Provides fun provideRenameCollection(repo: CollectionRepository) = RenameCollection(repo)
 

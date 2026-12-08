@@ -114,12 +114,34 @@ fun RecipeDetailScreen(
     onEdit: (String) -> Unit,
     modifier: Modifier = Modifier,
     onOpenCommunityRecipe: (String) -> Unit = {},
+    onShowLibraryTag: () -> Unit = {},
+    onOpenCollection: (String) -> Unit = {},
     viewModel: RecipeDetailViewModel = hiltViewModel(),
+    tagActions: TagActionsViewModel = hiltViewModel(),
     controls: KitchenControlsViewModel = hiltViewModel(),
     community: RecipeCommunityViewModel = hiltViewModel(),
     fileActions: RecipeFileActionsViewModel = hiltViewModel()
 ) {
     val fileState by fileActions.state.collectAsStateWithLifecycle()
+    val tagSheet by tagActions.sheet.collectAsStateWithLifecycle()
+    val openedCollection by tagActions.opened.collectAsStateWithLifecycle()
+    LaunchedEffect(openedCollection) {
+        openedCollection?.let { id ->
+            tagActions.consumeOpened()
+            onOpenCollection(id)
+        }
+    }
+    tagSheet?.let { sheet ->
+        TagActionsSheet(
+            sheet,
+            onShow = {
+                tagActions.showInLibrary()
+                onShowLibraryTag()
+            },
+            onCreate = tagActions::createCollection,
+            onDismiss = tagActions::dismiss
+        )
+    }
     LaunchedEffect(fileState.deleted) { if (fileState.deleted) onBack() }
     val communityState by community.state.collectAsStateWithLifecycle()
     val variants by community.variants.collectAsStateWithLifecycle()
@@ -236,7 +258,7 @@ fun RecipeDetailScreen(
                         }
                     }
                 }
-                item { Summary(r, modifier = Modifier.offset(y = (-28).dp)) }
+                item { Summary(r, modifier = Modifier.offset(y = (-28).dp), onTag = tagActions::open) }
                 if (analyzedLocally) {
                     item {
                         LocalAnalysisCard(
@@ -520,7 +542,7 @@ private fun CookingActions(
 }
 
 @Composable
-private fun Summary(r: Recipe, modifier: Modifier = Modifier) {
+private fun Summary(r: Recipe, modifier: Modifier = Modifier, onTag: (String) -> Unit = {}) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -542,7 +564,7 @@ private fun Summary(r: Recipe, modifier: Modifier = Modifier) {
                 )
             }
             Text(r.title, style = MaterialTheme.typography.headlineMedium)
-            TagsRow(r, modifier = Modifier.padding(top = 4.dp))
+            TagsRow(r, modifier = Modifier.padding(top = 4.dp), onTag = onTag)
         }
         val tiles = listOfNotNull(
             r.prepTimeMin?.let { stringResource(R.string.time_prep) to formatDuration(it) },

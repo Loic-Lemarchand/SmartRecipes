@@ -3,6 +3,7 @@ package com.smartrecipes.mobile.detail
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -61,10 +63,10 @@ fun dietLabel(flag: DietFlag): Int = when (flag) {
     DietFlag.PORK_FREE -> R.string.diet_pork_free
 }
 
-/** Étiquettes de la recette (les filtres de la bibliothèque), en puces. */
+/** Étiquettes de la recette (les filtres de la bibliothèque), en puces ; [onTag] : puce touchée. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TagsRow(recipe: Recipe, modifier: Modifier = Modifier) {
+fun TagsRow(recipe: Recipe, modifier: Modifier = Modifier, onTag: ((String) -> Unit)? = null) {
     if (recipe.tags.isEmpty()) return
     val colors = MaterialTheme.colorScheme
     FlowRow(
@@ -72,19 +74,23 @@ fun TagsRow(recipe: Recipe, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        recipe.tags.take(MAX_TAGS).forEach { Chip(it, colors.surfaceContainerHigh, colors.onSurfaceVariant) }
+        recipe.tags.take(MAX_TAGS).forEach { tag ->
+            Chip(tag, colors.surfaceContainerHigh, colors.onSurfaceVariant, onClick = onTag?.let { { it(tag) } })
+        }
     }
 }
 
 private const val MAX_TAGS = 12
 
 @Composable
-private fun Chip(text: String, background: Color, content: Color) {
+private fun Chip(text: String, background: Color, content: Color, onClick: (() -> Unit)? = null) {
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,
         color = content,
         modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .background(background, RoundedCornerShape(50))
             .padding(horizontal = 10.dp, vertical = 5.dp)
     )
