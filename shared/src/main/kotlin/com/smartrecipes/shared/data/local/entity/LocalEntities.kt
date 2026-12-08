@@ -31,7 +31,12 @@ data class PendingWriteEntity(
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     val attempts: Int = 0,
     @ColumnInfo(name = "next_attempt_at") val nextAttemptAt: Long = 0,
-    @ColumnInfo(name = "last_error") val lastError: String? = null
+    @ColumnInfo(name = "last_error") val lastError: String? = null,
+    /**
+     * Compte qui a fait l'écriture (S28) : un article de la liste de la famille garde l'`owner_id`
+     * du membre qui l'a ajouté. Null pour les écritures d'avant la version 4 (lu alors dans le JSON).
+     */
+    @ColumnInfo(name = "account_id") val accountId: String? = null
 )
 
 /**

@@ -8,7 +8,9 @@ data class ShoppingList(
     val ownerId: UserId,
     val name: String,
     val createdAt: Instant,
-    val updatedAt: Instant
+    val updatedAt: Instant,
+    /** Famille qui partage la liste (S28), sinon null. */
+    val householdId: java.util.UUID? = null
 )
 
 /**

@@ -72,7 +72,8 @@ interface ShoppingDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertList(list: ShoppingListEntity)
 
-    @Query("SELECT * FROM shopping_lists WHERE deleted_at IS NULL ORDER BY created_at ASC")
+    // S28 : la liste de la famille d'abord (écrans, widget et montre prennent la première).
+    @Query("SELECT * FROM shopping_lists WHERE deleted_at IS NULL ORDER BY household_id IS NULL, created_at ASC")
     fun observeLists(): Flow<List<ShoppingListEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -139,4 +140,8 @@ interface ProfileDao {
 
     @Query("SELECT * FROM profiles WHERE id = :id AND deleted_at IS NULL")
     suspend fun find(id: String): ProfileEntity?
+
+    /** Le sien et ceux des membres de ses cercles (S28). */
+    @Query("SELECT * FROM profiles WHERE deleted_at IS NULL")
+    fun observeAll(): Flow<List<ProfileEntity>>
 }

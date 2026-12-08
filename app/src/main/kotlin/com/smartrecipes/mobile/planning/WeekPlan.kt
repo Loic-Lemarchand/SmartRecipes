@@ -1,25 +1,23 @@
 package com.smartrecipes.mobile.planning
 
-import android.content.Context
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.shopping.PlanContribution
 import com.smartrecipes.shared.domain.shopping.RecipeSelection
-import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 import java.util.UUID
-import javax.inject.Inject
-import javax.inject.Singleton
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Un repas prévu : une recette et le nombre de personnes. */
 @Serializable
-data class PlannedMeal(val id: String, val recipeId: String, val servings: Int)
+data class PlannedMeal(
+    val id: String,
+    val recipeId: String,
+    val servings: Int,
+    /** Titre de la recette (S28 : un membre de la famille n'a pas forcément la recette). */
+    val title: String = ""
+)
 
 /**
  * Ce que le planning d'une semaine a mis dans la liste [listId] (voir [PlanContribution]) : clé
@@ -46,7 +44,7 @@ data class WeekPlan(
 
     fun add(day: LocalDate, recipe: Recipe, defaultServings: Int = DEFAULT_SERVINGS, servings: Int? = null): WeekPlan {
         val people = (servings ?: recipe.servings ?: defaultServings).coerceIn(1, MAX_SERVINGS)
-        val meal = PlannedMeal(UUID.randomUUID().toString(), recipe.id.toString(), people)
+        val meal = PlannedMeal(UUID.randomUUID().toString(), recipe.id.toString(), people, recipe.title)
         return put(day, meals(day) + meal)
     }
 
@@ -113,29 +111,5 @@ data class WeekPlan(
         fun mondayOf(day: LocalDate): LocalDate = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
         fun weekDays(monday: LocalDate): List<LocalDate> = (0L..6L).map(monday::plusDays)
-    }
-}
-
-/** Planning gardé sur l'appareil (JSON dans les préférences). */
-@Singleton
-class WeekPlanStore @Inject constructor(@ApplicationContext context: Context) {
-    private val prefs = context.getSharedPreferences("planning", Context.MODE_PRIVATE)
-    private val json = Json { ignoreUnknownKeys = true }
-
-    private val _plan = MutableStateFlow(load().pruned(LocalDate.now()))
-    val plan: StateFlow<WeekPlan> = _plan.asStateFlow()
-
-    fun update(transform: (WeekPlan) -> WeekPlan) {
-        val next = transform(_plan.value)
-        _plan.value = next
-        prefs.edit().putString(KEY, json.encodeToString(WeekPlan.serializer(), next)).apply()
-    }
-
-    private fun load(): WeekPlan = prefs.getString(KEY, null)
-        ?.let { runCatching { json.decodeFromString(WeekPlan.serializer(), it) }.getOrNull() }
-        ?: WeekPlan()
-
-    private companion object {
-        const val KEY = "plan"
     }
 }

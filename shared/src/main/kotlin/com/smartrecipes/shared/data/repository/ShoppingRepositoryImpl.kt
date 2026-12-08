@@ -14,6 +14,7 @@ import com.smartrecipes.shared.domain.model.ShoppingItemId
 import com.smartrecipes.shared.domain.model.ShoppingList
 import com.smartrecipes.shared.domain.model.ShoppingListId
 import com.smartrecipes.shared.domain.model.UnitCode
+import com.smartrecipes.shared.domain.normalization.IngredientNameNormalizer
 import com.smartrecipes.shared.domain.repository.ShoppingRepository
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
@@ -115,7 +116,8 @@ class ShoppingRepositoryImpl(
                 ownerId = UUID.fromString(it.ownerId),
                 name = it.name,
                 createdAt = TimeMapping.millisToInstant(it.createdAt),
-                updatedAt = TimeMapping.millisToInstant(it.updatedAt)
+                updatedAt = TimeMapping.millisToInstant(it.updatedAt),
+                householdId = it.householdId?.let(UUID::fromString)
             )
         }
     }
@@ -181,7 +183,7 @@ class ShoppingRepositoryImpl(
 
     private fun ShoppingItemEntity.toDomain() = ShoppingItem(
         id = UUID.fromString(id), listId = UUID.fromString(listId), ownerId = UUID.fromString(ownerId),
-        name = name, normalizedName = normalizedName, quantity = quantity,
+        name = name, normalizedName = IngredientNameNormalizer.repair(normalizedName), quantity = quantity,
         unit = unit?.let { runCatching { UnitCode.valueOf(it) }.getOrNull() },
         aisle = runCatching { Aisle.valueOf(aisle) }.getOrDefault(Aisle.OTHER),
         isChecked = isChecked, isManual = isManual, inPantry = inPantry, note = note,

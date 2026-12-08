@@ -65,6 +65,10 @@ import com.smartrecipes.mobile.devices.ConnectedDevicesScreen
 import com.smartrecipes.mobile.files.RecipeFileInbox
 import com.smartrecipes.mobile.files.RecipeFileScreen
 import com.smartrecipes.mobile.fridge.FridgeScreen
+import com.smartrecipes.mobile.household.GroupScreen
+import com.smartrecipes.mobile.household.HouseholdsScreen
+import com.smartrecipes.mobile.household.PendingJoin
+import com.smartrecipes.mobile.household.SharedRecipeScreen
 import com.smartrecipes.mobile.importing.ImportScreen
 import com.smartrecipes.mobile.importing.ValidationScreen
 import com.smartrecipes.mobile.kitchen.KitchenPopup
@@ -102,6 +106,9 @@ object Routes {
     const val COMMUNITY_REVIEW = "community/review"
     const val COMMUNITY_ADMIN = "community/admin"
     const val LEGAL = "legal/{page}"
+    const val HOUSEHOLDS = "households?code={code}"
+    const val GROUP = "group/{groupId}"
+    const val SHARED_RECIPE = "shared/{recipeId}"
     fun detail(recipeId: String) = "detail/$recipeId"
     fun batch(monday: String) = "planning/batch/$monday"
     fun legal(page: LegalPage) = "legal/${page.name}"
@@ -109,6 +116,9 @@ object Routes {
     fun edit(recipeId: String) = "edit/$recipeId"
     fun kitchen(jobId: String) = "kitchen/$jobId"
     fun communityRecipe(variantId: String) = "community/recipe/$variantId"
+    fun households(code: String? = null) = if (code == null) "households" else "households?code=$code"
+    fun group(groupId: String) = "group/$groupId"
+    fun sharedRecipe(recipeId: String) = "shared/$recipeId"
 }
 
 /** Onglets de la barre de navigation du bas. */
@@ -167,6 +177,17 @@ fun SmartRecipesNavHost(
     val openRecipe: (String) -> Unit = { id ->
         val shown = currentRoute == Routes.DETAIL && backStackEntry?.arguments?.getString("recipeId") == id
         if (!shown) navController.navigate(Routes.detail(id)) { launchSingleTop = true }
+    }
+
+    // Lien d'invitation (S28) : ouvrir « Famille et groupes » avec le code à confirmer.
+    val joinCode by PendingJoin.code.collectAsStateWithLifecycle()
+    LaunchedEffect(joinCode, guest) {
+        val code = joinCode ?: return@LaunchedEffect
+        if (guest == null) return@LaunchedEffect
+        PendingJoin.consume()
+        if (accountPrompt.requireAccount(R.string.account_required_households)) {
+            navController.navigate(Routes.households(code)) { launchSingleTop = true }
+        }
     }
 
     // Notification touchée (recette prête, minuteur) : ouvrir la fiche, et le panneau si la
@@ -259,7 +280,8 @@ fun SmartRecipesNavHost(
                         onBack = { navController.popBackStack() },
                         onOpenRecipe = { id -> navController.navigate(Routes.detail(id)) },
                         onListCreated = { navController.popBackStack() },
-                        onOpenBatch = { monday -> navController.navigate(Routes.batch(monday)) }
+                        onOpenBatch = { monday -> navController.navigate(Routes.batch(monday)) },
+                        onOpenShared = { id -> navController.navigate(Routes.sharedRecipe(id)) }
                     )
                 }
 
@@ -275,6 +297,11 @@ fun SmartRecipesNavHost(
                         onOpenDevices = {
                             if (accountPrompt.requireAccount(R.string.account_required_watch)) {
                                 navController.navigate(Routes.DEVICES)
+                            }
+                        },
+                        onOpenHouseholds = {
+                            if (accountPrompt.requireAccount(R.string.account_required_households)) {
+                                navController.navigate(Routes.households())
                             }
                         },
                         onOpenAdmin = { navController.navigate(Routes.COMMUNITY_ADMIN) },
@@ -318,6 +345,44 @@ fun SmartRecipesNavHost(
                     AdminScreen(
                         onBack = { navController.popBackStack() },
                         onOpenRecipe = { id -> navController.navigate(Routes.communityRecipe(id)) }
+                    )
+                }
+
+                composable(
+                    route = Routes.HOUSEHOLDS,
+                    arguments = listOf(
+                        navArgument("code") {
+                            type = NavType.StringType
+                            nullable = true
+                        }
+                    )
+                ) {
+                    HouseholdsScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenGroup = { id -> navController.navigate(Routes.group(id.toString())) }
+                    )
+                }
+
+                composable(
+                    route = Routes.GROUP,
+                    arguments = listOf(navArgument("groupId") { type = NavType.StringType })
+                ) {
+                    GroupScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenRecipe = { id -> navController.navigate(Routes.sharedRecipe(id.toString())) }
+                    )
+                }
+
+                composable(
+                    route = Routes.SHARED_RECIPE,
+                    arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
+                ) {
+                    SharedRecipeScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenCopy = { id ->
+                            navController.popBackStack()
+                            openRecipe(id.toString())
+                        }
                     )
                 }
 

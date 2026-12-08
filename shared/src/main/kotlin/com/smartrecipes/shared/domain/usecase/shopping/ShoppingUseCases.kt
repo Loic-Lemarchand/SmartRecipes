@@ -49,12 +49,17 @@ class ObserveShoppingItems(private val repository: ShoppingRepository) {
  * supprime ses articles (cascade) ; si la suppression arrivait avant le déplacement (file fusionnée
  * avec la création d'une liste pas encore envoyée), un article simplement déplacé resterait supprimé.
  * Un échec de fusion n'empêche jamais de renvoyer la liste (revue du 2026-12-07 : plantage).
+ *
+ * Famille (S28) : la liste de la famille passe devant ; une liste perso (celle d'avant d'avoir rejoint)
+ * y est recopiée sous le nom de son auteur, qui peut écrire dans la liste commune.
  */
 class EnsureShoppingList(private val repository: ShoppingRepository) {
     suspend operator fun invoke(): ShoppingList? {
         val lists = repository.observeLists().first()
-        val main = lists.firstOrNull() ?: return repository.createList(DEFAULT_NAME)
-        lists.drop(1).forEach { extra ->
+        // S28 : en famille, LA liste est celle de la famille ; on ne la fusionne ni ne la supprime jamais.
+        val main = lists.firstOrNull { it.householdId != null } ?: lists.firstOrNull()
+            ?: return repository.createList(DEFAULT_NAME)
+        lists.filter { it.id != main.id && it.householdId == null }.forEach { extra ->
             try {
                 val items = repository.observeItems(extra.id).first()
                 repository.saveItems(items.map { it.copy(id = UUID.randomUUID(), listId = main.id) })

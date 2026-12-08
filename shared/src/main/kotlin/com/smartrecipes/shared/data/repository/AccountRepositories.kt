@@ -139,7 +139,11 @@ class ProfileRepositoryImpl(
     private val json: Json = Json { encodeDefaults = true }
 ) : ProfileRepository {
 
-    override fun observeProfile(): Flow<Profile?> = dao.observe().map { it?.toDomain() }
+    /** Le sien : les profils des membres de sa famille ou de ses groupes sont aussi dans la table (S28). */
+    override fun observeProfile(): Flow<Profile?> = dao.observeAll().map { rows ->
+        val me = currentUser.currentUserId()?.toString()
+        rows.firstOrNull { it.id == me }?.toDomain()
+    }
 
     override suspend fun updateUsername(username: String) {
         val ownerId = currentUser.currentUserId() ?: return

@@ -184,6 +184,21 @@ class SyncPlanShoppingTest {
         assertEquals(listOf(manuel), repo.named("farine"))
     }
 
+    @Test
+    fun `cle du planning enregistree avant la correction des mots invariables, rien n est double`() = runTest {
+        val repo = FakeShoppingRepository()
+        val list = repo.createList("Ma liste")
+        val sync = SyncPlanShopping(repo, merger)
+        val poelee = recipe("Poêlée", servings = 2, ingredient("champignons de Paris", 200.0, UnitCode.G))
+        val plan = listOf(RecipeSelection(poelee, 2))
+        val first = sync(list, PlanContribution(), plan)
+        // Clé telle qu'enregistrée par une version antérieure (« paris » coupé en « pari »).
+        val legacy = first.copy(amounts = first.amounts.mapKeys { it.key.replace("paris", "pari") })
+        sync(list, legacy, plan)
+
+        assertEquals(200.0, repo.named("champignon de paris").single().quantity!!, 1e-6)
+    }
+
     private fun ingredient(name: String, quantity: Double?, unit: UnitCode?) = Ingredient(
         id = UUID.randomUUID(), position = 0, group = null, quantity = quantity,
         quantityMax = null, unit = unit, name = name, note = null, originalText = null,

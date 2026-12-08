@@ -7,7 +7,9 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.smartrecipes.shared.data.local.dao.CollectionDao
 import com.smartrecipes.shared.data.local.dao.CookEventDao
+import com.smartrecipes.shared.data.local.dao.HouseholdDao
 import com.smartrecipes.shared.data.local.dao.ImportJobDao
+import com.smartrecipes.shared.data.local.dao.MealPlanDao
 import com.smartrecipes.shared.data.local.dao.PendingWriteDao
 import com.smartrecipes.shared.data.local.dao.PreferencesDao
 import com.smartrecipes.shared.data.local.dao.ProfileDao
@@ -20,8 +22,12 @@ import com.smartrecipes.shared.data.local.entity.CollectionEntity
 import com.smartrecipes.shared.data.local.entity.CollectionRecipeEntity
 import com.smartrecipes.shared.data.local.entity.CookEventEntity
 import com.smartrecipes.shared.data.local.entity.DeviceSessionEntity
+import com.smartrecipes.shared.data.local.entity.HouseholdEntity
+import com.smartrecipes.shared.data.local.entity.HouseholdMemberEntity
 import com.smartrecipes.shared.data.local.entity.ImportJobEntity
 import com.smartrecipes.shared.data.local.entity.IngredientEntity
+import com.smartrecipes.shared.data.local.entity.MealPlanEntryEntity
+import com.smartrecipes.shared.data.local.entity.MealPlanWeekEntity
 import com.smartrecipes.shared.data.local.entity.PendingUploadEntity
 import com.smartrecipes.shared.data.local.entity.PendingWriteEntity
 import com.smartrecipes.shared.data.local.entity.ProfileEntity
@@ -37,7 +43,8 @@ import com.smartrecipes.shared.data.local.entity.UserPreferencesEntity
 import com.smartrecipes.shared.data.local.entity.UserRecipeStateEntity
 
 /**
- * Base locale unique (téléphone et montre), design §7.1. Version 3 ([MIGRATION_1_2], [MIGRATION_2_3]), schéma exporté
+ * Base locale unique (téléphone et montre), design §7.1. Version 4 ([MIGRATION_1_2], [MIGRATION_2_3],
+ * [MIGRATION_3_4]), schéma exporté
  * (`exportSchema = true`) vers `shared/schemas/`. Aucune entité synchronisée ne déclare de
  * `@ForeignKey`.
  */
@@ -58,6 +65,10 @@ import com.smartrecipes.shared.data.local.entity.UserRecipeStateEntity
         ProfileEntity::class,
         UserPreferencesEntity::class,
         DeviceSessionEntity::class,
+        HouseholdEntity::class,
+        HouseholdMemberEntity::class,
+        MealPlanEntryEntity::class,
+        MealPlanWeekEntity::class,
         // Index plein texte
         RecipeFtsEntity::class,
         RecipeFtsMapEntity::class,
@@ -83,9 +94,11 @@ abstract class SmartRecipesDatabase : RoomDatabase() {
     abstract fun preferencesDao(): PreferencesDao
     abstract fun profileDao(): ProfileDao
     abstract fun importJobDao(): ImportJobDao
+    abstract fun householdDao(): HouseholdDao
+    abstract fun mealPlanDao(): MealPlanDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val NAME = "smartrecipes.db"
 
         /** Version 2 : « Mon frigo » rejoint les préférences synchronisées (`fridge_items`). */
@@ -99,6 +112,49 @@ abstract class SmartRecipesDatabase : RoomDatabase() {
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE recipes ADD COLUMN image_credit TEXT")
+            }
+        }
+
+        /**
+         * Version 4 (S28, partage) : familles et groupes, planning synchronisé, liste de la famille
+         * (`shopping_lists.household_id`) et compte auteur d'une écriture en attente.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE shopping_lists ADD COLUMN household_id TEXT")
+                db.execSQL("ALTER TABLE pending_writes ADD COLUMN account_id TEXT")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `households` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `created_by` TEXT, `updated_at` INTEGER NOT NULL, " +
+                        "`deleted_at` INTEGER, PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `household_members` (`id` TEXT NOT NULL, " +
+                        "`household_id` TEXT NOT NULL, `user_id` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`role` TEXT NOT NULL, `joined_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                        "`deleted_at` INTEGER, PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_household_members_household_id` " +
+                        "ON `household_members` (`household_id`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_household_members_user_id` ON `household_members` (`user_id`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `meal_plan_entries` (`id` TEXT NOT NULL, `owner_id` TEXT NOT NULL, " +
+                        "`household_id` TEXT, `day` TEXT NOT NULL, `recipe_id` TEXT NOT NULL, " +
+                        "`recipe_title` TEXT NOT NULL, `servings` INTEGER NOT NULL, `position` REAL NOT NULL, " +
+                        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, " +
+                        "PRIMARY KEY(`id`))"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_meal_plan_entries_day` ON `meal_plan_entries` (`day`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `meal_plan_weeks` (`id` TEXT NOT NULL, `owner_id` TEXT NOT NULL, " +
+                        "`household_id` TEXT, `monday` TEXT NOT NULL, `list_id` TEXT, `contribution` TEXT NOT NULL, " +
+                        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, " +
+                        "PRIMARY KEY(`id`))"
+                )
             }
         }
     }

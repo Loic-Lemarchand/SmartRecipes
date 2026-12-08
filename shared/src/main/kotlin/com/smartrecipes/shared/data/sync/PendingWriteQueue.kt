@@ -21,6 +21,8 @@ import kotlinx.serialization.json.buildJsonObject
  */
 class PendingWriteQueue(
     private val dao: PendingWriteDao,
+    /** Compte connecté au moment de l'écriture (S28), noté sur la ligne en attente. */
+    private val currentAccount: () -> String? = { null },
     private val json: Json = Json {
         encodeDefaults = true
         ignoreUnknownKeys = true
@@ -42,7 +44,8 @@ class PendingWriteQueue(
                     rowId = rowId,
                     op = op,
                     payload = payload,
-                    updatedAt = updatedAt
+                    updatedAt = updatedAt,
+                    accountId = currentAccount()
                 )
             )
             return

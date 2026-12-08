@@ -15,6 +15,7 @@ import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.Step
 import com.smartrecipes.shared.domain.model.UnitCode
 import com.smartrecipes.shared.domain.model.Visibility
+import com.smartrecipes.shared.domain.normalization.IngredientNameNormalizer
 import com.smartrecipes.shared.domain.normalization.UnitCatalog
 import java.util.UUID
 
@@ -73,7 +74,7 @@ object RecipeMappers {
             name = e.name,
             note = if (legacyCustom != null) null else e.note,
             originalText = e.originalText,
-            normalizedName = e.normalizedName,
+            normalizedName = e.normalizedName?.let(IngredientNameNormalizer::repair),
             customUnit = storedCustom ?: legacyCustom?.trim()
         )
     }

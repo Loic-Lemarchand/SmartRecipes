@@ -18,9 +18,33 @@ class IngredientNameNormalizerTest {
         "Riz, riz",
         "Noix, noix",
         "Carottes, carotte",
-        "The green onions, green onion"
+        "The green onions, green onion",
+        "Champignons de Paris, champignon de paris",
+        "Fromage frais, fromage frais",
+        "Piment doux, piment doux",
+        "Beurre sans sel, beurre sans sel",
+        "Gros sel, gros sel",
+        "Radis, radis",
+        "Maïs, mais",
+        "Couscous, couscous"
     )
     fun `normalise un nom`(input: String, expected: String) {
         assertEquals(expected, IngredientNameNormalizer.normalize(input))
+    }
+
+    @ParameterizedTest(name = "[{index}] ancienne clé \"{0}\" -> \"{1}\"")
+    @CsvSource(
+        "champignon de pari, champignon de paris",
+        "fromage frai, fromage frais",
+        "piment dou, piment doux",
+        "foie gra, foie gras",
+        "carotte, carotte",
+        "'', ''"
+    )
+    fun `répare une clé stockée avant la correction`(stored: String?, expected: String?) {
+        assertEquals(expected.orEmpty(), IngredientNameNormalizer.repair(stored.orEmpty()))
+        // Ancienne clé et nom brut se rejoignent.
+        val fresh = IngredientNameNormalizer.normalize(expected.orEmpty())
+        assertEquals(fresh, IngredientNameNormalizer.normalize(stored.orEmpty()))
     }
 }

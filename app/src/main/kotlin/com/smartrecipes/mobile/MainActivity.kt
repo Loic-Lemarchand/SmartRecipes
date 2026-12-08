@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import com.smartrecipes.mobile.files.RecipeFileInbox
+import com.smartrecipes.mobile.household.PendingJoin
 import com.smartrecipes.mobile.kitchen.AppVisibility
 import com.smartrecipes.mobile.kitchen.CookRecipeWorker
 import com.smartrecipes.mobile.kitchen.PendingRecipeOpen
@@ -95,6 +96,11 @@ class MainActivity : ComponentActivity() {
         // Notification « recette prête » : ouvrir la fiche.
         intent?.getStringExtra(CookRecipeWorker.EXTRA_RECIPE_ID)?.let { pendingRecipeOpen.request(it) }
         val data = intent?.data ?: return
+        // Lien d'invitation (S28) : `smartrecipes://join?code=ABCD2345`.
+        if (data.scheme == DEEP_LINK_SCHEME && data.host == HOST_JOIN) {
+            data.getQueryParameter("code")?.let(PendingJoin::request)
+            return
+        }
         if (data.scheme != DEEP_LINK_SCHEME || data.host != HOST_OPEN) return
         if (data.getQueryParameter("from") == "wear" && currentUser.currentUserId() != null) {
             lifecycleScope.launch { watchAuthCoordinator.pushCodesToReachableWatches() }
@@ -104,5 +110,6 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val DEEP_LINK_SCHEME = "smartrecipes"
         const val HOST_OPEN = "open"
+        const val HOST_JOIN = "join"
     }
 }

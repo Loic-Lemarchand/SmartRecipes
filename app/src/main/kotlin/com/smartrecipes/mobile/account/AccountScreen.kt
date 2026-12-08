@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material.icons.rounded.AlternateEmail
@@ -213,6 +214,7 @@ class AccountViewModel @Inject constructor(
 @Composable
 fun AccountScreen(
     onOpenDevices: () -> Unit,
+    onOpenHouseholds: () -> Unit,
     onOpenAdmin: () -> Unit,
     onOpenLogin: () -> Unit,
     onOpenLegal: (LegalPage) -> Unit,
@@ -383,6 +385,13 @@ fun AccountScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column {
+                    AccountRow(
+                        Icons.Outlined.Groups,
+                        stringResource(R.string.account_households),
+                        stringResource(R.string.account_households_detail),
+                        onClick = onOpenHouseholds
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     AccountRow(
                         Icons.Outlined.Watch,
                         stringResource(R.string.account_devices),

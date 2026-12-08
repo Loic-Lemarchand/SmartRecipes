@@ -4,6 +4,7 @@ import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.model.ShoppingItem
 import com.smartrecipes.shared.domain.model.ShoppingItemId
 import com.smartrecipes.shared.domain.model.ShoppingList
+import com.smartrecipes.shared.domain.normalization.IngredientNameNormalizer
 import java.time.Instant
 import java.util.UUID
 import kotlin.math.abs
@@ -42,17 +43,23 @@ object PlanShopping {
     )
 
     /**
-     * Passe de [previous] (ce que le planning avait ajouté) à [target] (les repas actuels, déjà
+     * Passe de [stored] (ce que le planning avait ajouté) à [target] (les repas actuels, déjà
      * fusionnés par [ShoppingListMerger.merge] sans la liste existante) sur la liste [existing].
      */
     fun changes(
         list: ShoppingList,
         existing: List<ShoppingItem>,
-        previous: PlanContribution,
+        stored: PlanContribution,
         target: List<MergedItem>,
         now: Instant,
         newId: () -> ShoppingItemId = UUID::randomUUID
     ): PlanShoppingChanges {
+        // Clés enregistrées avant la correction des mots invariables (2026-12-08) : remises à jour.
+        val previous = stored.copy(
+            amounts = stored.amounts.mapKeys { (k, _) ->
+                IngredientNameNormalizer.repair(k.substringBefore('|')) + "|" + k.substringAfter('|')
+            }
+        )
         val targetByKey = target.associateBy { key(it.normalizedName, it.dimKey) }
         val save = mutableListOf<ShoppingItem>()
         val delete = mutableListOf<ShoppingItemId>()

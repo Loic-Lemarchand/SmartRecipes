@@ -82,7 +82,7 @@ class SyncTriggers @Inject constructor(
                 val removed = wiper.get().purgeForeign(current)
                 if (removed > 0) AppLogger.warn("foreign_local_data_purged rows=$removed")
                 val restored = vault.get().drain(current, System.currentTimeMillis())
-                restored.forEach { pendingDao.get().insert(it) }
+                restored.forEach { pendingDao.get().insert(it.copy(accountId = current)) }
                 if (restored.isNotEmpty()) AppLogger.info("unsent_writes_restored count=${restored.size}")
                 checkedOwner = current
             }
@@ -100,7 +100,7 @@ class SyncTriggers @Inject constructor(
      */
     private suspend fun stashForeignWrites(current: String) {
         val byOwner = pendingDao.get().allOrdered()
-            .mapNotNull { write -> PendingOwner.of(write.payload)?.takeIf { it != current }?.let { it to write } }
+            .mapNotNull { write -> PendingOwner.of(write)?.takeIf { it != current }?.let { it to write } }
             .groupBy({ it.first }, { it.second })
         byOwner.forEach { (owner, writes) ->
             vault.get().append(

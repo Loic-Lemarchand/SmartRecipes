@@ -5,6 +5,10 @@ import com.smartrecipes.shared.data.local.SmartRecipesDatabase
 import com.smartrecipes.shared.data.local.entity.CollectionEntity
 import com.smartrecipes.shared.data.local.entity.CollectionRecipeEntity
 import com.smartrecipes.shared.data.local.entity.CookEventEntity
+import com.smartrecipes.shared.data.local.entity.HouseholdEntity
+import com.smartrecipes.shared.data.local.entity.HouseholdMemberEntity
+import com.smartrecipes.shared.data.local.entity.MealPlanEntryEntity
+import com.smartrecipes.shared.data.local.entity.MealPlanWeekEntity
 import com.smartrecipes.shared.data.local.entity.ProfileEntity
 import com.smartrecipes.shared.data.local.entity.RecipeFtsEntity
 import com.smartrecipes.shared.data.local.entity.ShoppingItemEntity
@@ -16,7 +20,11 @@ import com.smartrecipes.shared.data.mapping.TimeMapping
 import com.smartrecipes.shared.data.remote.dto.CollectionDto
 import com.smartrecipes.shared.data.remote.dto.CollectionRecipeDto
 import com.smartrecipes.shared.data.remote.dto.CookEventDto
+import com.smartrecipes.shared.data.remote.dto.HouseholdDto
+import com.smartrecipes.shared.data.remote.dto.HouseholdMemberDto
 import com.smartrecipes.shared.data.remote.dto.IngredientDto
+import com.smartrecipes.shared.data.remote.dto.MealPlanEntryDto
+import com.smartrecipes.shared.data.remote.dto.MealPlanWeekDto
 import com.smartrecipes.shared.data.remote.dto.ProfileDto
 import com.smartrecipes.shared.data.remote.dto.RecipeDto
 import com.smartrecipes.shared.data.remote.dto.ShoppingItemDto
@@ -36,7 +44,8 @@ import kotlinx.serialization.json.JsonObject
 class RoomMergeApplier(
     private val db: SmartRecipesDatabase,
     private val cache: PulledRowCache,
-    private val json: Json = Json { ignoreUnknownKeys = true }
+    private val json: Json = Json { ignoreUnknownKeys = true },
+    private val membership: MembershipSignal = MembershipSignal()
 ) : MergeApplier {
 
     override suspend fun pendingUpdatedAt(table: String, id: String): Long? =
@@ -98,6 +107,18 @@ class RoomMergeApplier(
                 val clipboard = db.preferencesDao().find(dto.ownerId)?.clipboardImportEnabled ?: true
                 db.preferencesDao().upsert(PulledEntities.preferences(dto, clipboard))
             }
+            SyncTable.HOUSEHOLDS ->
+                db.householdDao().upsertHousehold(PulledEntities.household(decode(HouseholdDto.serializer(), row)))
+            SyncTable.HOUSEHOLD_MEMBERS -> {
+                val member = PulledEntities.member(decode(HouseholdMemberDto.serializer(), row))
+                val local = db.householdDao().findMember(member.id)
+                if (local == null || (local.deletedAt == null) != (member.deletedAt == null)) membership.mark()
+                db.householdDao().upsertMember(member)
+            }
+            SyncTable.MEAL_PLAN_ENTRIES ->
+                db.mealPlanDao().upsertEntry(PulledEntities.mealPlanEntry(decode(MealPlanEntryDto.serializer(), row)))
+            SyncTable.MEAL_PLAN_WEEKS ->
+                db.mealPlanDao().upsertWeek(PulledEntities.mealPlanWeek(decode(MealPlanWeekDto.serializer(), row)))
             else -> Unit
         }
     }
@@ -119,6 +140,13 @@ class RoomMergeApplier(
             SyncTable.SHOPPING_ITEMS -> db.shoppingDao().deleteItem(id)
             SyncTable.USER_RECIPE_STATE -> db.userRecipeStateDao().deleteById(id)
             SyncTable.COOK_EVENTS -> db.cookEventDao().deleteById(id)
+            SyncTable.HOUSEHOLDS -> db.householdDao().deleteHousehold(id)
+            SyncTable.HOUSEHOLD_MEMBERS -> {
+                membership.mark()
+                db.householdDao().deleteMember(id)
+            }
+            SyncTable.MEAL_PLAN_ENTRIES -> db.mealPlanDao().deleteEntry(id)
+            SyncTable.MEAL_PLAN_WEEKS -> db.mealPlanDao().deleteWeek(id)
             else -> Unit // profils et préférences : jamais supprimés par le client
         }
     }
@@ -174,7 +202,8 @@ object PulledEntities {
         name = dto.name,
         createdAt = TimeMapping.isoToMillis(dto.createdAt),
         updatedAt = TimeMapping.isoToMillis(dto.updatedAt),
-        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt)
+        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt),
+        householdId = dto.householdId
     )
 
     fun shoppingItem(dto: ShoppingItemDto) = ShoppingItemEntity(
@@ -244,5 +273,51 @@ object PulledEntities {
         updatedAt = TimeMapping.isoToMillis(dto.updatedAt),
         deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt),
         fridgeItems = dto.fridgeItems
+    )
+
+    fun household(dto: HouseholdDto) = HouseholdEntity(
+        id = dto.id,
+        kind = dto.kind,
+        name = dto.name,
+        createdBy = dto.createdBy,
+        updatedAt = TimeMapping.isoToMillis(dto.updatedAt),
+        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt)
+    )
+
+    fun member(dto: HouseholdMemberDto) = HouseholdMemberEntity(
+        id = dto.id,
+        householdId = dto.householdId,
+        userId = dto.userId,
+        kind = dto.kind,
+        role = dto.role,
+        joinedAt = TimeMapping.isoToMillis(dto.joinedAt),
+        updatedAt = TimeMapping.isoToMillis(dto.updatedAt),
+        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt)
+    )
+
+    fun mealPlanEntry(dto: MealPlanEntryDto) = MealPlanEntryEntity(
+        id = dto.id,
+        ownerId = dto.ownerId,
+        householdId = dto.householdId,
+        day = dto.day,
+        recipeId = dto.recipeId,
+        recipeTitle = dto.recipeTitle,
+        servings = dto.servings,
+        position = dto.position,
+        createdAt = TimeMapping.isoToMillis(dto.createdAt),
+        updatedAt = TimeMapping.isoToMillis(dto.updatedAt),
+        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt)
+    )
+
+    fun mealPlanWeek(dto: MealPlanWeekDto) = MealPlanWeekEntity(
+        id = dto.id,
+        ownerId = dto.ownerId,
+        householdId = dto.householdId,
+        monday = dto.monday,
+        listId = dto.listId,
+        contribution = dto.contribution?.takeIf { it !is JsonNull }?.toString() ?: "{}",
+        createdAt = TimeMapping.isoToMillis(dto.createdAt),
+        updatedAt = TimeMapping.isoToMillis(dto.updatedAt),
+        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt)
     )
 }

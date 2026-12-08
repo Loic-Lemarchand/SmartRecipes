@@ -53,7 +53,9 @@ class SyncEngine(
     private val cursors: SyncCursorStore,
     private val pusher: Pusher,
     private val tables: List<String> = SyncTable.pullOrder,
-    private val pageSize: Int = PAGE_SIZE
+    private val pageSize: Int = PAGE_SIZE,
+    /** Appelé après chaque table tirée (S28 : arrivée dans une famille, départ). */
+    private val afterTable: suspend (String) -> Unit = {}
 ) {
     private val mutex = Mutex()
 
@@ -62,6 +64,7 @@ class SyncEngine(
         pusher.push()
         for (table in tables) {
             pullTable(table)
+            afterTable(table)
         }
     }
 
@@ -69,6 +72,7 @@ class SyncEngine(
     suspend fun pull() = mutex.withLock {
         for (table in tables) {
             pullTable(table)
+            afterTable(table)
         }
     }
 

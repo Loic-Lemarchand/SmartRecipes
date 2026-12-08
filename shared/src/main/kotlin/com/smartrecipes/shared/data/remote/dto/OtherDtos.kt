@@ -46,7 +46,8 @@ data class ShoppingListDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,
-    @SerialName("synced_at") val syncedAt: String? = null
+    @SerialName("synced_at") val syncedAt: String? = null,
+    @SerialName("household_id") val householdId: String? = null
 )
 
 /** DTO Supabase de `shopping_items`. */

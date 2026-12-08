@@ -3,6 +3,9 @@ package com.smartrecipes.shared.di
 import com.smartrecipes.shared.data.auth.CurrentUserProvider
 import com.smartrecipes.shared.data.local.SmartRecipesDatabase
 import com.smartrecipes.shared.data.local.dao.PendingWriteDao
+import com.smartrecipes.shared.data.sync.HouseholdReconciler
+import com.smartrecipes.shared.data.sync.LocalDataWiper
+import com.smartrecipes.shared.data.sync.MembershipSignal
 import com.smartrecipes.shared.data.sync.MergeApplier
 import com.smartrecipes.shared.data.sync.PostgrestRemoteGateway
 import com.smartrecipes.shared.data.sync.PulledRowCache
@@ -49,7 +52,24 @@ object SyncWiringModule {
 
     @Provides
     @Singleton
-    fun provideMergeApplier(db: SmartRecipesDatabase, cache: PulledRowCache): MergeApplier = RoomMergeApplier(db, cache)
+    fun provideMembershipSignal(): MembershipSignal = MembershipSignal()
+
+    @Provides
+    @Singleton
+    fun provideMergeApplier(
+        db: SmartRecipesDatabase,
+        cache: PulledRowCache,
+        membership: MembershipSignal
+    ): MergeApplier = RoomMergeApplier(db, cache, membership = membership)
+
+    @Provides
+    @Singleton
+    fun provideHouseholdReconciler(
+        membership: MembershipSignal,
+        wiper: LocalDataWiper,
+        cursors: SyncCursorStore,
+        currentUser: CurrentUserProvider
+    ): HouseholdReconciler = HouseholdReconciler(membership, wiper, cursors, currentUser)
 
     @Provides
     @Singleton
@@ -58,13 +78,15 @@ object SyncWiringModule {
         applier: MergeApplier,
         cursors: SyncCursorStore,
         pushRunner: PushRunner,
-        pulled: PulledTables
+        pulled: PulledTables,
+        households: HouseholdReconciler
     ): SyncEngine = SyncEngine(
         gateway = gateway,
         applier = applier,
         cursors = cursors,
         pusher = Pusher { pushRunner.runOnce() },
-        tables = SyncTable.pullOrder.filter { it in pulled.tables }
+        tables = SyncTable.pullOrder.filter { it in pulled.tables },
+        afterTable = households::afterTable
     )
 
     @Provides

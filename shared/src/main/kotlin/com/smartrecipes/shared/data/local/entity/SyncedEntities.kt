@@ -44,7 +44,9 @@ data class ShoppingListEntity(
     @ColumnInfo(name = "name") val name: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    /** Famille qui partage la liste (S28), sinon null. */
+    @ColumnInfo(name = "household_id") val householdId: String? = null
 )
 
 /** Table `shopping_items` (design §7.1). Index sur `(list_id)`. */

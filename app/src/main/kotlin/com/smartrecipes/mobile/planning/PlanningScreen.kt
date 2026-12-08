@@ -75,9 +75,15 @@ fun PlanningScreen(
     onListCreated: () -> Unit,
     onOpenBatch: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenShared: (String) -> Unit = onOpenRecipe,
     viewModel: PlanningViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Recette d'un autre membre de la famille : fiche en lecture seule (S28).
+    val openMeal: (String) -> Unit = { id ->
+        val shared = state.days.any { day -> day.meals.any { it.shared && it.meal.recipeId == id } }
+        if (shared) onOpenShared(id) else onOpenRecipe(id)
+    }
     val nutrition by viewModel.nutrition.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var pickingFor by remember { mutableStateOf<LocalDate?>(null) }
@@ -176,7 +182,7 @@ fun PlanningScreen(
                         picked = emptySet()
                         pickingFor = day.date
                     },
-                    onOpenRecipe = onOpenRecipe,
+                    onOpenRecipe = openMeal,
                     onRemove = { viewModel.remove(day.date, it) },
                     onServings = { id, servings -> viewModel.setServings(day.date, id, servings) }
                 )
@@ -256,7 +262,7 @@ private fun MealRow(
             imagePath = recipe?.thumbPath ?: recipe?.imagePath
         )
         Text(
-            recipe?.title ?: stringResource(R.string.recipe_deleted),
+            recipe?.title ?: meal.meal.title.ifBlank { stringResource(R.string.recipe_deleted) },
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

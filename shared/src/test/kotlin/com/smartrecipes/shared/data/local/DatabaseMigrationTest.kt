@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Base version 1 (schéma exporté `schemas/.../1.json`) ouverte par l'application en version 3 (1 → 2 → 3) :
+ * Base version 1 (schéma exporté `schemas/.../1.json`) ouverte par l'application en version 4 (1 → 4) :
  * les préférences existantes sont gardées et « Mon frigo » démarre vide.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -33,14 +33,20 @@ class DatabaseMigrationTest {
         createVersion1(context.getDatabasePath(name))
 
         val db = Room.databaseBuilder(context, SmartRecipesDatabase::class.java, name)
-            .addMigrations(SmartRecipesDatabase.MIGRATION_1_2, SmartRecipesDatabase.MIGRATION_2_3)
+            .addMigrations(
+                SmartRecipesDatabase.MIGRATION_1_2,
+                SmartRecipesDatabase.MIGRATION_2_3,
+                SmartRecipesDatabase.MIGRATION_3_4
+            )
             .allowMainThreadQueries()
             .build()
         val prefs = db.preferencesDao().find(OWNER)
+        val family = db.householdDao().familyOf(OWNER)
         db.close()
 
         assertEquals("IMPERIAL", prefs?.unitSystem)
         assertEquals(emptyList<String>(), prefs?.fridgeItems)
+        assertEquals(null, family)
     }
 
     /** Recrée la base telle que la version 1 l'écrivait, avec une ligne de préférences. */

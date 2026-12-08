@@ -14,7 +14,8 @@ import com.smartrecipes.shared.data.local.entity.WriteOp
  * - `shopping_lists` → UPSERT (création) ou PATCH (`deleted_at` : fusion des listes en double) ;
  * - `cook_events` → UPSERT (insertion) ;
  * - autres tables → UPSERT ;
- * - `device_sessions` → hors file (jamais d'écriture en attente).
+ * - `meal_plan_entries`, `meal_plan_weeks` → UPSERT (S28) ;
+ * - `device_sessions`, `households`, `household_members` → hors file (écrits par le serveur).
  */
 object SyncTable {
 
@@ -30,10 +31,21 @@ object SyncTable {
     const val USER_RECIPE_STATE = "user_recipe_state"
     const val COOK_EVENTS = "cook_events"
     const val DEVICE_SESSIONS = "device_sessions"
+    const val HOUSEHOLDS = "households"
+    const val HOUSEHOLD_MEMBERS = "household_members"
+    const val MEAL_PLAN_ENTRIES = "meal_plan_entries"
+    const val MEAL_PLAN_WEEKS = "meal_plan_weeks"
+
+    /** Tables partagées par une famille (S28) : relues entièrement quand on la rejoint. */
+    val FAMILY_SHARED: List<String>
+        get() = listOf(PROFILES, SHOPPING_LISTS, SHOPPING_ITEMS, MEAL_PLAN_ENTRIES, MEAL_PLAN_WEEKS)
 
     /** Ordre parent → enfant du pull/push (design §7.4). */
     val pullOrder: List<String> = listOf(
         USER_PREFERENCES,
+        // Avant les profils et les listes : rejoindre une famille fait relire ses tables (S28).
+        HOUSEHOLDS,
+        HOUSEHOLD_MEMBERS,
         PROFILES,
         RECIPES,
         INGREDIENTS,
@@ -42,6 +54,8 @@ object SyncTable {
         COLLECTION_RECIPES,
         SHOPPING_LISTS,
         SHOPPING_ITEMS,
+        MEAL_PLAN_ENTRIES,
+        MEAL_PLAN_WEEKS,
         USER_RECIPE_STATE,
         COOK_EVENTS,
         DEVICE_SESSIONS
@@ -59,7 +73,9 @@ object SyncTable {
         STEPS to setOf(WriteOp.UPSERT),
         COLLECTIONS to setOf(WriteOp.UPSERT),
         COLLECTION_RECIPES to setOf(WriteOp.UPSERT),
-        SHOPPING_LISTS to setOf(WriteOp.UPSERT, WriteOp.PATCH)
+        SHOPPING_LISTS to setOf(WriteOp.UPSERT, WriteOp.PATCH),
+        MEAL_PLAN_ENTRIES to setOf(WriteOp.UPSERT),
+        MEAL_PLAN_WEEKS to setOf(WriteOp.UPSERT)
     )
 
     /** Vrai si [table] peut passer par la file d'écritures (toutes sauf `device_sessions`). */

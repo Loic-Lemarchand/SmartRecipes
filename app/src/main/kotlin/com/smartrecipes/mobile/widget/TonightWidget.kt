@@ -117,7 +117,7 @@ class TonightWidget : AppWidgetProvider() {
             val entry = EntryPointAccessors.fromApplication(context, TonightWidgetEntryPoint::class.java)
             val list = entry.shopping().observeLists().first().firstOrNull()
             return TonightContent.of(
-                plan = entry.weekPlanStore().plan.value,
+                plan = entry.weekPlanStore().current(),
                 today = LocalDate.now(),
                 library = entry.observeLibrary()().first(),
                 states = entry.userStates().observeAll().first(),

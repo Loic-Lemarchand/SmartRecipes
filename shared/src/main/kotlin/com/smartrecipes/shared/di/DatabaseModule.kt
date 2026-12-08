@@ -2,7 +2,10 @@ package com.smartrecipes.shared.di
 
 import android.content.Context
 import androidx.room.Room
+import com.smartrecipes.shared.data.auth.CurrentUserProvider
 import com.smartrecipes.shared.data.local.SmartRecipesDatabase
+import com.smartrecipes.shared.data.local.dao.HouseholdDao
+import com.smartrecipes.shared.data.local.dao.MealPlanDao
 import com.smartrecipes.shared.data.local.dao.PendingWriteDao
 import com.smartrecipes.shared.data.local.dao.RecipeDao
 import com.smartrecipes.shared.data.local.dao.RecipeFtsDao
@@ -26,7 +29,11 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): SmartRecipesDatabase =
         Room.databaseBuilder(context, SmartRecipesDatabase::class.java, SmartRecipesDatabase.NAME)
-            .addMigrations(SmartRecipesDatabase.MIGRATION_1_2, SmartRecipesDatabase.MIGRATION_2_3)
+            .addMigrations(
+                SmartRecipesDatabase.MIGRATION_1_2,
+                SmartRecipesDatabase.MIGRATION_2_3,
+                SmartRecipesDatabase.MIGRATION_3_4
+            )
             .build()
 
     @Provides
@@ -47,7 +54,14 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun providePendingWriteQueue(dao: PendingWriteDao): PendingWriteQueue = PendingWriteQueue(dao)
+    fun providePendingWriteQueue(dao: PendingWriteDao, currentUser: CurrentUserProvider): PendingWriteQueue =
+        PendingWriteQueue(dao, currentAccount = { currentUser.currentUserId()?.toString() })
+
+    @Provides
+    fun provideHouseholdDao(db: SmartRecipesDatabase): HouseholdDao = db.householdDao()
+
+    @Provides
+    fun provideMealPlanDao(db: SmartRecipesDatabase): MealPlanDao = db.mealPlanDao()
 
     @Provides
     @Singleton

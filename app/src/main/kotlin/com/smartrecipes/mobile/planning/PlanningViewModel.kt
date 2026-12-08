@@ -7,6 +7,7 @@ import com.smartrecipes.mobile.ai.AiMessages
 import com.smartrecipes.mobile.ai.AiMode
 import com.smartrecipes.mobile.detail.AiResultsCache
 import com.smartrecipes.mobile.fridge.PantryPrefs
+import com.smartrecipes.mobile.household.SharedRecipeCache
 import com.smartrecipes.shared.domain.ai.RecipeAi
 import com.smartrecipes.shared.domain.ai.WeekNutrition
 import com.smartrecipes.shared.domain.model.ImportException
@@ -37,7 +38,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** Un repas affiché : la recette (null si elle a été supprimée) et le nombre de personnes. */
-data class MealUi(val meal: PlannedMeal, val recipe: Recipe?)
+data class MealUi(
+    val meal: PlannedMeal,
+    val recipe: Recipe?,
+    /** Recette d'un autre membre de la famille (lue en ligne, S28). */
+    val shared: Boolean = false
+)
 
 data class DayUi(val date: LocalDate, val meals: List<MealUi>)
 
@@ -74,6 +80,7 @@ class PlanningViewModel @Inject constructor(
     private val pantry: PantryPrefs,
     private val preferences: PreferencesRepository,
     private val userStates: UserStateRepository,
+    private val sharedRecipes: SharedRecipeCache,
     aiMode: AiMode
 ) : ViewModel() {
 
@@ -85,14 +92,30 @@ class PlanningViewModel @Inject constructor(
     private val syncing = Mutex()
     private var pendingSync: Job? = null
 
+    init {
+        // Repas prévus par la famille avec une recette qui n'est pas dans ma bibliothèque (S28).
+        viewModelScope.launch {
+            combine(store.plan, observeLibrary()) { plan, library ->
+                val mine = library.mapTo(HashSet()) { it.id.toString() }
+                plan.days.values.flatten().map { it.recipeId }.filter { it !in mine }.toSet()
+            }.collect { missing -> if (missing.isNotEmpty()) sharedRecipes.ensure(missing) }
+        }
+    }
+
     val state: StateFlow<PlanningUiState> =
-        combine(observeLibrary(), store.plan, monday, ui) { library, plan, week, base ->
+        combine(observeLibrary(), store.plan, monday, ui, sharedRecipes.recipes) { library, plan, week, base, shared ->
             val byId = library.associateBy { it.id.toString() }
             base.copy(
                 monday = week,
                 library = library,
                 days = WeekPlan.weekDays(week).map { day ->
-                    DayUi(day, plan.meals(day).map { MealUi(it, byId[it.recipeId]) })
+                    DayUi(
+                        day,
+                        plan.meals(day).map { meal ->
+                            val own = byId[meal.recipeId]
+                            MealUi(meal, own ?: shared[meal.recipeId], shared = own == null && meal.recipeId in shared)
+                        }
+                    )
                 },
                 followsShopping = plan.followsShopping(week)
             )
@@ -254,7 +277,7 @@ class PlanningViewModel @Inject constructor(
     private suspend fun sync(week: LocalDate): Boolean = syncing.withLock {
         val list = ensureShoppingList() ?: return@withLock false
         val plan = store.plan.value
-        val selections = plan.selections(week, observeLibrary().first())
+        val selections = plan.selections(week, observeLibrary().first() + sharedRecipes.recipes.value.values)
         val contribution = syncPlanShopping(
             list,
             plan.contribution(week, list.id),

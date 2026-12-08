@@ -39,6 +39,7 @@ object RemoteColumns {
     val SHOPPING_LIST = listOf(
         "id",
         "owner_id",
+        "household_id",
         "name",
         "position",
         "created_at",
@@ -81,6 +82,25 @@ object RemoteColumns {
         "deleted_at", "synced_at"
     )
 
+    /** Familles et groupes (S28). */
+    val HOUSEHOLD = listOf("id", "kind", "name", "created_by", "created_at", "updated_at", "deleted_at", "synced_at")
+
+    val HOUSEHOLD_MEMBER = listOf(
+        "id", "household_id", "user_id", "kind", "role", "joined_at", "created_at", "updated_at", "deleted_at",
+        "synced_at"
+    )
+
+    /** Planning synchronisé (S28). */
+    val MEAL_PLAN_ENTRY = listOf(
+        "id", "owner_id", "household_id", "day", "recipe_id", "recipe_title", "servings", "position",
+        "created_at", "updated_at", "deleted_at", "synced_at"
+    )
+
+    val MEAL_PLAN_WEEK = listOf(
+        "id", "owner_id", "household_id", "monday", "list_id", "contribution", "created_at", "updated_at",
+        "deleted_at", "synced_at"
+    )
+
     /** Colonnes à lire pour une table du registre `SyncTable`, ou null si la table n'est pas tirée. */
     fun forTable(table: String): List<String>? = when (table) {
         "recipes" -> RECIPE
@@ -94,6 +114,10 @@ object RemoteColumns {
         "cook_events" -> COOK_EVENT
         "profiles" -> PROFILE
         "user_preferences" -> USER_PREFERENCES
+        "households" -> HOUSEHOLD
+        "household_members" -> HOUSEHOLD_MEMBER
+        "meal_plan_entries" -> MEAL_PLAN_ENTRY
+        "meal_plan_weeks" -> MEAL_PLAN_WEEK
         else -> null
     }
 

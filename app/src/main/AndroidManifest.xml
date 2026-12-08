@@ -52,7 +52,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Deep links (design §9.2) : « open » (bouton de la montre) et « auth » (callback de
+            <!-- Deep links (design §9.2) : « open » (bouton de la montre), « join » (invitation, S28) et « auth » (callback de
                  réinitialisation du mot de passe, §8). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -61,6 +61,7 @@
                 <data android:scheme="smartrecipes" />
                 <data android:host="open" />
                 <data android:host="auth" />
+                <data android:host="join" />
             </intent-filter>
         </activity>
 

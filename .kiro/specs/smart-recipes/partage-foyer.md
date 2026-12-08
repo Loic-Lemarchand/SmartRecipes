@@ -1,8 +1,8 @@
 # Conception : partage du foyer (S28)
 
-État : **proposition** (2026-12-07), rien n'est codé ni déployé. Issue de la découverte produit du
-2026-12-07 (#4 « Household sharing » : « I want to share one list and one plan with my household »,
-offre Famille jusqu'à 6 personnes). Les décisions marquées **(à valider)** attendent le propriétaire (§12).
+État : **codé** (2026-12-08, lots A à D), **pas en production**. La version construite est décrite au
+§13 ; elle remplace les §1 à §11 là où ils diffèrent (familles **et** groupes, partage gratuit, lien
+d'invitation, départ avec choix). Les §1 à §12 restent comme trace de la proposition du 2026-12-07.
 
 ## 1. Objectif et périmètre
 
@@ -305,3 +305,53 @@ avant la mise en production de A.
 Conséquences à reporter dans les sections 1 à 11 avant de coder : notion de type (famille ou groupe),
 recettes partagées d'un groupe (règles d'accès sur `recipes`), plus de `FeatureFlags.HOUSEHOLD` lié à
 l'offre, invitation par lien (App Links : domaine à choisir), boîte de dialogue au départ.
+
+## 13. Ce qui a été construit (2026-12-08)
+
+### 13.1 Familles et groupes
+- `households.kind` : `FAMILY` (recettes, liste de courses, planning) ou `GROUP` (recettes seulement).
+- Une seule famille par compte ; autant de groupes qu'on veut. Plafonds : 6 membres par famille,
+  20 par groupe (déclencheur sur `household_members`).
+- Partage **gratuit** entre comptes connectés (pas d'invité) ; aucun lien avec une offre payante.
+  Le palier « premium » (groupes, plus d'IA) est une idée à rappeler au propriétaire (tasks.md P5).
+
+### 13.2 Base (migration `20261208000001_household.sql`, essais `supabase/tests/household.test.sql`, 49 cas)
+- Tables : `households`, `household_members`, `household_invitations` (empreinte sha256 du code,
+  7 jours, usage unique, 10 en attente au plus par foyer), `household_join_attempts` (5 échecs par
+  heure), `meal_plan_entries`, `meal_plan_weeks`, `group_recipes` ; colonne `shopping_lists.household_id`.
+- Fonctions (`security definer`, `search_path = ''`) : `create_household`, `create_household_invitation`,
+  `accept_household_invitation` (statut `OK`, `INVALID`, `EXPIRED`, `USED`, `FULL`, `ALREADY_MEMBER`,
+  `ALREADY_IN_FAMILY`, `TOO_MANY_ATTEMPTS`), `leave_household(p_keep)`, `remove_household_member`,
+  `rename_household`, `share_recipe_to_group`, `unshare_recipe_from_group`, `group_recipes_list`,
+  `household_recipe` (fiche complète d'une recette prévue par la famille ou partagée dans un groupe).
+- En créant une famille, la dernière liste et le planning à venir du créateur deviennent ceux de la famille.
+- Départ : le dernier membre récupère la liste et le planning (ou les efface s'il repart à vide) ;
+  sinon la famille passe au membre suivant, et la personne qui part reçoit, si elle le choisit, une copie
+  des articles non cochés et des repas à venir.
+- Suppression de compte : déclencheur `before delete` sur `auth.users` qui fait quitter les foyers
+  (la liste de la famille survit). La fonction Edge `delete-account` n'a donc **pas** à être redéployée.
+- `merge_guest` reprend aussi le planning ; les déclencheurs de protection laissent passer
+  `smartrecipes.server_write`.
+- Les images des recettes partagées ne sont pas affichées (elles sont dans le dossier privé de l'auteur).
+
+### 13.3 Téléphone
+- Room version 4 (`MIGRATION_3_4`) : tables `households`, `household_members`, `meal_plan_entries`,
+  `meal_plan_weeks` ; colonnes `shopping_lists.household_id` et `pending_writes.account_id`.
+- Sync : foyers et membres tirés avant les profils ; `HouseholdReconciler` purge les lignes d'une famille
+  quittée et remet à zéro les curseurs des tables de famille quand l'appartenance change.
+- `purgeForeign` garde les lignes de ma famille ; les écritures en attente sont rattachées au compte
+  par `account_id` (et non plus par `owner_id`, qui peut être celui d'un autre membre).
+- La liste de la famille passe en premier (écrans, widget, montre) ; une liste personnelle restante y est
+  versée par `EnsureShoppingList`.
+- Planning : `WeekPlanStore` passe des préférences à Room et se synchronise pour tous (import unique de
+  l'ancien planning local).
+- Écrans : Mon compte › Famille et groupes (créer, inviter, rejoindre par code, renommer, retirer,
+  quitter avec « garder une copie » ou « repartir à vide ») ; écran d'un groupe (partager ou retirer
+  une de mes recettes) ; fiche en lecture d'une recette partagée, avec « Copier dans mes recettes ».
+- Invitation : code `ABCD-EFGH` et lien `smartrecipes://join?code=…` envoyés par la feuille de partage.
+  Pas encore de lien `https://` (App Links) : il faudra un domaine.
+
+### 13.4 Mise en production (à faire, accord du propriétaire à chaque étape)
+1. Appliquer la migration **avant** d'installer le nouvel APK : l'application lit
+   `shopping_lists.household_id`, absente de la base de production sans la migration.
+2. Essai à deux appareils avec deux comptes.
