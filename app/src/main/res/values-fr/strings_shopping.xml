@@ -97,4 +97,19 @@
     <string name="price_adjust_more">%1$d %% plus cher</string>
     <string name="price_adjust_less">%1$d %% moins cher</string>
     <string name="price_adjust_detail">Appliqué aux prix moyens de la fiche recette et de la liste de courses. Les prix que vous saisissez (« Je paie plutôt… ») ne changent pas.</string>
+    <!-- Vider la liste (2026-12-08) -->
+    <string name="shopping_clear_all">Vider la liste</string>
+    <string name="shopping_clear_all_title">Vider toute la liste ?</string>
+    <string name="shopping_clear_all_confirm">Vider</string>
+    <string name="shopping_cleared">Liste vidée</string>
+    <plurals name="shopping_clear_all_detail">
+        <item quantity="one">%1$d article sera retiré.</item>
+        <item quantity="many">%1$d articles seront retirés.</item>
+        <item quantity="other">%1$d articles seront retirés.</item>
+    </plurals>
+    <plurals name="shopping_clear_all_family">
+        <item quantity="one">%1$d article sera retiré pour toute la famille.</item>
+        <item quantity="many">%1$d articles seront retirés pour toute la famille.</item>
+        <item quantity="other">%1$d articles seront retirés pour toute la famille.</item>
+    </plurals>
 </resources>

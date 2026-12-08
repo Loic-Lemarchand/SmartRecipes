@@ -94,4 +94,17 @@
     <string name="price_adjust_more">%1$d%% more expensive</string>
     <string name="price_adjust_less">%1$d%% cheaper</string>
     <string name="price_adjust_detail">Applied to average prices on the recipe page and the shopping list. Prices you enter yourself (“I usually pay…”) do not change.</string>
+    <!-- Vider la liste (2026-12-08) -->
+    <string name="shopping_clear_all">Clear the list</string>
+    <string name="shopping_clear_all_title">Clear the whole list?</string>
+    <string name="shopping_clear_all_confirm">Clear</string>
+    <string name="shopping_cleared">List cleared</string>
+    <plurals name="shopping_clear_all_detail">
+        <item quantity="one">%1$d item will be removed.</item>
+        <item quantity="other">%1$d items will be removed.</item>
+    </plurals>
+    <plurals name="shopping_clear_all_family">
+        <item quantity="one">%1$d item will be removed for the whole family.</item>
+        <item quantity="other">%1$d items will be removed for the whole family.</item>
+    </plurals>
 </resources>

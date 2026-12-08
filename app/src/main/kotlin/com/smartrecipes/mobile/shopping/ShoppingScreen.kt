@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -96,6 +99,7 @@ object ShoppingTestTags {
     const val ADD_FIELD = "shopping_add_field"
     const val ADD_RECIPES = "shopping_add_recipes"
     const val CLEAR_CHECKED = "shopping_clear_checked"
+    const val CLEAR_ALL = "shopping_clear_all"
     const val TIDY = "shopping_tidy"
     const val EDIT_FIELD = "shopping_edit_field"
 }
@@ -112,6 +116,7 @@ fun ShoppingScreen(
     var picked by remember { mutableStateOf(emptySet<RecipeId>()) }
     var editing by remember { mutableStateOf<ShoppingItem?>(null) }
     var orderingAisles by rememberSaveable { mutableStateOf(false) }
+    var confirmingClear by rememberSaveable { mutableStateOf(false) }
     val userPrices by viewModel.userPrices.collectAsStateWithLifecycle()
     val priceAdjust by viewModel.priceAdjust.collectAsStateWithLifecycle()
     val cost = remember(state.sections, userPrices, priceAdjust) {
@@ -220,11 +225,46 @@ fun ShoppingScreen(
                     )
                 }
             }
+            if (!state.isEmpty) {
+                item(key = "clear_all") {
+                    TextButton(
+                        onClick = { confirmingClear = true },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(ShoppingTestTags.CLEAR_ALL)
+                    ) {
+                        Icon(Icons.Outlined.DeleteSweep, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.shopping_clear_all))
+                    }
+                }
+            }
             // Sous la liste : estimation d'après des moyennes nationales, variable selon le lieu.
             if (cost.estimated > 0) {
                 item(key = "price_disclaimer") { PriceDisclaimer(Modifier.padding(top = 8.dp, bottom = 16.dp)) }
             }
         }
+    }
+
+    if (confirmingClear) {
+        val count = state.toBuyCount + state.checked.size
+        val detail = if (state.list?.householdId != null) {
+            R.plurals.shopping_clear_all_family
+        } else {
+            R.plurals.shopping_clear_all_detail
+        }
+        AlertDialog(
+            onDismissRequest = { confirmingClear = false },
+            title = { Text(stringResource(R.string.shopping_clear_all_title)) },
+            text = { Text(pluralStringResource(detail, count, count)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.clearAll()
+                    confirmingClear = false
+                }) { Text(stringResource(R.string.shopping_clear_all_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingClear = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
     }
 
     if (orderingAisles) {

@@ -206,6 +206,25 @@ class ShoppingViewModel @Inject constructor(
         }
     }
 
+    /**
+     * « Vider la liste » (demande du 2026-12-08) : tous les articles partent d'un coup. Ceux qui sont
+     * cochés (achetés) vont dans Mon frigo, comme avec « Retirer » ; les autres sont seulement retirés.
+     */
+    fun clearAll() {
+        val current = state.value
+        val all = current.sections.flatMap { it.items } + current.checked
+        if (all.isEmpty()) return
+        viewModelScope.launch {
+            val stored = pantry.store(current.checked.map { it.name })
+            deleteItems(all.map { it.id })
+            message.value = if (stored > 0) {
+                UiText.Plural(R.plurals.pantry_stored, stored)
+            } else {
+                UiText.of(R.string.shopping_cleared)
+            }
+        }
+    }
+
     /** Ajoute les ingrédients des recettes choisies, à leur nombre de portions. */
     fun addRecipes(ids: Set<RecipeId>) {
         val current = list.value ?: return
