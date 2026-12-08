@@ -33,8 +33,12 @@ import kotlinx.coroutines.launch
 /** Emojis proposés pour une collection. */
 val CollectionEmojis = listOf("🍝", "🥗", "🍰", "🍲", "🥘", "🍪", "🥐", "🍹", "🌮", "🍣", "🥩", "🌱")
 
-/** Collection et ses recettes encore présentes dans la bibliothèque. */
-data class CollectionSummary(val collection: RecipeCollection, val recipes: List<Recipe>)
+/** Collection et ses recettes encore présentes dans la bibliothèque ; [covers] : photos de la vignette. */
+data class CollectionSummary(
+    val collection: RecipeCollection,
+    val recipes: List<Recipe>,
+    val covers: List<Recipe> = emptyList()
+)
 
 /** Associe collections, appartenances et bibliothèque (une recette supprimée n'est plus comptée). */
 internal fun summarize(
@@ -58,12 +62,16 @@ class CollectionsViewModel @Inject constructor(
     observeCollections: ObserveCollections,
     observeMemberships: ObserveCollectionMemberships,
     observeLibrary: ObserveLibrary,
-    private val createCollection: CreateCollection
+    private val createCollection: CreateCollection,
+    private val covers: CollectionCovers
 ) : ViewModel() {
 
     val state: StateFlow<CollectionsUiState> =
         combine(observeCollections(), observeMemberships(), observeLibrary()) { cols, members, recipes ->
-            CollectionsUiState(collections = summarize(cols, members, recipes), loading = false)
+            val summaries = summarize(cols, members, recipes).map {
+                it.copy(covers = covers.pick(it.collection.id, it.recipes))
+            }
+            CollectionsUiState(collections = summaries, loading = false)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CollectionsUiState())
 
     fun create(name: String, emoji: String?) {

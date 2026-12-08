@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -50,9 +53,11 @@ import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.EmptyState
 import com.smartrecipes.mobile.ui.components.PrimaryButton
+import com.smartrecipes.mobile.ui.components.RecipeThumb
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.tintFor
+import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.usecase.collection.CreateCollection
 
 object CollectionsTestTags {
@@ -166,30 +171,95 @@ private fun CollectionCard(summary: CollectionSummary, onClick: () -> Unit) {
         contentColor = tint.content,
         modifier = Modifier.fillMaxWidth().height(148.dp)
     ) {
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.7f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(summary.collection.emoji ?: "📁", fontSize = 26.sp)
+        if (summary.covers.isEmpty()) {
+            // Aucune recette avec photo : teinte et emoji de la collection.
+            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.7f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(summary.collection.emoji ?: "📁", fontSize = 26.sp)
+                }
+                CollectionCardTitle(summary)
             }
-            Column {
-                Text(
-                    summary.collection.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+        } else {
+            // Photos des recettes les plus cuisinées, titre en blanc sur un dégradé sombre.
+            Box(Modifier.fillMaxSize()) {
+                CoverMosaic(summary.covers, Modifier.fillMaxSize())
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))
+                    )
                 )
-                Text(
-                    countLabel(summary.recipes.size, R.string.recipes_count_zero, R.plurals.recipes_count),
-                    style = MaterialTheme.typography.bodySmall
+                CollectionCardTitle(
+                    summary,
+                    color = Color.White,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(14.dp)
                 )
             }
         }
     }
+}
+
+@Composable
+private fun CollectionCardTitle(
+    summary: CollectionSummary,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified
+) {
+    Column(modifier) {
+        Text(
+            summary.collection.name,
+            style = MaterialTheme.typography.titleSmall,
+            color = color,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            countLabel(summary.recipes.size, R.string.recipes_count_zero, R.plurals.recipes_count),
+            style = MaterialTheme.typography.bodySmall,
+            color = color
+        )
+    }
+}
+
+/** 1 photo pleine, 2 côte à côte, 3 (une grande et deux petites) ou 4 en carré. */
+@Composable
+private fun CoverMosaic(recipes: List<Recipe>, modifier: Modifier = Modifier) {
+    val gap = Arrangement.spacedBy(2.dp)
+    when (recipes.size) {
+        1 -> CoverTile(recipes[0], modifier)
+        2 -> Row(modifier, horizontalArrangement = gap) {
+            recipes.forEach { CoverTile(it, Modifier.weight(1f).fillMaxHeight()) }
+        }
+        3 -> Row(modifier, horizontalArrangement = gap) {
+            CoverTile(recipes[0], Modifier.weight(1f).fillMaxHeight())
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
+                recipes.drop(1).forEach { CoverTile(it, Modifier.weight(1f).fillMaxWidth()) }
+            }
+        }
+        else -> Column(modifier, verticalArrangement = gap) {
+            recipes.take(CollectionCovers.MAX).chunked(2).forEach { row ->
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = gap) {
+                    row.forEach { CoverTile(it, Modifier.weight(1f).fillMaxHeight()) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoverTile(recipe: Recipe, modifier: Modifier) {
+    RecipeThumb(
+        seed = recipe.id.toString(),
+        modifier = modifier,
+        iconSize = 24.dp,
+        cornerRadius = 0.dp,
+        imagePath = recipe.coverPath()
+    )
 }
 
 /** « 1 recette », « 3 recettes », « Aucune recette ». */
