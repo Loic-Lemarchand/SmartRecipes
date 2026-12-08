@@ -2,6 +2,7 @@ package com.smartrecipes.mobile.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartrecipes.shared.config.SupabaseConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,11 +17,21 @@ data class LoginUiState(
     val password: String = "",
     val isSubmitting: Boolean = false,
     val canSubmit: Boolean = false,
-    val errorMessageKey: LoginError? = null
+    val errorMessageKey: LoginError? = null,
+    /** Identifiant OAuth Web présent dans la configuration : le bouton Google est proposé. */
+    val googleAvailable: Boolean = false
 )
 
 /** Erreurs affichées à l'écran (messages génériques, design §8). */
-enum class LoginError { INVALID_CREDENTIALS, SIGN_UP_INFO, GUEST_DATA_UNSAVED, GUEST_MERGE_FAILED, GENERIC }
+enum class LoginError {
+    INVALID_CREDENTIALS,
+    SIGN_UP_INFO,
+    GUEST_DATA_UNSAVED,
+    GUEST_MERGE_FAILED,
+    NO_GOOGLE_ACCOUNT,
+    GOOGLE_FAILED,
+    GENERIC
+}
 
 /** Événements de l'écran de connexion. */
 sealed interface LoginEvent {
@@ -28,14 +39,24 @@ sealed interface LoginEvent {
     data class PasswordChanged(val value: String) : LoginEvent
     data object SubmitSignIn : LoginEvent
     data object SubmitSignUp : LoginEvent
+
+    /** La fenêtre de choix du compte Google s'ouvre (bouton désactivé le temps de la réponse). */
+    data object GoogleStarted : LoginEvent
+
+    /** Réponse de Credential Manager (voir [GoogleSignInClient]). */
+    data class GoogleResult(val outcome: GoogleSignInOutcome) : LoginEvent
 }
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
-    private val authRepository: AuthRepositoryImpl
+    private val authRepository: AuthRepositoryImpl,
+    config: SupabaseConfig
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(LoginUiState())
+    /** Identifiant OAuth Web, public (design §2.5) : `serverClientId` de la demande Google. */
+    val googleWebClientId: String = config.googleWebClientId
+
+    private val _state = MutableStateFlow(LoginUiState(googleAvailable = googleWebClientId.isNotBlank()))
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
 
     fun onEvent(event: LoginEvent) {
@@ -44,6 +65,8 @@ class LoginViewModel @Inject constructor(
             is LoginEvent.PasswordChanged -> update(password = event.value)
             LoginEvent.SubmitSignIn -> submit(signUp = false)
             LoginEvent.SubmitSignUp -> submit(signUp = true)
+            LoginEvent.GoogleStarted -> _state.update { it.copy(isSubmitting = true, errorMessageKey = null) }
+            is LoginEvent.GoogleResult -> onGoogle(event.outcome)
         }
     }
 
@@ -55,6 +78,25 @@ class LoginViewModel @Inject constructor(
                 canSubmit = CredentialValidator.canSubmit(email, password),
                 errorMessageKey = null
             )
+        }
+    }
+
+    private fun onGoogle(outcome: GoogleSignInOutcome) {
+        when (outcome) {
+            // Fenêtre fermée : retour silencieux (design §8).
+            GoogleSignInOutcome.Cancelled -> _state.update { it.copy(isSubmitting = false) }
+            GoogleSignInOutcome.NoAccount ->
+                _state.update { it.copy(isSubmitting = false, errorMessageKey = LoginError.NO_GOOGLE_ACCOUNT) }
+            GoogleSignInOutcome.Failed ->
+                _state.update { it.copy(isSubmitting = false, errorMessageKey = LoginError.GOOGLE_FAILED) }
+            is GoogleSignInOutcome.Success -> {
+                _state.update { it.copy(isSubmitting = true, errorMessageKey = null) }
+                viewModelScope.launch {
+                    val result = runCatching { authRepository.signInWithGoogle(outcome.idToken, outcome.rawNonce) }
+                    val error = errorOf(result, LoginError.GOOGLE_FAILED)
+                    _state.update { it.copy(isSubmitting = false, errorMessageKey = error) }
+                }
+            }
         }
     }
 
@@ -73,20 +115,17 @@ class LoginViewModel @Inject constructor(
                     authRepository.signInWithEmail(s.email.trim(), s.password)
                 }
             }
-            _state.update {
-                it.copy(
-                    isSubmitting = false,
-                    // Message générique : jamais de détail serveur (§8).
-                    errorMessageKey = when {
-                        result.isSuccess -> null
-                        // Recettes de l'invité pas encore envoyées : connexion refusée, rien n'est perdu.
-                        result.exceptionOrNull() is GuestDataNotSavedException -> LoginError.GUEST_DATA_UNSAVED
-                        result.exceptionOrNull() is GuestMergeFailedException -> LoginError.GUEST_MERGE_FAILED
-                        signUp -> LoginError.SIGN_UP_INFO
-                        else -> LoginError.INVALID_CREDENTIALS
-                    }
-                )
-            }
+            val fallback = if (signUp) LoginError.SIGN_UP_INFO else LoginError.INVALID_CREDENTIALS
+            _state.update { it.copy(isSubmitting = false, errorMessageKey = errorOf(result, fallback)) }
         }
+    }
+
+    /** Message générique : jamais de détail serveur (§8). */
+    private fun errorOf(result: Result<Unit>, fallback: LoginError): LoginError? = when {
+        result.isSuccess -> null
+        // Recettes de l'invité pas encore envoyées : connexion refusée, rien n'est perdu.
+        result.exceptionOrNull() is GuestDataNotSavedException -> LoginError.GUEST_DATA_UNSAVED
+        result.exceptionOrNull() is GuestMergeFailedException -> LoginError.GUEST_MERGE_FAILED
+        else -> fallback
     }
 }

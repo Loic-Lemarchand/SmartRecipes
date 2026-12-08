@@ -1,6 +1,8 @@
 package com.smartrecipes.mobile.auth
 
+import com.smartrecipes.shared.config.SupabaseConfig
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -27,7 +29,7 @@ class LoginViewModelTest {
 
     @Test
     fun `canSubmit refletant la validation locale`() {
-        val vm = LoginViewModel(mockk(relaxed = true))
+        val vm = LoginViewModel(mockk(relaxed = true), config())
         vm.onEvent(LoginEvent.EmailChanged("alice@example.com"))
         vm.onEvent(LoginEvent.PasswordChanged("password1"))
         assertTrue(vm.state.value.canSubmit)
@@ -38,7 +40,7 @@ class LoginViewModelTest {
 
     @Test
     fun `soumission invalide affiche INVALID_CREDENTIALS sans appeler le reseau`() {
-        val vm = LoginViewModel(mockk(relaxed = true))
+        val vm = LoginViewModel(mockk(relaxed = true), config())
         vm.onEvent(LoginEvent.EmailChanged("x"))
         vm.onEvent(LoginEvent.PasswordChanged("short"))
         vm.onEvent(LoginEvent.SubmitSignIn)
@@ -49,7 +51,7 @@ class LoginViewModelTest {
     fun `echec d'authentification donne un message generique`() = runTest(dispatcher) {
         val repo = mockk<AuthRepositoryImpl>()
         coEvery { repo.signInWithEmail(any(), any()) } throws RuntimeException("invalid_credentials")
-        val vm = LoginViewModel(repo)
+        val vm = LoginViewModel(repo, config())
 
         vm.onEvent(LoginEvent.EmailChanged("alice@example.com"))
         vm.onEvent(LoginEvent.PasswordChanged("password1"))
@@ -64,7 +66,7 @@ class LoginViewModelTest {
     fun `succes efface l'erreur`() = runTest(dispatcher) {
         val repo = mockk<AuthRepositoryImpl>()
         coEvery { repo.signInWithEmail(any(), any()) } returns Unit
-        val vm = LoginViewModel(repo)
+        val vm = LoginViewModel(repo, config())
 
         vm.onEvent(LoginEvent.EmailChanged("alice@example.com"))
         vm.onEvent(LoginEvent.PasswordChanged("password1"))
@@ -74,4 +76,56 @@ class LoginViewModelTest {
         assertNull(vm.state.value.errorMessageKey)
         assertFalse(vm.state.value.isSubmitting)
     }
+
+    @Test
+    fun `Google annule revient a l ecran sans message`() {
+        val vm = LoginViewModel(mockk(relaxed = true), config())
+        vm.onEvent(LoginEvent.GoogleStarted)
+        assertTrue(vm.state.value.isSubmitting)
+        vm.onEvent(LoginEvent.GoogleResult(GoogleSignInOutcome.Cancelled))
+        assertFalse(vm.state.value.isSubmitting)
+        assertNull(vm.state.value.errorMessageKey)
+    }
+
+    @Test
+    fun `aucun compte Google donne un message dedie`() {
+        val vm = LoginViewModel(mockk(relaxed = true), config())
+        vm.onEvent(LoginEvent.GoogleResult(GoogleSignInOutcome.NoAccount))
+        assertEquals(LoginError.NO_GOOGLE_ACCOUNT, vm.state.value.errorMessageKey)
+    }
+
+    @Test
+    fun `jeton Google transmis a Supabase avec le nonce brut`() = runTest(dispatcher) {
+        val repo = mockk<AuthRepositoryImpl>()
+        coEvery { repo.signInWithGoogle("jeton", "brut") } returns Unit
+        val vm = LoginViewModel(repo, config())
+
+        vm.onEvent(LoginEvent.GoogleResult(GoogleSignInOutcome.Success("jeton", "brut")))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { repo.signInWithGoogle("jeton", "brut") }
+        assertNull(vm.state.value.errorMessageKey)
+        assertFalse(vm.state.value.isSubmitting)
+    }
+
+    @Test
+    fun `refus de Supabase donne un message generique Google`() = runTest(dispatcher) {
+        val repo = mockk<AuthRepositoryImpl>()
+        coEvery { repo.signInWithGoogle(any(), any()) } throws RuntimeException("invalid nonce")
+        val vm = LoginViewModel(repo, config())
+
+        vm.onEvent(LoginEvent.GoogleResult(GoogleSignInOutcome.Success("jeton", "brut")))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(LoginError.GOOGLE_FAILED, vm.state.value.errorMessageKey)
+    }
+
+    @Test
+    fun `sans identifiant Web le bouton Google est masque`() {
+        assertFalse(LoginViewModel(mockk(relaxed = true), config("")).state.value.googleAvailable)
+        assertTrue(LoginViewModel(mockk(relaxed = true), config()).state.value.googleAvailable)
+    }
 }
+
+private fun config(webClientId: String = "web-client.apps.googleusercontent.com") =
+    SupabaseConfig("https://example.supabase.co", "anon", webClientId)

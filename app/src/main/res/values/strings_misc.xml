@@ -22,6 +22,10 @@
     <string name="login_sign_up_info">If the address is valid, a confirmation email has been sent</string>
     <string name="login_guest_data_unsaved">Your recipes on this phone haven’t been saved online yet. Check your connection and try again.</string>
     <string name="login_guest_merge_failed">Your recipes on this phone couldn’t be moved into the account yet. Nothing was lost: try again in a moment.</string>
+    <string name="login_with_google">Continue with Google</string>
+    <string name="login_or">or</string>
+    <string name="login_no_google_account">No Google account on this phone. Add one in the phone settings, or use your email.</string>
+    <string name="login_google_failed">Google sign-in didn’t work. Try again or use your email.</string>
     <string name="devices_load_failed">Couldn’t load the devices. Check your connection.</string>
     <string name="devices_revoke_failed">The watch couldn’t be disconnected. Try again.</string>
     <string name="devices_none">No watch connected</string>

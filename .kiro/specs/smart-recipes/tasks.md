@@ -574,7 +574,7 @@
 > leurs lignes « État »). Avant d'en reprendre une, vérifier dans le code ce qui manque vraiment.
 
 ### Faisable seul
-- [ ] N1. **[seul]** Audit des cases non cochées des blocs 2 à 22 : pour chacune, vérifier dans le code, cocher ce qui est fait (avec la date de l'audit), et écrire sous la ligne ce qui manque réellement. Ne rien recoder pendant l'audit.
+- [ ] N1. **[seul] PRIORITÉ de la nuit du 2026-12-09 au 10 (demandé par le propriétaire)** Audit des cases non cochées des blocs 2 à 22 : pour chacune, vérifier dans le code, cocher ce qui est fait (avec la date de l'audit), et écrire sous la ligne ce qui manque réellement. Ensuite, dans les passages suivants de la même nuit : ajouter au bloc 23 une tâche [seul] par manque réel trouvé, puis **entamer** ces manques un par un (du plus utile pour la publication au moins utile), selon les règles habituelles (vert avant commit, rien en production, pas de décision produit). Le propriétaire veut voir au matin la liste « fait / manquait / entamé ».
 - [x] N2. (fait le 2026-12-08 : `partage-foyer.md` §13) **[seul]** S28, revoir la conception `partage-foyer.md` avec les réponses du propriétaire (fin du fichier) : familles et groupes (type), recettes partagées d'un groupe (règles d'accès sur `recipes`), partage gratuit (plus de lien avec l'offre Famille), invitation par code **et** par lien (App Links : proposer un domaine, ne pas trancher), boîte de dialogue « repartir à vide ? » au départ, planning synchronisé pour les familles seulement. Puis découper en tâches dans ce bloc.
 - [x] N3. (fait le 2026-12-08 : 49 cas pgTAP verts, `bash tools/db-local/run.sh` → 189 essais) **[seul, après N2]** S28, migration et essais pgTAP **en local** (`supabase start`, `supabase test db` ; Docker doit être démarré, voir P2). Jamais en production.
 - [x] N4. (fait le 2026-12-08 : 21 mots invariables ajoutés ; anciennes clés stockées réparées à la lecture par `IngredientNameNormalizer.repair` — recettes, articles de la liste, contributions du planning ; rien n'est réécrit en base ; reste « san » (ancien « sans »), non réparé car « san marzano ») **[seul]** Noms d'ingrédients mal normalisés vus en production : « champignon de paris » → « champignon de pari », « frais » → « frai », « doux » → « dou », « sans » → « san », « tous » → « tou » (`IngredientNameNormalizer.singularize` coupe le « s »/« x » final). Ajouter des exceptions (mots invariables) avec tests ; attention : les noms normalisés sont stockés (`normalized_name`), vérifier l'effet sur les rapprochements (courses, Mon frigo, prix) et ne rien réécrire en base.
@@ -631,8 +631,9 @@
       `https://gddlqvgzoyixfzxctmyq.supabase.co/auth/v1/callback`) et MijoteAndroid
       (`io.github.loic_lemarchand.mijote`, SHA-1 debug `FF:6E:4B:D4:43:7B:76:B2:5E:DF:E1:9D:32:C6:2B:20:5A:53:5B:87`),
       écran d'accueil (liens du site) publié « En production », fournisseur Google activé dans Supabase (les deux
-      identifiants), `GOOGLE_WEB_CLIENT_ID` de `local.properties` mis à jour. Reste **[seul]** : bouton dans
-      l'écran de connexion (Credential Manager + nonce ; seule la partie dépôt `signInWithGoogle` existe).
+      identifiants), `GOOGLE_WEB_CLIENT_ID` de `local.properties` mis à jour. Bouton « Continuer avec Google » fait le 2026-12-09
+      (`GoogleSignIn.kt` : Credential Manager, nonce SHA-256 ; tests `GoogleSignInTest`, `LoginViewModelTest`,
+      `LoginScreenTest`). À essayer sur le téléphone avec l'APK debug (la SHA-1 debug est déclarée).
       Reste **[propriétaire]**, à la publication : 2ᵉ client Android avec la SHA-1 de la signature Play.
 - [ ] P18. **[propriétaire]** Adresse de contact pour les pages légales (`[CONTACT_EMAIL]`, dont la page de
       suppression de compte exigée par Google Play).

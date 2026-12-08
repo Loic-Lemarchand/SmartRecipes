@@ -1,36 +1,49 @@
 package com.smartrecipes.mobile.auth
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +51,7 @@ import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.account.LegalPage
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
+import kotlinx.coroutines.launch
 
 object LoginTestTags {
     const val EMAIL = "login_email"
@@ -45,9 +59,10 @@ object LoginTestTags {
     const val SIGN_IN = "login_sign_in"
     const val SIGN_UP = "login_sign_up"
     const val ERROR = "login_error"
+    const val GOOGLE = "login_google"
 }
 
-/** Écran de connexion (e-mail/mot de passe), design §8. Messages génériques, validation locale. */
+/** Écran de connexion (Google, e-mail/mot de passe), design §8. Messages génériques, validation locale. */
 @Composable
 fun LoginScreen(
     modifier: Modifier = Modifier,
@@ -56,6 +71,13 @@ fun LoginScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val brand = SmartRecipesTheme.brand
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val googleClient = remember(viewModel.googleWebClientId) { GoogleSignInClient(viewModel.googleWebClientId) }
+    val onGoogle: () -> Unit = {
+        viewModel.onEvent(LoginEvent.GoogleStarted)
+        scope.launch { viewModel.onEvent(LoginEvent.GoogleResult(googleClient.signIn(context))) }
+    }
 
     Column(
         modifier = modifier
@@ -108,6 +130,22 @@ fun LoginScreen(
                 .padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (state.googleAvailable) {
+                GoogleButton(
+                    onClick = onGoogle,
+                    enabled = !state.isSubmitting,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(LoginTestTags.GOOGLE)
+                )
+                Text(
+                    stringResource(R.string.login_or),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             val fieldShape = RoundedCornerShape(14.dp)
             val fieldColors = OutlinedTextFieldDefaults.colors(
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
@@ -194,11 +232,31 @@ fun LoginScreen(
     }
 }
 
+/** « Continuer avec Google » : contour, logo G en couleurs (consignes de marque de Google). */
+@Composable
+private fun GoogleButton(onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(56.dp),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        contentPadding = PaddingValues(horizontal = 20.dp)
+    ) {
+        Image(painterResource(R.drawable.ic_google_g), contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(stringResource(R.string.login_with_google), style = MaterialTheme.typography.labelLarge)
+    }
+}
+
 /** Mappe la clé d'erreur vers un message localisé générique (design §8). */
 private fun errorMessage(error: LoginError): Int = when (error) {
     LoginError.INVALID_CREDENTIALS -> R.string.login_invalid
     LoginError.SIGN_UP_INFO -> R.string.login_sign_up_info
     LoginError.GUEST_DATA_UNSAVED -> R.string.login_guest_data_unsaved
     LoginError.GUEST_MERGE_FAILED -> R.string.login_guest_merge_failed
+    LoginError.NO_GOOGLE_ACCOUNT -> R.string.login_no_google_account
+    LoginError.GOOGLE_FAILED -> R.string.login_google_failed
     LoginError.GENERIC -> R.string.community_error_unknown
 }

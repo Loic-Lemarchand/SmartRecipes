@@ -22,6 +22,10 @@
     <string name="login_sign_up_info">Si l’adresse est valide, un e-mail de confirmation a été envoyé</string>
     <string name="login_guest_data_unsaved">Les recettes de ce téléphone ne sont pas encore enregistrées en ligne. Vérifiez votre connexion et réessayez.</string>
     <string name="login_guest_merge_failed">Les recettes de ce téléphone n’ont pas pu être versées dans le compte. Rien n’est perdu : réessayez dans un instant.</string>
+    <string name="login_with_google">Continuer avec Google</string>
+    <string name="login_or">ou</string>
+    <string name="login_no_google_account">Aucun compte Google sur ce téléphone. Ajoutez-en un dans les réglages du téléphone, ou utilisez votre e-mail.</string>
+    <string name="login_google_failed">La connexion avec Google n’a pas abouti. Réessayez ou utilisez votre e-mail.</string>
     <string name="devices_load_failed">Impossible de charger les appareils. Vérifiez votre connexion.</string>
     <string name="devices_revoke_failed">La montre n’a pas pu être déconnectée. Réessayez.</string>
     <string name="devices_none">Aucune montre connectée</string>

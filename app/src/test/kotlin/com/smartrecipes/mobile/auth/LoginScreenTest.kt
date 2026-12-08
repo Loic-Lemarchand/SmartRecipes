@@ -1,10 +1,12 @@
 package com.smartrecipes.mobile.auth
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
+import com.smartrecipes.shared.config.SupabaseConfig
 import io.mockk.mockk
 import org.junit.Rule
 import org.junit.Test
@@ -20,7 +22,7 @@ class LoginScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun viewModel() = LoginViewModel(mockk(relaxed = true))
+    private fun viewModel() = LoginViewModel(mockk(relaxed = true), config())
 
     @Test
     fun `le bouton de connexion est desactive tant que les champs sont invalides`() {
@@ -43,4 +45,19 @@ class LoginScreenTest {
 
         composeRule.onNodeWithTag(LoginTestTags.SIGN_IN).assertIsNotEnabled()
     }
+
+    @Test
+    fun `le bouton Google est propose quand l identifiant Web est configure`() {
+        composeRule.setContent { LoginScreen(viewModel = viewModel()) }
+        composeRule.onNodeWithTag(LoginTestTags.GOOGLE).assertIsDisplayed().assertIsEnabled()
+    }
+
+    @Test
+    fun `sans identifiant Web, pas de bouton Google`() {
+        composeRule.setContent { LoginScreen(viewModel = LoginViewModel(mockk(relaxed = true), config(""))) }
+        composeRule.onNodeWithTag(LoginTestTags.GOOGLE).assertDoesNotExist()
+    }
 }
+
+private fun config(webClientId: String = "web-client.apps.googleusercontent.com") =
+    SupabaseConfig("https://example.supabase.co", "anon", webClientId)
