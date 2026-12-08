@@ -1,6 +1,11 @@
 -- Compléments à l'image supabase/postgres pour rejouer les migrations sans la CLI Supabase
 -- (services GoTrue et Storage absents). Lancé en supabase_admin par run.sh.
 alter table auth.users add column if not exists is_anonymous boolean not null default false;
+-- Colonnes GoTrue lues par la console d'administration (20261208210000_admin_web.sql).
+alter table auth.users add column if not exists banned_until timestamptz;
+alter table auth.users add column if not exists last_sign_in_at timestamptz;
+alter table auth.users add column if not exists email_confirmed_at timestamptz;
+alter table auth.users add column if not exists raw_app_meta_data jsonb;
 create or replace function auth.jwt() returns jsonb language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claim', true), ''),
                   nullif(current_setting('request.jwt.claims', true), ''))::jsonb

@@ -68,3 +68,7 @@ verify_jwt = true
 
 [functions.merge-guest]
 verify_jwt = true
+
+# Console d'administration web (site-web.md §5) : JWT exigé, puis admin_require() (admin + aal2).
+[functions.admin]
+verify_jwt = true

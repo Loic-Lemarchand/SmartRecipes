@@ -581,7 +581,7 @@
 - [ ] N5. **[seul]** Prix : catégories Open Prices encore sans résultat (potiron, fenouil, radis, ananas, herbes en bouquet, sucre glace, pâte feuilletée, levure, tofu, canard, dinde…) : chercher d'autres catégories avec `--dry-run` (réseau public, aucune donnée d'utilisateur) ; écrire le fichier seulement si les garde-fous passent.
 - [ ] N6. **[seul]** Parcours d'interface non couverts par les tests : publier et relire dans la Communauté, la montre, une session expirée.
 - [x] N7. (fait le 2026-12-08) **[seul]** S28 lots B, C, D : sync des foyers et du planning, écrans Famille et groupes, invitation par lien `smartrecipes://join`.
-- [ ] N8. **[propriétaire]** S28 : lien d'invitation `https://` (App Links) — trois options proposées dans `partage-foyer.md` §13.5 (préparé le 2026-12-08), à choisir.
+- [x] N8. (tranché le 2026-12-08 : site gratuit sur Cloudflare Pages, page `/join/<code>` faite ; App Links : W2 du bloc 24) S28 : lien d'invitation `https://`.
 
 ### Attend le propriétaire
 - [ ] P1. **[propriétaire]** Vérifier sur le téléphone (APK release du 2026-12-07) : changement de compte ; prix sous chaque ingrédient et total (partiel « Au moins ≈ ») sur la fiche ; total de la liste ; réglage « Mes prix par rapport à la moyenne » ; analyse qui continue appli fermée ; « Améliorer avec l'IA » qui remplace le titre ; minuteurs, écran verrouillé, « Live Update » ; tuile et complication de la montre ; mains libres ; widget « Ce soir » ; livre PDF ; batch cooking ; limites d'IA et étiquettes « IA » ; Communauté. Déjà confirmé : la liste de courses marche (2026-12-07).
@@ -601,3 +601,28 @@
 - [x] P11. (2026-12-08 : copie ponctuelle faite ; une collection qui suit l'étiquette reste possible si le propriétaire la veut) **[propriétaire]** S32 (collection depuis une étiquette) : copie ponctuelle ou collection qui suit l'étiquette ? La conception peut être préparée seul, sans trancher.
 - [ ] P12. **[propriétaire]** Recettes de L'Académie du Goût (extraction sous contrat, programme hors du dépôt : `C:\Users\loic4\Desktop\academie-du-gout`) : leur intégration à Mijote n'est pas décidée. Ne pas toucher au programme d'extraction ni à son rythme.
 - [ ] P13. **[propriétaire]** Recherche web automatique `--web` (Gemini) : vérifier les conditions de « Grounding with Google Search » (conservation des résultats) avant tout usage ; le propriétaire préfère pour l'instant passer par un chat (P3).
+
+## Bloc 24 — Sites web : site public, espace connecté, console d'administration (demandé le 2026-12-08)
+
+> Conception : `site-web.md` (décisions du propriétaire du 2026-12-08). Mise en ligne : `docs/site-web.md`.
+> Code : `web/` (Vite + React + TypeScript, Deno en local). Remplace N8 (lien d'invitation https).
+
+- [x] W1. (fait le 2026-12-08) Fondations `web/` (deux sites, client Supabase commun, polices et logo de
+      l'application, en-têtes de sécurité Cloudflare) ; site public : accueil FR/EN, `/join/<code>`, pages
+      légales reprises de `docs/site/` à la compilation. Tests Deno : `web/shared/invitation_test.ts` (4).
+- [x] W3. (codé et essayé en local le 2026-12-08 ; pas en production) Console d'administration :
+      migration `20261208210000_admin_web.sql` (`admin_require` = admin + aal2, journal non modifiable,
+      tableau de bord, utilisateurs, Communauté, IA, journal ; jamais le contenu des recettes privées),
+      pgTAP `admin_web.test.sql` (22) ; Edge Function `admin` (bloquer, débloquer, réinitialiser le mot de
+      passe, supprimer ; CORS limité à `ADMIN_ORIGIN`), tests Deno (9) ; site `web/admin` (connexion +
+      TOTP, déconnexion après 30 min, données fictives en local sans `.env.local`).
+- [ ] P15. **[propriétaire]** Cloudflare : deux projets Pages, Access devant la console, variables ; Supabase :
+      redirections, secrets `ADMIN_ORIGIN` et `SITE_URL` (`docs/site-web.md` §2 à §4).
+- [ ] P16. **[propriétaire]** Accord pour la migration `20261208210000_admin_web.sql` et le déploiement de la
+      fonction `admin` en production (dry-run d'abord).
+- [ ] W2. **[seul]** Partage d'une recette par lien (`site-web.md` §4) : migration + pgTAP, page `/r/<jeton>`,
+      aperçu dans les messageries, bouton dans l'application, App Links (`/r/`, `/join/`) — empreinte de la
+      clé de signature à demander au propriétaire.
+- [ ] W4. **[seul]** Espace connecté, lecture : connexion, recettes, fiche, collections, liste, planning, famille.
+- [ ] W5. **[seul]** Espace connecté, écriture : recettes (créer, modifier, importer), collections, liste,
+      planning, compte (CORS des fonctions appelées par le site).
