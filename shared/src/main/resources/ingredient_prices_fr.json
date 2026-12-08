@@ -3,7 +3,8 @@
  "generatedAt": "2026-12-07",
  "attribution": [
   "Insee, prix moyens de vente de détail",
-  "Open Prices, Open Food Facts (ODbL)"
+  "Open Prices, Open Food Facts (ODbL)",
+  "Estimations par recherche web (confiance faible)"
  ],
  "items": [
   {
@@ -331,6 +332,34 @@
    "asOf": "2026-07"
   },
   {
+   "key": "potiron",
+   "keywords": [
+    "potiron",
+    "courge",
+    "butternut",
+    "potimarron"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 2.74,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "fenouil",
+   "keywords": [
+    "fenouil"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 3.77,
+   "pieceGrams": 300,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
    "key": "betterave",
    "keywords": [
     "betterave"
@@ -543,6 +572,19 @@
    "asOf": "2026-12"
   },
   {
+   "key": "ananas",
+   "keywords": [
+    "ananas"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 6.62,
+   "pieceGrams": 1200,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
    "key": "peche",
    "keywords": [
     "peche"
@@ -569,6 +611,61 @@
    "confidence": "MEDIUM",
    "samples": 17,
    "asOf": "2026-09"
+  },
+  {
+   "key": "persil",
+   "keywords": [
+    "persil"
+   ],
+   "exclude": [],
+   "basis": "PIECE",
+   "price": 1.49,
+   "pieceGrams": 50,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "coriandre",
+   "keywords": [
+    "coriandre"
+   ],
+   "exclude": [
+    "graine de coriandre",
+    "coriandre en poudre"
+   ],
+   "basis": "PIECE",
+   "price": 1.74,
+   "pieceGrams": 40,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "ciboulette",
+   "keywords": [
+    "ciboulette"
+   ],
+   "exclude": [],
+   "basis": "PIECE",
+   "price": 1.84,
+   "pieceGrams": 25,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "menthe",
+   "keywords": [
+    "menthe"
+   ],
+   "exclude": [],
+   "basis": "PIECE",
+   "price": 1.31,
+   "pieceGrams": 30,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
   },
   {
    "key": "gingembre",
@@ -938,6 +1035,19 @@
    "asOf": "2026-12"
   },
   {
+   "key": "sucre glace",
+   "keywords": [
+    "sucre glace"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 3.83,
+   "densityGPerMl": 0.56,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
    "key": "pate",
    "keywords": [
     "pate",
@@ -957,10 +1067,10 @@
     "pate de fruit"
    ],
    "basis": "KG",
-   "price": 2.98,
+   "price": 3.1,
    "source": "OPEN_PRICES",
    "confidence": "MEDIUM",
-   "samples": 77,
+   "samples": 76,
    "asOf": "2026-09"
   },
   {
@@ -1121,6 +1231,19 @@
    "asOf": "2026-10"
   },
   {
+   "key": "pate feuilletee",
+   "keywords": [
+    "pate feuilletee"
+   ],
+   "exclude": [],
+   "basis": "PIECE",
+   "price": 0.95,
+   "pieceGrams": 230,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
    "key": "pate a pizza",
    "keywords": [
     "pate a pizza"
@@ -1208,6 +1331,21 @@
    "confidence": "MEDIUM",
    "samples": 31,
    "asOf": "2026-11"
+  },
+  {
+   "key": "levure",
+   "keywords": [
+    "levure",
+    "levure chimique",
+    "levure boulangere"
+   ],
+   "exclude": [],
+   "basis": "PIECE",
+   "price": 0.09,
+   "pieceGrams": 11,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
   },
   {
    "key": "miel",
@@ -1751,6 +1889,18 @@
    "asOf": "2026-12"
   },
   {
+   "key": "crozet",
+   "keywords": [
+    "crozet"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 6.99,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
    "key": "tortilla",
    "keywords": [
     "tortilla",
@@ -1809,6 +1959,37 @@
    "asOf": "2026-11"
   },
   {
+   "key": "canard",
+   "keywords": [
+    "canard",
+    "magret",
+    "magret de canard"
+   ],
+   "exclude": [
+    "foie gras"
+   ],
+   "basis": "KG",
+   "price": 27.3,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "dinde",
+   "keywords": [
+    "dinde",
+    "escalope de dinde"
+   ],
+   "exclude": [
+    "lardon de dinde"
+   ],
+   "basis": "KG",
+   "price": 15.39,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
    "key": "haricot rouge",
    "keywords": [
     "haricot rouge",
@@ -1836,6 +2017,140 @@
    "confidence": "MEDIUM",
    "samples": 9,
    "asOf": "2026-11"
+  },
+  {
+   "key": "cepe",
+   "keywords": [
+    "cepe",
+    "bolet"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 23.17,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "girolle",
+   "keywords": [
+    "girolle",
+    "chanterelle"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 52.46,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "champignon seche",
+   "keywords": [
+    "champignon seche",
+    "melange de champignon seche"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 48.7,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "guanciale",
+   "keywords": [
+    "guanciale"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 32.89,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "foie gras",
+   "keywords": [
+    "foie gras"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 102.23,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "nori",
+   "keywords": [
+    "nori",
+    "algue nori",
+    "yaki nori"
+   ],
+   "exclude": [],
+   "basis": "PIECE",
+   "price": 0.47,
+   "pieceGrams": 3,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "gochujang",
+   "keywords": [
+    "gochujang",
+    "pate de piment",
+    "pate de haricot pimente",
+    "doubanjiang"
+   ],
+   "exclude": [],
+   "basis": "KG",
+   "price": 16.71,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "huile pimentee",
+   "keywords": [
+    "huile pimentee",
+    "chili crisp",
+    "chili oil"
+   ],
+   "exclude": [],
+   "basis": "L",
+   "price": 12.06,
+   "densityGPerMl": 0.92,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "sake",
+   "keywords": [
+    "sake"
+   ],
+   "exclude": [],
+   "basis": "L",
+   "price": 29.72,
+   "densityGPerMl": 1,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
+  },
+  {
+   "key": "ponzu",
+   "keywords": [
+    "ponzu"
+   ],
+   "exclude": [],
+   "basis": "L",
+   "price": 27.53,
+   "densityGPerMl": 1.1,
+   "source": "WEB",
+   "confidence": "LOW",
+   "asOf": "2026-12"
   }
  ]
 }

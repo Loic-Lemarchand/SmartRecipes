@@ -1,4 +1,339 @@
 {
  "_doc": "Prix trouvés par recherche web (build-prices.mjs --web), dernier repli quand ni l'Insee ni Open Prices ne chiffrent un ingrédient. Confiance faible, affichés « Estimation web ». Relire le diff avant de valider : un prix faux se corrige ou se supprime ici (la ligne sera recherchée à nouveau au prochain --web).",
- "items": {}
+ "items": {
+  "potiron": {
+   "price": 2.74,
+   "low": 1.99,
+   "high": 3.49,
+   "basis": "KG",
+   "product": "potiron / courge fraîche",
+   "sources": [
+    "supermarchesmatch.fr",
+    "courses.monoprix.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "fenouil": {
+   "price": 3.77,
+   "low": 2.99,
+   "high": 4.32,
+   "basis": "KG",
+   "product": "fenouil frais",
+   "sources": [
+    "eydo.fr",
+    "supermarchesmatch.fr",
+    "alleraumarche.com"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "ananas": {
+   "price": 6.62,
+   "low": 6.24,
+   "high": 7,
+   "basis": "KG",
+   "product": "ananas frais entier (type Pain de Sucre)",
+   "sources": [
+    "courses.monoprix.fr",
+    "alleraumarche.com"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "persil": {
+   "price": 1.49,
+   "low": 1.29,
+   "high": 1.69,
+   "basis": "PIECE",
+   "product": "persil frais (botte ou barquette)",
+   "sources": [
+    "supermarchesmatch.fr",
+    "courses.monoprix.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "coriandre": {
+   "price": 1.74,
+   "low": 1.69,
+   "high": 1.79,
+   "basis": "PIECE",
+   "product": "coriandre fraîche (barquette/sachet 20-30 g)",
+   "sources": [
+    "courses.monoprix.fr",
+    "houra.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "ciboulette": {
+   "price": 1.84,
+   "low": 1.79,
+   "high": 1.89,
+   "basis": "PIECE",
+   "product": "ciboulette fraîche (sachet/barquette 11-30 g)",
+   "sources": [
+    "houra.fr",
+    "courses.monoprix.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "menthe": {
+   "price": 1.31,
+   "low": 1.05,
+   "high": 1.79,
+   "basis": "PIECE",
+   "product": "menthe fraîche (botte ou sachet 30-40 g)",
+   "sources": [
+    "supermarchesmatch.fr",
+    "radarsuper.com",
+    "courses.monoprix.fr",
+    "houra.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "sucre glace": {
+   "price": 3.83,
+   "low": 2.62,
+   "high": 5.9,
+   "basis": "KG",
+   "product": "sucre glace (250-500 g)",
+   "sources": [
+    "radarsuper.com",
+    "supermarchesmatch.fr",
+    "courses.monoprix.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "pate feuilletee": {
+   "price": 0.95,
+   "low": 0.75,
+   "high": 1.35,
+   "basis": "PIECE",
+   "product": "pâte feuilletée prête à dérouler 230 g",
+   "sources": [
+    "radarsuper.com",
+    "courses.monoprix.fr",
+    "supermarchesmatch.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "levure": {
+   "price": 0.09,
+   "low": 0.05,
+   "high": 0.12,
+   "basis": "PIECE",
+   "product": "levure chimique (sachet de 11 g, vendue en lot de 5 à 8)",
+   "sources": [
+    "chronodrive.com",
+    "supermarchesmatch.fr",
+    "carrefour.fr",
+    "courses.monoprix.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "crozet": {
+   "price": 6.99,
+   "low": 5.6,
+   "high": 8.63,
+   "basis": "KG",
+   "product": "crozets de Savoie (400-600 g)",
+   "sources": [
+    "radarsuper.com",
+    "courses.monoprix.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "canard": {
+   "price": 27.3,
+   "low": 24.9,
+   "high": 29.98,
+   "basis": "KG",
+   "product": "magret de canard frais",
+   "sources": [
+    "courses.monoprix.fr",
+    "houra.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "dinde": {
+   "price": 15.39,
+   "low": 9.99,
+   "high": 21.9,
+   "basis": "KG",
+   "product": "escalopes de dinde fraîches",
+   "sources": [
+    "radarsuper.com",
+    "courses.monoprix.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "cepe": {
+   "price": 23.17,
+   "low": 14.83,
+   "high": 29.96,
+   "basis": "KG",
+   "product": "cèpes surgelés (300-400 g)",
+   "sources": [
+    "carrefour.fr",
+    "chronodrive.com",
+    "picard.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "girolle": {
+   "price": 52.46,
+   "low": 39.96,
+   "high": 64.95,
+   "basis": "KG",
+   "product": "girolles fraîches (200-250 g)",
+   "sources": [
+    "carrefour.fr",
+    "courses.monoprix.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "champignon seche": {
+   "price": 48.7,
+   "low": 41.8,
+   "high": 55.6,
+   "basis": "KG",
+   "product": "champignons noirs séchés (50 g)",
+   "sources": [
+    "carrefour.fr",
+    "chronodrive.com"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "guanciale": {
+   "price": 32.89,
+   "low": 21.38,
+   "high": 48.5,
+   "basis": "KG",
+   "product": "guanciale italien",
+   "sources": [
+    "carrefour.fr",
+    "courses.monoprix.fr",
+    "houra.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "foie gras": {
+   "price": 102.23,
+   "low": 61.47,
+   "high": 162.44,
+   "basis": "KG",
+   "product": "foie gras de canard entier",
+   "sources": [
+    "radarsuper.com",
+    "supermarchesmatch.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "nori": {
+   "price": 0.47,
+   "low": 0.44,
+   "high": 0.5,
+   "basis": "PIECE",
+   "product": "feuilles d'algues nori grillées pour sushi (paquet de 7)",
+   "sources": [
+    "supermarchesmatch.fr",
+    "chronodrive.com",
+    "courses.monoprix.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "gochujang": {
+   "price": 16.71,
+   "low": 15.82,
+   "high": 17.59,
+   "basis": "KG",
+   "product": "pâte de piment fermentée gochujang (170 g)",
+   "sources": [
+    "carrefour.fr",
+    "courses.monoprix.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "huile pimentee": {
+   "price": 12.06,
+   "low": 9.96,
+   "high": 15.96,
+   "basis": "L",
+   "product": "huile pimentée spéciale pizza (25 cl)",
+   "sources": [
+    "chronodrive.com",
+    "carrefour.fr",
+    "courses.monoprix.fr",
+    "houra.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "sake": {
+   "price": 29.72,
+   "low": 27.64,
+   "high": 31.79,
+   "basis": "L",
+   "product": "saké japonais (72 cl)",
+   "sources": [
+    "courses.monoprix.fr",
+    "supermarchesmatch.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  },
+  "ponzu": {
+   "price": 27.53,
+   "low": 23.13,
+   "high": 31.93,
+   "basis": "L",
+   "product": "sauce ponzu (150 ml)",
+   "sources": [
+    "houra.fr",
+    "courses.monoprix.fr"
+   ],
+   "asOf": "2026-12",
+   "searchedAt": "2026-12-07",
+   "via": "chat"
+  }
+ }
 }
