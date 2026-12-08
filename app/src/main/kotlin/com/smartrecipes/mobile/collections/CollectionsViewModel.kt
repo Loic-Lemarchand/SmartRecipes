@@ -4,10 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.smartrecipes.mobile.files.CookbookPdf
+import com.smartrecipes.mobile.library.LibraryViewModel
+import com.smartrecipes.mobile.library.TagCount
 import com.smartrecipes.shared.domain.model.CollectionId
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeCollection
 import com.smartrecipes.shared.domain.model.RecipeId
+import com.smartrecipes.shared.domain.normalization.TagVocabulary
 import com.smartrecipes.shared.domain.usecase.collection.AddRecipeToCollection
 import com.smartrecipes.shared.domain.usecase.collection.CreateCollection
 import com.smartrecipes.shared.domain.usecase.collection.DeleteCollection
@@ -49,7 +52,12 @@ internal fun summarize(
     }
 }
 
-data class CollectionsUiState(val collections: List<CollectionSummary> = emptyList(), val loading: Boolean = true) {
+/** [tags] : étiquettes de la bibliothèque, pour créer une collection déjà remplie. */
+data class CollectionsUiState(
+    val collections: List<CollectionSummary> = emptyList(),
+    val loading: Boolean = true,
+    val tags: List<TagCount> = emptyList()
+) {
     val isEmpty: Boolean get() = !loading && collections.isEmpty()
 }
 
@@ -60,19 +68,33 @@ class CollectionsViewModel @Inject constructor(
     observeMemberships: ObserveCollectionMemberships,
     observeLibrary: ObserveLibrary,
     private val createCollection: CreateCollection,
+    private val addToCollection: AddRecipeToCollection,
     private val covers: CollectionCovers
 ) : ViewModel() {
 
+    /** Bibliothèque vue par le dernier calcul de [state]. */
+    private var recipesNow: List<Recipe> = emptyList()
+
     val state: StateFlow<CollectionsUiState> =
         combine(observeCollections(), observeMemberships(), observeLibrary()) { cols, members, recipes ->
+            recipesNow = recipes
             val summaries = summarize(cols, members, recipes).map {
                 it.copy(covers = covers.pick(it.collection.id, it.recipes))
             }
-            CollectionsUiState(collections = summaries, loading = false)
+            CollectionsUiState(collections = summaries, loading = false, tags = LibraryViewModel.tagCounts(recipes))
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CollectionsUiState())
 
-    fun create(name: String) {
-        viewModelScope.launch { createCollection(name, emoji = null) }
+    /**
+     * Crée une collection ; avec [tag], elle reçoit tout de suite les recettes qui portent cette
+     * étiquette (copie ponctuelle, comme depuis la bibliothèque).
+     */
+    fun create(name: String, tag: String? = null) {
+        val library = recipesNow
+        viewModelScope.launch {
+            val collection = createCollection(name, emoji = null) ?: return@launch
+            tag ?: return@launch
+            library.filter { TagVocabulary.has(it.tags, tag) }.forEach { addToCollection(collection.id, it.id) }
+        }
     }
 }
 
