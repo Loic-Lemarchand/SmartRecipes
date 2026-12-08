@@ -68,9 +68,13 @@ class SyncEngine(
         }
     }
 
-    /** Pull seul de toutes les tables, dans l'ordre parent → enfant (le push est fait par l'appelant). */
-    suspend fun pull() = mutex.withLock {
+    /**
+     * Pull seul, dans l'ordre parent → enfant (le push est fait par l'appelant) : toutes les tables, ou
+     * seulement celles de [only] (mise à jour en direct de la famille, N10).
+     */
+    suspend fun pull(only: Collection<String>? = null) = mutex.withLock {
         for (table in tables) {
+            if (only != null && table !in only) continue
             pullTable(table)
             afterTable(table)
         }

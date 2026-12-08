@@ -93,4 +93,14 @@
         <item quantity="one">%d recipe in one session</item>
         <item quantity="other">%d recipes in one session</item>
     </plurals>
+    <!-- Collection depuis les étiquettes (S32, 2026-12-08) -->
+    <plurals name="collection_from_tags">
+        <item quantity="one">Create a collection with %1$d recipe</item>
+        <item quantity="other">Create a collection with these %1$d recipes</item>
+    </plurals>
+    <string name="collection_from_tags_note">Recipes tagged later will not be added automatically.</string>
+    <plurals name="collection_from_tags_done">
+        <item quantity="one">“%1$s” created with %2$d recipe</item>
+        <item quantity="other">“%1$s” created with %2$d recipes</item>
+    </plurals>
 </resources>

@@ -81,6 +81,7 @@ import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.pricing.PriceDisclaimer
 import com.smartrecipes.mobile.pricing.ShoppingCostLine
 import com.smartrecipes.mobile.pricing.formatEuro
+import com.smartrecipes.mobile.sync.LiveRefreshBox
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.EmptyState
 import com.smartrecipes.mobile.ui.components.PrimaryButton
@@ -137,109 +138,110 @@ fun ShoppingScreen(
     }
 
     Scaffold(modifier = modifier, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .testTag(ShoppingTestTags.LIST),
-            contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item {
-                Header(
-                    toBuy = state.toBuyCount,
-                    tidying = state.tidying,
-                    onTidy = viewModel::tidyNow,
-                    onAisles = { orderingAisles = true },
-                    onPlanning = onOpenPlanning,
-                    onAddRecipes = {
-                        picked = emptySet()
-                        picking = true
-                    }
-                )
-            }
-            if (cost.estimated > 0) item(key = "cost") { ShoppingCostLine(cost) }
-            if (state.tidying) item(key = "tidying") { TidyingBanner() }
-            item { AddItemField(onAdd = viewModel::addItem) }
-
-            if (state.isEmpty) {
+        LiveRefreshBox(Modifier.fillMaxSize().padding(padding)) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag(ShoppingTestTags.LIST),
+                contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = 8.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 item {
-                    EmptyState(
-                        icon = Icons.Outlined.ShoppingCart,
-                        title = stringResource(R.string.shopping_empty),
-                        message = stringResource(R.string.shopping_empty_detail),
-                        modifier = Modifier.fillMaxWidth().padding(top = 48.dp).testTag(ShoppingTestTags.EMPTY)
-                    ) {
-                        PrimaryButton(
-                            stringResource(R.string.shopping_add_recipes),
-                            onClick = {
-                                picked = emptySet()
-                                picking = true
-                            },
-                            icon = Icons.AutoMirrored.Rounded.PlaylistAdd
-                        )
+                    Header(
+                        toBuy = state.toBuyCount,
+                        tidying = state.tidying,
+                        onTidy = viewModel::tidyNow,
+                        onAisles = { orderingAisles = true },
+                        onPlanning = onOpenPlanning,
+                        onAddRecipes = {
+                            picked = emptySet()
+                            picking = true
+                        }
+                    )
+                }
+                if (cost.estimated > 0) item(key = "cost") { ShoppingCostLine(cost) }
+                if (state.tidying) item(key = "tidying") { TidyingBanner() }
+                item { AddItemField(onAdd = viewModel::addItem) }
+
+                if (state.isEmpty) {
+                    item {
+                        EmptyState(
+                            icon = Icons.Outlined.ShoppingCart,
+                            title = stringResource(R.string.shopping_empty),
+                            message = stringResource(R.string.shopping_empty_detail),
+                            modifier = Modifier.fillMaxWidth().padding(top = 48.dp).testTag(ShoppingTestTags.EMPTY)
+                        ) {
+                            PrimaryButton(
+                                stringResource(R.string.shopping_add_recipes),
+                                onClick = {
+                                    picked = emptySet()
+                                    picking = true
+                                },
+                                icon = Icons.AutoMirrored.Rounded.PlaylistAdd
+                            )
+                        }
                     }
                 }
-            }
 
-            state.sections.forEach { section ->
-                item(key = "aisle-${section.aisle}") {
-                    SectionLabel(
-                        stringResource(section.aisle.label),
-                        modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)
-                    )
-                }
-                items(section.items, key = { it.id.toString() }) { item ->
-                    ItemRow(
-                        item,
-                        price = itemPrices[item.id],
-                        onToggle = { viewModel.toggle(item) },
-                        onEdit = { editing = item },
-                        onDelete = { viewModel.delete(item) }
-                    )
-                }
-            }
-
-            if (state.checked.isNotEmpty()) {
-                item(key = "checked-header") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                state.sections.forEach { section ->
+                    item(key = "aisle-${section.aisle}") {
                         SectionLabel(
-                            stringResource(R.string.shopping_in_basket, state.checked.size),
-                            modifier = Modifier.weight(1f)
+                            stringResource(section.aisle.label),
+                            modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)
                         )
+                    }
+                    items(section.items, key = { it.id.toString() }) { item ->
+                        ItemRow(
+                            item,
+                            price = itemPrices[item.id],
+                            onToggle = { viewModel.toggle(item) },
+                            onEdit = { editing = item },
+                            onDelete = { viewModel.delete(item) }
+                        )
+                    }
+                }
+
+                if (state.checked.isNotEmpty()) {
+                    item(key = "checked-header") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            SectionLabel(
+                                stringResource(R.string.shopping_in_basket, state.checked.size),
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = viewModel::clearChecked,
+                                modifier = Modifier.testTag(ShoppingTestTags.CLEAR_CHECKED)
+                            ) { Text(stringResource(R.string.remove)) }
+                        }
+                    }
+                    items(state.checked, key = { it.id.toString() }) { item ->
+                        ItemRow(
+                            item,
+                            onToggle = { viewModel.toggle(item) },
+                            onEdit = { editing = item },
+                            onDelete = { viewModel.delete(item) }
+                        )
+                    }
+                }
+                if (!state.isEmpty) {
+                    item(key = "clear_all") {
                         TextButton(
-                            onClick = viewModel::clearChecked,
-                            modifier = Modifier.testTag(ShoppingTestTags.CLEAR_CHECKED)
-                        ) { Text(stringResource(R.string.remove)) }
+                            onClick = { confirmingClear = true },
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(ShoppingTestTags.CLEAR_ALL)
+                        ) {
+                            Icon(Icons.Outlined.DeleteSweep, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.shopping_clear_all))
+                        }
                     }
                 }
-                items(state.checked, key = { it.id.toString() }) { item ->
-                    ItemRow(
-                        item,
-                        onToggle = { viewModel.toggle(item) },
-                        onEdit = { editing = item },
-                        onDelete = { viewModel.delete(item) }
-                    )
+                // Sous la liste : estimation d'après des moyennes nationales, variable selon le lieu.
+                if (cost.estimated > 0) {
+                    item(key = "price_disclaimer") { PriceDisclaimer(Modifier.padding(top = 8.dp, bottom = 16.dp)) }
                 }
-            }
-            if (!state.isEmpty) {
-                item(key = "clear_all") {
-                    TextButton(
-                        onClick = { confirmingClear = true },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(ShoppingTestTags.CLEAR_ALL)
-                    ) {
-                        Icon(Icons.Outlined.DeleteSweep, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.shopping_clear_all))
-                    }
-                }
-            }
-            // Sous la liste : estimation d'après des moyennes nationales, variable selon le lieu.
-            if (cost.estimated > 0) {
-                item(key = "price_disclaimer") { PriceDisclaimer(Modifier.padding(top = 8.dp, bottom = 16.dp)) }
             }
         }
     }

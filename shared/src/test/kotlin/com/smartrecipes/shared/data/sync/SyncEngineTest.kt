@@ -80,6 +80,27 @@ class SyncEngineTest {
     }
 
     @Test
+    fun `pull partiel ne lit que les tables demandees, dans l ordre du sync`() = runTest {
+        val asked = mutableListOf<String>()
+        val after = mutableListOf<String>()
+        val gateway = object : RemoteGateway {
+            override suspend fun pullPage(table: String, fromSyncedAtMillis: Long, fromId: String, limit: Int) =
+                emptyList<RemoteRow>().also { asked += table }
+        }
+        val engine = SyncEngine(
+            gateway,
+            RecordingApplier(),
+            SyncCursorStore(FakeCursorDao()),
+            pusher = { },
+            tables = listOf("households", "recipes", "shopping_lists", "shopping_items"),
+            afterTable = { after += it }
+        )
+        engine.pull(only = setOf("shopping_items", "households", "shopping_lists"))
+        assertEquals(listOf("households", "shopping_lists", "shopping_items"), asked)
+        assertEquals(asked, after)
+    }
+
+    @Test
     fun `sync effectue le push avant le pull`() = runTest {
         val order = mutableListOf<String>()
         val applier = object : MergeApplier {

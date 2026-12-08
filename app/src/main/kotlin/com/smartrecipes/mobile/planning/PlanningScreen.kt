@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.sync.LiveRefreshBox
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.RecipePickerSheet
 import com.smartrecipes.mobile.ui.components.RecipeThumb
@@ -167,28 +168,34 @@ fun PlanningScreen(
             )
         }
     ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (state.monday != WeekPlan.mondayOf(LocalDate.now())) {
-                item { TextButton(onClick = viewModel::thisWeek) { Text(stringResource(R.string.planning_this_week)) } }
-            }
-            items(state.days, key = { it.date.toString() }) { day ->
-                DayCard(
-                    day = day,
-                    onAdd = {
-                        picked = emptySet()
-                        pickingFor = day.date
-                    },
-                    onOpenRecipe = openMeal,
-                    onRemove = { viewModel.remove(day.date, it) },
-                    onServings = { id, servings -> viewModel.setServings(day.date, id, servings) }
-                )
-            }
-            if (state.mealCount > 0) {
-                item(key = "nutrition") { WeekNutritionCard(nutrition, onEstimate = viewModel::estimateNutrition) }
+        LiveRefreshBox(Modifier.fillMaxSize().padding(padding)) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (state.monday != WeekPlan.mondayOf(LocalDate.now())) {
+                    item {
+                        TextButton(
+                            onClick = viewModel::thisWeek
+                        ) { Text(stringResource(R.string.planning_this_week)) }
+                    }
+                }
+                items(state.days, key = { it.date.toString() }) { day ->
+                    DayCard(
+                        day = day,
+                        onAdd = {
+                            picked = emptySet()
+                            pickingFor = day.date
+                        },
+                        onOpenRecipe = openMeal,
+                        onRemove = { viewModel.remove(day.date, it) },
+                        onServings = { id, servings -> viewModel.setServings(day.date, id, servings) }
+                    )
+                }
+                if (state.mealCount > 0) {
+                    item(key = "nutrition") { WeekNutritionCard(nutrition, onEstimate = viewModel::estimateNutrition) }
+                }
             }
         }
     }

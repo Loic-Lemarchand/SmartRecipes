@@ -64,6 +64,18 @@ class SyncCoordinator(
     }
 
     /**
+     * Push puis pull des seules tables [tables] (N10 : écrans Courses et Planning d'une famille, toutes
+     * les quelques secondes). Ne touche pas à la date du dernier sync complet.
+     */
+    suspend fun refresh(tables: Collection<String>): SyncRunResult = mutex.withLock {
+        if (currentUser.currentUserId() == null) return SyncRunResult.SKIPPED
+        val pushed = pushUntilEmpty()
+        val result = if (pushed != SyncRunResult.SUCCESS) pushed else pull(tables)
+        report(result)
+        result
+    }
+
+    /**
      * Passage d'un invité à un compte (corrigé le 2026-11-08 : recettes et frigo de l'invité perdus à la
      * connexion). Le verrou est tenu pendant tout [block] : aucun push ni pull en arrière-plan ne
      * peut partir entre-temps. Avant, le sync lancé par la connexion envoyait les écritures de
@@ -108,8 +120,8 @@ class SyncCoordinator(
         return SyncRunResult.SUCCESS
     }
 
-    private suspend fun pull(): SyncRunResult = try {
-        engine.pull()
+    private suspend fun pull(only: Collection<String>? = null): SyncRunResult = try {
+        engine.pull(only)
         SyncRunResult.SUCCESS
     } catch (e: CancellationException) {
         throw e

@@ -40,6 +40,17 @@ object SyncTable {
     val FAMILY_SHARED: List<String>
         get() = listOf(PROFILES, SHOPPING_LISTS, SHOPPING_ITEMS, MEAL_PLAN_ENTRIES, MEAL_PLAN_WEEKS)
 
+    /** Tables tirées en direct pendant qu'un écran Courses ou Planning est ouvert (N10). */
+    val FAMILY_LIVE: List<String>
+        get() = listOf(
+            HOUSEHOLDS,
+            HOUSEHOLD_MEMBERS,
+            SHOPPING_LISTS,
+            SHOPPING_ITEMS,
+            MEAL_PLAN_ENTRIES,
+            MEAL_PLAN_WEEKS
+        )
+
     /** Ordre parent → enfant du pull/push (design §7.4). */
     val pullOrder: List<String> = listOf(
         USER_PREFERENCES,

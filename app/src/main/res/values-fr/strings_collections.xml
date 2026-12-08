@@ -98,4 +98,16 @@
         <item quantity="many">%d recettes en une séance</item>
         <item quantity="other">%d recettes en une séance</item>
     </plurals>
+    <!-- Collection depuis les étiquettes (S32, 2026-12-08) -->
+    <plurals name="collection_from_tags">
+        <item quantity="one">Créer une collection avec %1$d recette</item>
+        <item quantity="many">Créer une collection avec ces %1$d recettes</item>
+        <item quantity="other">Créer une collection avec ces %1$d recettes</item>
+    </plurals>
+    <string name="collection_from_tags_note">Les recettes étiquetées plus tard n’y seront pas ajoutées automatiquement.</string>
+    <plurals name="collection_from_tags_done">
+        <item quantity="one">« %1$s » créée avec %2$d recette</item>
+        <item quantity="many">« %1$s » créée avec %2$d recettes</item>
+        <item quantity="other">« %1$s » créée avec %2$d recettes</item>
+    </plurals>
 </resources>

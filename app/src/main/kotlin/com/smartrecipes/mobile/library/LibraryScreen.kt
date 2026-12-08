@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -24,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Kitchen
 import androidx.compose.material.icons.outlined.Schedule
@@ -41,9 +43,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -69,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.collections.CollectionEditorDialog
 import com.smartrecipes.mobile.community.PseudoDialog
 import com.smartrecipes.mobile.files.ExportSheet
 import com.smartrecipes.mobile.kitchen.CookingCard
@@ -99,6 +105,7 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     onOpenKitchen: (String) -> Unit = {},
     onOpenFridge: () -> Unit = {},
+    onOpenCollection: (String) -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel(),
     actions: LibraryActionsViewModel = hiltViewModel()
 ) {
@@ -109,6 +116,8 @@ fun LibraryScreen(
     val selection by actions.state.collectAsStateWithLifecycle()
     val pseudo by actions.pseudo.collectAsStateWithLifecycle()
     var filtersOpen by remember { mutableStateOf(false) }
+    var naming by rememberSaveable { mutableStateOf(false) }
+    val created by viewModel.createdCollection.collectAsStateWithLifecycle()
     val list = state.layout == LibraryLayout.LIST
     val brand = SmartRecipesTheme.brand
     val snackbar = remember { SnackbarHostState() }
@@ -124,6 +133,22 @@ fun LibraryScreen(
         selection.message?.let {
             snackbar.showSnackbar(it.resolve(context))
             actions.consumeMessage()
+        }
+    }
+    LaunchedEffect(created) {
+        created?.let { done ->
+            viewModel.consumeCreatedCollection()
+            val result = snackbar.showSnackbar(
+                message = context.resources.getQuantityString(
+                    R.plurals.collection_from_tags_done,
+                    done.count,
+                    done.name,
+                    done.count
+                ),
+                actionLabel = context.getString(R.string.open),
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) onOpenCollection(done.id)
         }
     }
     BackHandler(enabled = selecting, onBack = actions::clearSelection)
@@ -253,6 +278,11 @@ fun LibraryScreen(
                     )
                 }
             }
+            if (!selecting && state.selectedTags.isNotEmpty() && state.recipes.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    CollectionFromTags(count = state.recipes.size, onClick = { naming = true })
+                }
+            }
             if (browsing && cookAgain.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     CookAgainRow(suggestions = cookAgain, onOpen = onOpenRecipe)
@@ -293,6 +323,19 @@ fun LibraryScreen(
     }
 
     SelectionDialogs(selection = selection, pseudo = pseudo, actions = actions)
+
+    if (naming) {
+        CollectionEditorDialog(
+            title = stringResource(R.string.collections_new),
+            confirmLabel = stringResource(R.string.create),
+            initialName = collectionNameFor(state),
+            onConfirm = { name, emoji ->
+                viewModel.createCollectionFromFilter(name, emoji)
+                naming = false
+            },
+            onDismiss = { naming = false }
+        )
+    }
 
     if (filtersOpen) {
         LibraryFiltersSheet(
@@ -546,5 +589,23 @@ private fun Meta(icon: ImageVector, text: String) {
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** S32 : « Créer une collection avec ces N recettes » sous les étiquettes choisies (copie ponctuelle). */
+@Composable
+private fun CollectionFromTags(count: Int, onClick: () -> Unit) {
+    Column {
+        TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 4.dp)) {
+            Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(pluralStringResource(R.plurals.collection_from_tags, count, count))
+        }
+        Text(
+            stringResource(R.string.collection_from_tags_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp)
+        )
     }
 }

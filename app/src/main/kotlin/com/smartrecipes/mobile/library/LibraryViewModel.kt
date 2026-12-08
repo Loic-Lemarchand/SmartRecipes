@@ -21,6 +21,8 @@ import com.smartrecipes.shared.domain.repository.RecipeRepository
 import com.smartrecipes.shared.domain.repository.UserStateRepository
 import com.smartrecipes.shared.domain.suggestion.CookAgain
 import com.smartrecipes.shared.domain.suggestion.CookAgainSuggestion
+import com.smartrecipes.shared.domain.usecase.collection.AddRecipeToCollection
+import com.smartrecipes.shared.domain.usecase.collection.CreateCollection
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -104,6 +106,16 @@ data class LibraryUiState(
     fun isSelected(tag: String): Boolean = TagVocabulary.key(tag) in selectedTags
 }
 
+/** Collection créée depuis le filtre de la bibliothèque. */
+data class CreatedCollection(val id: String, val name: String, val count: Int)
+
+/** Nom proposé pour une collection faite des étiquettes choisies (« Végétarien · Rapide »). */
+internal fun collectionNameFor(state: LibraryUiState): String = state.tags
+    .filter { state.isSelected(it.tag) }
+    .joinToString(" · ") { it.tag }
+    .replaceFirstChar { it.uppercase() }
+    .take(CreateCollection.MAX_NAME)
+
 /** Disposition et tri de la bibliothèque, mémorisés sur l'appareil. */
 @Singleton
 class LibraryPrefs @Inject constructor(@ApplicationContext context: Context) {
@@ -133,8 +145,34 @@ class LibraryViewModel @Inject constructor(
     private val recipeAi: RecipeAi,
     private val prefs: LibraryPrefs,
     userStates: UserStateRepository,
-    preferences: PreferencesRepository
+    preferences: PreferencesRepository,
+    private val createCollection: CreateCollection,
+    private val addToCollection: AddRecipeToCollection
 ) : ViewModel() {
+
+    private val _createdCollection = MutableStateFlow<CreatedCollection?>(null)
+
+    /** Collection tout juste créée depuis le filtre (message « Ouvrir »), consommée par l'écran. */
+    val createdCollection: StateFlow<CreatedCollection?> = _createdCollection.asStateFlow()
+
+    /**
+     * S32 (2026-12-08) : collection créée avec les recettes affichées (étiquettes choisies, recherche).
+     * Copie ponctuelle : les recettes étiquetées plus tard n'y entrent pas ; c'est ensuite une
+     * collection ordinaire (ajouter, retirer, renommer).
+     */
+    fun createCollectionFromFilter(name: String, emoji: String?) {
+        val ids = state.value.recipes.map { it.id }
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            val collection = createCollection(name, emoji) ?: return@launch
+            ids.forEach { addToCollection(collection.id, it) }
+            _createdCollection.value = CreatedCollection(collection.id.toString(), collection.name, ids.size)
+        }
+    }
+
+    fun consumeCreatedCollection() {
+        _createdCollection.value = null
+    }
 
     /**
      * « Ce soir ? » (2026-12-07) : recettes appréciées à refaire et recettes jamais cuisinées,

@@ -246,7 +246,8 @@ fun SmartRecipesNavHost(
                         onImport = { navController.navigate(Routes.IMPORT) },
                         onOpenRecipe = { id -> navController.navigate(Routes.detail(id)) },
                         onOpenKitchen = { id -> navController.navigate(Routes.kitchen(id)) },
-                        onOpenFridge = { navController.navigate(Routes.FRIDGE) }
+                        onOpenFridge = { navController.navigate(Routes.FRIDGE) },
+                        onOpenCollection = { id -> navController.navigate(Routes.collection(id)) }
                     )
                 }
 
