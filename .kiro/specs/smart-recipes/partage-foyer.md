@@ -355,3 +355,14 @@ l'offre, invitation par lien (App Links : domaine à choisir), boîte de dialogu
 1. Appliquer la migration **avant** d'installer le nouvel APK : l'application lit
    `shopping_lists.household_id`, absente de la base de production sans la migration.
 2. Essai à deux appareils avec deux comptes.
+
+### 13.5 Lien `https://` d'invitation (N8, proposition — au propriétaire de choisir)
+Un lien `https://` ouvre l'application (App Links) ou, sans elle, une page « Installer Mijote ». Il faut un
+domaine qui sert `/.well-known/assetlinks.json` (empreinte de la clé de signature) et une petite page.
+1. **Sous-domaine gratuit** (Cloudflare Pages `mijote.pages.dev`, ou Netlify) : 0 €, en place en une heure ;
+   nom moins rassurant, et lié au service choisi.
+2. **Domaine à soi** (`mijote.app` ou `mijote.fr`, environ 10 à 20 € par an) : plus net, réutilisable pour
+   la politique de confidentialité et la fiche Play Store ; demande un achat (accord du propriétaire).
+3. **Rien pour l'instant** : le code `ABCD-EFGH` et le lien `smartrecipes://` suffisent tant que tout le monde
+   a déjà l'application (test fermé).
+Proposition : 3 pendant le test fermé, puis 2 avant la publication.

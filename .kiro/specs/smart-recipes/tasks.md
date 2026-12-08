@@ -581,7 +581,7 @@
 - [ ] N5. **[seul]** Prix : catégories Open Prices encore sans résultat (potiron, fenouil, radis, ananas, herbes en bouquet, sucre glace, pâte feuilletée, levure, tofu, canard, dinde…) : chercher d'autres catégories avec `--dry-run` (réseau public, aucune donnée d'utilisateur) ; écrire le fichier seulement si les garde-fous passent.
 - [ ] N6. **[seul]** Parcours d'interface non couverts par les tests : publier et relire dans la Communauté, la montre, une session expirée.
 - [x] N7. (fait le 2026-12-08) **[seul]** S28 lots B, C, D : sync des foyers et du planning, écrans Famille et groupes, invitation par lien `smartrecipes://join`.
-- [ ] N8. **[seul]** S28 : lien d'invitation `https://` (App Links) — proposer un domaine au propriétaire, ne pas trancher.
+- [ ] N8. **[propriétaire]** S28 : lien d'invitation `https://` (App Links) — trois options proposées dans `partage-foyer.md` §13.5 (préparé le 2026-12-08), à choisir.
 
 ### Attend le propriétaire
 - [ ] P1. **[propriétaire]** Vérifier sur le téléphone (APK release du 2026-12-07) : changement de compte ; prix sous chaque ingrédient et total (partiel « Au moins ≈ ») sur la fiche ; total de la liste ; réglage « Mes prix par rapport à la moyenne » ; analyse qui continue appli fermée ; « Améliorer avec l'IA » qui remplace le titre ; minuteurs, écran verrouillé, « Live Update » ; tuile et complication de la montre ; mains libres ; widget « Ce soir » ; livre PDF ; batch cooking ; limites d'IA et étiquettes « IA » ; Communauté. Déjà confirmé : la liste de courses marche (2026-12-07).
