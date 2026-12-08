@@ -30,9 +30,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Emojis proposés pour une collection. */
-val CollectionEmojis = listOf("🍝", "🥗", "🍰", "🍲", "🥘", "🍪", "🥐", "🍹", "🌮", "🍣", "🥩", "🌱")
-
 /** Collection et ses recettes encore présentes dans la bibliothèque ; [covers] : photos de la vignette. */
 data class CollectionSummary(
     val collection: RecipeCollection,
@@ -74,8 +71,8 @@ class CollectionsViewModel @Inject constructor(
             CollectionsUiState(collections = summaries, loading = false)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CollectionsUiState())
 
-    fun create(name: String, emoji: String?) {
-        viewModelScope.launch { createCollection(name, emoji) }
+    fun create(name: String) {
+        viewModelScope.launch { createCollection(name, emoji = null) }
     }
 }
 
@@ -156,9 +153,9 @@ class CollectionDetailViewModel @Inject constructor(
         }
     }
 
-    fun rename(name: String, emoji: String?) {
+    fun rename(name: String) {
         val collection = state.value.summary?.collection ?: return
-        viewModelScope.launch { renameCollection(collection, name, emoji) }
+        viewModelScope.launch { renameCollection(collection, name, collection.emoji) }
     }
 
     fun delete() {

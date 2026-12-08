@@ -160,11 +160,11 @@ class LibraryViewModel @Inject constructor(
      * Copie ponctuelle : les recettes étiquetées plus tard n'y entrent pas ; c'est ensuite une
      * collection ordinaire (ajouter, retirer, renommer).
      */
-    fun createCollectionFromFilter(name: String, emoji: String?) {
+    fun createCollectionFromFilter(name: String) {
         val ids = state.value.recipes.map { it.id }
         if (ids.isEmpty()) return
         viewModelScope.launch {
-            val collection = createCollection(name, emoji) ?: return@launch
+            val collection = createCollection(name, emoji = null) ?: return@launch
             ids.forEach { addToCollection(collection.id, it) }
             _createdCollection.value = CreatedCollection(collection.id.toString(), collection.name, ids.size)
         }

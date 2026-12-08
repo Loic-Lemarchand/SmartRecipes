@@ -1,6 +1,5 @@
 package com.smartrecipes.mobile.collections
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -22,9 +20,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -46,7 +46,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
@@ -152,8 +151,8 @@ fun CollectionsScreen(
         CollectionEditorDialog(
             title = stringResource(R.string.collections_new),
             confirmLabel = stringResource(R.string.create),
-            onConfirm = { name, emoji ->
-                viewModel.create(name, emoji)
+            onConfirm = { name ->
+                viewModel.create(name)
                 creating = false
             },
             onDismiss = { creating = false }
@@ -172,7 +171,7 @@ private fun CollectionCard(summary: CollectionSummary, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth().height(148.dp)
     ) {
         if (summary.covers.isEmpty()) {
-            // Aucune recette avec photo : teinte et emoji de la collection.
+            // Aucune recette avec photo : teinte de la collection et icône sobre.
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 Box(
                     modifier = Modifier
@@ -181,7 +180,7 @@ private fun CollectionCard(summary: CollectionSummary, onClick: () -> Unit) {
                         .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.7f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(summary.collection.emoji ?: "📁", fontSize = 26.sp)
+                    Icon(Icons.Outlined.CollectionsBookmark, contentDescription = null, modifier = Modifier.size(26.dp))
                 }
                 CollectionCardTitle(summary)
             }
@@ -267,18 +266,16 @@ private fun CoverTile(recipe: Recipe, modifier: Modifier) {
 internal fun countLabel(count: Int, zero: Int, plural: Int): String =
     if (count == 0) stringResource(zero) else pluralStringResource(plural, count, count)
 
-/** Dialogue de création / renommage : nom (1–60 caractères) et emoji. */
+/** Dialogue de création / renommage : nom (1–60 caractères). */
 @Composable
 internal fun CollectionEditorDialog(
     title: String,
     confirmLabel: String,
-    onConfirm: (name: String, emoji: String?) -> Unit,
+    onConfirm: (name: String) -> Unit,
     onDismiss: () -> Unit,
-    initialName: String = "",
-    initialEmoji: String? = CollectionEmojis.first()
+    initialName: String = ""
 ) {
     var name by rememberSaveable { mutableStateOf(initialName) }
-    var emoji by rememberSaveable { mutableStateOf(initialEmoji) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -293,29 +290,11 @@ internal fun CollectionEditorDialog(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().testTag(CollectionsTestTags.EDITOR_NAME)
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(CollectionEmojis) { candidate ->
-                        val selected = candidate == emoji
-                        Surface(
-                            onClick = { emoji = candidate },
-                            shape = CircleShape,
-                            color = if (selected) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainer
-                            },
-                            border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) { Text(candidate, fontSize = 20.sp) }
-                        }
-                    }
-                }
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(name, emoji) },
+                onClick = { onConfirm(name) },
                 enabled = name.isNotBlank(),
                 modifier = Modifier.testTag(CollectionsTestTags.EDITOR_CONFIRM)
             ) { Text(confirmLabel) }

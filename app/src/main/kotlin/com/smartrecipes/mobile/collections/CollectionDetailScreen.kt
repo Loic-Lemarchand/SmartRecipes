@@ -99,7 +99,7 @@ fun CollectionDetailScreen(
         modifier = modifier,
         topBar = {
             ScreenHeader(
-                title = listOfNotNull(collection.emoji, collection.name).joinToString(" "),
+                title = collection.name,
                 subtitle = countLabel(summary.recipes.size, R.string.recipes_count_zero, R.plurals.recipes_count),
                 onBack = onBack,
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
@@ -208,9 +208,8 @@ fun CollectionDetailScreen(
             title = stringResource(R.string.collections_rename),
             confirmLabel = stringResource(R.string.save),
             initialName = collection.name,
-            initialEmoji = collection.emoji,
-            onConfirm = { name, emoji ->
-                viewModel.rename(name, emoji)
+            onConfirm = { name ->
+                viewModel.rename(name)
                 renaming = false
             },
             onDismiss = { renaming = false }

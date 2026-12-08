@@ -284,11 +284,13 @@ fun CommunityCard(
                         color = colors.onSurfaceVariant
                     )
                     QuotaLine(state.quota)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FilledTonalButton(onClick = onPublish, enabled = state.quota?.allowed != false) {
+                    // Boutons empilés : côte à côte, un libellé long écrasait « Variantes » à la verticale.
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FilledTonalButton(
+                            onClick = onPublish,
+                            enabled = state.quota?.allowed != false,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text(stringResource(R.string.publish))
                         }
                         TextButton(onClick = onVariants) { Text(stringResource(R.string.public_variants)) }
@@ -347,9 +349,14 @@ private fun PublishedContent(
     }
     val canResend = outdated || rejected
     if (canResend) QuotaLine(state.quota)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Boutons empilés : côte à côte, « Mettre à jour la version publique » écrasait « Variantes ».
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (canResend && !publication.hidden) {
-            FilledTonalButton(onClick = onPublish, enabled = state.quota?.allowed != false) {
+            FilledTonalButton(
+                onClick = onPublish,
+                enabled = state.quota?.allowed != false,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text(stringResource(if (rejected && !outdated) R.string.publish_resend else R.string.publish_update))
             }
         }

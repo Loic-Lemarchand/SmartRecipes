@@ -329,8 +329,8 @@ fun LibraryScreen(
             title = stringResource(R.string.collections_new),
             confirmLabel = stringResource(R.string.create),
             initialName = collectionNameFor(state),
-            onConfirm = { name, emoji ->
-                viewModel.createCollectionFromFilter(name, emoji)
+            onConfirm = { name ->
+                viewModel.createCollectionFromFilter(name)
                 naming = false
             },
             onDismiss = { naming = false }
