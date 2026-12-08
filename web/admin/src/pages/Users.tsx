@@ -58,12 +58,12 @@ export function Users() {
                     </Link>
                   </td>
                   <td>{u.pseudo ?? <span className="muted">—</span>}</td>
-                  <td className="badges">
+                  <td><div className="badges">
                     {u.role === "admin" && <Badge tone="info">admin</Badge>}
                     {u.is_anonymous && <Badge>invité</Badge>}
                     {u.suspended_at && <Badge tone="warn">suspendu</Badge>}
                     {u.banned_until && new Date(u.banned_until) > new Date() && <Badge tone="danger">bloqué</Badge>}
-                  </td>
+                  </div></td>
                   <td className="num mono">{fmtInt(u.recipes)}</td>
                   <td className="num mono">{fmtInt(u.ai_calls_30d)}</td>
                   <td className="mono small">{fmtDate(u.created_at)}</td>

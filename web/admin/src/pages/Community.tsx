@@ -32,11 +32,11 @@ export function Community() {
                   <tr key={r.variant_id}>
                     <td><strong>{r.title}</strong><div className="muted small">{r.family_title}</div></td>
                     <td>{r.author_pseudo ?? "—"}</td>
-                    <td className="badges">
+                    <td><div className="badges">
                       {r.hidden && <Badge tone="warn">masquée</Badge>}
                       {r.open_reports > 0 && <Badge tone="danger">{r.open_reports} ouvert(s)</Badge>}
                       {r.reasons.map((x) => <Badge key={x}>{REASONS[x] ?? x}</Badge>)}
-                    </td>
+                    </div></td>
                     <td className="small">{r.last_note ?? <span className="muted">—</span>}</td>
                     <td className="mono small">{fmtDate(r.last_report_at)}</td>
                     <td>

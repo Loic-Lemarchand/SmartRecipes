@@ -42,7 +42,7 @@ code { font-family: var(--mono); }
 .side { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
 .side-brand { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .side nav { display: flex; flex-direction: column; padding: 10px 8px; gap: 2px; }
-.side nav a { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 6px; color: var(--fg); }
+.side nav a { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 6px; color: var(--fg); white-space: nowrap; }
 .side nav a:hover { background: var(--panel-2); text-decoration: none; }
 .side nav a.active { background: var(--panel-2); box-shadow: inset 2px 0 0 var(--accent); }
 .side nav .key { color: var(--muted); font-size: 11px; }

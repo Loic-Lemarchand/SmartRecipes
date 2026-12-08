@@ -66,7 +66,7 @@ export function Ai() {
               {reports.data.map((r) => (
                 <tr key={r.id}>
                   <td className="mono small">{fmtDate(r.created_at)}</td>
-                  <td className="badges"><Badge>{KINDS[r.kind] ?? r.kind}</Badge><Badge tone="warn">{REASONS[r.reason] ?? r.reason}</Badge></td>
+                  <td><div className="badges"><Badge>{KINDS[r.kind] ?? r.kind}</Badge><Badge tone="warn">{REASONS[r.reason] ?? r.reason}</Badge></div></td>
                   <td className="small">
                     {r.excerpt && <blockquote className="excerpt">{r.excerpt}</blockquote>}
                     {r.note && <div>{r.note}</div>}
