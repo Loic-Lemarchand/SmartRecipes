@@ -1,7 +1,7 @@
 -- Compléments à l'image supabase/postgres pour rejouer les migrations sans la CLI Supabase
 -- (services GoTrue et Storage absents). Lancé en supabase_admin par run.sh.
 alter table auth.users add column if not exists is_anonymous boolean not null default false;
--- Colonnes GoTrue lues par la console d'administration (20261208210000_admin_web.sql).
+-- Colonnes GoTrue lues par la console d'administration (20261208231400_admin_web.sql).
 alter table auth.users add column if not exists banned_until timestamptz;
 alter table auth.users add column if not exists last_sign_in_at timestamptz;
 alter table auth.users add column if not exists email_confirmed_at timestamptz;

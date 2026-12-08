@@ -610,16 +610,29 @@
 - [x] W1. (fait le 2026-12-08) Fondations `web/` (deux sites, client Supabase commun, polices et logo de
       l'application, en-têtes de sécurité Cloudflare) ; site public : accueil FR/EN, `/join/<code>`, pages
       légales reprises de `docs/site/` à la compilation. Tests Deno : `web/shared/invitation_test.ts` (4).
-- [x] W3. (codé et essayé en local le 2026-12-08 ; pas en production) Console d'administration :
-      migration `20261208210000_admin_web.sql` (`admin_require` = admin + aal2, journal non modifiable,
+- [x] W3. (codé et essayé en local le 2026-12-08 ; en production le 2026-12-09) Console d'administration :
+      migration `20261208231400_admin_web.sql` (`admin_require` = admin + aal2, journal non modifiable,
       tableau de bord, utilisateurs, Communauté, IA, journal ; jamais le contenu des recettes privées),
       pgTAP `admin_web.test.sql` (22) ; Edge Function `admin` (bloquer, débloquer, réinitialiser le mot de
       passe, supprimer ; CORS limité à `ADMIN_ORIGIN`), tests Deno (9) ; site `web/admin` (connexion +
       TOTP, déconnexion après 30 min, données fictives en local sans `.env.local`).
-- [ ] P15. **[propriétaire]** Cloudflare : deux projets Pages, Access devant la console, variables ; Supabase :
-      redirections, secrets `ADMIN_ORIGIN` et `SITE_URL` (`docs/site-web.md` §2 à §4).
-- [ ] P16. **[propriétaire]** Accord pour la migration `20261208210000_admin_web.sql` et le déploiement de la
-      fonction `admin` en production (dry-run d'abord).
+- [ ] P15. **[propriétaire]** Fait le 2026-12-09 : projets Pages `smartrecipes` (https://smartrecipes.pages.dev)
+      et `mijote-console-hlj5kp` (https://mijote-console-hlj5kp.pages.dev), variables, chemins surveillés,
+      aperçus de branches coupés (console), anciens déploiements supprimés. Reste : Access devant la console
+      (par Zero Trust : pages.dev n'est pas une zone du compte) ; Supabase : redirection
+      `https://smartrecipes.pages.dev/app/**`, secrets `ADMIN_ORIGIN=https://mijote-console-hlj5kp.pages.dev`
+      et `SITE_URL=https://smartrecipes.pages.dev` (sans eux : pas de CORS pour bloquer/supprimer depuis la console).
+- [x] P16. (fait le 2026-12-09 avec l'accord du propriétaire) Migration appliquée en production, version
+      `20261208231400` (fichier renommé pour correspondre) ; fonctions `admin` (v1) et `delete-account` (v6,
+      `errors.ts` partagé) déployées ; vérifié : `admin` → 403 sans administrateur, `delete-account` → 401.
+- [ ] P17. **[propriétaire]** Connexion Google (remplace P7) : clients OAuth Web (redirection
+      `https://gddlqvgzoyixfzxctmyq.supabase.co/auth/v1/callback`) et Android
+      (`io.github.loic_lemarchand.mijote`, SHA-1 debug `FF:6E:4B:D4:43:7B:76:B2:5E:DF:E1:9D:32:C6:2B:20:5A:53:5B:87`,
+      puis celle de la signature Play), écran d'accueil publié ; Supabase → fournisseur Google activé (désactivé
+      le 2026-12-09). Ensuite **[seul]** : bouton dans l'écran de connexion (Credential Manager + nonce ; seule la
+      partie dépôt `signInWithGoogle` existe).
+- [ ] P18. **[propriétaire]** Adresse de contact pour les pages légales (`[CONTACT_EMAIL]`, dont la page de
+      suppression de compte exigée par Google Play).
 - [ ] W2. **[seul]** Partage d'une recette par lien (`site-web.md` §4) : migration + pgTAP, page `/r/<jeton>`,
       aperçu dans les messageries, bouton dans l'application, App Links (`/r/`, `/join/`) — empreinte de la
       clé de signature à demander au propriétaire.

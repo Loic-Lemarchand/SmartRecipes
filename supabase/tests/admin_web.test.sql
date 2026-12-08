@@ -1,4 +1,4 @@
--- admin_web.test.sql — console d'administration web (site-web.md §5, migration 20261208210000).
+-- admin_web.test.sql — console d'administration web (site-web.md §5, migration 20261208231400).
 -- Ada (A) est administratrice ; Ugo (U) est un utilisateur ; Zoé (Z) une autre administratrice.
 begin;
 select plan(22);

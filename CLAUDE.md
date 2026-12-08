@@ -79,6 +79,8 @@ the owner's PC.
 - **Websites** (2026-12-08): `web/` holds the public site + logged-in space (`web/site`) and the admin console
   (`web/admin`, dark, separate Cloudflare Pages project behind Cloudflare Access + TOTP). Design: `.kiro/specs/smart-recipes/site-web.md`;
   deploy: `docs/site-web.md`. Build: `cd web && deno task build:site` / `build:admin`; the admin never shows private recipe content.
+  Live 2026-12-09: https://smartrecipes.pages.dev and https://mijote-console-hlj5kp.pages.dev (Cloudflare builds the
+  pushed branch, `web/*` and `docs/site/*` only); migration `20261208231400_admin_web.sql` + function `admin` in production.
 - **Single to-do list: `.kiro/specs/smart-recipes/tasks.md`, block 23** ("Tout ce qui reste ouvert"). Any request
   made in a conversation goes there too; [seul] = can be done without the owner, [propriétaire] = waits for the owner.
   The night review (scheduled task `mijote-nuit-todolist`, 1h/3h/5h/7h) reads it and writes

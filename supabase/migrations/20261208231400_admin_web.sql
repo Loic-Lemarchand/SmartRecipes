@@ -1,4 +1,4 @@
--- 20261208210000_admin_web.sql
+-- 20261208231400_admin_web.sql
 -- Console d'administration web (site-web.md §5, demandé le 2026-12-08).
 -- Règles :
 --   * chaque fonction appelle public.admin_require() : rôle « admin » ET session de niveau aal2 (code
