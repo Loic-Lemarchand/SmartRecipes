@@ -1,4 +1,4 @@
--- household.test.sql — partage famille / groupe (S28, partage-foyer.md, migration 20261208000001).
+-- household.test.sql — partage famille / groupe (S28, partage-foyer.md, migration 20261208054442).
 -- Alice (A) crée une famille, Bob (B) la rejoint par code ; Chloé (C) reste dehors ; Gaston (G) est invité.
 begin;
 select plan(49);

@@ -1,4 +1,4 @@
--- 20261208000001_household.sql
+-- 20261208054442_household.sql
 -- Partage (S28, conception `.kiro/specs/smart-recipes/partage-foyer.md`, décisions du propriétaire du
 -- 2026-12-07) : gratuit entre comptes (pas d'invité), deux sortes de cercles.
 --   FAMILLE : une par compte, 6 personnes au plus ; liste de courses et planning communs, et les

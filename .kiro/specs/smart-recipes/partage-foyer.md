@@ -315,7 +315,7 @@ l'offre, invitation par lien (App Links : domaine à choisir), boîte de dialogu
 - Partage **gratuit** entre comptes connectés (pas d'invité) ; aucun lien avec une offre payante.
   Le palier « premium » (groupes, plus d'IA) est une idée à rappeler au propriétaire (tasks.md P5).
 
-### 13.2 Base (migration `20261208000001_household.sql`, essais `supabase/tests/household.test.sql`, 49 cas)
+### 13.2 Base (migration `20261208054442_household.sql`, essais `supabase/tests/household.test.sql`, 49 cas)
 - Tables : `households`, `household_members`, `household_invitations` (empreinte sha256 du code,
   7 jours, usage unique, 10 en attente au plus par foyer), `household_join_attempts` (5 échecs par
   heure), `meal_plan_entries`, `meal_plan_weeks`, `group_recipes` ; colonne `shopping_lists.household_id`.
@@ -351,10 +351,12 @@ l'offre, invitation par lien (App Links : domaine à choisir), boîte de dialogu
 - Invitation : code `ABCD-EFGH` et lien `smartrecipes://join?code=…` envoyés par la feuille de partage.
   Pas encore de lien `https://` (App Links) : il faudra un domaine.
 
-### 13.4 Mise en production (à faire, accord du propriétaire à chaque étape)
-1. Appliquer la migration **avant** d'installer le nouvel APK : l'application lit
-   `shopping_lists.household_id`, absente de la base de production sans la migration.
-2. Essai à deux appareils avec deux comptes.
+### 13.4 Mise en production
+1. Fait le 2026-12-08 (accord du propriétaire) : migration appliquée en production, version
+   `20261208054442` ; vérifiée (7 tables avec règles d'accès, colonne, 10 fonctions, déclencheur).
+   Les alertes du conseiller Supabase sur ces objets sont voulues (tables lues seulement par les fonctions,
+   fonctions `security definer` appelables par les comptes connectés).
+2. À faire : essai à deux appareils avec deux comptes (tasks.md P14).
 
 ### 13.5 Lien `https://` d'invitation (N8, proposition — au propriétaire de choisir)
 Un lien `https://` ouvre l'application (App Links) ou, sans elle, une page « Installer Mijote ». Il faut un

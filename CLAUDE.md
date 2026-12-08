@@ -87,7 +87,7 @@ the owner's PC.
   the average" setting, Docker Desktop installed (first launch and terms: owner).
 - Done on 2026-12-08: S28 sharing coded (families share recipes, list and plan; groups share recipes; see
   `partage-foyer.md` §13), Room v4, planning in Room and synced, invariable ingredient names (N4), prices from
-  the owner's chat (135/148). **Not in production:** migration `20261208000001_household.sql` must be applied
-  (owner's go-ahead) before installing an APK built from this code, which reads `shopping_lists.household_id`.
+  the owner's chat (135/148). Migration `20261208054442_household.sql` applied in production on 2026-12-08 (owner's go-ahead).
+  Next: two-phone test (P14).
 - `docs/passation-2026-12-07.md` is the cloud-to-PC handover; its §2 and §4 are now done or moved to block 23.
 - A test recipe "Gâteau au yaourt de Mamie" is still in the owner's library (ask before deleting).
