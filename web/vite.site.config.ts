@@ -27,5 +27,6 @@ export default defineConfig({
   resolve: { alias: { "@shared": here("./shared") } },
   plugins: [react(), legalPages()],
   build: { outDir: here("./dist/site"), emptyOutDir: true },
-  server: { port: 5173 },
+  // Le dictionnaire des rayons est lu dans le module shared de l'application (source unique).
+  server: { port: 5173, fs: { allow: [here("..")] } },
 });

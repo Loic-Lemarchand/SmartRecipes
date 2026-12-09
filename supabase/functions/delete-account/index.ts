@@ -5,6 +5,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AppError, errorResponse } from "../_shared/errors.ts";
+import { withSiteCors } from "../_shared/cors.ts";
 import { logWarn } from "../_shared/log.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { supabaseAdmin } from "../_shared/supabase-admin.ts";
@@ -91,7 +92,7 @@ export function storageGatewayFor(admin: SupabaseClient): StorageGateway {
 }
 
 if (import.meta.main) {
-  Deno.serve(async (req: Request) => {
+  Deno.serve(withSiteCors(async (req: Request) => {
     try {
       const user = await requireUser(req);
       const admin = supabaseAdmin();
@@ -112,5 +113,5 @@ if (import.meta.main) {
       logWarn({ fn: "delete-account", event: "delete_error", code: "UNEXPECTED" });
       return errorResponse("DELETE_FAILED");
     }
-  });
+  }));
 }

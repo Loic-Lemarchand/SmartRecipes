@@ -1,0 +1,147 @@
+// Collections manuelles : liste, création, renommage, suppression, contenu.
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { createCollection, deleteCollection, listCollections, renameCollection, setInCollection, type Collection } from "./data.ts";
+import { useSession } from "./session.tsx";
+import { useText } from "./text.ts";
+import { Loaded, RecipePicker, useLoad, useShared } from "./ui.tsx";
+
+const NAME_MAX = 60;
+
+export function CollectionList() {
+  const { t } = useText();
+  const { db, user } = useSession();
+  const [load, retry] = useLoad(() => listCollections(db), [db]);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const create = async (e: FormEvent, all: Collection[]) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setBusy(true);
+    try {
+      await createCollection(db, user.id, name, Math.max(0, ...all.map((c) => c.position)) + 1);
+      setName("");
+      retry();
+    } catch {
+      window.alert(t("common.saveFailed"));
+    }
+    setBusy(false);
+  };
+
+  return (
+    <>
+      <h1>{t("collections.title")}</h1>
+      <p className="muted">{t("collections.lead")}</p>
+      <Loaded load={load} retry={retry}>
+        {(all) => (
+          <>
+            <form className="inline-form" onSubmit={(e) => create(e, all)}>
+              <input aria-label={t("collections.name")} placeholder={t("collections.new")} value={name} maxLength={NAME_MAX}
+                onChange={(e) => setName(e.target.value)} />
+              <button className="btn primary small" type="submit" disabled={busy || !name.trim()}>{t("collections.create")}</button>
+            </form>
+            {all.length === 0 ? <p className="notice">{t("collections.empty")}</p> : (
+              <ul className="tiles">
+                {all.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/app/collections/${c.id}`} className="tile" style={c.color ? { borderLeftColor: c.color } : undefined}>
+                      <strong>{c.emoji ? `${c.emoji} ` : ""}{c.name}</strong>
+                      <span className="muted small">{t("collections.count", { n: c.recipeIds.length })}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </Loaded>
+    </>
+  );
+}
+
+export function CollectionView() {
+  const { id = "" } = useParams();
+  const { t } = useText();
+  const { db, user } = useSession();
+  const { recipes } = useShared();
+  const navigate = useNavigate();
+  const [load, retry, set] = useLoad(() => listCollections(db), [db]);
+  const [adding, setAdding] = useState(false);
+
+  const titles = new Map(recipes.status === "ready" ? recipes.data.map((r) => [r.id, r.title]) : []);
+
+  const rename = async (c: Collection) => {
+    const next = window.prompt(t("collections.renamePrompt"), c.name)?.trim();
+    if (!next || next === c.name) return;
+    try {
+      await renameCollection(db, c.id, next.slice(0, NAME_MAX));
+      retry();
+    } catch {
+      window.alert(t("common.saveFailed"));
+    }
+  };
+
+  const remove = async (c: Collection) => {
+    if (!window.confirm(t("collections.deleteConfirm", { name: c.name }))) return;
+    try {
+      await deleteCollection(db, c.id);
+      navigate("/app/collections");
+    } catch {
+      window.alert(t("common.saveFailed"));
+    }
+  };
+
+  const toggle = async (all: Collection[], c: Collection, recipeId: string, inside: boolean) => {
+    set(all.map((x) => x.id === c.id
+      ? { ...x, recipeIds: inside ? [...x.recipeIds, recipeId] : x.recipeIds.filter((r) => r !== recipeId) }
+      : x));
+    try {
+      await setInCollection(db, user.id, c.id, recipeId, inside);
+    } catch {
+      set(all);
+      window.alert(t("common.saveFailed"));
+    }
+  };
+
+  return (
+    <Loaded load={load} retry={retry}>
+      {(all) => {
+        const c = all.find((x) => x.id === id);
+        if (!c) return <p className="notice">{t("collections.notFound")}</p>;
+        // Une recette supprimée peut rester liée un instant : on n'affiche que les recettes connues.
+        const inside = c.recipeIds.filter((r) => titles.has(r));
+        return (
+          <>
+            <p><Link to="/app/collections">← {t("collections.title")}</Link></p>
+            <div className="app-head">
+              <h1>{c.emoji ? `${c.emoji} ` : ""}{c.name}</h1>
+              <div className="btn-row">
+                <button className="btn ghost small" type="button" onClick={() => rename(c)}>{t("common.rename")}</button>
+                <button className="btn ghost small danger" type="button" onClick={() => remove(c)}>{t("common.delete")}</button>
+              </div>
+            </div>
+            {inside.length === 0 ? <p className="muted">{t("collections.emptyOne")}</p> : (
+              <ul className="plain-list">
+                {inside.map((r) => (
+                  <li key={r}>
+                    <Link to={`/app/recipes/${r}`}>{titles.get(r)}</Link>
+                    <button className="linklike small" type="button" onClick={() => toggle(all, c, r, false)}>{t("common.remove")}</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {adding
+              ? (
+                <div className="card">
+                  <RecipePicker exclude={c.recipeIds} onPick={(r) => void toggle(all, c, r.id, true)} />
+                  <button className="btn ghost small" type="button" onClick={() => setAdding(false)}>{t("common.cancel")}</button>
+                </div>
+              )
+              : <button className="btn primary small" type="button" onClick={() => setAdding(true)}>+ {t("collections.add")}</button>}
+          </>
+        );
+      }}
+    </Loaded>
+  );
+}
