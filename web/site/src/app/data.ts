@@ -5,7 +5,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import aisleDictionary from "../../../../shared/src/main/resources/aisles_fr_en.json";
 import { clampRecipe, cut, type RecipeDraft } from "@shared/bounds.ts";
-import { makeAisleClassifier, normalizeIngredientName, type Aisle, type UnitSystem } from "@shared/ingredients.ts";
+import { FULL_PHOTOS_MAX, fileName, fromRecipe, writeArchive, type SharedRecipe } from "@shared/archive.ts";
+import { collectionRecipeId } from "@shared/ids.ts";
+import {
+  ingredientLine, makeAisleClassifier, normalizeIngredientName, readIngredient, type Aisle, type UnitSystem,
+} from "@shared/ingredients.ts";
+import { cleanTags } from "@shared/library.ts";
 
 export const classifyAisle = makeAisleClassifier(aisleDictionary);
 
@@ -44,6 +49,39 @@ export interface RecipeSummary {
   cook_time: number | null;
   servings: number | null;
   updated_at: string;
+  created_at: string;
+  cooked_count: number;
+  cuisine: string | null;
+  source_name: string | null;
+  diet_flags: string[];
+}
+
+/** Recette de la bibliothèque : noms des ingrédients pour la recherche et les régimes. */
+export interface LibraryRecipe extends RecipeSummary {
+  ingredientNames: string[];
+  /** Au moins un ingrédient ou une étape (« Ce soir ? » ignore les recettes vides). */
+  hasContent: boolean;
+}
+
+export interface RecipeState {
+  id: string;
+  recipe_id: string;
+  is_favorite: boolean;
+  personal_rating: number | null;
+  personal_notes: string | null;
+  last_cooked_at: string | null;
+  cooking_active: boolean;
+  cooking_step: number | null;
+  cooking_servings: number | null;
+  checked_ingredient_ids: string[];
+}
+
+export const STATE_COLUMNS =
+  "id,recipe_id,is_favorite,personal_rating,personal_notes,last_cooked_at,cooking_active,cooking_step,cooking_servings,checked_ingredient_ids";
+
+export interface Library {
+  recipes: LibraryRecipe[];
+  states: RecipeState[];
 }
 
 export interface Ingredient {
@@ -68,27 +106,53 @@ export interface Step {
 
 export interface Recipe extends RecipeSummary {
   description: string | null;
-  cuisine: string | null;
   source_url: string | null;
-  source_name: string | null;
   language: string | null;
   origin: string;
+  difficulty: string | null;
   ingredients: Ingredient[];
   steps: Step[];
 }
 
-const SUMMARY = "id,title,tags,thumb_path,image_path,total_time,prep_time,cook_time,servings,updated_at";
 
-export function listRecipes(db: SupabaseClient): Promise<RecipeSummary[]> {
-  return all<RecipeSummary>((from, to) =>
-    db.from("recipes").select(SUMMARY).is("deleted_at", null).order("title").order("id").range(from, to)
-  );
+const SUMMARY =
+  "id,title,tags,thumb_path,image_path,total_time,prep_time,cook_time,servings,updated_at,created_at,cooked_count,cuisine,source_name,diet_flags";
+
+/** Bibliothèque entière : recettes, noms des ingrédients, recettes ayant des étapes, états personnels. */
+export async function loadLibrary(db: SupabaseClient): Promise<Library> {
+  const [recipes, ingredients, steps, states] = await Promise.all([
+    all<RecipeSummary>((from, to) => db.from("recipes").select(SUMMARY).is("deleted_at", null).order("id").range(from, to)),
+    all<{ recipe_id: string; name: string }>((from, to) =>
+      db.from("ingredients").select("recipe_id,name").is("deleted_at", null).order("id").range(from, to)
+    ),
+    all<{ recipe_id: string }>((from, to) =>
+      db.from("steps").select("recipe_id").is("deleted_at", null).order("id").range(from, to)
+    ),
+    all<RecipeState>((from, to) =>
+      db.from("user_recipe_state").select(STATE_COLUMNS).is("deleted_at", null).order("id").range(from, to)
+    ),
+  ]);
+  const names = new Map<string, string[]>();
+  for (const i of ingredients) {
+    const list = names.get(i.recipe_id);
+    if (list) list.push(i.name);
+    else names.set(i.recipe_id, [i.name]);
+  }
+  const withSteps = new Set(steps.map((s) => s.recipe_id));
+  return {
+    recipes: recipes.map((r) => ({
+      ...r,
+      ingredientNames: names.get(r.id) ?? [],
+      hasContent: names.has(r.id) || withSteps.has(r.id),
+    })),
+    states,
+  };
 }
 
 export async function getRecipe(db: SupabaseClient, id: string): Promise<Recipe | null> {
   const recipe = check(
     await db.from("recipes")
-      .select(`${SUMMARY},description,cuisine,source_url,source_name,language,origin`)
+      .select(`${SUMMARY},description,source_url,language,origin,difficulty`)
       .eq("id", id).is("deleted_at", null).maybeSingle(),
   );
   if (!recipe) return null;
@@ -180,6 +244,96 @@ export async function saveRecipe(
 export async function deleteRecipe(db: SupabaseClient, id: string): Promise<void> {
   const stamp = now();
   check(await db.from("recipes").update({ deleted_at: stamp, updated_at: stamp }).eq("id", id));
+}
+
+/** Supprime plusieurs recettes (la suppression d'une recette s'étend à ses lignes, côté base). */
+export async function deleteRecipes(db: SupabaseClient, ids: string[]): Promise<void> {
+  const stamp = now();
+  for (let i = 0; i < ids.length; i += 100) {
+    check(await db.from("recipes").update({ deleted_at: stamp, updated_at: stamp }).in("id", ids.slice(i, i + 100)).is("deleted_at", null));
+  }
+}
+
+/** Fichier `.smartrecipes` des recettes, dans l'ordre donné (même format que l'application). */
+export async function exportRecipes(
+  db: SupabaseClient,
+  ids: string[],
+  lang: "fr" | "en",
+): Promise<{ blob: Blob; name: string; missingPhotos: number }> {
+  const recipes: Recipe[] = [];
+  for (const id of ids) {
+    const r = await getRecipe(db, id);
+    if (r) recipes.push(r);
+  }
+  // Beaucoup de recettes : les miniatures suffisent (le fichier est lu en mémoire à l'import).
+  const thumbnails = recipes.length > FULL_PHOTOS_MAX;
+  let missingPhotos = 0;
+  const shared: SharedRecipe[] = [];
+  for (const r of recipes) {
+    const path = thumbnails ? r.thumb_path ?? r.image_path : r.image_path ?? r.thumb_path;
+    let photo: Uint8Array | null = null;
+    if (path) {
+      const { data } = await db.storage.from(BUCKET).download(path);
+      if (data) photo = new Uint8Array(await data.arrayBuffer());
+      else missingPhotos++;
+    }
+    shared.push({ recipe: fromRecipe(r), photo });
+  }
+  const bytes = writeArchive(shared, new Date());
+  return {
+    blob: new Blob([bytes as BlobPart], { type: "application/zip" }),
+    name: fileName(recipes.map((r) => r.title), lang),
+    missingPhotos,
+  };
+}
+
+export interface Enrichment {
+  tags: string[];
+  diet_flags: string[];
+  cuisine: string | null;
+  difficulty: string | null;
+}
+
+/**
+ * Étiquettes proposées par l'IA (`recipe-ai`, action « enrich », IA avancée), ajoutées sans rien
+ * perdre : étiquettes et régimes ajoutés, cuisine et difficulté seulement si absentes.
+ */
+export async function enrichRecipe(db: SupabaseClient, id: string, knownTags: string[], locale: string): Promise<string[]> {
+  const recipe = await getRecipe(db, id);
+  if (!recipe) return [];
+  const result = await callFunction<{ enrichment: Enrichment }>(db, "recipe-ai", {
+    action: "enrich",
+    recipe: aiRecipe(recipe),
+    known_tags: knownTags.length > 0 ? knownTags.slice(0, 200) : undefined,
+    locale,
+  });
+  const e = result?.enrichment;
+  if (!e) throw new FunctionError("AI_UNAVAILABLE");
+  // Relue juste avant l'écriture : une modification faite pendant l'appel n'est pas écrasée.
+  const latest = check(
+    await db.from("recipes").select("tags,diet_flags,cuisine,difficulty").eq("id", id).is("deleted_at", null).maybeSingle(),
+  ) as Enrichment | null;
+  if (!latest) return [];
+  const tags = cleanTags([...latest.tags, ...e.tags]);
+  check(await db.from("recipes").update({
+    tags,
+    diet_flags: [...new Set([...latest.diet_flags, ...e.diet_flags])],
+    cuisine: latest.cuisine ?? e.cuisine,
+    difficulty: latest.difficulty ?? e.difficulty,
+    updated_at: now(),
+  }).eq("id", id));
+  return tags;
+}
+
+/** Recette → lignes envoyées à l'IA, aux limites du serveur (FunctionsRecipeAi.toDto). */
+export function aiRecipe(r: Recipe) {
+  return {
+    title: (r.title.trim() || "Recette").slice(0, 200),
+    ingredients: [...r.ingredients].sort((a, b) => a.position - b.position).slice(0, 150)
+      .map((i) => ingredientLine(readIngredient(i)).slice(0, 300)),
+    steps: [...r.steps].sort((a, b) => a.position - b.position).slice(0, 100).map((s) => s.text.slice(0, 2000)),
+    servings: r.servings !== null && r.servings >= 1 && r.servings <= 100 ? r.servings : undefined,
+  };
 }
 
 export interface ParsedRecipe {
@@ -286,12 +440,26 @@ export async function setInCollection(db: SupabaseClient, owner: string, collect
     return;
   }
   if (existing) {
-    check(await db.from("collection_recipes").update({ deleted_at: null, updated_at: stamp, position: Date.now() }).eq("id", existing.id));
+    check(await db.from("collection_recipes").update({ deleted_at: null, updated_at: stamp }).eq("id", existing.id));
   } else {
+    // Même identifiant que l'application (UUID v5 de la collection et de la recette).
     check(await db.from("collection_recipes").insert({
-      id: uuid(), owner_id: owner, collection_id: collectionId, recipe_id: recipeId, position: Date.now(), updated_at: stamp,
+      id: await collectionRecipeId(collectionId, recipeId), owner_id: owner, collection_id: collectionId, recipe_id: recipeId,
+      position: 0, updated_at: stamp,
     }));
   }
+}
+
+/** S32 : collection créée avec les recettes affichées (copie ponctuelle) ; null si le nom est vide. */
+export async function createCollectionWithRecipes(db: SupabaseClient, owner: string, name: string, recipeIds: string[]) {
+  const clean = name.trim().slice(0, 60);
+  if (!clean) return null;
+  const last = check(
+    await db.from("collections").select("position").is("deleted_at", null).order("position", { ascending: false }).limit(1),
+  ) as { position: number }[];
+  const id = await createCollection(db, owner, clean, (last[0]?.position ?? 0) + 1);
+  for (const recipeId of recipeIds) await setInCollection(db, owner, id, recipeId, true);
+  return { id, name: clean, count: recipeIds.length };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -455,17 +623,31 @@ export interface Preferences {
   unit_system: UnitSystem;
   language: "fr" | "en";
   default_servings: number;
+  /** Régimes et allergies du foyer (« Pour mon foyer »). */
+  diet_flags: string[];
+  pantry_staples: string[];
+  fridge_items: string[];
+  smart_collections_enabled: boolean;
 }
+
+export const DEFAULT_PREFERENCES: Preferences = {
+  id: null, unit_system: "METRIC", language: "fr", default_servings: 4, diet_flags: [], pantry_staples: [],
+  fridge_items: [], smart_collections_enabled: false,
+};
+
+const PREF_COLUMNS =
+  "id,unit_system,language,default_servings,diet_flags,pantry_staples,fridge_items,smart_collections_enabled";
 
 export async function getPreferences(db: SupabaseClient): Promise<Preferences> {
   const row = check(
-    await db.from("user_preferences").select("id,unit_system,language,default_servings").is("deleted_at", null).maybeSingle(),
+    await db.from("user_preferences").select(PREF_COLUMNS).is("deleted_at", null).maybeSingle(),
   ) as Preferences | null;
-  return row ?? { id: null, unit_system: "METRIC", language: "fr", default_servings: 4 };
+  return row ?? DEFAULT_PREFERENCES;
 }
 
 export async function savePreferences(db: SupabaseClient, owner: string, p: Preferences): Promise<Preferences> {
-  const values = { unit_system: p.unit_system, language: p.language, default_servings: p.default_servings, updated_at: now() };
+  const { id: _, ...fields } = p;
+  const values = { ...fields, updated_at: now() };
   if (p.id) {
     check(await db.from("user_preferences").update(values).eq("id", p.id));
     return p;

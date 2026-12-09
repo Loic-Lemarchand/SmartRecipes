@@ -1,5 +1,5 @@
-// Mes recettes : liste (recherche, étiquettes) et fiche (portions ajustables, collections, planning).
-import { useEffect, useMemo, useState } from "react";
+// Fiche d'une recette (portions ajustables, collections, planning). La liste est dans Library.tsx.
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { formatQuantity, readUnit } from "@shared/ingredients.ts";
 import {
@@ -8,109 +8,7 @@ import {
 } from "./data.ts";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
-import { Loaded, matches, minutes, useLoad, useShared } from "./ui.tsx";
-
-const PAGE_SIZE = 48;
-const TAG_CHIPS = 16;
-
-export function RecipeList() {
-  const { t } = useText();
-  const { db } = useSession();
-  const { recipes, reloadRecipes } = useShared();
-  const [query, setQuery] = useState("");
-  const [tag, setTag] = useState<string | null>(null);
-  const [shown, setShown] = useState(PAGE_SIZE);
-  const [photos, setPhotos] = useState<Record<string, string>>({});
-
-  const all = recipes.status === "ready" ? recipes.data : [];
-  const tags = useMemo(() => {
-    const count = new Map<string, number>();
-    for (const r of all) for (const x of r.tags) count.set(x, (count.get(x) ?? 0) + 1);
-    return [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, TAG_CHIPS).map(([x]) => x);
-  }, [all]);
-  const found = useMemo(
-    () => all.filter((r) => (!tag || r.tags.includes(tag)) && (!query.trim() || matches(r.title, query) || r.tags.some((x) => matches(x, query)))),
-    [all, tag, query],
-  );
-  const visible = found.slice(0, shown);
-  const paths = visible.map((r) => r.thumb_path ?? r.image_path).filter((p): p is string => !!p && !photos[p]);
-  const pathKey = paths.join("|");
-
-  useEffect(() => {
-    if (!pathKey) return;
-    let alive = true;
-    signedUrls(db, pathKey.split("|")).then((urls) => alive && setPhotos((p) => ({ ...p, ...urls })));
-    return () => {
-      alive = false;
-    };
-  }, [db, pathKey]);
-
-  return (
-    <>
-      <div className="app-head">
-        <div>
-          <h1>{t("recipes.title")}</h1>
-          {recipes.status === "ready" && <p className="muted">{t("recipes.count", { n: all.length })}</p>}
-        </div>
-        <div className="btn-row">
-          <Link className="btn ghost" to="/app/recipes/import">{t("recipes.import")}</Link>
-          <Link className="btn primary" to="/app/recipes/new">{t("recipes.new")}</Link>
-        </div>
-      </div>
-      <Loaded load={recipes} retry={reloadRecipes}>
-        {() => all.length === 0 ? <p className="notice">{t("recipes.empty")}</p> : (
-          <>
-            <input
-              className="search"
-              type="search"
-              placeholder={t("recipes.search")}
-              aria-label={t("common.search")}
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setShown(PAGE_SIZE);
-              }}
-            />
-            {tags.length > 0 && (
-              <div className="chips" role="group">
-                <button type="button" className={tag === null ? "chip on" : "chip"} onClick={() => setTag(null)}>
-                  {t("recipes.allTags")}
-                </button>
-                {tags.map((x) => (
-                  <button key={x} type="button" className={tag === x ? "chip on" : "chip"} onClick={() => setTag(tag === x ? null : x)}>
-                    {x}
-                  </button>
-                ))}
-              </div>
-            )}
-            {found.length === 0 ? <p className="muted">{t("recipes.noMatch")}</p> : (
-              <ul className="recipe-grid">
-                {visible.map((r) => {
-                  const photo = photos[r.thumb_path ?? r.image_path ?? ""];
-                  const time = minutes(t, r.total_time ?? (((r.prep_time ?? 0) + (r.cook_time ?? 0)) || null));
-                  return (
-                    <li key={r.id}>
-                      <Link to={`/app/recipes/${r.id}`} className="recipe-card">
-                        <div className="thumb">{photo ? <img src={photo} alt="" loading="lazy" /> : <span aria-hidden="true">🍲</span>}</div>
-                        <div className="body">
-                          <strong>{r.title}</strong>
-                          {time && <span className="muted small">{time}</span>}
-                        </div>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {found.length > shown && (
-              <button className="btn ghost" type="button" onClick={() => setShown((n) => n + PAGE_SIZE)}>{t("recipes.more")}</button>
-            )}
-          </>
-        )}
-      </Loaded>
-    </>
-  );
-}
+import { Loaded, minutes, useLoad, useShared } from "./ui.tsx";
 
 /** « 2 – 3 gousses » : l'unité n'est écrite qu'une fois. */
 function quantityText(i: Ingredient, o: Parameters<typeof formatQuantity>[2]): string {

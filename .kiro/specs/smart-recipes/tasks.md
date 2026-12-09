@@ -715,3 +715,16 @@
 - [ ] W4. **[seul]** Espace connecté, lecture : connexion, recettes, fiche, collections, liste, planning, famille.
 - [ ] W5. **[seul]** Espace connecté, écriture : recettes (créer, modifier, importer), collections, liste,
       planning, compte (CORS des fonctions appelées par le site).
+- [ ] W6. **[seul]** Site = application (`site-web.md` §3 bis), bibliothèque : tri, recherche (ingrédients), filtres, « Pour mon foyer », grille/liste, tout afficher, « Ce soir ? », sélection multiple, étiquetage, collection depuis un filtre.
+  - 2026-12-09 : codé (`web/shared/library.ts`, `archive.ts`, `ids.ts` avec les cas des tests Kotlin ; écran `Library.tsx`), à vérifier connecté. Export `.smartrecipes` au même format que l'application ; liens collection-recette avec l'identifiant déterministe de l'application. Restent dans d'autres lots : « Publier » de la sélection (W15), bouton « Mon frigo » (W14), recettes en cuisson (W10). L'étiquetage IA attend CORS sur `recipe-ai` (déploiement à autoriser).
+- [ ] W7. **[seul]** Site = application, fiche : favori, note, mes notes, ajouter aux courses, coût, photo, IA avancée, partage, export, communauté.
+- [ ] W8. **[seul]** Site = application, mode cuisine : minuteurs, alarme, reprise, assistant, mains libres, terminer.
+- [ ] W9. **[seul]** Site = application, éditeur : saisie par lignes comme l'application.
+- [ ] W10. **[seul]** Site = application, import : texte, lien, images, vidéo, fichier, analyse simplifiée, cuissons.
+- [ ] W11. **[seul]** Site = application, courses : ajouter des recettes, modifier, ordre des rayons, ranger avec l'IA, coût, partager.
+- [ ] W12. **[seul]** Site = application, planning : portions, proposer la semaine, liste de la semaine, nutrition, batch cooking.
+- [ ] W13. **[seul]** Site = application, collections : remplir avec une étiquette, livre PDF, collections intelligentes.
+- [ ] W14. **[seul]** Site = application, Mon frigo.
+- [ ] W15. **[seul]** Site = application, communauté (dont vérification et administration).
+- [ ] W16. **[seul]** Site = application, famille et groupes : créer, rejoindre, renommer, retirer, quitter, recettes de groupe.
+- [ ] W17. **[seul]** Site = application, compte : pseudo, IA, langue, appareils, Google, mot de passe, régimes, prix.

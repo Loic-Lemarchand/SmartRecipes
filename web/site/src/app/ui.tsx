@@ -2,8 +2,11 @@
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from "react";
+import { Link } from "react-router-dom";
 import { lowerNoAccents } from "@shared/ingredients.ts";
-import { getPreferences, listRecipes, type Preferences, type RecipeSummary } from "./data.ts";
+import {
+  DEFAULT_PREFERENCES, getPreferences, loadLibrary, type Library, type LibraryRecipe, type Preferences, type RecipeState,
+} from "./data.ts";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
 
@@ -69,7 +72,10 @@ export function minutes(t: (k: "common.min" | "common.hours", v?: Record<string,
 // Recettes et préférences gardées pour toute la session (sélecteurs, planning, collections).
 
 interface Shared {
-  recipes: Load<RecipeSummary[]>;
+  library: Load<Library>;
+  /** Recettes seules, pour les sélecteurs, le planning et les collections. */
+  recipes: Load<LibraryRecipe[]>;
+  states: RecipeState[];
   reloadRecipes: () => void;
   prefs: Preferences;
   setPrefs: (p: Preferences) => void;
@@ -79,12 +85,16 @@ const SharedContext = createContext<Shared | null>(null);
 
 export function SharedProvider({ children }: { children: ReactNode }) {
   const { db, user } = useSession();
-  const [recipes, reloadRecipes] = useLoad(() => listRecipes(db), [db, user.id]);
-  const [prefs, setPrefs] = useState<Preferences>({ id: null, unit_system: "METRIC", language: "fr", default_servings: 4 });
+  const [library, reloadRecipes] = useLoad(() => loadLibrary(db), [db, user.id]);
+  const [prefs, setPrefs] = useState<Preferences>(DEFAULT_PREFERENCES);
   useEffect(() => {
     getPreferences(db).then(setPrefs, () => {});
   }, [db, user.id]);
-  const value = useMemo(() => ({ recipes, reloadRecipes, prefs, setPrefs }), [recipes, reloadRecipes, prefs]);
+  const value = useMemo((): Shared => {
+    const recipes: Load<LibraryRecipe[]> = library.status === "ready" ? { status: "ready", data: library.data.recipes } : library;
+    const states = library.status === "ready" ? library.data.states : [];
+    return { library, recipes, states, reloadRecipes, prefs, setPrefs };
+  }, [library, reloadRecipes, prefs]);
   return <SharedContext.Provider value={value}>{children}</SharedContext.Provider>;
 }
 
@@ -95,7 +105,7 @@ export function useShared(): Shared {
 }
 
 /** Choix d'une recette par recherche dans le titre. */
-export function RecipePicker({ onPick, exclude = [] }: { onPick: (r: RecipeSummary) => void; exclude?: string[] }) {
+export function RecipePicker({ onPick, exclude = [] }: { onPick: (r: LibraryRecipe) => void; exclude?: string[] }) {
   const { t } = useText();
   const { recipes } = useShared();
   const [query, setQuery] = useState("");
@@ -130,4 +140,75 @@ export function RecipePicker({ onPick, exclude = [] }: { onPick: (r: RecipeSumma
       )}
     </div>
   );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fenêtre modale (élément <dialog> natif : focus gardé, Échap ferme) et message temporaire.
+
+export function Modal({ title, onClose, children, wide = false }: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  wide?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => dialog?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={wide ? "modal wide" : "modal"}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => e.target === ref.current && onClose()}
+    >
+      <div className="modal-body">
+        <h2>{title}</h2>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+export interface ToastMessage {
+  text: string;
+  action?: { label: string; to: string };
+}
+
+/** Message en bas de l'écran, effacé après quelques secondes (snackbar de l'application). */
+export function Toast({ message, onDone }: { message: ToastMessage | null; onDone: () => void }) {
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(onDone, message.action ? 8000 : 4000);
+    return () => clearTimeout(timer);
+  }, [message, onDone]);
+  if (!message) return null;
+  return (
+    <div className="toast" role="status">
+      <span>{message.text}</span>
+      {message.action && <Link className="toast-action" to={message.action.to}>{message.action.label}</Link>}
+    </div>
+  );
+}
+
+/** Rend les éléments par tranches à mesure qu'on fait défiler : tout reste accessible, rien n'est coupé. */
+export function useProgressive(total: number, step = 60): [number, (node: Element | null) => void] {
+  const [count, setCount] = useState(step);
+  const observer = useRef<IntersectionObserver | null>(null);
+  useEffect(() => setCount(step), [total, step]);
+  const sentinel = useCallback((node: Element | null) => {
+    observer.current?.disconnect();
+    if (!node) return;
+    observer.current = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setCount((n) => n + step);
+    }, { rootMargin: "800px" });
+    observer.current.observe(node);
+  }, [step]);
+  return [Math.min(count, total), sentinel];
 }

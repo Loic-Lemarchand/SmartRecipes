@@ -69,6 +69,47 @@ identifiants UUID créés par le navigateur ; bornes de `RecipeBounds` reprises 
 `normalized_name` calculé comme `IngredientNameNormalizer` (port TypeScript testé contre les mêmes cas).
 Photos : bucket privé `recipe-images`, URL signées de courte durée.
 
+### 3 bis. Équivalence avec l'application (décision du propriétaire, 2026-12-09)
+
+« Le site doit être un parfait équivalent de l'app » : rien n'est retiré sur le site. Chaque écran et
+chaque action de l'application y a son équivalent, avec les mêmes règles (calculs portés dans
+`web/shared` et testés avec les cas Kotlin) et les mêmes fonctions serveur (CORS ouvert à l'origine du
+site). Inventaire tiré des écrans de l'application, lot par lot (tâches W6 à W17) :
+
+- **Bibliothèque** (W6) : tri (récentes, A → Z, les plus cuisinées, les plus rapides), recherche dans le
+  titre, les ingrédients et les étiquettes, plusieurs étiquettes à la fois, « Pour mon foyer » (régimes),
+  grille ou liste, toutes les recettes affichées (chargement au défilement), « Ce soir ? », sélection
+  multiple (supprimer, exporter, publier), étiqueter les recettes sans étiquette, collection depuis un filtre.
+- **Fiche** (W7) : favori, note sur 5, mes notes, nombre de fois cuisinée, ingrédients à cocher puis
+  « Ajouter aux courses », coût estimé (« Je paie plutôt… »), régimes, photo (envoyer, retirer, photo libre
+  de droits, illustration par l'IA), IA avancée (nutrition, étiquettes, « Améliorer avec l'IA »), partager
+  en texte, exporter, état de publication et variantes de la communauté.
+- **Mode cuisine** (W8) : étapes en grand, minuteurs (plusieurs, pause, +1 min, alarme, notification du
+  navigateur), reprise à l'étape, assistant IA, mains libres (reconnaissance vocale du navigateur),
+  « Terminer » (compteur de cuisson).
+- **Éditeur** (W9) : même saisie que l'application (lignes collées, sections terminées par « : »,
+  étiquettes, déplacer, abandonner).
+- **Import** (W10) : texte, lien, images (plusieurs, une recette par photo), vidéo (images extraites),
+  fichier (.smartrecipes, Paprika, CSV), vérification avant enregistrement, analyse simplifiée sans IA,
+  recettes « en cuisson ».
+- **Courses** (W11) : ajouter des recettes (fusion des quantités), modifier un article (« 500 g de
+  farine »), ordre des rayons, ranger avec l'IA, coût estimé, partager la liste, Mon frigo dans les courses.
+- **Planning** (W12) : portions par repas, proposer la semaine (et annuler), liste de courses de la
+  semaine, nutrition de la semaine, batch cooking.
+- **Collections** (W13) : remplir avec une étiquette, livre de recettes (PDF), collections intelligentes.
+- **Mon frigo** (W14) : saisie, photo du frigo (IA), recettes classées, ajouter les manquants aux
+  courses, inventer une recette.
+- **Communauté** (W15) : découvrir, recherche et filtres, fiche publique, ajouter, noter, signaler,
+  masquer un auteur, variantes, vérifier, publier (pseudo, règles), administration.
+- **Famille et groupes** (W16) : créer, rejoindre avec un code (et depuis `/join/<code>` une fois
+  connecté), renommer, retirer un membre, quitter (garder une copie ou repartir à vide), recettes d'un
+  groupe (partager, retirer, lire, copier).
+- **Compte** (W17) : pseudo public, IA avancée, langue, appareils connectés (liste, déconnecter), lier
+  Google, ajouter ou changer le mot de passe, régimes du foyer, ajustement des prix, pages légales.
+
+Sans objet dans un navigateur : la montre et le widget (la liste des appareils reste), le partage Android
+vers l'application (remplacé par le collage d'un lien ou d'un texte). Invités : pas d'accès au web (§3).
+
 ## 4. Partage d'une recette par lien
 
 - Table `recipe_share_links (token, recipe_id, owner_id, created_at, revoked_at, view_count)` ; jeton

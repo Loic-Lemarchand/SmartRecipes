@@ -290,3 +290,58 @@ export function makeAisleClassifier(dictionary: Record<string, string[]>): (norm
     return "OTHER";
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Lecture d'une ligne stockée (RecipeMappers.ingredientFromEntity) et texte lisible (IngredientText)
+
+export interface StoredIngredient {
+  quantity: number | null;
+  unit: string | null;
+  name: string;
+  note: string | null;
+}
+
+export interface ReadIngredient {
+  quantity: number | null;
+  unit: UnitCode | null;
+  customUnit: string | null;
+  name: string;
+  note: string | null;
+}
+
+/**
+ * La colonne `unit` porte un code ou une unité libre (« pots ») ; les anciennes lignes dont l'unité
+ * libre était rangée dans la note (« farine, pots ») sont réparées à la lecture.
+ */
+export function readIngredient(row: StoredIngredient): ReadIngredient {
+  const code = isUnitCode(row.unit) ? row.unit : null;
+  const storedCustom = code === null && row.unit && row.unit.trim() ? row.unit : null;
+  const legacy = code === null && storedCustom === null && row.quantity !== null && row.note && isCustomUnit(row.note)
+    ? row.note
+    : null;
+  return {
+    quantity: row.quantity,
+    unit: code,
+    customUnit: storedCustom ?? legacy?.trim() ?? null,
+    name: row.name,
+    note: legacy !== null ? null : row.note,
+  };
+}
+
+const VOWELS = "aeiouyhàâäéèêëîïôöùûüœ";
+
+/** « de farine », « d'huile » après une unité libre ; « of flour » en anglais. */
+export function withLiaison(name: string, lang: Lang): string {
+  if (lang !== "fr") return `of ${name}`;
+  const first = name.charAt(0).toLowerCase();
+  if (!first) return name;
+  return VOWELS.includes(first) ? `d'${name}` : `de ${name}`;
+}
+
+/** Ligne lisible : « 200 g farine », « 3 pots de farine », « sel selon le goût ». */
+export function ingredientLine(i: ReadIngredient, o: QuantityOptions = {}): string {
+  const lang = o.lang ?? "fr";
+  const quantity = formatQuantity(i.quantity, i.unit, { ...o, customUnit: i.customUnit });
+  const name = i.customUnit !== null && quantity !== "" ? withLiaison(i.name, lang) : i.name;
+  return [quantity, name, i.note ?? ""].filter((part) => part.trim() !== "").join(" ");
+}
