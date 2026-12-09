@@ -166,12 +166,14 @@
       - Reste : relecture de la ligne serveur après un rejet définitif ou un LWW ignoré, `attempts` / « bloquée » (≥ 20), resynchronisation complète à 80 jours, sync de la montre (tâche 45), Realtime (tâche 25).
 
 - [ ] 25. Implémenter `RealtimeSync` (abonnement `ON_START`/désabonnement `ON_STOP`, canal `user:{uid}`, merge sans avancer le curseur, backoff), `PeriodicSyncWorker` (6 h téléphone / 12 h montre), `SyncStatusStore` (`StateFlow<SyncStatus>`, `Pending(count)`, `Offline`, `Error(cause)`), `UnsentWritesVault` + `SignOutCoordinator` + `LocalDataWiper`. Tests : `TrustedClock` croissant, `SignOutCoordinator`/vault (push réussi/échec, réinjection, autre utilisateur, expiration), `InstallationId` conservé après wipe.
+      **Audit N1 (2026-12-09) : Manque réel : en direct, seul le foyer (N10) ; les changements de ses propres recettes faits sur un autre appareil arrivent au prochain retour dans l'application. Montre : pas de sync périodique (au lancement et au premier plan seulement). Jugé peu utile avant publication → N19.**
       Design : §7.5, §7.6, §7.7, §7.8, §7.9. Exigences : Ex. 4.1 à 4.3, Ex. 4.5, Ex. 4.8, Ex. 6.1 à 6.5, Ex. 11.2.
       Files: `shared/.../data/sync/{RealtimeSync,PeriodicSyncWorker,SyncStatusStore,UnsentWritesVault,SignOutCoordinator,LocalDataWiper}.kt`, tests associés
       Verify: `./gradlew :shared:test` — tests sync périodique / vault passent.
       **État (2026-11-04) :** Partiel. Fait : `SyncStatusStore` (alimenté par `SyncCoordinator`), `UnsentWritesVault`, `SignOutCoordinator`, `LocalDataWiper`, sync périodique 6 h du téléphone (`SyncWorker` périodique, voir tâche 24). Reste : `RealtimeSync`, sync périodique 12 h de la montre, annulation des workers par `LocalDataWiper`.
 
 - [ ] 26. Implémenter l'auth téléphone (`AuthRepository` : Credential Manager Google avec nonce, e-mail/mot de passe, reset) et l'écran de connexion `app` (bibliothèque navigation Compose à routes typées, pilotage par `SessionStatus`), avec le squelette d'app `app` (`MainActivity`, `SmartRecipesApp` `Configuration.Provider`, thème M3). Tests Compose : écran de connexion (validation locale, messages génériques).
+      **Audit N1 (2026-12-09) : Bouton Google fait le 2026-12-09 (P17). Manque réel : « Mot de passe oublié » dans l'écran de connexion (rien dans l'interface) → N15.**
       Design : §8, §2.2, §13.1. Exigences : Ex. 31.1 à 31.4, Ex. 32.
       Files: `app/.../auth/*.kt`, `app/.../navigation/*.kt`, `app/.../ui/theme/*.kt`, `app/.../MainActivity.kt`, `shared/.../data/repository/AuthRepositoryImpl.kt`, tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
@@ -220,7 +222,8 @@
 
 ## Bloc 8 — OCR ML Kit (SDD §10.3 étape 8)
 
-- [ ] 32. Implémenter l'import image/OCR : `OcrProcessor` (ML Kit Text Recognition v2, concaténation, repli image jointe si < 300 car.), `DocumentScannerLauncher` (ML Kit Document Scanner, sans permission caméra), branche `OCR` de `ImportWorker`, galerie `PickMultipleVisualMedia(≤10)`, extension `OCR` de `parse-recipe` (partie `inline_data`). Tests : OCR vide → `OCR_EMPTY`, repli image. `deno test` branche OCR.
+- [x] 32. Implémenter l'import image/OCR : `OcrProcessor` (ML Kit Text Recognition v2, concaténation, repli image jointe si < 300 car.), `DocumentScannerLauncher` (ML Kit Document Scanner, sans permission caméra), branche `OCR` de `ImportWorker`, galerie `PickMultipleVisualMedia(≤10)`, extension `OCR` de `parse-recipe` (partie `inline_data`). Tests : OCR vide → `OCR_EMPTY`, repli image. `deno test` branche OCR.
+      **Audit N1 (2026-12-09) : fait. Remplacé par la lecture des photos par l'IA (vision) puis par ML Kit sur le téléphone (O1). Scanner de documents abandonné (le sélecteur et l'appareil photo suffisent).**
       Design : §10.1, §10.2 (étape 1), §6.2 (OCR). Exigences : Ex. 13.4, Ex. 13.8 à 13.11, Ex. 14.5 à 14.7, Ex. 18.2.
       Files: `app/.../importing/{OcrProcessor,DocumentScannerLauncher}.kt`, `supabase/functions/parse-recipe/*` (OCR), tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` et `deno test` passent.
@@ -228,7 +231,8 @@
 
 ## Bloc 9 — Intent de partage Android (SDD §10.3 étape 9)
 
-- [ ] 33. Implémenter `ShareReceiverActivity` (`ACTION_SEND` text/plain et image/*, `ACTION_SEND_MULTIPLE` image/*, copie des `Uri` dans le cache privé, routage URL vs texte vs image), notifications d'import (canal `imports`), écran « Imports en cours » (repli sans `POST_NOTIFICATIONS`). Tests : routage du contenu partagé.
+- [x] 33. Implémenter `ShareReceiverActivity` (`ACTION_SEND` text/plain et image/*, `ACTION_SEND_MULTIPLE` image/*, copie des `Uri` dans le cache privé, routage URL vs texte vs image), notifications d'import (canal `imports`), écran « Imports en cours » (repli sans `POST_NOTIFICATIONS`). Tests : routage du contenu partagé.
+      **Audit N1 (2026-12-09) : fait. `ShareReceiverActivity` (tâche 51), carte de cuisson, notification de fin, page de la cuisson (`kitchen/{jobId}`).**
       Design : §10.1, §2.3. Exigences : Ex. 13.1 à 13.4, Ex. 20.9 à 20.11.
       Files: `app/.../ShareReceiverActivity.kt`, `app/src/main/AndroidManifest.xml`, `app/.../importing/ImportNotifications.kt`, tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
@@ -237,7 +241,8 @@
 
 ## Bloc 10 — Bibliothèque et recherche (SDD §10.3 étape 10)
 
-- [ ] 34. Implémenter la bibliothèque téléphone : `ObserveLibrary` (filtres combinés, tris), liste/grille (choix DataStore, miniatures Coil via `RecipeImageFetcher`), recherche hybride (FTS Room immédiat + RPC `search_recipes` après 300 ms), « Mon frigo ». `RecipeImageFetcher` (Fetcher + Keyer Coil, URL signées). Tests Compose + use cases.
+- [x] 34. Implémenter la bibliothèque téléphone : `ObserveLibrary` (filtres combinés, tris), liste/grille (choix DataStore, miniatures Coil via `RecipeImageFetcher`), recherche hybride (FTS Room immédiat + RPC `search_recipes` après 300 ms), « Mon frigo ». `RecipeImageFetcher` (Fetcher + Keyer Coil, URL signées). Tests Compose + use cases.
+      **Audit N1 (2026-12-09) : fait. Grille ou liste, filtres par étiquettes et tris, images par `RecipeImageLoader` (au lieu de Coil), « Mon frigo » (tâche 53). La recherche serveur `search_recipes` n'est pas appelée : la recherche locale suffit.**
       Design : §11.1, §11.2, §5.3 (images). Exigences : Ex. 20.1 à 20.5, Ex. 21.1 à 21.6, Ex. 22, Ex. 23, Ex. 24.
       Files: `app/.../library/*.kt`, `app/.../fridge/*.kt`, `shared/.../data/image/RecipeImageFetcher.kt`, `shared/.../domain/usecase/library/*.kt`, tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
@@ -252,6 +257,7 @@
 ## Bloc 11 — Collections (SDD §10.3 étape 11)
 
 - [ ] 36. Implémenter les collections : CRUD (nom, emoji/couleur, couverture), réordonnancement `position` fractionnaire, appartenance multiple (id UUID v5, ré-ajout idempotent), appui long / sélection multiple, collections intelligentes (`smart_filter`, préréglages). Tests use cases + Compose.
+      **Audit N1 (2026-12-09) : Fait : collections, recettes dedans, création depuis une étiquette (S32), livre PDF (S21). Manque réel : « Ajouter à une collection » depuis la fiche d'une recette → N13. Ordre des collections, couleur ou couverture choisie, collections intelligentes : non faits, à décider → P19.**
       Design : §11.4. Exigences : Ex. 25.1 à 25.11.
       Files: `app/.../collections/*.kt`, `shared/.../domain/usecase/collection/*.kt`, `shared/.../data/repository/CollectionRepositoryImpl.kt`, tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
@@ -260,12 +266,14 @@
 ## Bloc 12 — Fiche recette et mode cuisine (SDD §10.3 étape 12)
 
 - [ ] 37. Implémenter la fiche recette téléphone : image, infos, ingrédients par groupe, étapes, source cliquable (`CustomTabsIntent`), notes, historique, ajustement des portions + bascule unités (`QuantityFormatter`), édition complète (`origin` inchangé), création manuelle (`origin = CREATED`), partage texte/PDF (`TextExporter`, `PdfExporter`). Tests Compose + exporters.
+      **Audit N1 (2026-12-09) : Fait : image, édition, favori, suppression (S1), « réalisée N fois », portions et arrondi au ½ (50), minuteurs d'étape (S20). Manque réel : partage en texte, source cliquable (seul le nom s'affiche) → N12 ; notes personnelles et note sur 5 (logique faite, aucun écran) → N14 ; quantités toujours métriques (préférence `unitSystem` jamais réglable) → N16 ; PDF d'une seule recette (le livre d'une collection existe) → N20.**
       Design : §11.5, §10.5. Exigences : Ex. 26, Ex. 27.1, Ex. 28.1, Ex. 28.5.
       Files: `app/.../recipe/*.kt`, `app/.../editor/*.kt`, `app/.../export/{TextExporter,PdfExporter}.kt`, tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
       **État (2026-11-04) :** Partiel. Fait : fiche (onglets ingrédients/étapes, ingrédients cochables), ajustement des portions avec quantités recalculées, création manuelle (`origin = CREATED`), `EditRecipe`. Reste : image (Coil), bascule d'unités, édition dans l'UI, source cliquable, notes, historique, favori, partage texte/PDF, suppression d'une recette. Fait le 2026-11-04 : éditeur commun à la création et à la modification (`RecipeEditorScreen`, bouton « Modifier » sur la fiche), ingrédients et étapes en listes de lignes (poignée de déplacement, suppression, Entrée ou collage de plusieurs lignes, puces et numéros retirés, sections « Pâte : »), lignes analysées par `QuantityParser` (quantité, unité, nom) et minuteurs détectés dans les étapes ; une ancienne ligne non analysée l'est au prochain enregistrement. Tests `RecipeEditorLogicTest`. Reste aussi : arrondi au ½ des quantités sans unité mises à l'échelle (« 3,8 » œufs), même éditeur sur l'écran de validation d'un import.
 
-- [ ] 38. Implémenter le mode cuisine téléphone (`CookingScreen` : une étape par page, `FLAG_KEEP_SCREEN_ON`, ingrédients de l'étape mis en évidence, cases d'ingrédients, `UpdateCookingProgress` anti-rebond 2 s, « Envoyer sur la montre » `StartCookingOnWatch`) et les minuteurs téléphone (`PhoneCookingTimerService` foreground `specialUse`, `PhoneTimerScheduler` AlarmManager, `TimerAlarmReceiver`, `BootReceiver`, canaux de notification). Tests : `TimerStateMachine`, anti-rebond, reprise après boot.
+- [x] 38. Implémenter le mode cuisine téléphone (`CookingScreen` : une étape par page, `FLAG_KEEP_SCREEN_ON`, ingrédients de l'étape mis en évidence, cases d'ingrédients, `UpdateCookingProgress` anti-rebond 2 s, « Envoyer sur la montre » `StartCookingOnWatch`) et les minuteurs téléphone (`PhoneCookingTimerService` foreground `specialUse`, `PhoneTimerScheduler` AlarmManager, `TimerAlarmReceiver`, `BootReceiver`, canaux de notification). Tests : `TimerStateMachine`, anti-rebond, reprise après boot.
+      **Audit N1 (2026-12-09) : fait. Envoi sur la montre fait (W1, W2, S20). Reste mineur : alarme exacte si le processus est tué (le service au premier plan garde le minuteur ; permission « au démarrage » déclarée sans récepteur) → N20.**
       Design : §12.1, §12.2, §11.5 (envoi montre), §16 D-5. Exigences : Ex. 27.2 à 27.9, Ex. 28.2.
       Files: `app/.../cooking/*.kt`, `app/.../timers/*.kt`, `app/src/main/AndroidManifest.xml` (permissions), tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
@@ -274,6 +282,7 @@
 ## Bloc 13 — Liste de courses (SDD §10.3 étape 13)
 
 - [ ] 39. Implémenter la liste de courses téléphone : `GenerateShoppingList` (sélection recettes + portions, `ShoppingListMerger`, `AisleClassifier`), affichage groupé par rayon, cochage (PATCH `is_checked`), ajout/édition/suppression manuels, « déjà dans le placard » (`in_pantry` + `pantry_staples`), plusieurs listes, partage texte. Tests use cases + Compose.
+      **Audit N1 (2026-12-09) : Fait : portions (S9), placard (S22), modification d'un article (S12), planning (S14), ordre des rayons (S17), liste partagée du foyer (S28). Manque réel : partage de la liste en texte → N12. Plusieurs listes : non fait, à décider → P19.**
       Design : §11.6. Exigences : Ex. 29.1 à 29.5, Ex. 30.1 à 30.9.
       Files: `app/.../shopping/*.kt`, `shared/.../domain/usecase/shopping/*.kt`, `shared/.../data/repository/ShoppingRepositoryImpl.kt`, tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
@@ -282,7 +291,8 @@
 
 ## Bloc 14 — Compte, préférences et RGPD (SDD §10.3 étape 14)
 
-- [ ] 40. Implémenter l'écran compte/préférences (profil pseudo+avatar, unités, langue via `AppCompatDelegate`, portions, régimes, collections intelligentes, option presse-papiers), l'indicateur de sync + « Synchroniser maintenant », et le RGPD : `GdprExporter` (JSON paginé, images référencées + URL signée 7 j), suppression de compte (`delete-account`, confirmation « SUPPRIMER », `LocalDataWiper`), politique de confidentialité (HTML local fr/en). Tests : export, préférences.
+- [x] 40. Implémenter l'écran compte/préférences (profil pseudo+avatar, unités, langue via `AppCompatDelegate`, portions, régimes, collections intelligentes, option presse-papiers), l'indicateur de sync + « Synchroniser maintenant », et le RGPD : `GdprExporter` (JSON paginé, images référencées + URL signée 7 j), suppression de compte (`delete-account`, confirmation « SUPPRIMER », `LocalDataWiper`), politique de confidentialité (HTML local fr/en). Tests : export, préférences.
+      **Audit N1 (2026-12-09) : fait. Écran Compte complet (pseudo, langue, foyer, régimes, IA, prix, export, suppression du compte, pages légales). Reste mineur : indicateur de sync et « Synchroniser maintenant » → N20.**
       Design : §13.1, §13.2, §7.8. Exigences : Ex. 31.5, Ex. 32, Ex. 33.1 à 33.8, Ex. 65.
       Files: `app/.../account/*.kt`, `app/.../settings/*.kt`, `app/.../sync/*.kt`, `app/.../export/GdprExporter.kt`, tests
       Verify: `./gradlew :app:assembleDebug :app:testDebugUnitTest` réussit.
@@ -315,16 +325,19 @@
       **État :** Tests unitaires verts ; non vérifié sur appareil. Reste : déconnexion depuis la montre (§9.5 cas C), `last_seen_at` quotidien et contrôle `revoked_at` au pull (avec la tâche 45).
 
 - [ ] 45. Implémenter la sync cloud et les écrans de consultation montre : squelette `wear` (thème Wear M3, `SwipeDismissableNavHost`), accueil (reprise, favoris, récentes, collections, recherche, courses), liste de recettes, fiche compacte (ingrédients cochables), recherche vocale + liste, lecture via dépôts en lecture seule injectés par Hilt. Tests Compose rond/carré (`@WearPreviewDevices`), sémantique TalkBack.
+      **Audit N1 (2026-12-09) : Fait (W1) : accueil, liste, fiche, favoris, courses. Manque réel : recherche vocale et collections sur la montre → N18.**
       Design : §12.3 (navigation, fiche, recherche), §3.3 (lecture seule). Exigences : Ex. 71 à 73, Ex. 76 (reprise), Ex. 34.5, Ex. 34.6, Ex. 37.
       Files: `wear/.../ui/{home,recipe,search,collections}/*.kt`, `wear/.../navigation/*.kt`, `wear/.../theme/*.kt`, `wear/.../di/*.kt`, tests
       Verify: `./gradlew :wear:assembleDebug :wear:testDebugUnitTest` réussit.
 
 - [ ] 46. Implémenter le mode cuisine montre et les minuteurs montre : `HorizontalPager` + couronne rotative, `FLAG_KEEP_SCREEN_ON`, mode ambiant (`AmbientLifecycleObserver`), `UpdateCookingProgress`, reprise (`cooking_active`), `WearCookingTimerService` (foreground `specialUse` + `OngoingActivity`), `WearTimerScheduler`, `WearTimerAlarmReceiver`, vibrations, `BootReceiver`. Tests : `TimerStateMachine` montre, reprise, aperçus ambiant.
+      **Audit N1 (2026-12-09) : Fait (W1, W2) : mode cuisine, minuteurs, service, vibrations, reprise. Manque réel : mode ambiant, pages à la couronne, `OngoingActivity` → N18.**
       Design : §12.2 (montre), §12.3 (mode cuisine). Exigences : Ex. 74, Ex. 75, Ex. 76, Ex. 77.
       Files: `wear/.../ui/cooking/*.kt`, `wear/.../timers/*.kt`, `wear/.../ui/shopping/*.kt`, `wear/src/main/AndroidManifest.xml` (permissions), tests
       Verify: `./gradlew :wear:assembleDebug :wear:testDebugUnitTest` réussit.
 
-- [ ] 47. Implémenter la Tile et la complication montre : `MainTileService` (`SuspendingTileService` Horologist, ProtoLayout M3, lecture Room, puces reprise/courses/favoris, `LaunchAction`, `last_viewed_recipe_id`, `freshnessIntervalMillis`), `TimerComplicationService` (`SHORT_TEXT`/`RANGED_VALUE`, `TimeDifferenceComplicationText`). Mise à jour après pull/minuteur. Tests disponibles + `docs/manual-tests.md`.
+- [x] 47. Implémenter la Tile et la complication montre : `MainTileService` (`SuspendingTileService` Horologist, ProtoLayout M3, lecture Room, puces reprise/courses/favoris, `LaunchAction`, `last_viewed_recipe_id`, `freshnessIntervalMillis`), `TimerComplicationService` (`SHORT_TEXT`/`RANGED_VALUE`, `TimeDifferenceComplicationText`). Mise à jour après pull/minuteur. Tests disponibles + `docs/manual-tests.md`.
+      **Audit N1 (2026-12-09) : fait. Fait par S20 (tuile « Cuisine en cours » et complication « Minuteur Mijote »).**
       Design : §12.2 (complication), §12.4. Exigences : Ex. 78, Ex. 79.
       Files: `wear/.../tile/MainTileService.kt`, `wear/.../complication/TimerComplicationService.kt`, `wear/src/main/AndroidManifest.xml`, `docs/manual-tests.md`, tests
       Verify: `./gradlew :wear:assembleDebug check` réussit.
@@ -332,6 +345,7 @@
 ## Bloc 16 — Finalisation
 
 - [ ] 48. Vérification d'intégration finale : `./gradlew assembleDebug check` (ktlint, detekt, Konsist, tous les tests JVM/Robolectric/Compose) + `supabase test db` + `deno test` tous verts. Compléter la liste de contrôle bout-en-bout `docs/manual-tests.md` (connexion auto montre, hors ligne, minuteurs, Tile, scénarios Ex. 7 à 11) et vérifier les budgets de performance (démarrage < 2 s, import < 10 s, Ex. 39).
+      **Audit N1 (2026-12-09) : `check` vert à chaque commit. Manque réel : `docs/manual-tests.md` (liste de contrôle avant publication) et mesure des budgets (démarrage, import) → N17.**
       Design : §14, §17. Exigences : Ex. 39, Ex. 40, Ex. 41, Ex. 42, Ex. 43.
       Files: `docs/manual-tests.md`, corrections éventuelles transverses
       Verify: `./gradlew assembleDebug check` && `supabase test db` && `deno test` réussissent intégralement.
@@ -344,36 +358,44 @@
 > suit ce réglage (boutons masqués quand il est désactivé), et les fonctions serveur consomment le
 > quota IA comme `parse-recipe`.
 
-- [ ] 49. Mode IA avancée : réglage `heavyAiTask` (préférence locale, activée par défaut), interrupteur dans Compte, `AiModeRepository` observable ; les écrans masquent les fonctions IA lourdes quand il est désactivé. Edge Function `recipe-ai` (actions `illustrate`, `ask`, `enrich`, `nutrition`) sur le moteur Gemini partagé, quota consommé et remboursé en cas d'échec. Tests `deno test` par action.
+- [x] 49. Mode IA avancée : réglage `heavyAiTask` (préférence locale, activée par défaut), interrupteur dans Compte, `AiModeRepository` observable ; les écrans masquent les fonctions IA lourdes quand il est désactivé. Edge Function `recipe-ai` (actions `illustrate`, `ask`, `enrich`, `nutrition`) sur le moteur Gemini partagé, quota consommé et remboursé en cas d'échec. Tests `deno test` par action.
+      **Audit N1 (2026-12-09) : fait. `recipe-ai` déployée (v13).**
       Files: `shared/.../domain/ai/*.kt`, `app/.../account/AccountScreen.kt`, `supabase/functions/recipe-ai/*`, tests
       **État (2026-11-04) :** Fait, non vérifié sur appareil. `AiMode` (préférence locale, activée par défaut), interrupteur « IA avancée » dans Compte ; `recipe-ai` (illustrate via les modèles Gemini « image » découverts, ask, enrich, nutrition) + `RecipeAi` / `FunctionsRecipeAi`. `deno test` 8 tests. `recipe-ai` pas encore déployée.
 
-- [ ] 50. Affichage des ingrédients : unité non reconnue (« pot », « pots ») gardée avec la quantité (« 3 pots de farine ») au lieu d'être collée au nom ; quantités sans unité mises à l'échelle arrondies au ½ (« 4 œufs », pas « 3,8 »). Étiquettes de régime tirées de l'import conservées. Tests `QuantityFormatter` / mise à l'échelle.
+- [x] 50. Affichage des ingrédients : unité non reconnue (« pot », « pots ») gardée avec la quantité (« 3 pots de farine ») au lieu d'être collée au nom ; quantités sans unité mises à l'échelle arrondies au ½ (« 4 œufs », pas « 3,8 »). Étiquettes de régime tirées de l'import conservées. Tests `QuantityFormatter` / mise à l'échelle.
+      **Audit N1 (2026-12-09) : fait**
       Files: `shared/.../domain/normalization/*.kt`, `shared/.../data/repository/ImportRepositoryImpl.kt`, `app/.../detail/RecipeDetailScreen.kt`, tests
       **État (2026-11-04) :** Fait. `Ingredient.customUnit` (colonne `unit` en texte libre, anciennes lignes « farine, pots » réparées à la lecture), unités libres reconnues à la saisie (« 3 pots de farine »), accord singulier/pluriel, ½ sous 10, `IngredientText` ; l'éditeur affiche les quantités des recettes importées ; régimes de l'IA conservés. Tests `IngredientDisplayTest`.
 
-- [ ] 51. « Partager → SmartRecipes » (complète la tâche 33) : `ShareReceiverActivity` (`ACTION_SEND` texte/lien/image, `ACTION_SEND_MULTIPLE` images), routage `ShareRouter`, cuisson lancée directement sans ouvrir l'application (confirmation brève puis retour à l'application d'origine), écran de connexion si nécessaire. Tests : routage.
+- [x] 51. « Partager → SmartRecipes » (complète la tâche 33) : `ShareReceiverActivity` (`ACTION_SEND` texte/lien/image, `ACTION_SEND_MULTIPLE` images), routage `ShareRouter`, cuisson lancée directement sans ouvrir l'application (confirmation brève puis retour à l'application d'origine), écran de connexion si nécessaire. Tests : routage.
+      **Audit N1 (2026-12-09) : fait**
       Files: `app/.../share/ShareReceiverActivity.kt`, `AndroidManifest.xml`, tests
       **État (2026-11-04) :** Fait, non vérifié sur appareil. Carte « La recette est en cuisson » puis retour automatique à l'application d'origine. Tests `ShareIntentsTest`.
 
-- [ ] 52. Photos des recettes : `RecipeImageRepository` (envoi WebP dans le bucket privé `recipe-images/{uid}/{recipeId}.webp` + miniature, téléchargement authentifié avec cache disque et mémoire), photo d'une recette depuis l'appareil photo ou la galerie (fiche et éditeur), image de la page pour un import de lien, couverture choisie parmi les images d'un import photo. Cartes de la bibliothèque et fiche avec l'image. En mode IA avancée : illustration générée par Gemini (dessin simple, façon logo, selon la recette) pour une recette sans photo, à la demande et après un import. Tests : chemins, redimensionnement.
+- [x] 52. Photos des recettes : `RecipeImageRepository` (envoi WebP dans le bucket privé `recipe-images/{uid}/{recipeId}.webp` + miniature, téléchargement authentifié avec cache disque et mémoire), photo d'une recette depuis l'appareil photo ou la galerie (fiche et éditeur), image de la page pour un import de lien, couverture choisie parmi les images d'un import photo. Cartes de la bibliothèque et fiche avec l'image. En mode IA avancée : illustration générée par Gemini (dessin simple, façon logo, selon la recette) pour une recette sans photo, à la demande et après un import. Tests : chemins, redimensionnement.
+      **Audit N1 (2026-12-09) : fait. Reste mineur : photo depuis l'éditeur (elle se choisit sur la fiche) → N20.**
       Files: `shared/.../data/image/*.kt`, `app/.../ui/components/RecipeImage.kt`, `app/.../detail/*`, `app/.../library/*`, tests
       **État (2026-11-04) :** Fait, non vérifié sur appareil. `RecipePhotos` (WebP 1600 px + miniature 480 px, `{uid}/{recipeId}/…`), `RecipeImageLoader` (mémoire + disque, téléchargement authentifié), photo de la fiche (appareil photo, galerie, illustration IA, retrait), image de la page pour un import de lien, illustration automatique après un import sans photo (IA avancée). Pas encore dans l'éditeur.
 
-- [ ] 53. Bibliothèque et « Mon frigo » (complète la tâche 34) : recherche plein texte (FTS Room : titre, ingrédients, tags), filtres combinés (favoris, temps, difficulté, régimes, étiquettes, réalisées), tris, grille ou liste ; écran « Mon frigo » (ingrédients saisis en puces, recettes classées par ingrédients manquants, liste des manquants, « ajouter les manquants aux courses »). Tests use cases.
+- [x] 53. Bibliothèque et « Mon frigo » (complète la tâche 34) : recherche plein texte (FTS Room : titre, ingrédients, tags), filtres combinés (favoris, temps, difficulté, régimes, étiquettes, réalisées), tris, grille ou liste ; écran « Mon frigo » (ingrédients saisis en puces, recettes classées par ingrédients manquants, liste des manquants, « ajouter les manquants aux courses »). Tests use cases.
+      **Audit N1 (2026-12-09) : fait**
       Files: `app/.../library/*`, `app/.../fridge/*`, `shared/.../domain/usecase/library/*.kt`, tests
       **État (2026-11-04) :** Fait, non vérifié sur appareil. Filtres = étiquettes des recettes (plus de filtres codés en dur) : Gemini pose 4 à 10 étiquettes à la cuisson avec un vocabulaire commun (`_shared/tags.ts` : type de plat, ingrédient principal, régimes, « rapide », cuisine, occasion, technique) et reprend les étiquettes déjà employées (`known_tags`) ; « rapide » et régimes déduits sans IA ; recettes lues en JSON-LD étiquetées aussi. Puces d'étiquettes combinables, feuille « Étiquettes et tri », étiquetage des anciennes recettes (IA avancée), recherche multi-mots, grille ou liste, favori sur la fiche ; étiquettes modifiables dans l'éditeur. « Mon frigo » : puces gardées, suggestions, manquants ajoutés aux courses. Tests `LibraryFilteringTest`, `deno test` étiquettes. FTS Room non utilisé (recherche locale suffisante). `parse-recipe` à redéployer.
       Ajout (2026-11-04, IA avancée) : photo du frigo ou des placards (appareil photo ou jusqu'à 4 photos de la galerie) → `recipe-ai` « pantry » (Gemini vision) remplit la liste ; aliments douteux en orange, chaque puce se corrige ou se retire. Si aucune recette ne convient (au plus 2 manquants et 60 % des ingrédients), « Inventer » : `recipe-ai` « generate » crée une recette (format ParsedRecipe, étiquettes du vocabulaire) qui cuit en arrière-plan (`CookingSource.GENERATED`) et arrive dans la bibliothèque. Tests `deno test` (4), `GeneratedRecipeInputTest`.
 
-- [ ] 54. Planning de la semaine : 7 jours, une ou plusieurs recettes par jour avec le nombre de personnes, « Créer la liste de courses » (fusion `GenerateShoppingList` puis rangement IA si disponible). Plan stocké sur l'appareil. Tests : construction de la liste.
+- [x] 54. Planning de la semaine : 7 jours, une ou plusieurs recettes par jour avec le nombre de personnes, « Créer la liste de courses » (fusion `GenerateShoppingList` puis rangement IA si disponible). Plan stocké sur l'appareil. Tests : construction de la liste.
+      **Audit N1 (2026-12-09) : fait**
       Files: `app/.../planning/*`, `shared/.../domain/usecase/planning/*.kt`, tests
       **État (2026-11-04) :** Fait, non vérifié sur appareil. Bouton calendrier dans Courses, semaine lundi–dimanche, personnes par repas, liste créée puis rangée par l'IA. Tests `WeekPlanTest`.
 
-- [ ] 55. Fonctions IA lourdes (mode IA avancée) : assistant dans le mode cuisine (« Je n'ai pas de beurre ? », question libre sur l'étape en cours, réponse courte), estimation nutritionnelle par personne sur la fiche, étiquettes et régimes proposés pour une recette créée à la main. Tests : contrats `recipe-ai`.
+- [x] 55. Fonctions IA lourdes (mode IA avancée) : assistant dans le mode cuisine (« Je n'ai pas de beurre ? », question libre sur l'étape en cours, réponse courte), estimation nutritionnelle par personne sur la fiche, étiquettes et régimes proposés pour une recette créée à la main. Tests : contrats `recipe-ai`.
+      **Audit N1 (2026-12-09) : fait. `recipe-ai` déployée.**
       Files: `app/.../cooking/CookingAssistant*.kt`, `app/.../detail/*`, `supabase/functions/recipe-ai/*`, tests
       **État (2026-11-04) :** Fait, non vérifié sur appareil. Assistant dans le panneau de cuisine (questions proposées, réponse courte), carte IA avancée de la fiche (nutrition par personne, étiquettes). Dépend du déploiement de `recipe-ai`.
 
-- [ ] 56. Cuisine sur la montre (avance la tâche 46) : le téléphone publie la recette en cours (étape, texte, minuteurs en temps absolu) par la Data Layer ; la montre affiche l'étape et les minuteurs avec décompte, étape précédente/suivante, pause/+1 min/arrêt renvoyés au téléphone ; s'ouvre quand la cuisine commence. Tests : sérialisation du contrat.
+- [x] 56. Cuisine sur la montre (avance la tâche 46) : le téléphone publie la recette en cours (étape, texte, minuteurs en temps absolu) par la Data Layer ; la montre affiche l'étape et les minuteurs avec décompte, étape précédente/suivante, pause/+1 min/arrêt renvoyés au téléphone ; s'ouvre quand la cuisine commence. Tests : sérialisation du contrat.
+      **Audit N1 (2026-12-09) : fait. Remplacé et étendu par W1 (`KitchenEngine`).**
       Files: `shared/.../wearcooking/*.kt`, `app/.../wear/WearCookingPublisher.kt`, `wear/.../cooking/*.kt`, tests
       **État (2026-11-04) :** Fait, compilé et testé (contrat, correspondance), non vérifié sur montre. Le téléphone publie `/cooking/state` à chaque changement ; la montre affiche l'écran cuisine dès qu'une recette cuit (à l'ouverture de l'application : pas de lancement automatique). Tests `WearCookingCodecTest`, `WearCookingMapperTest`.
 
@@ -384,38 +406,46 @@
 > (une carte par plat, variantes accessibles depuis la recette officielle ou depuis une recette
 > privée). Limite de publication selon la confiance (5 par semaine → 30 par jour). Tout est gratuit.
 
-- [ ] C1. Schéma, règles et fonctions de base : `profiles.role` / `trust`, `community_config` (paliers, seuils, relecteurs), familles, variantes, versions, avis, étoiles, signalements, événements ; RLS (lecture seule, aucune écriture directe) ; fonctions `community_submit_version` (rôle service), `community_review`, `community_rate`, `community_report`, `community_save`, `community_record`, limites (`community_my_quota`), éligibilité des relecteurs, familles proches d'un titre, masquage administrateur. Tests pgTAP.
+- [x] C1. Schéma, règles et fonctions de base : `profiles.role` / `trust`, `community_config` (paliers, seuils, relecteurs), familles, variantes, versions, avis, étoiles, signalements, événements ; RLS (lecture seule, aucune écriture directe) ; fonctions `community_submit_version` (rôle service), `community_review`, `community_rate`, `community_report`, `community_save`, `community_record`, limites (`community_my_quota`), éligibilité des relecteurs, familles proches d'un titre, masquage administrateur. Tests pgTAP.
+      **Audit N1 (2026-12-09) : fait. En production.**
       Files: `supabase/migrations/20261104000001_community.sql`, `supabase/tests/community.test.sql`
       Verify: `supabase db reset --local` puis `supabase test db`.
       **État (2026-11-04) :** Fait en local : migration appliquée, `supabase test db` 74/74 (dont 38 nouveaux : publication, limites par palier, revue IA, avis pondérés et administrateur, éligibilité, étoiles après ajout ou cuisine, signalements, visibilité, compte supprimé, pseudo). Appliqué en production le 2026-11-04 (8 tables sous RLS, 17 fonctions, configuration) ; compte du propriétaire passé administrateur.
 
-- [ ] C2. Edge Function `community-publish` : lit la recette privée, contrôle la limite, revue IA (qualité, contenu complet, droits) et rattachement à une famille (`community_family_candidates` puis Gemini), copie de la photo dans le bucket public `community-images`, appel de `community_submit_version`. Tests `deno test`.
+- [x] C2. Edge Function `community-publish` : lit la recette privée, contrôle la limite, revue IA (qualité, contenu complet, droits) et rattachement à une famille (`community_family_candidates` puis Gemini), copie de la photo dans le bucket public `community-images`, appel de `community_submit_version`. Tests `deno test`.
+      **Audit N1 (2026-12-09) : fait. En production.**
       Files: `supabase/functions/community-publish/*`, `supabase/functions/_shared/errors.ts`, `supabase/migrations/20261104000002_community_publish.sql`, `supabase/tests/community_publish.test.sql`
       **État (2026-11-04) :** Fait en local. Entrée `{recipe_id, forked_from_variant_id?, updated_at?}`. Contrôles avant l'IA : pseudo (`PSEUDO_REQUIRED`), recette de l'utilisateur (`NOT_FOUND`), copie serveur à jour (`NOT_SYNCED`), 3 ingrédients et 2 étapes (`CONTENT_INCOMPLETE`), limite (`PUBLISH_LIMIT` + `retry_after_s`). Un appel Gemini : score, raisons pour l'auteur, plat (choisi parmi les titres proches, ou nouveau nom générique, réutilisé s'il existe déjà), étiquettes publiques du vocabulaire (les étiquettes personnelles ne sont pas publiées) ; pas de quota IA personnel. Photo + miniature copiées dans `community-images/v/{uuid}` (jamais le fichier d'un autre, seulement si la revue passe, nettoyées si la soumission échoue). Migration : bucket public, `next_at` dans la limite, statut `SUPERSEDED`. `deno test` 10 nouveaux (79 au total), `supabase test db` 84/84, essai bout-en-bout sur la pile locale (Gemini simulé) 14/14. Déployé en production le 2026-11-04 (migration appliquée : bucket public, `SUPERSEDED`, `next_at` ; fonction démarrée, répond `UNAUTHORIZED` sans session). Revue IA pas encore essayée avec Gemini réel (au premier « Publier », C3) ; l'app doit synchroniser la recette avant d'appeler.
 
-- [ ] C3. App : pseudo public, « Publier » sur la fiche, statut de la publication, publications restantes, « Variantes » depuis une recette privée.
+- [x] C3. App : pseudo public, « Publier » sur la fiche, statut de la publication, publications restantes, « Variantes » depuis une recette privée.
+      **Audit N1 (2026-12-09) : fait. Migration et fonctions en production.**
       Files: `supabase/migrations/20261104000003_community_app.sql`, `supabase/tests/community_app.test.sql`, `shared/.../domain/community/*`, `shared/.../data/community/*`, `shared/.../di/CommunityModule.kt`, `app/.../community/{CommunityMessages,PseudoDialog}.kt`, `app/.../detail/RecipeCommunity.kt`, `app/.../account/AccountScreen.kt`
       **État (2026-11-05) :** Fait, testé en local, non déployé. RPC `community_set_pseudo` (format, mots réservés, unicité sans casse, horloge du téléphone en avance tolérée), `community_my_publication`, `community_recipe_variants`. Réglages : « Pseudo public ». Fiche : carte « Communauté » (statut, avis 1/3, remarques de l'IA, publications restantes ou date de la prochaine, « Publier » / « Mettre à jour la version publique » / « Renvoyer », « Variantes ») ; premier « Publier » : pseudo + règles ; les modifications en attente sont envoyées avant la publication. Le serveur garde la date de modification de la recette publiée (`source_updated_at`) pour savoir si elle a changé.
 
-- [ ] C4. App : onglet Communauté — Rechercher (barre, filtres, ~30 catégories, « non vérifiées » sur demande), fiche publique, ajouter à mes recettes, noter (après ajout ou cuisine), signaler, variantes. RPC `community_search`, `community_variants`.
+- [x] C4. App : onglet Communauté — Rechercher (barre, filtres, ~30 catégories, « non vérifiées » sur demande), fiche publique, ajouter à mes recettes, noter (après ajout ou cuisine), signaler, variantes. RPC `community_search`, `community_variants`.
+      **Audit N1 (2026-12-09) : fait. En production.**
       Files: `supabase/migrations/20261104000004_community_browse.sql`, `supabase/tests/community_browse.test.sql`, `app/.../community/{CommunityScreen,PublicRecipeScreen,PublicContentItems,CommunityCards,CommunitySaver,CommunityViewModels}.kt`, `app/.../photos/RecipeImageLoader.kt`, `app/.../ui/navigation/Navigation.kt`
       **État (2026-11-05) :** Fait, testé en local, non déployé. Recherche plein texte des versions (titre, étiquettes, ingrédients, description ; préfixes, sans accents), filtres (étiquette, 30 min, facile, ★ 4+, non vérifiées), une carte par plat ; accueil : les 30 catégories (configuration serveur) non vides. Fiche publique (photo publique, plat et variantes, auteur, étoiles, badges, source) ; « Ajouter à mes recettes » = copie `FORKED` « D'après @pseudo » + photo recopiée + lien serveur (`community_saves`) : la copie retrouve ses variantes et, republiée, rejoint le plat d'origine ; note après l'ajout ; signalement (5 raisons + précisions). Onglet « Communauté » entre Courses et Réglages.
 
-- [ ] C5. App : Découvrir (pour vous d'après mes étiquettes, populaires du jour et de la semaine, nouveautés) et « À vérifier ». RPC `community_discover`.
+- [x] C5. App : Découvrir (pour vous d'après mes étiquettes, populaires du jour et de la semaine, nouveautés) et « À vérifier ». RPC `community_discover`.
+      **Audit N1 (2026-12-09) : fait. En production.**
       Files: même migration et écrans que C4, `app/.../community/ReviewScreen.kt`
       **État (2026-11-05) :** Fait, testé en local, non déployé. Pour vous (6 étiquettes les plus présentes dans ma bibliothèque, hors mes plats et ceux déjà ajoutés), populaires aujourd'hui / cette semaine, nouvelles vérifiées. « À vérifier » (si éligible, avec le nombre en attente) : une recette à la fois sans l'auteur, « Oui, cohérente » / « Non » + raisons / « Passer ».
 
-- [ ] C6. Tâche planifiée (horaire) : popularité, scores, variante officielle (avec marge), confiance des utilisateurs ; écran administrateur (signalements, masquage).
+- [x] C6. Tâche planifiée (horaire) : popularité, scores, variante officielle (avec marge), confiance des utilisateurs ; écran administrateur (signalements, masquage).
+      **Audit N1 (2026-12-09) : fait. En production (tâche horaire active).**
       Files: `supabase/migrations/20261104000005_community_scores.sql`, `app/.../community/AdminScreen.kt`
       **État (2026-11-05) :** Fait, testé en local, non déployé. `community_refresh_scores` toutes les heures (pg_cron, :07) : popularité (vue 1, ajout 5, cuisine 8, note 3), score (IA, étoiles bayésiennes, approbations, confiance de l'auteur, signalements), variante officielle changée seulement au-delà de 0,05 d'écart, confiance 0,05–0,95 (départ 0,3, éléments plafonnés). Administration (Réglages, administrateur seulement) : signalements et recettes masquées, masquer / rétablir, changer de plat. Tests : `supabase test db` 127/127 (30 nouveaux pour C4–C6), essai bout-en-bout local avec de vrais comptes de test et les paramètres exacts de l'app 27/27, `./gradlew assembleDebug check` vert (tests `CommunityDtosTest`, `CommunityBrowseDtosTest`, `CommunityMessagesTest`). Déployé en production le 2026-11-05 (migrations 3 à 5, `community-publish` ; 15 fonctions, 30 catégories, tâche horaire exécutée avec succès à 10 h 07 UTC). Premier essai sur téléphone : « ça a l'air de marcher ».
 
 ## Bloc 19 — Sélection, suppression et partage privé par fichier (demandé le 2026-11-05)
 
-- [ ] S1. Bibliothèque : appui long (ou « Sélectionner ») → mode sélection (cases sur les vignettes, « Tout », retour pour quitter) ; actions **Supprimer** (confirmation ; recettes et photos, sur tous les appareils ; ce qui est publié reste dans la Communauté), **Publier** (pseudo et règles d'abord, une recette après l'autre, les recettes déjà publiées sans changement sont sautées, arrêt possible, bilan par recette ; la limite de publication arrête la suite), **Exporter**. Fiche recette : menu « ⋮ » avec « Exporter (partage privé) » et « Supprimer ».
+- [x] S1. Bibliothèque : appui long (ou « Sélectionner ») → mode sélection (cases sur les vignettes, « Tout », retour pour quitter) ; actions **Supprimer** (confirmation ; recettes et photos, sur tous les appareils ; ce qui est publié reste dans la Communauté), **Publier** (pseudo et règles d'abord, une recette après l'autre, les recettes déjà publiées sans changement sont sautées, arrêt possible, bilan par recette ; la limite de publication arrête la suite), **Exporter**. Fiche recette : menu « ⋮ » avec « Exporter (partage privé) » et « Supprimer ».
+      **Audit N1 (2026-12-09) : fait**
       Files: `app/.../library/{LibraryScreen,LibraryActions,LibrarySelection,LibraryFiltersSheet}.kt`, `app/.../files/RecipeFileActions.kt`, `app/.../detail/RecipeDetailScreen.kt`, `app/.../photos/{RecipePhotos,RecipeImageLoader}.kt`
       **État (2026-11-05) :** Fait, essayé sur émulateur contre la pile locale : sélection (appui long, « Sélectionner », « Tout »), suppression d'une et de plusieurs recettes (confirmation, message, tombstone reçu par le serveur), menu « ⋮ » de la fiche, publication (pseudo et règles, progression, bilan ; la publication elle-même n'a pas été essayée en local, sans fonctions ni Gemini). L'onglet « Communauté » tient sur une ligne.
 
-- [ ] S2. Fichier de recettes `.smartrecipes` : archive ZIP avec `recipes.json` (`format: "smartrecipes/recipes"`, `version: 1`, contenu des recettes sans identifiants, propriétaire ni historique) et les photos (`photos/n.webp`). Export : feuille « Partager… » (messagerie, e-mail, Drive) ou « Enregistrer sur le téléphone ». Import : Importer → « Fichier de recettes », ou « Ouvrir avec / Partager → SmartRecipes » depuis une autre application ; aperçu des recettes à cocher (celles déjà présentes, même titre et mêmes ingrédients, sont décochées), puis ajout en recettes privées `IMPORTED` (photos envoyées ensuite en arrière-plan). Lecture bornée (taille du fichier, des photos, nombre de recettes) et champs nettoyés selon les contraintes de la base.
+- [x] S2. Fichier de recettes `.smartrecipes` : archive ZIP avec `recipes.json` (`format: "smartrecipes/recipes"`, `version: 1`, contenu des recettes sans identifiants, propriétaire ni historique) et les photos (`photos/n.webp`). Export : feuille « Partager… » (messagerie, e-mail, Drive) ou « Enregistrer sur le téléphone ». Import : Importer → « Fichier de recettes », ou « Ouvrir avec / Partager → SmartRecipes » depuis une autre application ; aperçu des recettes à cocher (celles déjà présentes, même titre et mêmes ingrédients, sont décochées), puis ajout en recettes privées `IMPORTED` (photos envoyées ensuite en arrière-plan). Lecture bornée (taille du fichier, des photos, nombre de recettes) et champs nettoyés selon les contraintes de la base.
+      **Audit N1 (2026-12-09) : fait**
       Files: `shared/.../data/export/RecipeArchive.kt`, `shared/src/test/.../RecipeArchiveTest.kt`, `app/.../files/{RecipeFiles,ExportSheet,RecipeFileScreen}.kt`, `app/.../importing/{ImportScreen,ImportViewModel,ShareRouter}.kt`, `app/.../share/ShareReceiverActivity.kt`, `app/src/main/AndroidManifest.xml`, `app/src/main/res/xml/import_paths.xml`
       **État (2026-11-05) :** Fait. Tests : `RecipeArchiveTest` (8 : aller-retour avec photo, nouveaux identifiants, fichiers refusés, version plus récente, photo trop lourde, champs nettoyés, empreinte, nom de fichier), `ShareIntentsTest` (fichier partagé ou ouvert). Essayé sur émulateur : export de 2 recettes et d'une recette avec photo (`photos/1.webp` dans l'archive), enregistrement dans Téléchargements sous le nom `.smartrecipes`, import par le sélecteur et par « Ouvrir avec » (aperçu, recettes déjà présentes décochées, recette importée `IMPORTED` et sa photo reçues par le serveur), fichier invalide refusé avec un message clair. Pas encore essayé : la feuille « Partager… » vers une vraie messagerie, sur téléphone.
 - [x] S3. Pas de limite IA pour l'administrateur : `consume_ai_quota` compte ses appels mais ne le bloque ni par la limite quotidienne ni par le garde-fou global (`supabase/migrations/20261105000001_admin_ai_quota.sql`, `supabase/tests/ai_quota_admin.test.sql`, 5 tests). Déployé en production le 2026-11-05.
@@ -456,7 +486,8 @@
 
 ## Bloc 20 — « Mon frigo » suit le compte (demandé le 2026-11-05)
 
-- [ ] F1. « Mon frigo » enregistré dans le compte : effacé du téléphone à la déconnexion, retrouvé à la connexion suivante (y compris sur un autre appareil).
+- [x] F1. « Mon frigo » enregistré dans le compte : effacé du téléphone à la déconnexion, retrouvé à la connexion suivante (y compris sur un autre appareil).
+      **Audit N1 (2026-12-09) : fait. Migration `fridge_items` en production.**
       Files: `supabase/migrations/20261105000002_fridge_items.sql`, `supabase/tests/fridge_items.test.sql`, `shared/.../data/repository/AccountRepositories.kt`, `shared/.../data/local/SmartRecipesDatabase.kt`, `app/.../fridge/*`, `app/.../auth/AuthRepositoryImpl.kt`, tests
       **État (2026-11-05) :** Fait, compilé et testé (JVM), non vérifié sur appareil ; migration NON déployée et test pgTAP non lancé (pas de Docker sur ce PC).
       - Colonne `user_preferences.fridge_items` (200 aliments au plus), distincte de `pantry_staples` qui retire des produits des listes de courses.
@@ -467,7 +498,8 @@
 
 ## Bloc 21 — Montre autonome et cuisine partagée (demandé le 2026-11-06)
 
-- [ ] W1. La montre fonctionne sans l'application téléphone (recettes, favoris, courses, cuisine) et partage en direct avec le téléphone la recette en cours, l'étape et les minuteurs. Avance les tâches 45 et 46.
+- [x] W1. La montre fonctionne sans l'application téléphone (recettes, favoris, courses, cuisine) et partage en direct avec le téléphone la recette en cours, l'étape et les minuteurs. Avance les tâches 45 et 46.
+      **Audit N1 (2026-12-09) : fait. Échange en direct montre-téléphone à vérifier avec les deux appareils.**
       Files: `shared/.../kitchen/*` (`KitchenEngine`, `KitchenTimers`, `KitchenSync`, `KitchenDataLayerBridge`), `shared/.../data/sync/SyncTable.kt` (`PulledTables`), `shared/.../data/local/dao/RecipeDao.kt`, `app/.../cooking/CookingSessionManager.kt`, `app/.../wear/PhoneKitchenSync.kt`, `wear/.../{cooking,sync,ui}/*`, `wear/.../MainActivity.kt`, manifestes, tests
       **État (2026-11-06) :** Fait ; montre vérifiée sur une Pixel Watch 4 (sync autonome de 48 recettes, fiche, cuisine, minuteur et service, reprise après redémarrage, courses). Échange en direct avec le téléphone non vérifié sur appareils (nouvelle application téléphone à installer, qui demande d'abord la migration F1).
       - Moteur de cuisine commun téléphone/montre (`KitchenEngine`) : chaque changement porte une révision (ms) ; chaque appareil publie son état dans la Data Layer (`/kitchen/state`, un élément par appareil) et adopte celui de l'autre s'il est plus récent (le dernier geste gagne, pas d'écho, état de plus de 12 h ignoré). Remplace `/cooking/state` + `/cooking/command` (téléphone maître).
@@ -478,14 +510,16 @@
       - Correctif commun : `RecipeDao.observeAll/observeById` suivent aussi `ingredients` et `steps` (au premier sync, la fiche restait vide).
       - Reste : recherche vocale, collections, mode ambiant, couronne en pagination, Tile et complication (tâches 45 à 47).
       Tests : `KitchenEngineSyncTest`.
-- [ ] W2. Montre : démarrage rapide, cuisine lancée sur le téléphone, minuteurs lisibles (demandé le 2026-11-07).
+- [x] W2. Montre : démarrage rapide, cuisine lancée sur le téléphone, minuteurs lisibles (demandé le 2026-11-07).
+      **Audit N1 (2026-12-09) : fait**
       Files: `wear/build.gradle.kts`, `wear/.../SmartRecipesWearApp.kt`, `wear/.../MainActivity.kt`, `wear/.../cooking/{WatchCookingNotifier,WatchCookingScreen}.kt`, manifeste montre
       **État (2026-11-07) :** Fait ; démarrage et notification vérifiés sur la Pixel Watch 4, réception d'une recette lancée sur le téléphone non encore vérifiée (application téléphone à mettre à jour).
       - Démarrage : 8 s → 0,8–1,3 s (build `localRelease`). `kotlin-reflect` (tiré par postgrest-kt) retiré de la montre : il faisait passer chaque `typeOf` de Ktor par la réflexion complète (~3,5 s). Client Supabase et clé Tink construits hors du thread principal, dès le démarrage du processus.
       - Build `localRelease` : release (non débogable) signée avec la clé de debug, installable par-dessus le build debug.
       - Recette lancée sur le téléphone, application montre fermée : notification « Cuisine en cours » (titre, étape, texte de l'étape), mise à jour à chaque étape sans nouvelle alerte ; montre en veille : ouverture directe du mode cuisine (intention plein écran).
       - Minuteurs : carte avec anneau de progression, grand décompte, boutons icônes (pause, +1 min, arrêt), rouge une fois terminé.
-- [ ] I1. Image d'une recette au choix : dessin de l'IA ou photo libre de droits (demandé le 2026-11-07).
+- [x] I1. Image d'une recette au choix : dessin de l'IA ou photo libre de droits (demandé le 2026-11-07).
+      **Audit N1 (2026-12-09) : fait. `recipe-ai` (keywords) déployée.**
       Files: `app/.../photos/{FreeImages,CoverChoice,RecipePhotos}.kt`, `app/.../detail/{FreeImagePicker,RecipeExtras,RecipeDetailScreen,RecipeDetailViewModel}.kt`, `app/.../account/{AccountScreen,CoverSetting}.kt`, `app/.../kitchen/Kitchen.kt`, tests
       **État (2026-11-07) :** Fait, tests et `check` verts ; non vérifié sur le téléphone.
       - Photos uniquement CC0 ou domaine public (Openverse, sans clé d'API, 20 résultats par page au plus en anonyme). Seuls les mots de recherche partent vers Openverse.
@@ -494,7 +528,8 @@
       - Compte › Recettes : image d'office des imports sans photo, « Photo libre de droits » (par défaut, coût de l'IA) ou « Dessin IA » (repli sur le dessin si rien n'est trouvé, en IA avancée).
       - Mots-clés (2026-11-07, après retour : « traduction catastrophique ») : `recipe-ai` action `keywords` (Gemini, d'après le titre et les ingrédients, sens du plat et non mot à mot) ; dictionnaire local seulement en repli (hors ligne, quota). La grille fusionne la requête précise et la générale (jusqu'à 40 photos) ; « Plus de photos » charge la page suivante ; une recherche saisie en français passe aussi par le dictionnaire. Déploiement de `recipe-ai` à faire (accord du propriétaire).
       Tests : `FoodQueryTest`, `recipe-ai.test.ts` (keywords).
-- [ ] L1. Application en anglais et en français, prête pour d'autres langues (demandé le 2026-11-07).
+- [x] L1. Application en anglais et en français, prête pour d'autres langues (demandé le 2026-11-07).
+      **Audit N1 (2026-12-09) : fait. Reste mineur : analyse locale de secours pensée pour le français, langue de la montre non suivie → N20.**
       Files: `shared/.../i18n/{AppLanguage,UiText,ContentDefaults}.kt`, `res/values*/strings_*.xml` (shared, app, wear), `res/xml/locales_config.xml`, `app/.../account/LanguageSetting.kt`, tous les écrans
       **État (2026-11-07) :** Fait, `check` vert ; non vérifié sur appareils.
       - Anglais dans `values/` (repli de toute langue non traduite), français dans `values-fr/` ; un fichier par domaine (`strings_detail.xml`, `strings_community.xml`…). ~1 000 textes extraits (téléphone, montre, module partagé), pluriels en `<plurals>`, dates et heures au format de la langue.
@@ -507,28 +542,34 @@
 
 ## Bloc 22 — Coût de l'IA, sans compte, application légère (demandé le 2026-11-07)
 
-- [ ] C1. Coût de l'IA mesuré et réduit ; DeepSeek possible pour les tâches texte.
+- [x] C1. Coût de l'IA mesuré et réduit ; DeepSeek possible pour les tâches texte.
+      **Audit N1 (2026-12-09) : fait. En production.**
       Files: `supabase/functions/_shared/{ai,usage,deepseek,gemini,gemini-image}.ts`, `supabase/migrations/20261107000001_ai_cost.sql`, tous les appelants de l'IA
       **État (2026-11-07) :** Code fait ; tests Deno verts (88) ; migration et fonctions déployées en production le 2026-11-07.
       - Chaque appel passe par `callAiJson` : niveau `light` (Flash-Lite) pour étiquettes, questions, enrichissement, nutrition, mots-clés, courses, dessin SVG ; `standard` (Flash) pour l'analyse, l'invention, le frigo, la relecture Communauté. Modèles découverts plus récents (plus chers) en dernier recours.
       - Jetons et coût estimé enregistrés dans `ai_usage` (vue `ai_cost_per_user_month`, purge planifiée) ; illustrations IA limitées à `AI_DAILY_IMAGE_LIMIT` (3/jour, SVG au-delà).
       - DeepSeek (`deepseek-v4-flash`) inactif tant que le propriétaire n'a pas ajouté `DEEPSEEK_API_KEY` ; repli ou choix via `AI_TEXT_PROVIDER`.
       - Estimation : ~0,12 $/mois pour un utilisateur occasionnel, ~0,45–0,50 $ pour un régulier ; les illustrations font ~2/3 du coût.
-- [ ] G1. Application utilisable sans compte (invité).
+- [x] G1. Application utilisable sans compte (invité).
+      **Audit N1 (2026-12-09) : fait. En production.**
       Files: `app/.../auth/{AuthRepositoryImpl,AccountPrompt}.kt`, `ui/navigation/Navigation.kt`, `account/AccountScreen.kt`, `supabase/functions/merge-guest/`, `supabase/migrations/20261107000002_guest_mode.sql`, `supabase/config.toml`
       **État (2026-11-07) :** Code fait, `check` vert ; non vérifié sur téléphone ; migration et fonctions déployées en production le 2026-11-07 ; connexion anonyme activée en production le 2026-11-07.
       - Au premier lancement, connexion anonyme Supabase en arrière-plan ; bibliothèque, imports, Communauté (lecture), courses, frigo, cuisine sans compte. IA : 5 appels/jour pour un invité (20 avec compte).
       - Compte demandé (`AccountPrompt`) pour publier, noter, signaler, relier une montre ; refusé aussi côté serveur (`ACCOUNT_REQUIRED`).
       - Connexion depuis l'invité : `merge-guest` transfère recettes, photos, courses et frigo vers le compte, puis la copie locale est relue. Déconnexion : nouvel invité. Invités inactifs supprimés après 180 jours.
-- [ ] O1. Photos de recette lues sur le téléphone (ML Kit, modèle fourni par les services Google Play).
+- [x] O1. Photos de recette lues sur le téléphone (ML Kit, modèle fourni par les services Google Play).
+      **Audit N1 (2026-12-09) : fait**
       Files: `app/.../importing/OnDeviceOcr.kt`, `kitchen/Kitchen.kt`
       **État (2026-11-07) :** Fait, `check` vert ; non vérifié sur téléphone.
       - Texte net (≥ 120 caractères, 6 lignes, surtout des lettres) : import par le texte, photos jamais envoyées ; sinon (manuscrit, flou, pas de services Google Play) : analyse des images par l'IA comme avant. Le frigo reste sur l'IA (ML Kit ne reconnaît pas les aliments).
       Tests : `OcrQualityTest`.
-- [ ] R1. Téléchargement plus léger : R8 (code et ressources) sur `release` et `localRelease`, téléphone et montre.
+- [x] R1. Téléchargement plus léger : R8 (code et ressources) sur `release` et `localRelease`, téléphone et montre.
+      **Audit N1 (2026-12-09) : fait. Reste : publier en App Bundle, avec la clé de publication (propriétaire, publication).**
       **État (2026-11-07) :** Téléphone 27,8 Mo (debug) → 5,1 Mo ; montre 52 Mo → 5,1 Mo, vérifiée sur la montre. Release téléphone non vérifiée sur appareil. Reste : publier en App Bundle.
 - [ ] F2. « Mon frigo » : bouton « Essayer avec une photo d'exemple » (`assets/fridge_example.jpg`, masqué tant que la photo n'est pas fournie par le propriétaire).
+      **Audit N1 (2026-12-09) : Attend la photo d'exemple du propriétaire.**
 - [ ] E1. Envoyer la liste de courses à une enseigne (Leclerc, Auchan, U…) : reporté par le propriétaire.
+      **Audit N1 (2026-12-09) : Reporté par le propriétaire.**
 - [x] S7. Branche de publication sans la Communauté (demandé le 2026-12-03, refait le 2026-12-07 sur Mijote) : `FeatureFlags.COMMUNITY_IN_APP = false` masque l'onglet, le pseudo et les auteurs masqués du compte, la carte Communauté de la fiche (sans appel au serveur), « Publier » dans la sélection de la bibliothèque et la page « Règles de la communauté ». L'entrée « Administration » reste pour l'administrateur (signalements de l'IA). Le code et le serveur ne changent pas ; la branche `communautaire` la garde visible.
 - [x] S8. Illustration des recettes par l'IA retirée (rendu jugé laid) : raccourci « Illustrer » de la photo, choix dans la feuille Photo, illustration automatique à l'import et réglage « Image des recettes importées » (`CoverChoice`). Sans photo sur la page importée, une photo libre de droits est cherchée. L'action `illustrate` de `recipe-ai` reste déployée mais n'est plus appelée.
 - [x] S9. « Ajouter aux courses » sur la fiche, sous les ingrédients : les ingrédients cochés (déjà à la maison) ne sont pas ajoutés, les quantités suivent le nombre de personnes affiché, un article déjà présent est complété (`AddRecipesToShoppingList`). Textes FR/EN. Tests : `RecipeShoppingTest` (4).
@@ -569,12 +610,11 @@
 > recopiée ici. **[seul]** = faisable sans le propriétaire ; **[propriétaire]** = attend une action ou
 > une décision de sa part (ne pas le faire à sa place, seulement le préparer).
 >
-> Attention : les cases non cochées des blocs 2 à 22 (tâches 25 à 56, C1–C6, S1, S2, F1, W1, W2, I1,
-> L1, C1, G1, O1, R1, F2) sont pour la plupart **faites en grande partie mais jamais cochées** (voir
-> leurs lignes « État »). Avant d'en reprendre une, vérifier dans le code ce qui manque vraiment.
+> Les cases des blocs 2 à 22 ont été vérifiées dans le code le 2026-12-09 (N1) : chacune porte une ligne
+> « Audit N1 ». Celles restées ouvertes renvoient aux tâches N12 à N20 et P19 ci-dessous.
 
 ### Faisable seul
-- [ ] N1. **[seul] PRIORITÉ de la nuit du 2026-12-09 au 10 (demandé par le propriétaire)** Audit des cases non cochées des blocs 2 à 22 : pour chacune, vérifier dans le code, cocher ce qui est fait (avec la date de l'audit), et écrire sous la ligne ce qui manque réellement. Ensuite, dans les passages suivants de la même nuit : ajouter au bloc 23 une tâche [seul] par manque réel trouvé, puis **entamer** ces manques un par un (du plus utile pour la publication au moins utile), selon les règles habituelles (vert avant commit, rien en production, pas de décision produit). Le propriétaire veut voir au matin la liste « fait / manquait / entamé ».
+- [x] N1. (fait le 2026-12-09, en journée avec le propriétaire : les passages de nuit restaient bloqués sur une demande d'autorisation ; 31 cases cochées, 10 restent ouvertes : 8 avec leurs manques réels, reportés en N12 à N20 et P19, plus F2 et E1 qui attendent le propriétaire) **[seul]** Audit des cases non cochées des blocs 2 à 22 : pour chacune, vérifier dans le code, cocher ce qui est fait (avec la date de l'audit), et écrire sous la ligne ce qui manque réellement. Ensuite, dans les passages suivants de la même nuit : ajouter au bloc 23 une tâche [seul] par manque réel trouvé, puis **entamer** ces manques un par un (du plus utile pour la publication au moins utile), selon les règles habituelles (vert avant commit, rien en production, pas de décision produit). Le propriétaire veut voir au matin la liste « fait / manquait / entamé ».
 - [x] N2. (fait le 2026-12-08 : `partage-foyer.md` §13) **[seul]** S28, revoir la conception `partage-foyer.md` avec les réponses du propriétaire (fin du fichier) : familles et groupes (type), recettes partagées d'un groupe (règles d'accès sur `recipes`), partage gratuit (plus de lien avec l'offre Famille), invitation par code **et** par lien (App Links : proposer un domaine, ne pas trancher), boîte de dialogue « repartir à vide ? » au départ, planning synchronisé pour les familles seulement. Puis découper en tâches dans ce bloc.
 - [x] N3. (fait le 2026-12-08 : 49 cas pgTAP verts, `bash tools/db-local/run.sh` → 189 essais) **[seul, après N2]** S28, migration et essais pgTAP **en local** (`supabase start`, `supabase test db` ; Docker doit être démarré, voir P2). Jamais en production.
 - [x] N4. (fait le 2026-12-08 : 21 mots invariables ajoutés ; anciennes clés stockées réparées à la lecture par `IngredientNameNormalizer.repair` — recettes, articles de la liste, contributions du planning ; rien n'est réécrit en base ; reste « san » (ancien « sans »), non réparé car « san marzano ») **[seul]** Noms d'ingrédients mal normalisés vus en production : « champignon de paris » → « champignon de pari », « frais » → « frai », « doux » → « dou », « sans » → « san », « tous » → « tou » (`IngredientNameNormalizer.singularize` coupe le « s »/« x » final). Ajouter des exceptions (mots invariables) avec tests ; attention : les noms normalisés sont stockés (`normalized_name`), vérifier l'effet sur les rapprochements (courses, Mon frigo, prix) et ne rien réécrire en base.
@@ -582,6 +622,29 @@
 - [ ] N6. **[seul]** Parcours d'interface non couverts par les tests : publier et relire dans la Communauté, la montre, une session expirée.
 - [x] N7. (fait le 2026-12-08) **[seul]** S28 lots B, C, D : sync des foyers et du planning, écrans Famille et groupes, invitation par lien `smartrecipes://join`.
 - [x] N8. (tranché le 2026-12-08 : site gratuit sur Cloudflare Pages, page `/join/<code>` faite ; App Links : W2 du bloc 24) S28 : lien d'invitation `https://`.
+
+- [ ] N12. **[seul]** (audit N1, tâches 37 et 39) Partager une recette en texte (titre, portions, ingrédients,
+      étapes, source) depuis le menu de la fiche, et la liste de courses en texte (articles à acheter par rayon) ;
+      source de la recette cliquable (ouvre la page d'origine).
+- [ ] N13. **[seul]** (audit N1, tâche 36) « Ajouter à une collection » depuis la fiche d'une recette (cocher ou
+      décocher les collections, en créer une).
+- [ ] N14. **[seul]** (audit N1, tâches 35 et 37) Notes personnelles et note sur 5 sur la fiche (`SetPersonalNotes`,
+      `SetPersonalRating` existent, aucun écran ne les appelle).
+- [ ] N15. **[seul]** (audit N1, tâche 26) « Mot de passe oublié ? » dans l'écran de connexion
+      (`resetPasswordForEmail`, redirection vers `https://smartrecipes.pages.dev/app/reset`) : la page web du
+      nouveau mot de passe est à faire avec W4 ; le « Site URL » d'Auth est à régler avec le propriétaire (P15).
+- [ ] N16. **[seul]** (audit N1, tâche 37) Unités : la préférence `unitSystem` existe mais rien ne la règle ni ne
+      la lit (quantités toujours métriques) ; réglage dans Compte et bascule sur la fiche (`QuantityFormatter`).
+- [ ] N17. **[seul]** (audit N1, tâche 48) `docs/manual-tests.md` : liste de contrôle avant publication (téléphone,
+      montre, hors ligne, invité, Google, foyer, suppression de compte) et budgets à mesurer (démarrage < 2 s,
+      import < 10 s).
+- [ ] N18. **[seul, à vérifier sur la montre]** (audit N1, tâches 45 et 46) Montre : recherche vocale, collections,
+      mode ambiant, étapes à la couronne, `OngoingActivity` des minuteurs.
+- [ ] N19. **[seul]** (audit N1, tâche 25) Ses propres recettes en direct d'un appareil à l'autre (Realtime, comme
+      le foyer en N10) et sync périodique de la montre. Peu utile avant publication.
+- [ ] N20. **[seul]** (audit N1) Petits restes : alarme exacte d'un minuteur si le processus est tué (et retirer
+      la permission « au démarrage » si inutile), indicateur de sync et « Synchroniser maintenant » dans Compte,
+      PDF d'une seule recette, photo depuis l'éditeur, analyse locale de secours en anglais, langue de la montre.
 
 ### Attend le propriétaire
 - [ ] P1. **[propriétaire]** Vérifier sur le téléphone (APK release du 2026-12-07) : changement de compte ; prix sous chaque ingrédient et total (partiel « Au moins ≈ ») sur la fiche ; total de la liste ; réglage « Mes prix par rapport à la moyenne » ; analyse qui continue appli fermée ; « Améliorer avec l'IA » qui remplace le titre ; minuteurs, écran verrouillé, « Live Update » ; tuile et complication de la montre ; mains libres ; widget « Ce soir » ; livre PDF ; batch cooking ; limites d'IA et étiquettes « IA » ; Communauté. Déjà confirmé : la liste de courses marche (2026-12-07).
@@ -594,7 +657,7 @@
 - [x] N11. (fait le 2026-12-08, demande du propriétaire) Collections : la vignette montre les photos des 4 recettes les plus cuisinées de la collection (mosaïque de 1 à 4 photos, titre sur un dégradé) au lieu de l'emoji ; choix refait à chaque lancement de l'application (`CollectionCovers`, tests `CollectionCoversTest`). Sans photo : teinte et emoji comme avant. À essayer sur le téléphone.
 - [ ] P5. **[propriétaire]** Rappel demandé : idée d'un deuxième palier payant « premium » (groupes, plus de liberté dans l'IA). Rien à décider avant qu'il en reparle.
 - [ ] P6. **[propriétaire]** Offres payantes et Play Billing, limite de 3 vidéos par mois (quand l'abonnement existera), texte Play Store « Vos recettes vous appartiennent », conditions de TikTok et Instagram.
-- [ ] P7. **[propriétaire]** Bouton de connexion Google : code prêt, client OAuth Android à créer pour l'App ID Mijote.
+- [x] P7. (remplacé par P17, fait le 2026-12-09) **[propriétaire]** Bouton de connexion Google : code prêt, client OAuth Android à créer pour l'App ID Mijote.
 - [ ] P8. **[propriétaire]** Play Console : déclarer le service de premier plan de type `dataSync` (analyse appli fermée) avant publication.
 - [ ] P9. **[propriétaire]** Recette de test « Gâteau au yaourt de Mamie » dans sa bibliothèque : lui demander avant de la supprimer.
 - [ ] P10. **[propriétaire]** Licence ODbL du fichier des prix : à décider avec la publication du dépôt (`prix-estimes.md` §8).
@@ -637,6 +700,9 @@
       Reste **[propriétaire]**, à la publication : 2ᵉ client Android avec la SHA-1 de la signature Play.
 - [ ] P18. **[propriétaire]** Adresse de contact pour les pages légales (`[CONTACT_EMAIL]`, dont la page de
       suppression de compte exigée par Google Play).
+- [ ] P19. **[propriétaire]** (audit N1, tâches 36 et 39) À décider, non faits : ordre des collections, couleur ou
+      couverture choisie, collections intelligentes (filtre enregistré) ; plusieurs listes de courses (une seule
+      aujourd'hui, partagée avec le foyer).
 - [ ] W2. **[seul]** Partage d'une recette par lien (`site-web.md` §4) : migration + pgTAP, page `/r/<jeton>`,
       aperçu dans les messageries, bouton dans l'application, App Links (`/r/`, `/join/`) — empreinte de la
       clé de signature à demander au propriétaire.
