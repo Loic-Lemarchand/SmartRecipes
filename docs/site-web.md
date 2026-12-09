@@ -53,6 +53,8 @@ pour regarder les écrans, jamais présent dans un build de production.
 
 - **[toi]** Authentication → **Multi-Factor** : TOTP activé (c'est le réglage par défaut).
 - **[toi]** Authentication → **URL Configuration → Redirect URLs** : ajouter `https://smartrecipes.pages.dev/app/**`.
+  La page `/app/reset` (nouveau mot de passe, depuis l'application ou la console) en dépend ; les e-mails
+  ne partent vers de vrais utilisateurs qu'avec un SMTP externe (P20 de `tasks.md`).
 - **[toi]** Secrets de la fonction `admin` (Edge Functions → Secrets, ou `supabase secrets set`) :
   - `ADMIN_ORIGIN=https://mijote-console-hlj5kp.pages.dev` (sans « / » final) ;
   - `SITE_URL=https://smartrecipes.pages.dev`.

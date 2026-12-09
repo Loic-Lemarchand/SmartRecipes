@@ -19,8 +19,15 @@ data class LoginUiState(
     val canSubmit: Boolean = false,
     val errorMessageKey: LoginError? = null,
     /** Identifiant OAuth Web présent dans la configuration : le bouton Google est proposé. */
-    val googleAvailable: Boolean = false
+    val googleAvailable: Boolean = false,
+    /** Fenêtre « Mot de passe oublié » ouverte (null : fermée). */
+    val reset: PasswordReset? = null,
+    /** E-mail de réinitialisation envoyé : message d'information sous le formulaire. */
+    val resetSent: Boolean = false
 )
+
+/** État de la fenêtre « Mot de passe oublié » (N15). */
+data class PasswordReset(val sending: Boolean = false, val invalidEmail: Boolean = false, val failed: Boolean = false)
 
 /** Erreurs affichées à l'écran (messages génériques, design §8). */
 enum class LoginError {
@@ -45,6 +52,11 @@ sealed interface LoginEvent {
 
     /** Réponse de Credential Manager (voir [GoogleSignInClient]). */
     data class GoogleResult(val outcome: GoogleSignInOutcome) : LoginEvent
+
+    /** « Mot de passe oublié ? » : ouvre ou ferme la fenêtre, envoie l'e-mail à [email]. */
+    data object ResetOpened : LoginEvent
+    data object ResetDismissed : LoginEvent
+    data class SendReset(val email: String) : LoginEvent
 }
 
 @HiltViewModel
@@ -67,6 +79,31 @@ class LoginViewModel @Inject constructor(
             LoginEvent.SubmitSignUp -> submit(signUp = true)
             LoginEvent.GoogleStarted -> _state.update { it.copy(isSubmitting = true, errorMessageKey = null) }
             is LoginEvent.GoogleResult -> onGoogle(event.outcome)
+            LoginEvent.ResetOpened -> _state.update { it.copy(reset = PasswordReset(), resetSent = false) }
+            LoginEvent.ResetDismissed -> _state.update { it.copy(reset = null) }
+            is LoginEvent.SendReset -> sendReset(event.email)
+        }
+    }
+
+    /**
+     * Envoie l'e-mail de réinitialisation. Même message qu'il existe un compte ou non (pas de
+     * découverte des adresses inscrites) ; un échec réseau ou la limite d'envoi garde la fenêtre ouverte.
+     */
+    private fun sendReset(email: String) {
+        if (!CredentialValidator.isValidEmail(email)) {
+            _state.update { it.copy(reset = PasswordReset(invalidEmail = true)) }
+            return
+        }
+        _state.update { it.copy(reset = PasswordReset(sending = true)) }
+        viewModelScope.launch {
+            val result = runCatching { authRepository.resetPassword(email) }
+            _state.update {
+                if (result.isSuccess) {
+                    it.copy(reset = null, resetSent = true, errorMessageKey = null)
+                } else {
+                    it.copy(reset = PasswordReset(failed = true))
+                }
+            }
         }
     }
 

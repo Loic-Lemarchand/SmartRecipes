@@ -125,6 +125,40 @@ class LoginViewModelTest {
         assertFalse(LoginViewModel(mockk(relaxed = true), config("")).state.value.googleAvailable)
         assertTrue(LoginViewModel(mockk(relaxed = true), config()).state.value.googleAvailable)
     }
+
+    @Test
+    fun `mot de passe oublie - adresse invalide refusee sans appel`() {
+        val repo = mockk<AuthRepositoryImpl>(relaxed = true)
+        val vm = LoginViewModel(repo, config())
+        vm.onEvent(LoginEvent.ResetOpened)
+        vm.onEvent(LoginEvent.SendReset("pas-un-email"))
+        assertTrue(vm.state.value.reset?.invalidEmail == true)
+        coVerify(exactly = 0) { repo.resetPassword(any()) }
+    }
+
+    @Test
+    fun `mot de passe oublie - envoi puis message, fenetre fermee`() = runTest(dispatcher) {
+        val repo = mockk<AuthRepositoryImpl>()
+        coEvery { repo.resetPassword("alice@example.com") } returns Unit
+        val vm = LoginViewModel(repo, config())
+        vm.onEvent(LoginEvent.ResetOpened)
+        vm.onEvent(LoginEvent.SendReset("alice@example.com"))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertNull(vm.state.value.reset)
+        assertTrue(vm.state.value.resetSent)
+    }
+
+    @Test
+    fun `mot de passe oublie - echec garde la fenetre ouverte`() = runTest(dispatcher) {
+        val repo = mockk<AuthRepositoryImpl>()
+        coEvery { repo.resetPassword(any()) } throws RuntimeException("over_email_send_rate_limit")
+        val vm = LoginViewModel(repo, config())
+        vm.onEvent(LoginEvent.ResetOpened)
+        vm.onEvent(LoginEvent.SendReset("alice@example.com"))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(vm.state.value.reset?.failed == true)
+        assertFalse(vm.state.value.resetSent)
+    }
 }
 
 private fun config(webClientId: String = "web-client.apps.googleusercontent.com") =

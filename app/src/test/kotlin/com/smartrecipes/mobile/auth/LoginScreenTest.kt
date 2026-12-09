@@ -5,9 +5,12 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.smartrecipes.shared.config.SupabaseConfig
 import io.mockk.mockk
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,6 +59,17 @@ class LoginScreenTest {
     fun `sans identifiant Web, pas de bouton Google`() {
         composeRule.setContent { LoginScreen(viewModel = LoginViewModel(mockk(relaxed = true), config(""))) }
         composeRule.onNodeWithTag(LoginTestTags.GOOGLE).assertDoesNotExist()
+    }
+
+    @Test
+    fun `mot de passe oublie ouvre la fenetre avec l adresse saisie`() {
+        val vm = viewModel()
+        composeRule.setContent { LoginScreen(viewModel = vm) }
+        composeRule.onNodeWithTag(LoginTestTags.EMAIL).performTextInput("alice@example.com")
+        composeRule.onNodeWithTag(LoginTestTags.FORGOT).performScrollTo().performClick()
+        assertTrue(vm.state.value.reset != null)
+        composeRule.onNodeWithTag(LoginTestTags.RESET_EMAIL, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithTag(LoginTestTags.RESET_SEND, useUnmergedTree = true).assertIsEnabled()
     }
 }
 

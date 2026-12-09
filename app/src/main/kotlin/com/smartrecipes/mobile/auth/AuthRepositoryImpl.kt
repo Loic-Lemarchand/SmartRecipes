@@ -4,6 +4,7 @@ import com.smartrecipes.mobile.account.TERMS_VERSION
 import com.smartrecipes.mobile.fridge.FridgeLegacyStore
 import com.smartrecipes.mobile.safety.SafetyRepository
 import com.smartrecipes.mobile.wear.WatchAuthCoordinator
+import com.smartrecipes.shared.config.SiteLinks
 import com.smartrecipes.shared.data.auth.GuestToken
 import com.smartrecipes.shared.data.local.dao.PendingWriteDao
 import com.smartrecipes.shared.data.local.entity.PendingWriteEntity
@@ -139,8 +140,12 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
+    /**
+     * E-mail « Mot de passe oublié » (N15) : le lien mène à la page du site qui enregistre le nouveau
+     * mot de passe (flux implicite de supabase-kt : le lien est utilisable depuis n'importe quel navigateur).
+     */
     suspend fun resetPassword(email: String) {
-        auth.resetPasswordForEmail(email)
+        auth.resetPasswordForEmail(email.trim(), redirectUrl = SiteLinks.PASSWORD_RESET)
     }
 
     /**

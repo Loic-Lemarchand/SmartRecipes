@@ -26,6 +26,13 @@
     <string name="login_or">ou</string>
     <string name="login_no_google_account">Aucun compte Google sur ce téléphone. Ajoutez-en un dans les réglages du téléphone, ou utilisez votre e-mail.</string>
     <string name="login_google_failed">La connexion avec Google n’a pas abouti. Réessayez ou utilisez votre e-mail.</string>
+    <string name="login_forgot_password">Mot de passe oublié ?</string>
+    <string name="login_reset_title">Réinitialiser le mot de passe</string>
+    <string name="login_reset_detail">Saisissez l’e-mail de votre compte. Vous recevrez un lien pour choisir un nouveau mot de passe.</string>
+    <string name="login_reset_send">Envoyer le lien</string>
+    <string name="login_reset_invalid_email">Saisissez une adresse e-mail valide.</string>
+    <string name="login_reset_failed">L’e-mail n’a pas pu être envoyé. Vérifiez votre connexion ou réessayez dans quelques minutes.</string>
+    <string name="login_reset_sent">Si un compte existe pour cette adresse, un e-mail vient d’être envoyé. Ouvrez le lien qu’il contient pour choisir un nouveau mot de passe.</string>
     <string name="devices_load_failed">Impossible de charger les appareils. Vérifiez votre connexion.</string>
     <string name="devices_revoke_failed">La montre n’a pas pu être déconnectée. Réessayez.</string>
     <string name="devices_none">Aucune montre connectée</string>

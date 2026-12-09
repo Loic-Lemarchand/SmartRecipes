@@ -26,6 +26,13 @@
     <string name="login_or">or</string>
     <string name="login_no_google_account">No Google account on this phone. Add one in the phone settings, or use your email.</string>
     <string name="login_google_failed">Google sign-in didn’t work. Try again or use your email.</string>
+    <string name="login_forgot_password">Forgot password?</string>
+    <string name="login_reset_title">Reset your password</string>
+    <string name="login_reset_detail">Enter your account’s email. We’ll send you a link to choose a new password.</string>
+    <string name="login_reset_send">Send the link</string>
+    <string name="login_reset_invalid_email">Enter a valid email address.</string>
+    <string name="login_reset_failed">The email couldn’t be sent. Check your connection, or try again in a few minutes.</string>
+    <string name="login_reset_sent">If an account exists for this address, an email has just been sent. Open the link it contains to choose a new password.</string>
     <string name="devices_load_failed">Couldn’t load the devices. Check your connection.</string>
     <string name="devices_revoke_failed">The watch couldn’t be disconnected. Try again.</string>
     <string name="devices_none">No watch connected</string>

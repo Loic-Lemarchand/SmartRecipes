@@ -5,6 +5,7 @@ import { I18nProvider } from "./i18n.tsx";
 import { Layout } from "./Layout.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Join } from "./pages/Join.tsx";
+import { Reset } from "./pages/Reset.tsx";
 import { AppSoon, NotFound } from "./pages/Simple.tsx";
 import "./styles.css";
 
@@ -16,6 +17,7 @@ createRoot(document.getElementById("root")!).render(
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/join/:code" element={<Join />} />
+            <Route path="/app/reset" element={<Reset />} />
             <Route path="/app/*" element={<AppSoon />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

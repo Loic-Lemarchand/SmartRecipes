@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,8 +33,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +64,10 @@ object LoginTestTags {
     const val SIGN_UP = "login_sign_up"
     const val ERROR = "login_error"
     const val GOOGLE = "login_google"
+    const val FORGOT = "login_forgot"
+    const val RESET_EMAIL = "login_reset_email"
+    const val RESET_SEND = "login_reset_send"
+    const val RESET_SENT = "login_reset_sent"
 }
 
 /** Écran de connexion (Google, e-mail/mot de passe), design §8. Messages génériques, validation locale. */
@@ -177,6 +185,21 @@ fun LoginScreen(
                     .fillMaxWidth()
                     .testTag(LoginTestTags.PASSWORD)
             )
+            TextButton(
+                onClick = { viewModel.onEvent(LoginEvent.ResetOpened) },
+                enabled = !state.isSubmitting,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .testTag(LoginTestTags.FORGOT)
+            ) { Text(stringResource(R.string.login_forgot_password), style = MaterialTheme.typography.labelLarge) }
+            if (state.resetSent) {
+                Text(
+                    stringResource(R.string.login_reset_sent),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(LoginTestTags.RESET_SENT)
+                )
+            }
 
             state.errorMessageKey?.let { error ->
                 Text(
@@ -230,6 +253,67 @@ fun LoginScreen(
             }
         }
     }
+    state.reset?.let { reset ->
+        ResetPasswordDialog(
+            initialEmail = state.email,
+            reset = reset,
+            onSend = { viewModel.onEvent(LoginEvent.SendReset(it)) },
+            onDismiss = { viewModel.onEvent(LoginEvent.ResetDismissed) }
+        )
+    }
+}
+
+/** « Mot de passe oublié ? » : adresse (préremplie), envoi du lien vers la page du site (N15). */
+@Composable
+private fun ResetPasswordDialog(
+    initialEmail: String,
+    reset: PasswordReset,
+    onSend: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var email by rememberSaveable { mutableStateOf(initialEmail) }
+    AlertDialog(
+        onDismissRequest = { if (!reset.sending) onDismiss() },
+        title = { Text(stringResource(R.string.login_reset_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.login_reset_detail), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text(stringResource(R.string.login_email)) },
+                    singleLine = true,
+                    isError = reset.invalidEmail,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(LoginTestTags.RESET_EMAIL)
+                )
+                val problem = when {
+                    reset.invalidEmail -> R.string.login_reset_invalid_email
+                    reset.failed -> R.string.login_reset_failed
+                    else -> null
+                }
+                problem?.let {
+                    Text(
+                        stringResource(it),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSend(email) },
+                enabled = !reset.sending,
+                modifier = Modifier.testTag(LoginTestTags.RESET_SEND)
+            ) { Text(stringResource(R.string.login_reset_send)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !reset.sending) { Text(stringResource(R.string.cancel)) }
+        }
+    )
 }
 
 /** « Continuer avec Google » : contour, logo G en couleurs (consignes de marque de Google). */

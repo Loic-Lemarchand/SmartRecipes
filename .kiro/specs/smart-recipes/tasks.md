@@ -630,7 +630,7 @@
       décocher les collections, en créer une).
 - [x] N14. (fait le 2026-12-09 : carte « Mes notes » sur la fiche, 5 étoiles (toucher la même étoile la retire) et texte libre de 10 000 caractères au plus, suivis avec le compte ; test `RecipeExtrasN1Test`) **[seul]** (audit N1, tâches 35 et 37) Notes personnelles et note sur 5 sur la fiche (`SetPersonalNotes`,
       `SetPersonalRating` existent, aucun écran ne les appelle).
-- [ ] N15. **[seul]** (audit N1, tâche 26) « Mot de passe oublié ? » dans l'écran de connexion
+- [x] N15. (fait le 2026-12-09 : lien « Mot de passe oublié ? » sous le mot de passe, fenêtre avec l'adresse préremplie, même message qu'un compte existe ou non ; `resetPasswordForEmail` vers `SiteLinks.PASSWORD_RESET` ; page `/app/reset` du site (flux implicite, lien expiré ou invalide expliqué, jeton retiré de l'adresse, déconnexion après l'enregistrement ; sert aussi à la réinitialisation lancée depuis la console) ; tests `LoginViewModelTest` (+3), `LoginScreenTest` (+1), Deno `web/shared/password_test.ts` (2). **Ne marche pour de vrais utilisateurs qu'avec un SMTP externe : P20**) **[seul]** (audit N1, tâche 26) « Mot de passe oublié ? » dans l'écran de connexion
       (`resetPasswordForEmail`, redirection vers `https://smartrecipes.pages.dev/app/reset`) : la page web du
       nouveau mot de passe est à faire avec W4 ; le « Site URL » d'Auth est à régler avec le propriétaire (P15).
 - [ ] N16. **[à décider, voir P19]** (audit N1, tâche 37) Unités ; précisé le 2026-12-09 : le mode « IMPERIAL » de `QuantityFormatter` n'écrit que des fractions, sans convertir g → oz ni ml → cups ; utile seulement pour un public américain. Unités : la préférence `unitSystem` existe mais rien ne la règle ni ne
@@ -700,6 +700,7 @@
       Reste **[propriétaire]**, à la publication : 2ᵉ client Android avec la SHA-1 de la signature Play.
 - [ ] P18. **[propriétaire]** Adresse de contact pour les pages légales (`[CONTACT_EMAIL]`, dont la page de
       suppression de compte exigée par Google Play).
+- [ ] P20. **[propriétaire, avant la publication]** SMTP externe dans Supabase (Authentication › Emails › SMTP Settings ; Brevo ou Resend, offre gratuite ; expéditeur : l'adresse de contact de P18 ; vous tapez vous-même le mot de passe SMTP). Sans lui, Supabase n'envoie les e-mails de confirmation d'inscription et de mot de passe oublié qu'aux membres de l'équipe du projet, 2 par heure (`docs/production-settings.md` §2, `release.md` n° 20).
 - [ ] P19. **[propriétaire]** (audit N1, tâches 36 et 39) À décider, non faits : ordre des collections, couleur ou
       couverture choisie, collections intelligentes (filtre enregistré) ; plusieurs listes de courses (une seule
       aujourd'hui, partagée avec le foyer) ; unités impériales (N16 : conversions oz, lb, cups à concevoir si l'application vise les États-Unis).
