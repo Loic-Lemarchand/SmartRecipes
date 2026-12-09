@@ -18,6 +18,8 @@ import com.smartrecipes.shared.domain.repository.PreferencesRepository
 import com.smartrecipes.shared.logging.AppLogger
 import dagger.Lazy
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.exception.AuthErrorCode
+import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.providers.builtin.IDToken
@@ -54,7 +56,8 @@ class AuthRepositoryImpl @Inject constructor(
     private val safety: Lazy<SafetyRepository>,
     private val localCleaner: Lazy<AccountLocalCleaner>,
     private val pendingDao: Lazy<PendingWriteDao>,
-    private val vault: Lazy<UnsentWritesVault>
+    private val vault: Lazy<UnsentWritesVault>,
+    private val signInMethods: Lazy<SignInMethods>
 ) : AuthRepository {
 
     private val guestCreation = Mutex()
@@ -118,18 +121,31 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
-    suspend fun signInWithGoogle(idToken: String, rawNonce: String) = fromGuest {
-        auth.signInWith(IDToken) {
-            this.idToken = idToken
-            this.provider = Google
-            this.nonce = rawNonce
+    suspend fun signInWithGoogle(idToken: String, rawNonce: String) {
+        fromGuest {
+            auth.signInWith(IDToken) {
+                this.idToken = idToken
+                this.provider = Google
+                this.nonce = rawNonce
+            }
         }
+        // Compte e-mail relié d'office, ou mot de passe à proposer (une adresse = un compte).
+        signInMethods.get().afterGoogleSignIn()
     }
 
-    override suspend fun signInWithEmail(email: String, password: String) = fromGuest {
-        auth.signInWith(Email) {
-            this.email = email
-            this.password = password
+    override suspend fun signInWithEmail(email: String, password: String) {
+        try {
+            fromGuest {
+                auth.signInWith(Email) {
+                    this.email = email
+                    this.password = password
+                }
+            }
+        } catch (e: AuthRestException) {
+            // Mot de passe refusé : peut-être un compte créé avec Google. Après « Continuer avec Google »,
+            // l'application proposera d'ajouter un mot de passe.
+            if (e.errorCode == AuthErrorCode.InvalidCredentials) signInMethods.get().passwordWantedAfterGoogle = true
+            throw e
         }
     }
 
@@ -138,17 +154,22 @@ class AuthRepositoryImpl @Inject constructor(
      * 2026-12-09) : Supabase renvoie alors l'utilisateur sans session, l'appareil reste invité jusqu'à la
      * connexion qui suit le clic sur le lien (page du site [SiteLinks.EMAIL_CONFIRMED]).
      *
-     * @return vrai si l'adresse doit encore être confirmée.
+     * Adresse déjà inscrite (par e-mail ou avec Google) : Supabase renvoie un utilisateur sans identité et
+     * n'envoie rien ([SignUpOutcome.ALREADY_REGISTERED]) ; l'écran renvoie vers la connexion.
      */
-    suspend fun signUpWithEmail(email: String, password: String): Boolean {
-        var pending = false
+    suspend fun signUpWithEmail(email: String, password: String): SignUpOutcome {
+        var outcome = SignUpOutcome.SIGNED_IN
         fromGuest {
-            pending = auth.signUpWith(Email, redirectUrl = SiteLinks.EMAIL_CONFIRMED) {
+            val user = auth.signUpWith(Email, redirectUrl = SiteLinks.EMAIL_CONFIRMED) {
                 this.email = email
                 this.password = password
-            } != null
+            }
+            outcome = SignUpOutcome.of(user)
         }
-        return pending
+        // Adresse déjà inscrite, ou pas encore confirmée (une connexion Google de même adresse remplace alors
+        // le compte non confirmé, sans son mot de passe) : proposer un mot de passe après Google.
+        if (outcome != SignUpOutcome.SIGNED_IN) signInMethods.get().passwordWantedAfterGoogle = true
+        return outcome
     }
 
     /**

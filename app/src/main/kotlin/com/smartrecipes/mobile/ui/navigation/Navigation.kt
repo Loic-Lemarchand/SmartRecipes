@@ -51,6 +51,7 @@ import com.smartrecipes.mobile.account.LegalPage
 import com.smartrecipes.mobile.account.LegalScreen
 import com.smartrecipes.mobile.auth.AccountPromptDialog
 import com.smartrecipes.mobile.auth.LoginScreen
+import com.smartrecipes.mobile.auth.SignInMethodsDialogs
 import com.smartrecipes.mobile.collections.CollectionDetailScreen
 import com.smartrecipes.mobile.collections.CollectionsScreen
 import com.smartrecipes.mobile.community.AdminScreen
@@ -472,6 +473,7 @@ fun SmartRecipesNavHost(
             }
 
             AccountPromptDialog(accountPrompt) { navController.navigate(Routes.LOGIN) { launchSingleTop = true } }
+            SignInMethodsDialogs(sessionViewModel.signInMethods)
             FirstLaunchLegalNotice { page -> navController.navigate(Routes.legal(page)) }
 
             // Fenêtre « recette prête », par-dessus tout l'écran (sauf la connexion).

@@ -163,7 +163,7 @@ class LoginViewModelTest {
     @Test
     fun `creation de compte - adresse a confirmer annoncee`() = runTest(dispatcher) {
         val repo = mockk<AuthRepositoryImpl>()
-        coEvery { repo.signUpWithEmail("alice@example.com", "motdepasse1") } returns true
+        coEvery { repo.signUpWithEmail("alice@example.com", "motdepasse1") } returns SignUpOutcome.CONFIRMATION_SENT
         val vm = LoginViewModel(repo, config())
         vm.onEvent(LoginEvent.EmailChanged(" alice@example.com "))
         vm.onEvent(LoginEvent.PasswordChanged("motdepasse1"))
@@ -171,6 +171,19 @@ class LoginViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals("alice@example.com", vm.state.value.confirmationEmail)
         assertNull(vm.state.value.errorMessageKey)
+    }
+
+    @Test
+    fun `creation de compte - adresse deja inscrite renvoie vers la connexion`() = runTest(dispatcher) {
+        val repo = mockk<AuthRepositoryImpl>()
+        coEvery { repo.signUpWithEmail(any(), any()) } returns SignUpOutcome.ALREADY_REGISTERED
+        val vm = LoginViewModel(repo, config())
+        vm.onEvent(LoginEvent.EmailChanged("alice@example.com"))
+        vm.onEvent(LoginEvent.PasswordChanged("motdepasse1"))
+        vm.onEvent(LoginEvent.SubmitSignUp)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LoginError.ACCOUNT_EXISTS, vm.state.value.errorMessageKey)
+        assertNull(vm.state.value.confirmationEmail)
     }
 }
 

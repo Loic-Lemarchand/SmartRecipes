@@ -4,14 +4,18 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -24,6 +28,8 @@ import androidx.lifecycle.viewModelScope
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.auth.GoogleSignInClient
 import com.smartrecipes.mobile.auth.GoogleSignInOutcome
+import com.smartrecipes.mobile.auth.PasswordDialog
+import com.smartrecipes.mobile.auth.SignInMethods
 import com.smartrecipes.shared.config.SupabaseConfig
 import com.smartrecipes.shared.logging.AppLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -236,5 +242,51 @@ fun GoogleLinkRow(viewModel: GoogleLinkViewModel = hiltViewModel()) {
                     .testTag(GoogleLinkTestTags.ERROR)
             )
         }
+    }
+}
+
+/** Ligne « Mot de passe » : l'ajouter (compte créé avec Google) ou le changer. */
+@HiltViewModel
+class PasswordSettingViewModel @Inject constructor(val methods: SignInMethods) : ViewModel() {
+    private val _hasPassword = MutableStateFlow(methods.hasPassword())
+    val hasPassword: StateFlow<Boolean> = _hasPassword.asStateFlow()
+
+    fun saved() {
+        _hasPassword.value = true
+    }
+}
+
+object PasswordRowTestTags {
+    const val ROW = "account_password_row"
+}
+
+@Composable
+fun PasswordRow(viewModel: PasswordSettingViewModel = hiltViewModel()) {
+    val hasPassword by viewModel.hasPassword.collectAsStateWithLifecycle()
+    var open by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    Column(Modifier.testTag(PasswordRowTestTags.ROW)) {
+        AccountRow(
+            Icons.Outlined.Key,
+            stringResource(if (hasPassword) R.string.account_password_change else R.string.account_password_add),
+            stringResource(
+                if (hasPassword) R.string.account_password_change_detail else R.string.account_password_add_detail
+            ),
+            onClick = { open = true }
+        )
+    }
+    if (open) {
+        PasswordDialog(
+            methods = viewModel.methods,
+            title = if (hasPassword) R.string.account_password_change else R.string.account_password_add,
+            detail = if (hasPassword) R.string.password_change_detail else R.string.password_add_detail,
+            dismissLabel = R.string.cancel,
+            onDone = { open = false },
+            onSaved = {
+                open = false
+                viewModel.saved()
+                Toast.makeText(context, R.string.password_saved, Toast.LENGTH_LONG).show()
+            }
+        )
     }
 }

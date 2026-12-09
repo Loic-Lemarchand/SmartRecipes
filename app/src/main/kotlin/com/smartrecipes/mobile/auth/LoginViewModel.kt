@@ -42,6 +42,7 @@ enum class LoginError {
     NO_GOOGLE_ACCOUNT,
     GOOGLE_FAILED,
     EMAIL_NOT_CONFIRMED,
+    ACCOUNT_EXISTS,
     GENERIC
 }
 
@@ -156,16 +157,22 @@ class LoginViewModel @Inject constructor(
                     authRepository.signUpWithEmail(email, s.password)
                 } else {
                     authRepository.signInWithEmail(email, s.password)
-                    false
+                    SignUpOutcome.SIGNED_IN
                 }
             }
             val fallback = if (signUp) LoginError.SIGN_UP_INFO else LoginError.INVALID_CREDENTIALS
+            val outcome = result.getOrNull()
             _state.update {
                 it.copy(
                     isSubmitting = false,
-                    errorMessageKey = errorOf(result.map { }, fallback),
-                    // Même message pour une adresse déjà inscrite (Supabase ne le dit pas : pas de découverte).
-                    confirmationEmail = email.takeIf { result.getOrNull() == true }
+                    // Adresse déjà inscrite (par mot de passe ou avec Google) : un seul compte par adresse,
+                    // l'écran renvoie vers la connexion au lieu d'annoncer un e-mail qui ne partira pas.
+                    errorMessageKey = if (outcome == SignUpOutcome.ALREADY_REGISTERED) {
+                        LoginError.ACCOUNT_EXISTS
+                    } else {
+                        errorOf(result.map { }, fallback)
+                    },
+                    confirmationEmail = email.takeIf { outcome == SignUpOutcome.CONFIRMATION_SENT }
                 )
             }
         }

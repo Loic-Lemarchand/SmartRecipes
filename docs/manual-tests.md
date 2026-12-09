@@ -18,6 +18,9 @@ de chaque ligne (✅, ❌ + ce qui s'est passé).
 4. ⬜ Création d'un compte par e-mail : message « Vérifiez vos e-mails » ; « Se connecter » avant le clic
    refusé avec l'explication ; le lien ouvre « Adresse confirmée » sur le site ; « Se connecter » marche,
    les recettes de l'invité sont dans le compte.
+4 ter. ⬜ Une adresse = un compte : compte e-mail puis « Continuer avec Google » (même adresse) → « Compte Google
+   relié » ; compte Google puis « Créer un compte » ou « Se connecter » par e-mail → renvoi vers Google, puis
+   « Ajouter un mot de passe ? » ; ensuite les deux moyens ouvrent le même compte.
 4 bis. ⬜ « Mot de passe oublié ? » : e-mail reçu, la page du site enregistre le nouveau mot de passe, connexion
    avec lui ; un lien déjà servi affiche « expiré ».
 5. ⬜ Déconnexion puis reconnexion : recettes, collections, liste, frigo et planning revenus.

@@ -297,7 +297,13 @@ fun AccountScreen(
                     shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) { GoogleLinkRow() }
+                ) {
+                    Column {
+                        GoogleLinkRow()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        PasswordRow()
+                    }
+                }
             }
 
             // Communauté coupée : seule l'entrée « Administration » reste (signalements de l'IA).

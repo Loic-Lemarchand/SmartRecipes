@@ -25,6 +25,10 @@
     <string name="account_google_link_already_used">Ce compte Google sert déjà à un autre compte Mijote.</string>
     <string name="account_google_link_unavailable">La liaison d’un compte Google n’est pas encore disponible. Réessayez plus tard.</string>
     <string name="account_google_link_failed">Le compte Google n’a pas pu être lié. Vérifiez votre connexion et réessayez.</string>
+    <string name="account_password_add">Ajouter un mot de passe</string>
+    <string name="account_password_add_detail">Pour vous connecter aussi avec votre adresse e-mail</string>
+    <string name="account_password_change">Changer le mot de passe</string>
+    <string name="account_password_change_detail">Mot de passe utilisé avec votre adresse e-mail</string>
     <string name="account_devices">Appareils connectés</string>
     <string name="account_devices_detail">Montres Wear OS liées à ce compte</string>
     <string name="account_signing_out">Déconnexion…</string>
