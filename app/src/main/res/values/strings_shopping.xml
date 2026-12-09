@@ -107,4 +107,5 @@
         <item quantity="one">%1$d item will be removed for the whole family.</item>
         <item quantity="other">%1$d items will be removed for the whole family.</item>
     </plurals>
+    <string name="shopping_share">Share the list</string>
 </resources>

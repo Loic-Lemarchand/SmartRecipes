@@ -84,4 +84,14 @@
         <item quantity="one">%1$d item added to “%2$s”.</item>
         <item quantity="other">%1$d items added to “%2$s”.</item>
     </plurals>
+    <string name="share_as_text">Share as text</string>
+    <string name="share_recipe_chooser">Share the recipe</string>
+    <string name="add_to_collection">Add to a collection</string>
+    <string name="personal_notes_title">My notes</string>
+    <string name="personal_notes_add">Add a note</string>
+    <string name="personal_notes_edit">Edit my notes</string>
+    <string name="personal_notes_hint">Tips, changes, what to try next time…</string>
+    <string name="personal_rating_star">%1$d out of 5</string>
+    <string name="open_source_page">Open the original page</string>
+    <string name="share_steps">Steps</string>
 </resources>

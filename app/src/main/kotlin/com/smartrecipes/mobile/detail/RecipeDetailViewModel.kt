@@ -184,6 +184,22 @@ class RecipeDetailViewModel @Inject constructor(
         viewModelScope.launch { userStates.setFavorite(recipeId, next) }
     }
 
+    /** Note sur 5 et notes libres, gardées avec le compte (N14, audit N1). */
+    val personal: StateFlow<PersonalNotes> = userStates.observe(recipeId)
+        .map { PersonalNotes(it?.personalRating, it?.personalNotes) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PersonalNotes())
+
+    /** Toucher l'étoile déjà choisie retire la note. */
+    fun rate(stars: Int) {
+        val next = PersonalNotes.nextRating(personal.value.rating, stars)
+        viewModelScope.launch { userStates.setPersonalRating(recipeId, next) }
+    }
+
+    fun saveNotes(text: String) {
+        val clean = PersonalNotes.clean(text)
+        viewModelScope.launch { userStates.setPersonalNotes(recipeId, clean) }
+    }
+
     /** Mode IA avancée : illustration, nutrition, étiquettes proposées. */
     val heavyAi: StateFlow<Boolean> = aiMode.heavyAiTask
 

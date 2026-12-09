@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -78,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.files.PlainTextShare
 import com.smartrecipes.mobile.pricing.PriceDisclaimer
 import com.smartrecipes.mobile.pricing.ShoppingCostLine
 import com.smartrecipes.mobile.pricing.formatEuro
@@ -101,6 +103,7 @@ object ShoppingTestTags {
     const val ADD_RECIPES = "shopping_add_recipes"
     const val CLEAR_CHECKED = "shopping_clear_checked"
     const val CLEAR_ALL = "shopping_clear_all"
+    const val SHARE = "shopping_share"
     const val TIDY = "shopping_tidy"
     const val EDIT_FIELD = "shopping_edit_field"
 }
@@ -224,6 +227,29 @@ fun ShoppingScreen(
                             onEdit = { editing = item },
                             onDelete = { viewModel.delete(item) }
                         )
+                    }
+                }
+                if (state.toBuyCount > 0) {
+                    item(key = "share") {
+                        TextButton(
+                            onClick = {
+                                val title = context.getString(R.string.shopping_title)
+                                val sections = state.sections.map { context.getString(it.aisle.label) to it.items }
+                                PlainTextShare.shopping(title, sections)?.let { text ->
+                                    PlainTextShare.send(
+                                        context,
+                                        text,
+                                        title,
+                                        context.getString(R.string.shopping_share)
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(ShoppingTestTags.SHARE)
+                        ) {
+                            Icon(Icons.Outlined.Share, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.shopping_share))
+                        }
                     }
                 }
                 if (!state.isEmpty) {

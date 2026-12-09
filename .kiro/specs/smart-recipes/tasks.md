@@ -623,19 +623,19 @@
 - [x] N7. (fait le 2026-12-08) **[seul]** S28 lots B, C, D : sync des foyers et du planning, écrans Famille et groupes, invitation par lien `smartrecipes://join`.
 - [x] N8. (tranché le 2026-12-08 : site gratuit sur Cloudflare Pages, page `/join/<code>` faite ; App Links : W2 du bloc 24) S28 : lien d'invitation `https://`.
 
-- [ ] N12. **[seul]** (audit N1, tâches 37 et 39) Partager une recette en texte (titre, portions, ingrédients,
+- [x] N12. (fait le 2026-12-09 : « Partager en texte » dans le menu de la fiche, « Partager la liste » sous la liste de courses, source cliquable, ou domaine affiché si la recette n'a qu'une adresse ; `PlainTextShare`, `SourceLink` ; tests `PlainTextShareTest` (3), `RecipeExtrasN1Test`) **[seul]** (audit N1, tâches 37 et 39) Partager une recette en texte (titre, portions, ingrédients,
       étapes, source) depuis le menu de la fiche, et la liste de courses en texte (articles à acheter par rayon) ;
       source de la recette cliquable (ouvre la page d'origine).
-- [ ] N13. **[seul]** (audit N1, tâche 36) « Ajouter à une collection » depuis la fiche d'une recette (cocher ou
+- [x] N13. (fait le 2026-12-09 : menu « ⋮ » › « Ajouter à une collection », feuille à cocher et création d'une collection qui contient la recette ; `RecipeCollectionsSheet` ; test `RecipeExtrasN1Test`) **[seul]** (audit N1, tâche 36) « Ajouter à une collection » depuis la fiche d'une recette (cocher ou
       décocher les collections, en créer une).
-- [ ] N14. **[seul]** (audit N1, tâches 35 et 37) Notes personnelles et note sur 5 sur la fiche (`SetPersonalNotes`,
+- [x] N14. (fait le 2026-12-09 : carte « Mes notes » sur la fiche, 5 étoiles (toucher la même étoile la retire) et texte libre de 10 000 caractères au plus, suivis avec le compte ; test `RecipeExtrasN1Test`) **[seul]** (audit N1, tâches 35 et 37) Notes personnelles et note sur 5 sur la fiche (`SetPersonalNotes`,
       `SetPersonalRating` existent, aucun écran ne les appelle).
 - [ ] N15. **[seul]** (audit N1, tâche 26) « Mot de passe oublié ? » dans l'écran de connexion
       (`resetPasswordForEmail`, redirection vers `https://smartrecipes.pages.dev/app/reset`) : la page web du
       nouveau mot de passe est à faire avec W4 ; le « Site URL » d'Auth est à régler avec le propriétaire (P15).
-- [ ] N16. **[seul]** (audit N1, tâche 37) Unités : la préférence `unitSystem` existe mais rien ne la règle ni ne
+- [ ] N16. **[à décider, voir P19]** (audit N1, tâche 37) Unités ; précisé le 2026-12-09 : le mode « IMPERIAL » de `QuantityFormatter` n'écrit que des fractions, sans convertir g → oz ni ml → cups ; utile seulement pour un public américain. Unités : la préférence `unitSystem` existe mais rien ne la règle ni ne
       la lit (quantités toujours métriques) ; réglage dans Compte et bascule sur la fiche (`QuantityFormatter`).
-- [ ] N17. **[seul]** (audit N1, tâche 48) `docs/manual-tests.md` : liste de contrôle avant publication (téléphone,
+- [x] N17. (fait le 2026-12-09 : `docs/manual-tests.md`, 37 essais en 7 parties, budgets compris ; les mesures restent à faire sur le téléphone) **[seul]** (audit N1, tâche 48) `docs/manual-tests.md` : liste de contrôle avant publication (téléphone,
       montre, hors ligne, invité, Google, foyer, suppression de compte) et budgets à mesurer (démarrage < 2 s,
       import < 10 s).
 - [ ] N18. **[seul, à vérifier sur la montre]** (audit N1, tâches 45 et 46) Montre : recherche vocale, collections,
@@ -702,7 +702,7 @@
       suppression de compte exigée par Google Play).
 - [ ] P19. **[propriétaire]** (audit N1, tâches 36 et 39) À décider, non faits : ordre des collections, couleur ou
       couverture choisie, collections intelligentes (filtre enregistré) ; plusieurs listes de courses (une seule
-      aujourd'hui, partagée avec le foyer).
+      aujourd'hui, partagée avec le foyer) ; unités impériales (N16 : conversions oz, lb, cups à concevoir si l'application vise les États-Unis).
 - [ ] W2. **[seul]** Partage d'une recette par lien (`site-web.md` §4) : migration + pgTAP, page `/r/<jeton>`,
       aperçu dans les messageries, bouton dans l'application, App Links (`/r/`, `/join/`) — empreinte de la
       clé de signature à demander au propriétaire.

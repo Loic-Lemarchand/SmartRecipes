@@ -3,6 +3,8 @@ package com.smartrecipes.mobile.files
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ShortText
+import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MoreVert
@@ -114,15 +116,44 @@ class RecipeFileActionsViewModel @Inject constructor(
     fun consumeMessage() = _state.update { it.copy(message = null) }
 }
 
-/** Bouton « ⋮ » de la fiche : exporter (partage privé) ou supprimer la recette. */
+/**
+ * Bouton « ⋮ » de la fiche : partager en texte, ajouter à une collection, exporter (partage privé)
+ * ou supprimer la recette.
+ */
 @Composable
-fun RecipeMoreMenu(onExport: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+fun RecipeMoreMenu(
+    onExport: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    onShareText: (() -> Unit)? = null,
+    onCollections: (() -> Unit)? = null
+) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         CircleIconButton(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.more_actions), onClick = {
             open = true
         }, bordered = false)
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            onShareText?.let { share ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.share_as_text)) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ShortText, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        share()
+                    }
+                )
+            }
+            onCollections?.let { collections ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.add_to_collection)) },
+                    leadingIcon = { Icon(Icons.Outlined.CollectionsBookmark, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        collections()
+                    }
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.export_private)) },
                 leadingIcon = { Icon(Icons.Rounded.IosShare, contentDescription = null) },

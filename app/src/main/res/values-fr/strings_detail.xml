@@ -89,4 +89,14 @@
         <item quantity="many">%1$d articles ajoutés à « %2$s ».</item>
         <item quantity="other">%1$d articles ajoutés à « %2$s ».</item>
     </plurals>
+    <string name="share_as_text">Partager en texte</string>
+    <string name="share_recipe_chooser">Partager la recette</string>
+    <string name="add_to_collection">Ajouter à une collection</string>
+    <string name="personal_notes_title">Mes notes</string>
+    <string name="personal_notes_add">Ajouter une note</string>
+    <string name="personal_notes_edit">Modifier mes notes</string>
+    <string name="personal_notes_hint">Astuces, changements, à essayer la prochaine fois…</string>
+    <string name="personal_rating_star">%1$d sur 5</string>
+    <string name="open_source_page">Ouvrir la page d’origine</string>
+    <string name="share_steps">Étapes</string>
 </resources>

@@ -62,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -79,6 +80,7 @@ import com.smartrecipes.mobile.cooking.KitchenControlsViewModel
 import com.smartrecipes.mobile.cooking.rememberTimerStarter
 import com.smartrecipes.mobile.files.DeleteRecipeDialog
 import com.smartrecipes.mobile.files.ExportSheet
+import com.smartrecipes.mobile.files.PlainTextShare
 import com.smartrecipes.mobile.files.RecipeFileActionsViewModel
 import com.smartrecipes.mobile.files.RecipeMoreMenu
 import com.smartrecipes.mobile.pricing.CostDetailSheet
@@ -160,9 +162,11 @@ fun RecipeDetailScreen(
     val enriching by viewModel.enriching.collectAsStateWithLifecycle()
     val analyzedLocally by viewModel.analyzedLocally.collectAsStateWithLifecycle()
     val improving by viewModel.improving.collectAsStateWithLifecycle()
+    val personal by viewModel.personal.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     LaunchedEffect(message) {
         message?.let {
             snackbar.showSnackbar(it.resolve(context))
@@ -182,6 +186,7 @@ fun RecipeDetailScreen(
         }
     }
     var photoSheet by remember { mutableStateOf(false) }
+    var collectionsSheet by rememberSaveable { mutableStateOf(false) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), viewModel::onCaptureResult)
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let(viewModel::setPhoto)
@@ -214,6 +219,21 @@ fun RecipeDetailScreen(
         viewModel.ingredientPrices(r, servings, userPrices, priceAdjust)
     }
     var costOpen by rememberSaveable { mutableStateOf(false) }
+    val shareText: () -> Unit = {
+        val res = context.resources
+        val labels = PlainTextShare.RecipeLabels(
+            servings = { n -> res.getQuantityString(R.plurals.servings_long, n, n) },
+            ingredients = res.getString(R.string.detail_tab_ingredients),
+            steps = res.getString(R.string.share_steps),
+            source = { s -> res.getString(R.string.detail_source, s) }
+        )
+        PlainTextShare.send(
+            context,
+            PlainTextShare.recipe(r, servings, labels),
+            subject = r.title,
+            chooserTitle = res.getString(R.string.share_recipe_chooser)
+        )
+    }
     val checked = remember(r.id) { List(r.ingredients.size) { false }.toMutableStateList() }
 
     Scaffold(
@@ -364,15 +384,25 @@ fun RecipeDetailScreen(
                         )
                     }
                 }
-                r.sourceName?.let { source ->
+                (r.sourceName ?: sourceHost(r.sourceUrl))?.let { source ->
                     item {
                         Text(
                             stringResource(R.string.detail_source, source),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 16.dp)
+                            modifier = Modifier
+                                .padding(horizontal = ScreenPadding, vertical = 16.dp)
+                                .sourceLink(r.sourceUrl, stringResource(R.string.open_source_page), uriHandler)
                         )
                     }
+                }
+                item {
+                    PersonalNotesCard(
+                        personal = personal,
+                        onRate = viewModel::rate,
+                        onSaveNotes = viewModel::saveNotes,
+                        modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp)
+                    )
                 }
                 item {
                     ProvenanceLine(r, analyzedLocally, modifier = Modifier.padding(horizontal = ScreenPadding))
@@ -433,12 +463,18 @@ fun RecipeDetailScreen(
             RecipeMoreMenu(
                 onExport = fileActions::export,
                 onDelete = fileActions::askDelete,
+                onShareText = shareText,
+                onCollections = { collectionsSheet = true },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
                     .padding(end = 16.dp, top = 8.dp)
             )
         }
+    }
+
+    if (collectionsSheet) {
+        RecipeCollectionsSheet(recipeId = r.id, onDismiss = { collectionsSheet = false })
     }
 
     if (fileState.confirmDelete) {

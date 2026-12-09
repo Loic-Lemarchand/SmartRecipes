@@ -116,4 +116,5 @@
         <item quantity="many">%1$d articles seront retirés pour toute la famille.</item>
         <item quantity="other">%1$d articles seront retirés pour toute la famille.</item>
     </plurals>
+    <string name="shopping_share">Partager la liste</string>
 </resources>
