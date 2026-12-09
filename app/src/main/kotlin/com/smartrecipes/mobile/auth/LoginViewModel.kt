@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.smartrecipes.shared.config.SupabaseConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.jan.supabase.auth.exception.AuthErrorCode
+import io.github.jan.supabase.auth.exception.AuthRestException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +25,9 @@ data class LoginUiState(
     /** Fenêtre « Mot de passe oublié » ouverte (null : fermée). */
     val reset: PasswordReset? = null,
     /** E-mail de réinitialisation envoyé : message d'information sous le formulaire. */
-    val resetSent: Boolean = false
+    val resetSent: Boolean = false,
+    /** Compte créé, adresse à confirmer : e-mail envoyé à [confirmationEmail] (validation obligatoire). */
+    val confirmationEmail: String? = null
 )
 
 /** État de la fenêtre « Mot de passe oublié » (N15). */
@@ -37,6 +41,7 @@ enum class LoginError {
     GUEST_MERGE_FAILED,
     NO_GOOGLE_ACCOUNT,
     GOOGLE_FAILED,
+    EMAIL_NOT_CONFIRMED,
     GENERIC
 }
 
@@ -143,17 +148,26 @@ class LoginViewModel @Inject constructor(
             _state.update { it.copy(errorMessageKey = LoginError.INVALID_CREDENTIALS) }
             return
         }
-        _state.update { it.copy(isSubmitting = true, errorMessageKey = null) }
+        _state.update { it.copy(isSubmitting = true, errorMessageKey = null, confirmationEmail = null) }
         viewModelScope.launch {
+            val email = s.email.trim()
             val result = runCatching {
                 if (signUp) {
-                    authRepository.signUpWithEmail(s.email.trim(), s.password)
+                    authRepository.signUpWithEmail(email, s.password)
                 } else {
-                    authRepository.signInWithEmail(s.email.trim(), s.password)
+                    authRepository.signInWithEmail(email, s.password)
+                    false
                 }
             }
             val fallback = if (signUp) LoginError.SIGN_UP_INFO else LoginError.INVALID_CREDENTIALS
-            _state.update { it.copy(isSubmitting = false, errorMessageKey = errorOf(result, fallback)) }
+            _state.update {
+                it.copy(
+                    isSubmitting = false,
+                    errorMessageKey = errorOf(result.map { }, fallback),
+                    // Même message pour une adresse déjà inscrite (Supabase ne le dit pas : pas de découverte).
+                    confirmationEmail = email.takeIf { result.getOrNull() == true }
+                )
+            }
         }
     }
 
@@ -163,6 +177,9 @@ class LoginViewModel @Inject constructor(
         // Recettes de l'invité pas encore envoyées : connexion refusée, rien n'est perdu.
         result.exceptionOrNull() is GuestDataNotSavedException -> LoginError.GUEST_DATA_UNSAVED
         result.exceptionOrNull() is GuestMergeFailedException -> LoginError.GUEST_MERGE_FAILED
+        // Connexion avant d'avoir cliqué le lien de l'e-mail de validation.
+        (result.exceptionOrNull() as? AuthRestException)?.errorCode == AuthErrorCode.EmailNotConfirmed ->
+            LoginError.EMAIL_NOT_CONFIRMED
         else -> fallback
     }
 }

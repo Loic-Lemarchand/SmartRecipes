@@ -15,7 +15,11 @@ de chaque ligne (✅, ❌ + ce qui s'est passé).
 2. ⬜ Invité : importer un lien, cuisiner, ajouter aux courses — tout marche sans compte.
 3. ⬜ « Continuer avec Google » : choix du compte, connexion, les recettes de l'invité sont versées
    dans le compte (rien de perdu). Fermer la fenêtre Google : retour à l'écran, sans message.
-4. ⬜ Création d'un compte par e-mail : e-mail de confirmation reçu, lien qui fonctionne.
+4. ⬜ Création d'un compte par e-mail : message « Vérifiez vos e-mails » ; « Se connecter » avant le clic
+   refusé avec l'explication ; le lien ouvre « Adresse confirmée » sur le site ; « Se connecter » marche,
+   les recettes de l'invité sont dans le compte.
+4 bis. ⬜ « Mot de passe oublié ? » : e-mail reçu, la page du site enregistre le nouveau mot de passe, connexion
+   avec lui ; un lien déjà servi affiche « expiré ».
 5. ⬜ Déconnexion puis reconnexion : recettes, collections, liste, frigo et planning revenus.
 6. ⬜ Changement de compte sans déconnexion : rien du premier compte ne reste visible.
 7. ⬜ Suppression du compte (« SUPPRIMER ») : retour à l'invité, plus rien côté serveur.

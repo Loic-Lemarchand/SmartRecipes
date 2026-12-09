@@ -159,6 +159,19 @@ class LoginViewModelTest {
         assertTrue(vm.state.value.reset?.failed == true)
         assertFalse(vm.state.value.resetSent)
     }
+
+    @Test
+    fun `creation de compte - adresse a confirmer annoncee`() = runTest(dispatcher) {
+        val repo = mockk<AuthRepositoryImpl>()
+        coEvery { repo.signUpWithEmail("alice@example.com", "motdepasse1") } returns true
+        val vm = LoginViewModel(repo, config())
+        vm.onEvent(LoginEvent.EmailChanged(" alice@example.com "))
+        vm.onEvent(LoginEvent.PasswordChanged("motdepasse1"))
+        vm.onEvent(LoginEvent.SubmitSignUp)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals("alice@example.com", vm.state.value.confirmationEmail)
+        assertNull(vm.state.value.errorMessageKey)
+    }
 }
 
 private fun config(webClientId: String = "web-client.apps.googleusercontent.com") =

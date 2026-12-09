@@ -9,4 +9,7 @@ object SiteLinks {
      * dans les adresses de redirection autorisées d'Auth (tout ce qui est sous `SITE/app/`).
      */
     const val PASSWORD_RESET = "$SITE/app/reset"
+
+    /** Page « Adresse confirmée » ouverte depuis l'e-mail de validation d'un nouveau compte. */
+    const val EMAIL_CONFIRMED = "$SITE/app/confirmed"
 }

@@ -33,6 +33,8 @@
     <string name="login_reset_invalid_email">Enter a valid email address.</string>
     <string name="login_reset_failed">The email couldn’t be sent. Check your connection, or try again in a few minutes.</string>
     <string name="login_reset_sent">If an account exists for this address, an email has just been sent. Open the link it contains to choose a new password.</string>
+    <string name="login_confirm_email_sent">Check your inbox: a confirmation email has been sent to %1$s. Open the link it contains, then come back here and tap “Sign in”. Nothing received? Check your spam folder.</string>
+    <string name="login_email_not_confirmed">Confirm your address first with the link from the confirmation email. Link expired? Tap “Create an account” again to receive a new one.</string>
     <string name="devices_load_failed">Couldn’t load the devices. Check your connection.</string>
     <string name="devices_revoke_failed">The watch couldn’t be disconnected. Try again.</string>
     <string name="devices_none">No watch connected</string>

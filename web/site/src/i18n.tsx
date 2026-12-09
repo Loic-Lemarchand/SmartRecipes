@@ -59,6 +59,11 @@ const fr = {
   "reset.problem.short": "Le mot de passe doit faire au moins 8 caractères.",
   "reset.problem.long": "Le mot de passe doit faire 72 caractères au plus.",
   "reset.problem.mismatch": "Les deux mots de passe ne sont pas identiques.",
+  "confirmed.title": "Adresse confirmée",
+  "confirmed.problemTitle": "Confirmation de l'adresse",
+  "confirmed.confirmed": "Votre compte Mijote est prêt. Retournez dans l'application et touchez « Se connecter ».",
+  "confirmed.expired": "Ce lien a expiré ou a déjà servi. Si vous ne pouvez pas vous connecter, touchez de nouveau « Créer un compte » dans l'application pour recevoir un nouveau lien.",
+  "confirmed.invalid": "Ce lien n'est pas valide. Ouvrez le lien de l'e-mail de confirmation reçu après la création de votre compte.",
   "notFound.title": "Page introuvable",
   "notFound.text": "Cette adresse ne mène à rien. Le lien est peut-être incomplet ou a été retiré.",
 };
@@ -118,6 +123,11 @@ const en: typeof fr = {
   "reset.problem.short": "The password must be at least 8 characters long.",
   "reset.problem.long": "The password must be 72 characters at most.",
   "reset.problem.mismatch": "The two passwords don't match.",
+  "confirmed.title": "Address confirmed",
+  "confirmed.problemTitle": "Address confirmation",
+  "confirmed.confirmed": "Your Mijote account is ready. Go back to the app and tap “Sign in”.",
+  "confirmed.expired": "This link has expired or was already used. If you can't sign in, tap “Create an account” again in the app to get a new link.",
+  "confirmed.invalid": "This link isn't valid. Open the link from the confirmation email you received after creating your account.",
   "notFound.title": "Page not found",
   "notFound.text": "This address leads nowhere. The link may be incomplete or may have been removed.",
 };

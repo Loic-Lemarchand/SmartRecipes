@@ -68,6 +68,7 @@ object LoginTestTags {
     const val RESET_EMAIL = "login_reset_email"
     const val RESET_SEND = "login_reset_send"
     const val RESET_SENT = "login_reset_sent"
+    const val CONFIRM_SENT = "login_confirm_sent"
 }
 
 /** Écran de connexion (Google, e-mail/mot de passe), design §8. Messages génériques, validation locale. */
@@ -209,6 +210,14 @@ fun LoginScreen(
                     modifier = Modifier.testTag(LoginTestTags.ERROR)
                 )
             }
+            state.confirmationEmail?.let { email ->
+                Text(
+                    text = stringResource(R.string.login_confirm_email_sent, email),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag(LoginTestTags.CONFIRM_SENT)
+                )
+            }
 
             PrimaryButton(
                 stringResource(R.string.login_sign_in),
@@ -342,5 +351,6 @@ private fun errorMessage(error: LoginError): Int = when (error) {
     LoginError.GUEST_MERGE_FAILED -> R.string.login_guest_merge_failed
     LoginError.NO_GOOGLE_ACCOUNT -> R.string.login_no_google_account
     LoginError.GOOGLE_FAILED -> R.string.login_google_failed
+    LoginError.EMAIL_NOT_CONFIRMED -> R.string.login_email_not_confirmed
     LoginError.GENERIC -> R.string.community_error_unknown
 }

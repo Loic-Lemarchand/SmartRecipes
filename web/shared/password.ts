@@ -26,3 +26,14 @@ export function recoveryLinkError(hash: string, search = ""): "expired" | "inval
   if (!code && !error) return null;
   return code === "otp_expired" ? "expired" : "invalid";
 }
+
+/**
+ * État du lien de validation d'un nouveau compte : erreur de Supabase (lien expiré ou déjà servi),
+ * session reçue (adresse confirmée) ou page ouverte sans lien.
+ */
+export function confirmationLinkState(hash: string, search = ""): "confirmed" | "expired" | "invalid" {
+  const error = recoveryLinkError(hash, search);
+  if (error) return error;
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  return params.get("access_token") ? "confirmed" : "invalid";
+}

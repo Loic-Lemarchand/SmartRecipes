@@ -33,6 +33,8 @@
     <string name="login_reset_invalid_email">Saisissez une adresse e-mail valide.</string>
     <string name="login_reset_failed">L’e-mail n’a pas pu être envoyé. Vérifiez votre connexion ou réessayez dans quelques minutes.</string>
     <string name="login_reset_sent">Si un compte existe pour cette adresse, un e-mail vient d’être envoyé. Ouvrez le lien qu’il contient pour choisir un nouveau mot de passe.</string>
+    <string name="login_confirm_email_sent">Vérifiez vos e-mails : un message de confirmation a été envoyé à %1$s. Ouvrez le lien qu’il contient, puis revenez ici et touchez « Se connecter ». Rien reçu ? Regardez dans les indésirables.</string>
+    <string name="login_email_not_confirmed">Confirmez d’abord votre adresse avec le lien de l’e-mail de confirmation. Lien expiré ? Touchez de nouveau « Créer un compte » pour en recevoir un autre.</string>
     <string name="devices_load_failed">Impossible de charger les appareils. Vérifiez votre connexion.</string>
     <string name="devices_revoke_failed">La montre n’a pas pu être déconnectée. Réessayez.</string>
     <string name="devices_none">Aucune montre connectée</string>

@@ -133,11 +133,22 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
-    suspend fun signUpWithEmail(email: String, password: String) = fromGuest {
-        auth.signUpWith(Email) {
-            this.email = email
-            this.password = password
+    /**
+     * Création d'un compte par e-mail. La confirmation de l'adresse est obligatoire (choix du propriétaire,
+     * 2026-12-09) : Supabase renvoie alors l'utilisateur sans session, l'appareil reste invité jusqu'à la
+     * connexion qui suit le clic sur le lien (page du site [SiteLinks.EMAIL_CONFIRMED]).
+     *
+     * @return vrai si l'adresse doit encore être confirmée.
+     */
+    suspend fun signUpWithEmail(email: String, password: String): Boolean {
+        var pending = false
+        fromGuest {
+            pending = auth.signUpWith(Email, redirectUrl = SiteLinks.EMAIL_CONFIRMED) {
+                this.email = email
+                this.password = password
+            } != null
         }
+        return pending
     }
 
     /**

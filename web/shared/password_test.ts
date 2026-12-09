@@ -1,5 +1,5 @@
 import { strictEqual as assertEquals } from "node:assert";
-import { passwordProblem, recoveryLinkError } from "./password.ts";
+import { confirmationLinkState, passwordProblem, recoveryLinkError } from "./password.ts";
 
 Deno.test("mot de passe : longueur puis confirmation", () => {
   assertEquals(passwordProblem("court", "court"), "short");
@@ -13,4 +13,10 @@ Deno.test("lien de réinitialisation expiré ou invalide", () => {
   assertEquals(recoveryLinkError("", "?error=server_error"), "invalid");
   assertEquals(recoveryLinkError("#access_token=abc&type=recovery"), null);
   assertEquals(recoveryLinkError(""), null);
+});
+
+Deno.test("lien de validation : confirmé, expiré ou absent", () => {
+  assertEquals(confirmationLinkState("#access_token=abc&type=signup"), "confirmed");
+  assertEquals(confirmationLinkState("#error=access_denied&error_code=otp_expired"), "expired");
+  assertEquals(confirmationLinkState(""), "invalid");
 });
