@@ -15,6 +15,16 @@
     <string name="account_section_language">Language</string>
     <string name="account_language_system">Phone language</string>
     <string name="account_section_devices">Devices</string>
+    <string name="account_section_sign_in">Sign-in</string>
+    <string name="account_google_link">Link a Google account</string>
+    <string name="account_google_link_detail">Then sign in with “Continue with Google”, without your password</string>
+    <string name="account_google_linking">Linking…</string>
+    <string name="account_google_linked">Google account linked</string>
+    <string name="account_google_linked_detail">“Continue with Google” opens this account</string>
+    <string name="account_google_linked_toast">Google account linked. “Continue with Google” now opens this account.</string>
+    <string name="account_google_link_already_used">This Google account is already used by another Mijote account.</string>
+    <string name="account_google_link_unavailable">Linking a Google account isn’t available yet. Try again later.</string>
+    <string name="account_google_link_failed">The Google account couldn’t be linked. Check your connection and try again.</string>
     <string name="account_devices">Connected devices</string>
     <string name="account_devices_detail">Wear OS watches linked to this account</string>
     <string name="account_signing_out">Signing out…</string>

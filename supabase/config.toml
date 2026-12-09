@@ -39,6 +39,8 @@ file_size_limit = "50MiB"
 enable_signup = true
 # Application sans compte (2026-11-07) : invités anonymes ; publier, noter, la montre exigent un compte.
 enable_anonymous_sign_ins = true
+# Liaison a posteriori d'un compte Google à un compte e-mail (Réglages › Connexion), N22.
+enable_manual_linking = true
 # Deep link de réinitialisation du mot de passe (design §8).
 additional_redirect_urls = ["smartrecipes://auth/callback"]
 

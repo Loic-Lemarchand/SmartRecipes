@@ -291,6 +291,15 @@ fun AccountScreen(
                 }
             }
 
+            if (!guest) {
+                SectionLabel(stringResource(R.string.account_section_sign_in))
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) { GoogleLinkRow() }
+            }
+
             // Communauté coupée : seule l'entrée « Administration » reste (signalements de l'IA).
             if (FeatureFlags.COMMUNITY_IN_APP || isAdmin) {
                 SectionLabel(stringResource(R.string.account_section_community))

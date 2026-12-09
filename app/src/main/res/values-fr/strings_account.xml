@@ -15,6 +15,16 @@
     <string name="account_section_language">Langue</string>
     <string name="account_language_system">Langue du téléphone</string>
     <string name="account_section_devices">Appareils</string>
+    <string name="account_section_sign_in">Connexion</string>
+    <string name="account_google_link">Lier un compte Google</string>
+    <string name="account_google_link_detail">Pour vous connecter ensuite avec « Continuer avec Google », sans mot de passe</string>
+    <string name="account_google_linking">Liaison…</string>
+    <string name="account_google_linked">Compte Google lié</string>
+    <string name="account_google_linked_detail">« Continuer avec Google » ouvre ce compte</string>
+    <string name="account_google_linked_toast">Compte Google lié. « Continuer avec Google » ouvre désormais ce compte.</string>
+    <string name="account_google_link_already_used">Ce compte Google sert déjà à un autre compte Mijote.</string>
+    <string name="account_google_link_unavailable">La liaison d’un compte Google n’est pas encore disponible. Réessayez plus tard.</string>
+    <string name="account_google_link_failed">Le compte Google n’a pas pu être lié. Vérifiez votre connexion et réessayez.</string>
     <string name="account_devices">Appareils connectés</string>
     <string name="account_devices_detail">Montres Wear OS liées à ce compte</string>
     <string name="account_signing_out">Déconnexion…</string>
