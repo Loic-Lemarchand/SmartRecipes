@@ -702,7 +702,7 @@
       (`GoogleSignIn.kt` : Credential Manager, nonce SHA-256 ; tests `GoogleSignInTest`, `LoginViewModelTest`,
       `LoginScreenTest`). À essayer sur le téléphone avec l'APK debug (la SHA-1 debug est déclarée).
       Reste **[propriétaire]**, à la publication : 2ᵉ client Android avec la SHA-1 de la signature Play.
-- [ ] P18. **[propriétaire]** Adresse de contact pour les pages légales (`[CONTACT_EMAIL]`, dont la page de
+- [x] P18. (fait le 2026-12-09 : mijote.app.sr@gmail.com, choisie par le propriétaire ; région eu-west-1 remplie. Restent [NOM DU RESPONSABLE] et [ADRESSE POSTALE — facultative]) **[propriétaire]** Adresse de contact pour les pages légales (`[CONTACT_EMAIL]`, dont la page de
       suppression de compte exigée par Google Play).
 - [ ] P20. **[propriétaire, avant la publication]** SMTP externe dans Supabase (Authentication › Emails › SMTP Settings ; Brevo ou Resend, offre gratuite ; expéditeur : l'adresse de contact de P18 ; vous tapez vous-même le mot de passe SMTP). Sans lui, Supabase n'envoie les e-mails de confirmation d'inscription et de mot de passe oublié qu'aux membres de l'équipe du projet, 2 par heure (`docs/production-settings.md` §2, `release.md` n° 20).
 - [x] P21. (fait le 2026-12-09 par Claude, à la demande du propriétaire ; vérifié après rechargement) **[propriétaire, production]** Supabase › Authentication › Sign In / Providers › « Allow manual linking » : activer (N22). `docs/production-settings.md` §2, n° 3 bis.
