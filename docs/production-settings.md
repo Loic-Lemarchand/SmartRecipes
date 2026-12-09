@@ -43,7 +43,7 @@ bogue de démarrage corrigé le 2026-11-09), 68 recettes. Une recette pèse ≈ 
    Puis Authentication → Rate Limits → **« Rate limit for sending emails »** : le monter au
    plafond de votre fournisseur (par ex. 100/heure).
 3. ⬜ Authentication → Rate Limits → **connexions anonymes** : 30 → **100 par heure et par IP**.
-3 bis. ⬜ Authentication → Sign In / Providers → **« Allow manual linking »** : activer. Sans lui,
+3 bis. ✅ (2026-12-09) Authentication → Sign In / Providers → **« Allow manual linking »** : activé. Sans lui,
    « Lier un compte Google » (Compte › Connexion) répond « pas encore disponible ».
 4. ⬜ Après le lancement : Reports → Database, surveiller le processeur aux heures de pointe
    (le soir). Au-dessus de 70 % : passer à l'instance **Small** (≈ +15 $/mois).

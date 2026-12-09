@@ -185,6 +185,31 @@ class LoginViewModelTest {
         assertEquals(LoginError.ACCOUNT_EXISTS, vm.state.value.errorMessageKey)
         assertNull(vm.state.value.confirmationEmail)
     }
+
+    @Test
+    fun `connexion par e-mail sur un compte Google - message clair`() = runTest(dispatcher) {
+        val repo = mockk<AuthRepositoryImpl>()
+        coEvery { repo.signInWithEmail(any(), any()) } throws GoogleOnlyAccountException()
+        val vm = LoginViewModel(repo, config())
+        vm.onEvent(LoginEvent.EmailChanged("alice@example.com"))
+        vm.onEvent(LoginEvent.PasswordChanged("motdepasse1"))
+        vm.onEvent(LoginEvent.SubmitSignIn)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LoginError.GOOGLE_ACCOUNT, vm.state.value.errorMessageKey)
+    }
+
+    @Test
+    fun `creation de compte sur une adresse Google - message clair`() = runTest(dispatcher) {
+        val repo = mockk<AuthRepositoryImpl>()
+        coEvery { repo.signUpWithEmail(any(), any()) } returns SignUpOutcome.REGISTERED_WITH_GOOGLE
+        val vm = LoginViewModel(repo, config())
+        vm.onEvent(LoginEvent.EmailChanged("alice@example.com"))
+        vm.onEvent(LoginEvent.PasswordChanged("motdepasse1"))
+        vm.onEvent(LoginEvent.SubmitSignUp)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LoginError.GOOGLE_ACCOUNT, vm.state.value.errorMessageKey)
+        assertNull(vm.state.value.confirmationEmail)
+    }
 }
 
 private fun config(webClientId: String = "web-client.apps.googleusercontent.com") =

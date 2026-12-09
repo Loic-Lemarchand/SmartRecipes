@@ -18,7 +18,7 @@
     <string name="login_sign_in">Sign in</string>
     <string name="login_no_account">No account yet?</string>
     <string name="login_create_account">Create an account</string>
-    <string name="login_invalid">Incorrect email or password. Created your account with Google? Tap “Continue with Google”: you can then add a password.</string>
+    <string name="login_invalid">Incorrect email or password.</string>
     <string name="login_sign_up_info">If the address is valid, a confirmation email has been sent</string>
     <string name="login_guest_data_unsaved">Your recipes on this phone haven’t been saved online yet. Check your connection and try again.</string>
     <string name="login_guest_merge_failed">Your recipes on this phone couldn’t be moved into the account yet. Nothing was lost: try again in a moment.</string>
@@ -35,7 +35,8 @@
     <string name="login_reset_sent">If an account exists for this address, an email has just been sent. Open the link it contains to choose a new password.</string>
     <string name="login_confirm_email_sent">Check your inbox: a confirmation email has been sent to %1$s. Open the link it contains, then come back here and tap “Sign in”. Nothing received? Check your spam folder.</string>
     <string name="login_email_not_confirmed">Confirm your address first with the link from the confirmation email. Link expired? Tap “Create an account” again to receive a new one.</string>
-    <string name="login_account_exists">An account already exists for this address. Sign in with its password, or with “Continue with Google” if you created it that way: you can then add a password.</string>
+    <string name="login_account_exists">An account already exists for this address. Tap “Sign in” with its password, or “Forgot password?” if you no longer have it.</string>
+    <string name="login_google_account">This address belongs to an account created with Google, which has no password. Tap “Continue with Google” to sign in; you can then add a password.</string>
     <string name="sign_in_google_linked_title">Google account linked</string>
     <string name="sign_in_google_linked_text">Your Google account uses the same address as your Mijote account: they are now one account. Next time, sign in with Google or with your password.</string>
     <string name="sign_in_ok">Got it</string>

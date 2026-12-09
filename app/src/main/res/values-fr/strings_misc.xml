@@ -18,7 +18,7 @@
     <string name="login_sign_in">Se connecter</string>
     <string name="login_no_account">Pas encore de compte ?</string>
     <string name="login_create_account">Créer un compte</string>
-    <string name="login_invalid">E-mail ou mot de passe incorrect. Compte créé avec Google ? Touchez « Continuer avec Google » : vous pourrez ensuite ajouter un mot de passe.</string>
+    <string name="login_invalid">E-mail ou mot de passe incorrect.</string>
     <string name="login_sign_up_info">Si l’adresse est valide, un e-mail de confirmation a été envoyé</string>
     <string name="login_guest_data_unsaved">Les recettes de ce téléphone ne sont pas encore enregistrées en ligne. Vérifiez votre connexion et réessayez.</string>
     <string name="login_guest_merge_failed">Les recettes de ce téléphone n’ont pas pu être versées dans le compte. Rien n’est perdu : réessayez dans un instant.</string>
@@ -35,7 +35,8 @@
     <string name="login_reset_sent">Si un compte existe pour cette adresse, un e-mail vient d’être envoyé. Ouvrez le lien qu’il contient pour choisir un nouveau mot de passe.</string>
     <string name="login_confirm_email_sent">Vérifiez vos e-mails : un message de confirmation a été envoyé à %1$s. Ouvrez le lien qu’il contient, puis revenez ici et touchez « Se connecter ». Rien reçu ? Regardez dans les indésirables.</string>
     <string name="login_email_not_confirmed">Confirmez d’abord votre adresse avec le lien de l’e-mail de confirmation. Lien expiré ? Touchez de nouveau « Créer un compte » pour en recevoir un autre.</string>
-    <string name="login_account_exists">Un compte existe déjà avec cette adresse. Connectez-vous avec son mot de passe, ou avec « Continuer avec Google » si vous l’avez créé ainsi : vous pourrez ensuite ajouter un mot de passe.</string>
+    <string name="login_account_exists">Un compte existe déjà avec cette adresse. Touchez « Se connecter » avec son mot de passe, ou « Mot de passe oublié ? » si vous ne l’avez plus.</string>
+    <string name="login_google_account">Cette adresse correspond à un compte créé avec Google, qui n’a pas de mot de passe. Touchez « Continuer avec Google » pour vous connecter ; vous pourrez ensuite ajouter un mot de passe.</string>
     <string name="sign_in_google_linked_title">Compte Google relié</string>
     <string name="sign_in_google_linked_text">Votre compte Google a la même adresse que votre compte Mijote : ils ne font plus qu’un. La prochaine fois, connectez-vous avec Google ou avec votre mot de passe.</string>
     <string name="sign_in_ok">Compris</string>

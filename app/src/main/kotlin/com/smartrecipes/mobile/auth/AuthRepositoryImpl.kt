@@ -142,9 +142,13 @@ class AuthRepositoryImpl @Inject constructor(
                 }
             }
         } catch (e: AuthRestException) {
-            // Mot de passe refusé : peut-être un compte créé avec Google. Après « Continuer avec Google »,
-            // l'application proposera d'ajouter un mot de passe.
-            if (e.errorCode == AuthErrorCode.InvalidCredentials) signInMethods.get().passwordWantedAfterGoogle = true
+            // Mot de passe refusé : faux, ou compte créé avec Google (aucun mot de passe). Le serveur le dit
+            // pour que l'écran l'annonce clairement ; après « Continuer avec Google », l'application proposera
+            // d'ajouter un mot de passe.
+            if (e.errorCode == AuthErrorCode.InvalidCredentials && signInMethods.get().isGoogleOnlyAccount(email)) {
+                signInMethods.get().passwordWantedAfterGoogle = true
+                throw GoogleOnlyAccountException()
+            }
             throw e
         }
     }
@@ -165,6 +169,10 @@ class AuthRepositoryImpl @Inject constructor(
                 this.password = password
             }
             outcome = SignUpOutcome.of(user)
+        }
+        // Adresse déjà inscrite : avec Google (sans mot de passe) ou par mot de passe, l'écran le dit.
+        if (outcome == SignUpOutcome.ALREADY_REGISTERED && signInMethods.get().isGoogleOnlyAccount(email)) {
+            outcome = SignUpOutcome.REGISTERED_WITH_GOOGLE
         }
         // Adresse déjà inscrite, ou pas encore confirmée (une connexion Google de même adresse remplace alors
         // le compte non confirmé, sans son mot de passe) : proposer un mot de passe après Google.

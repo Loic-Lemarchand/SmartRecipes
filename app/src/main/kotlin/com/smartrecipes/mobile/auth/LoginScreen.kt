@@ -353,5 +353,6 @@ private fun errorMessage(error: LoginError): Int = when (error) {
     LoginError.GOOGLE_FAILED -> R.string.login_google_failed
     LoginError.EMAIL_NOT_CONFIRMED -> R.string.login_email_not_confirmed
     LoginError.ACCOUNT_EXISTS -> R.string.login_account_exists
+    LoginError.GOOGLE_ACCOUNT -> R.string.login_google_account
     LoginError.GENERIC -> R.string.community_error_unknown
 }

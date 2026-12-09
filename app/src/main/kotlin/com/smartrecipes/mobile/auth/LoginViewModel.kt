@@ -43,6 +43,9 @@ enum class LoginError {
     GOOGLE_FAILED,
     EMAIL_NOT_CONFIRMED,
     ACCOUNT_EXISTS,
+
+    /** Adresse d'un compte créé avec Google, sans mot de passe (connexion ou création par e-mail). */
+    GOOGLE_ACCOUNT,
     GENERIC
 }
 
@@ -167,10 +170,10 @@ class LoginViewModel @Inject constructor(
                     isSubmitting = false,
                     // Adresse déjà inscrite (par mot de passe ou avec Google) : un seul compte par adresse,
                     // l'écran renvoie vers la connexion au lieu d'annoncer un e-mail qui ne partira pas.
-                    errorMessageKey = if (outcome == SignUpOutcome.ALREADY_REGISTERED) {
-                        LoginError.ACCOUNT_EXISTS
-                    } else {
-                        errorOf(result.map { }, fallback)
+                    errorMessageKey = when (outcome) {
+                        SignUpOutcome.ALREADY_REGISTERED -> LoginError.ACCOUNT_EXISTS
+                        SignUpOutcome.REGISTERED_WITH_GOOGLE -> LoginError.GOOGLE_ACCOUNT
+                        else -> errorOf(result.map { }, fallback)
                     },
                     confirmationEmail = email.takeIf { outcome == SignUpOutcome.CONFIRMATION_SENT }
                 )
@@ -184,6 +187,7 @@ class LoginViewModel @Inject constructor(
         // Recettes de l'invité pas encore envoyées : connexion refusée, rien n'est perdu.
         result.exceptionOrNull() is GuestDataNotSavedException -> LoginError.GUEST_DATA_UNSAVED
         result.exceptionOrNull() is GuestMergeFailedException -> LoginError.GUEST_MERGE_FAILED
+        result.exceptionOrNull() is GoogleOnlyAccountException -> LoginError.GOOGLE_ACCOUNT
         // Connexion avant d'avoir cliqué le lien de l'e-mail de validation.
         (result.exceptionOrNull() as? AuthRestException)?.errorCode == AuthErrorCode.EmailNotConfirmed ->
             LoginError.EMAIL_NOT_CONFIRMED

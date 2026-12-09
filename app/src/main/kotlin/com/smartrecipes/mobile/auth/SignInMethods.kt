@@ -25,9 +25,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
 import com.smartrecipes.shared.logging.AppLogger
+import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.auth.user.UserInfo
+import io.github.jan.supabase.postgrest.postgrest
 import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
@@ -66,7 +69,24 @@ enum class PasswordError { TOO_SHORT, TOO_LONG, MISMATCH, WEAK, REAUTH, FAILED }
  *   et ajouter ou changer le mot de passe.
  */
 @Singleton
-class SignInMethods @Inject constructor(private val auth: Auth) {
+class SignInMethods @Inject constructor(private val client: SupabaseClient) {
+
+    private val auth: Auth get() = client.auth
+
+    /**
+     * Compte créé avec Google, sans mot de passe, pour cette adresse (`sign_in_hint`, N24) ? Auth refuse le
+     * mot de passe de la même façon qu'il soit faux ou absent : seul le serveur peut le dire. Faux en cas
+     * d'échec (message générique).
+     */
+    suspend fun isGoogleOnlyAccount(email: String): Boolean = try {
+        val data = client.postgrest.rpc("sign_in_hint", buildJsonObject { put("p_email", email.trim()) }).data
+        data.trim().removeSurrounding("\"") == "google"
+    } catch (e: CancellationException) {
+        throw e
+    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+        AppLogger.warn("sign_in_hint_failed type=${e::class.simpleName}")
+        false
+    }
 
     private val _notice = MutableStateFlow<SignInNotice?>(null)
     val notice: StateFlow<SignInNotice?> = _notice.asStateFlow()
@@ -262,6 +282,9 @@ enum class SignUpOutcome {
     /** Adresse déjà inscrite (mot de passe ou Google) : rien n'est envoyé. */
     ALREADY_REGISTERED,
 
+    /** Adresse déjà inscrite par un compte créé avec Google, sans mot de passe. */
+    REGISTERED_WITH_GOOGLE,
+
     /** Confirmation désactivée : session ouverte tout de suite. */
     SIGNED_IN;
 
@@ -274,3 +297,6 @@ enum class SignUpOutcome {
         }
     }
 }
+
+/** Connexion par e-mail refusée : l'adresse appartient à un compte créé avec Google, sans mot de passe. */
+class GoogleOnlyAccountException : IllegalStateException("google_only_account")
