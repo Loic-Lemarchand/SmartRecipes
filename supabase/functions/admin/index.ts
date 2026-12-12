@@ -3,6 +3,8 @@
 // débloquer la connexion, envoyer un e-mail de réinitialisation du mot de passe, supprimer un compte.
 // Verrou : le jeton de l'appelant doit passer public.admin_require() (rôle admin ET aal2) AVANT toute
 // utilisation de la clé service_role. Jamais sur un administrateur ni sur soi-même. Tout est journalisé.
+// Actions « community_* » (community.ts) : publier dans la Communauté une recette relue dans la page
+// « Lots » de la console, et chercher les plats proches pour la ranger dans la bonne famille.
 // CORS : seule l'origine de la console (secret ADMIN_ORIGIN) est acceptée.
 
 import { createClient } from "@supabase/supabase-js";
@@ -10,6 +12,7 @@ import { AppError, errorResponse, jsonResponse, type ErrorCode } from "../_share
 import { logWarn } from "../_shared/log.ts";
 import { supabaseAdmin } from "../_shared/supabase-admin.ts";
 import { handleDelete, storageGatewayFor } from "../delete-account/index.ts";
+import { COMMUNITY_ACTIONS, type CommunityDeps, type FamilyCandidate, handleCommunity } from "./community.ts";
 
 export type AdminRequest =
   | { action: "block"; user_id: string }
@@ -23,14 +26,14 @@ export interface Target {
 }
 
 /** Tout ce qui parle à Supabase, remplaçable dans les tests. */
-export interface AdminDeps {
+export interface AdminDeps extends CommunityDeps {
   /** Id de l'administrateur si le jeton passe admin_require(), sinon AppError. */
   requireAdmin(jwt: string): Promise<string>;
   target(userId: string): Promise<Target | null>;
   setBan(userId: string, blocked: boolean): Promise<void>;
   sendReset(email: string): Promise<void>;
   deleteUser(userId: string): Promise<void>;
-  log(adminId: string, action: string, target: string, details: Record<string, unknown>): Promise<void>;
+  log(adminId: string, action: string, target: string | null, details: Record<string, unknown>): Promise<void>;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,6 +55,10 @@ export function parseRequest(body: unknown): AdminRequest {
 /** Coeur testable : vérifie l'appelant et la cible, agit, journalise. */
 export async function handleAdmin(jwt: string, body: unknown, deps: AdminDeps): Promise<Record<string, unknown>> {
   const adminId = await deps.requireAdmin(jwt);
+  const action = typeof body === "object" && body !== null ? (body as Record<string, unknown>).action : null;
+  if (typeof action === "string" && COMMUNITY_ACTIONS.has(action)) {
+    return await handleCommunity(adminId, body as Record<string, unknown>, deps);
+  }
   const req = parseRequest(body);
   if (req.user_id.toLowerCase() === adminId.toLowerCase()) throw new AppError("FORBIDDEN", { hint: "self" });
   const target = await deps.target(req.user_id);
@@ -130,6 +137,31 @@ function liveDeps(): AdminDeps {
         const { error } = await admin.auth.admin.deleteUser(id);
         if (error) throw error;
       });
+    },
+    async familyCandidates(title, limit) {
+      const { data, error } = await admin.rpc("community_family_candidates", { p_title: title, p_limit: limit });
+      if (error) throw new AppError("AUTH_UNAVAILABLE", { hint: "families" });
+      return ((data ?? []) as FamilyCandidate[]).map((f) => ({ ...f, similarity: Number(f.similarity) }));
+    },
+    async submit(args) {
+      const { data, error } = await admin.rpc("community_submit_version", {
+        p_author: args.author,
+        p_source_recipe_id: args.sourceRecipeId,
+        p_forked_from: null,
+        p_family_id: args.familyId,
+        p_family_title: args.familyTitle,
+        p_content: args.content,
+        p_image_path: null,
+        p_ai_score: args.aiScore,
+        p_ai_reasons: [],
+      });
+      if (error) {
+        if (error.message?.includes("content_incomplete")) throw new AppError("INVALID_INPUT", { hint: "content" });
+        if (error.message?.includes("quota_exceeded")) throw new AppError("PUBLISH_LIMIT");
+        throw error;
+      }
+      const row = (Array.isArray(data) ? data[0] : data) as { variant_id: string; version_id: string; status: string };
+      return row;
     },
     async log(adminId, action, target, details) {
       const { error } = await admin.rpc("admin_log", {

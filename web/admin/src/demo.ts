@@ -57,6 +57,9 @@ export function installDemo(): void {
     user: (id: string) => Promise.resolve(detail(id)),
     setSuspended: ok, resetAiQuota: ok, signOutUser: () => Promise.resolve(1), setHidden: ok,
     setCommunityConfig: ok, aiReportDone: ok, account: ok,
+    communityCandidates: () => Promise.resolve([{ id: "f1", title: "Crêpes", similarity: 0.72, variant_count: 3 }]),
+    communityImport: (b: { content: unknown }) =>
+      Promise.resolve({ variant_id: "v-demo", version_id: "w-demo", status: "VERIFIED", content: b.content }),
     reports: () => Promise.resolve([{ variant_id: "v1", family_title: "Tarte aux pommes", title: "Tarte fine aux pommes",
       author_pseudo: "Mamie", hidden: false, open_reports: 2, reasons: ["COPYRIGHT"], last_note: "Copiée d'un blog",
       last_report_at: new Date().toISOString() }]),

@@ -138,3 +138,39 @@ label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); fo
   .side nav { flex-direction: row; overflow-x: auto; }
   .grid-2 { grid-template-columns: 1fr; }
 }
+
+/* Lots à relire */
+.page.wide { max-width: 1500px; }
+select { font: 13px var(--sans); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+  padding: 7px 10px; width: 100%; }
+select:focus { outline: 2px solid var(--info); outline-offset: 1px; }
+label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--fg); font-size: 13px; }
+label.check input[type="checkbox"], label.check input[type="radio"] { width: auto; }
+input.inline { width: auto; flex: 1; min-width: 200px; }
+.row.spread { justify-content: space-between; }
+.seg.wrap { flex-wrap: wrap; }
+.help { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.lots { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+.lot-side { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 90px); }
+.lot-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); }
+.lot-list button { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; background: transparent;
+  border: 0; border-bottom: 1px solid var(--line); color: var(--fg); padding: 8px 10px; cursor: pointer; font: 13px var(--sans); }
+.lot-list button:hover { background: var(--panel-2); }
+.lot-list button.on { background: var(--panel-2); box-shadow: inset 2px 0 0 var(--accent); }
+.lot-meta { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+.lot-editor { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.lot-source { display: grid; grid-template-columns: 220px 1fr; gap: 14px; }
+.lot-source img { width: 100%; border-radius: 6px; aspect-ratio: 4 / 3; object-fit: cover; }
+.lot-noimg { aspect-ratio: 4 / 3; border: 1px dashed var(--line); border-radius: 6px; display: grid; place-items: center; }
+.lot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.notes { margin: 0; padding-left: 18px; color: var(--warn); }
+.problems { margin: 0; padding-left: 18px; }
+.ok-text { color: var(--ok); margin: 0; }
+.lot-actions { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 -10px 18px var(--bg); }
+@media (max-width: 900px) {
+  .lots { grid-template-columns: 1fr; }
+  .lot-side { position: static; max-height: none; }
+  .lot-list { max-height: 320px; }
+  .lot-source { grid-template-columns: 1fr; }
+}

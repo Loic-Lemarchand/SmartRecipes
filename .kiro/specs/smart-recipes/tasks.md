@@ -667,6 +667,24 @@
 - [ ] P10. **[propriétaire]** Licence ODbL du fichier des prix : à décider avec la publication du dépôt (`prix-estimes.md` §8).
 - [x] P11. (2026-12-08 : copie ponctuelle faite ; une collection qui suit l'étiquette reste possible si le propriétaire la veut) **[propriétaire]** S32 (collection depuis une étiquette) : copie ponctuelle ou collection qui suit l'étiquette ? La conception peut être préparée seul, sans trancher.
 - [ ] P12. **[propriétaire]** Recettes de L'Académie du Goût (extraction sous contrat, programme hors du dépôt : `C:\Users\loic4\Desktop\academie-du-gout`) : leur intégration à Mijote n'est pas décidée. Ne pas toucher au programme d'extraction ni à son rythme.
+  2026-12-12 : décision de remplir la Communauté avec ces recettes, reformulées par Claude dans le chat (sans
+  API d'IA). Analyse de l'échantillon : `C:\Users\loic4\Desktop\academie-du-gout-reformulees\ANALYSE.md`
+  (21 % des recettes extraites ont des étapes tronquées par l'extraction ; intertitres d'ingrédients perdus).
+  Consigne du propriétaire (2026-12-12, soir) : ne garder que les recettes intactes (le scraping est corrigé
+  ailleurs), trier les plus courantes et essentielles, les reformuler un peu plus classiquement en gardant leur
+  esprit, détailler les étapes ; une centaine ce soir ; relecture, retouche et publication depuis la console.
+  Fait le 2026-12-12 : **lot-01 = 102 recettes** dans `academie-du-gout-reformulees\lot-01` (brouillons dans
+  `brouillons/01.txt` à `12.txt`, construits et vérifiés par `tools/communaute-lot/construire.ts`, voir son README).
+  Choix par défaut appliqués faute de réponse : français seulement ; aucune photo publiée (celle de la source est
+  copiée pour comparer) ; `source_name` « L'Académie du Goût », lien vers la page, « D'après une recette de X »
+  quand l'auteur est un chef ; auteur = l'administrateur qui publie (pas de quota, publication VERIFIED).
+  Écartées à la lecture car tronquées : galettes de sarrasin, ratatouille, gratin de légumes d'été, lapin aux
+  pommes, escalope milanaise, risotto aux Saint-Jacques, soufflé au fromage, brioche Hokkaido, haricots noirs ;
+  écartées car trop techniques : tomates mozzarella (siphon), crêpe soufflée, pain perdu Grolet, crème Chiboust.
+  Console : page « Lots à relire » (`web/admin/src/pages/Lots.tsx`, Chrome ou Edge : ouvre le dossier du lot,
+  retouche écrite dans le fichier, « Publier » par la fonction `admin`, actions `community_candidates` et
+  `community_import` dans `supabase/functions/admin/community.ts`). Reste : **déployer la fonction `admin`** et
+  pousser la console (accord du propriétaire), puis relire et publier le lot.
 - [ ] P13. **[propriétaire]** Recherche web automatique `--web` (Gemini) : vérifier les conditions de « Grounding with Google Search » (conservation des résultats) avant tout usage ; le propriétaire préfère pour l'instant passer par un chat (P3).
 
 ## Bloc 24 — Sites web : site public, espace connecté, console d'administration (demandé le 2026-12-08)

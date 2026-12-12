@@ -25,6 +25,8 @@ function fakeDeps(opts: { isAdmin?: boolean } = {}) {
     sendReset: (email) => { calls.push(`reset:${email}`); return Promise.resolve(); },
     deleteUser: (id) => { calls.push(`delete:${id}`); return Promise.resolve(); },
     log: (_a, action, target) => { calls.push(`log:${action}:${target}`); return Promise.resolve(); },
+    familyCandidates: () => Promise.resolve([]),
+    submit: () => { calls.push("submit"); return Promise.resolve({ variant_id: "v", version_id: "w", status: "VERIFIED" }); },
   };
   return { deps, calls };
 }

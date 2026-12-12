@@ -1,5 +1,6 @@
 // Appels de la console : fonctions SQL admin_* (verrou admin_require côté base) et Edge Function « admin ».
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PublicContent } from "@shared/lot.ts";
 import { makeClient, supabaseMissing } from "@shared/supabase.ts";
 
 /** Absent seulement dans l'aperçu local sans .env.local (mode démo, voir demo.ts). */
@@ -85,6 +86,24 @@ export interface AuditRow {
   target_email: string | null; details: Record<string, unknown>;
 }
 
+export interface FamilyCandidate { id: string; title: string; similarity: number; variant_count: number }
+export interface ImportResult { variant_id: string; version_id: string; status: string; content: PublicContent }
+
+/** Appel de l'Edge Function « admin » ; l'erreur garde le code renvoyé (hint, sinon error). */
+async function invokeAdmin<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke("admin", { body });
+  if (error) {
+    let code = "error";
+    try {
+      const ctx = (error as { context?: Response }).context;
+      const json = ctx ? await ctx.json() : null;
+      code = json?.hint ?? json?.error ?? code;
+    } catch { /* corps illisible */ }
+    throw new ApiError(code);
+  }
+  return data as T;
+}
+
 export type UserFilter = "all" | "accounts" | "guests" | "suspended" | "admins";
 
 export const api = {
@@ -111,17 +130,16 @@ export const api = {
   /** Actions sur auth.users, par l'Edge Function « admin ». */
   async account(body: { action: "block" | "unblock" | "reset_password"; user_id: string } |
     { action: "delete"; user_id: string; confirm_email: string }): Promise<void> {
-    const { error } = await supabase.functions.invoke("admin", { body });
-    if (error) {
-      let code = "error";
-      try {
-        const ctx = (error as { context?: Response }).context;
-        const json = ctx ? await ctx.json() : null;
-        code = json?.hint ?? json?.error ?? code;
-      } catch { /* corps illisible */ }
-      throw new ApiError(code);
-    }
+    await invokeAdmin(body);
   },
+
+  /** Plats existants au titre proche (pour ranger une recette dans la bonne famille). */
+  async communityCandidates(title: string): Promise<FamilyCandidate[]> {
+    return (await invokeAdmin<{ candidates: FamilyCandidate[] }>({ action: "community_candidates", title })).candidates;
+  },
+  /** Publie une recette relue d'un lot (auteur : l'administrateur connecté). */
+  communityImport: (body: { source_key: string; family_id: string | null; family_title: string | null;
+    ai_score: number; content: PublicContent }) => invokeAdmin<ImportResult>({ action: "community_import", ...body }),
 };
 
 /** Message lisible pour une erreur d'appel. */
@@ -137,6 +155,12 @@ export function errorText(e: unknown): string {
     SITE_URL: "Le secret SITE_URL n'est pas réglé pour la fonction « admin ».",
     not_found: "Introuvable.",
     invalid_value: "Valeur refusée : le format doit rester le même.",
+    PUBLISH_LIMIT: "Limite de publication atteinte.",
+    content: "Contenu refusé par le serveur (incomplet ou hors bornes).",
+    quantity_max: "Une quantité maximale est plus petite que la quantité.",
+    unit_without_quantity: "Une unité sans quantité.",
+    families: "Recherche des plats proches indisponible.",
+    INVALID_INPUT: "Requête refusée par le serveur.",
   };
   return known[code] ?? `Erreur : ${code}`;
 }
