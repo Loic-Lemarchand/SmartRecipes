@@ -1,7 +1,8 @@
 // Texte éditable des lots (console) : la relecture d'un texte écrit doit redonner le même contenu.
 import { deepStrictEqual, strictEqual as assertEquals } from "node:assert";
 import {
-  checkContent, ingredientsFromText, ingredientsToText, type PublicContent, sourceKey, stepsFromText, stepsToText,
+  checkContent, ingredientsFromText, ingredientsToText, pickFamily, type PublicContent, sourceKey, stepsFromText,
+  stepsToText,
 } from "./lot.ts";
 
 const content = (over: Partial<PublicContent> = {}): PublicContent => ({
@@ -55,4 +56,14 @@ Deno.test("vérification : contenu correct, puis problèmes repérés", () => {
 
 Deno.test("clé de la source : site sans accents puis identifiant", () => {
   assertEquals(sourceKey({ source: { id: "10061_2" } as never, content: content() }), "l-academie-du-gout:10061_2");
+});
+
+Deno.test("plat d'une publication en lot : même titre, puis très proche, sinon nouveau plat", () => {
+  const list = [
+    { id: "a", title: "Crêpes au sucre", similarity: 0.7 },
+    { id: "b", title: "CREPES", similarity: 0.6 },
+  ];
+  deepStrictEqual(pickFamily("Crêpes", list), { id: "b", title: "CREPES" });
+  deepStrictEqual(pickFamily("Crêpe fine", [{ id: "c", title: "Crêpes", similarity: 0.85 }]), { id: "c", title: "Crêpes" });
+  deepStrictEqual(pickFamily(" Gaufres ", list), { id: null, title: "Gaufres" });
 });

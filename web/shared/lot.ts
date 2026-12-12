@@ -63,6 +63,33 @@ export interface LotFile {
   /** A_RELIRE (écrit par l'outil), MODIFIEE (retouchée dans la console), PUBLIEE, ECARTEE. */
   status: LotStatus;
   published: { variant_id: string; version_id: string; status: string; at: string } | null;
+  /** Plat choisi dans la console (id null : nouveau plat de ce nom) ; absent : choisi à la publication. */
+  family?: LotFamily | null;
+}
+
+export interface LotFamily {
+  id: string | null;
+  title: string;
+}
+
+/** Titre comparable (même règle que supabase/functions/community-publish/review.ts normalizeTitle). */
+export function normalizeTitle(text: string): string {
+  return text.toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/ß/g, "ss")
+    .normalize("NFD").replace(/\p{M}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+/** Même seuil que la publication depuis l'application (community-publish SAME_FAMILY_SIMILARITY). */
+export const SAME_FAMILY_SIMILARITY = 0.8;
+
+/**
+ * Plat d'une recette publiée en lot sans choix explicite : un plat existant de même titre ou très
+ * proche, sinon un nouveau plat du titre de la recette.
+ */
+export function pickFamily(title: string, candidates: { id: string; title: string; similarity: number }[]): LotFamily {
+  const wanted = normalizeTitle(title);
+  const same = candidates.find((c) => normalizeTitle(c.title) === wanted) ??
+    candidates.find((c) => c.similarity >= SAME_FAMILY_SIMILARITY);
+  return same ? { id: same.id, title: same.title } : { id: null, title: title.trim() };
 }
 
 export const LOT_LIMITS = {

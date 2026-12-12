@@ -684,7 +684,12 @@
   Console : page « Lots à relire » (`web/admin/src/pages/Lots.tsx`, Chrome ou Edge : ouvre le dossier du lot,
   retouche écrite dans le fichier, « Publier » par la fonction `admin`, actions `community_candidates` et
   `community_import` dans `supabase/functions/admin/community.ts`). Fonction `admin` v3 déployée et console
-  poussée le 2026-12-12 (accord du propriétaire). Reste : relire et publier le lot depuis la console.
+  poussée le 2026-12-12 (accord du propriétaire). 2026-12-13 (demande du propriétaire) : plus de fenêtre de
+  confirmation, sélection multiple (Maj+clic) et actions groupées (publier, écarter, remettre à relire),
+  raccourcis clavier (touche « ? »), plat « automatique » (même nom ou très proche, sinon nouveau plat) retenu
+  dans le fichier. Photos : lot publié sans photo ; le propriétaire voudrait des photos non libres, refusé
+  (droit d'auteur) ; pistes : photos libres CC BY/BY-SA créditées, autorisation écrite de L'Académie du Goût
+  pour ses photos, images IA. Reste : relire et publier le lot depuis la console.
 - [ ] P13. **[propriétaire]** Recherche web automatique `--web` (Gemini) : vérifier les conditions de « Grounding with Google Search » (conservation des résultats) avant tout usage ; le propriétaire préfère pour l'instant passer par un chat (P3).
 
 ## Bloc 24 — Sites web : site public, espace connecté, console d'administration (demandé le 2026-12-08)
