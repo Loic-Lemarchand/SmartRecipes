@@ -683,8 +683,8 @@
   écartées car trop techniques : tomates mozzarella (siphon), crêpe soufflée, pain perdu Grolet, crème Chiboust.
   Console : page « Lots à relire » (`web/admin/src/pages/Lots.tsx`, Chrome ou Edge : ouvre le dossier du lot,
   retouche écrite dans le fichier, « Publier » par la fonction `admin`, actions `community_candidates` et
-  `community_import` dans `supabase/functions/admin/community.ts`). Reste : **déployer la fonction `admin`** et
-  pousser la console (accord du propriétaire), puis relire et publier le lot.
+  `community_import` dans `supabase/functions/admin/community.ts`). Fonction `admin` v3 déployée et console
+  poussée le 2026-12-12 (accord du propriétaire). Reste : relire et publier le lot depuis la console.
 - [ ] P13. **[propriétaire]** Recherche web automatique `--web` (Gemini) : vérifier les conditions de « Grounding with Google Search » (conservation des résultats) avant tout usage ; le propriétaire préfère pour l'instant passer par un chat (P3).
 
 ## Bloc 24 — Sites web : site public, espace connecté, console d'administration (demandé le 2026-12-08)
