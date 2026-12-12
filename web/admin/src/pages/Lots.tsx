@@ -516,7 +516,9 @@ function LotEditor({ dir, entry, actions, onSave, onNext, onDone }: {
     (async () => {
       try {
         const images = await dir.getDirectoryHandle("images");
-        const blob = await (await images.getFileHandle(file.source.image ?? `${file.source.id}.jpg`)).getFile();
+        // L'outil écrit « images/<id>.jpg » (chemin depuis le dossier du lot) : on cherche dans images/.
+        const name = (file.source.image ?? `${file.source.id}.jpg`).replace(/^images\//, "");
+        const blob = await (await images.getFileHandle(name)).getFile();
         url = URL.createObjectURL(blob);
         if (alive) setImage(url);
       } catch { /* pas de photo */ }
