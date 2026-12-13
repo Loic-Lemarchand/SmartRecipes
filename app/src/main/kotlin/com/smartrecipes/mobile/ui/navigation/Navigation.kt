@@ -1,12 +1,32 @@
 package com.smartrecipes.mobile.ui.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
@@ -21,19 +41,20 @@ import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,6 +104,9 @@ import com.smartrecipes.shared.config.FeatureFlags
 
 /** Routes de l'application téléphone (design §13.1). */
 private val TAB_LABEL_MIN = 8.sp
+private const val NAV_ENTER_MS = 260
+private const val NAV_EXIT_MS = 180
+private const val NAV_SCALE = 0.96f
 
 object Routes {
     const val LOGIN = "login"
@@ -230,9 +254,15 @@ fun SmartRecipesNavHost(
         }
     ) { innerPadding ->
         Box(Modifier.fillMaxSize()) {
+            // Transitions (refonte 2026-12-13) : fondu court avec un très léger zoom, au lieu du fondu
+            // seul par défaut ; le retour fait l'inverse.
             NavHost(
                 navController = navController,
                 startDestination = Routes.LIBRARY,
+                enterTransition = { fadeIn(tween(NAV_ENTER_MS)) + scaleIn(tween(NAV_ENTER_MS), initialScale = NAV_SCALE) },
+                exitTransition = { fadeOut(tween(NAV_EXIT_MS)) },
+                popEnterTransition = { fadeIn(tween(NAV_ENTER_MS)) },
+                popExitTransition = { fadeOut(tween(NAV_EXIT_MS)) + scaleOut(tween(NAV_EXIT_MS), targetScale = NAV_SCALE) },
                 modifier = Modifier
                     .padding(innerPadding)
                     .consumeWindowInsets(innerPadding)
@@ -488,34 +518,97 @@ fun SmartRecipesNavHost(
     }
 }
 
+/**
+ * Barre d'onglets flottante (refonte 2026-12-13) : une pilule détachée des bords, ombrée, où
+ * l'onglet choisi est marqué par une pastille basilic qui s'élargit en douceur derrière son icône.
+ */
 @Composable
 private fun BottomBar(currentRoute: String?, onSelect: (Tab) -> Unit) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
-        Tab.visible.forEach { tab ->
-            val selected = tab.route == currentRoute
-            NavigationBarItem(
-                selected = selected,
-                onClick = { if (!selected) onSelect(tab) },
-                icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
-                label = {
-                    // Une seule ligne : « Communauté » rétrécit un peu plutôt que de passer à la ligne.
-                    val style = MaterialTheme.typography.labelSmall
-                    BasicText(
-                        stringResource(tab.label),
-                        style = style.copy(color = LocalContentColor.current),
-                        maxLines = 1,
-                        softWrap = false,
-                        autoSize = TextAutoSize.StepBased(minFontSize = TAB_LABEL_MIN, maxFontSize = style.fontSize)
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp),
+        shape = RoundedCornerShape(30.dp),
+        color = colors.surfaceContainerLowest,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        shadowElevation = 10.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup()
+                .padding(horizontal = 6.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Tab.visible.forEach { tab ->
+                val selected = tab.route == currentRoute
+                TabItem(
+                    tab = tab,
+                    selected = selected,
+                    onClick = { if (!selected) onSelect(tab) },
+                    modifier = Modifier.weight(1f)
                 )
-            )
+            }
         }
     }
 }
+
+@Composable
+private fun TabItem(tab: Tab, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val indicatorWidth by animateDpAsState(
+        targetValue = if (selected) TAB_INDICATOR_WIDTH else TAB_INDICATOR_REST,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "tabIndicator"
+    )
+    val indicatorColor by animateColorAsState(
+        if (selected) colors.primary else colors.primary.copy(alpha = 0f),
+        label = "tabIndicatorColor"
+    )
+    val iconColor by animateColorAsState(
+        if (selected) colors.onPrimary else colors.onSurfaceVariant,
+        label = "tabIconColor"
+    )
+    val labelColor by animateColorAsState(
+        if (selected) colors.onSurface else colors.onSurfaceVariant,
+        label = "tabLabelColor"
+    )
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+            .padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = indicatorWidth, height = 32.dp)
+                .clip(CircleShape)
+                .background(indicatorColor),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                if (selected) tab.selectedIcon else tab.icon,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        // Une seule ligne : « Communauté » rétrécit un peu plutôt que de passer à la ligne.
+        val base = MaterialTheme.typography.labelSmall
+        val style = if (selected) base.copy(fontWeight = FontWeight.Bold) else base
+        BasicText(
+            stringResource(tab.label),
+            style = style.copy(color = labelColor),
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = TAB_LABEL_MIN, maxFontSize = style.fontSize)
+        )
+    }
+}
+
+private val TAB_INDICATOR_WIDTH = 56.dp
+private val TAB_INDICATOR_REST = 32.dp
