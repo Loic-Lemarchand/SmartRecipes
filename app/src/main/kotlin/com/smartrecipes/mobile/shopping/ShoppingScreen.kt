@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -69,6 +71,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -343,22 +347,42 @@ private fun Header(
     onPlanning: () -> Unit,
     onAddRecipes: () -> Unit
 ) {
-    Row(
+    // En-tête en deux lignes (refonte 2026-12-13), comme l'accueil : le compte et les actions en haut,
+    // le titre en grand dessous (les quatre boutons ne serrent plus le titre).
+    Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 when (toBuy) {
                     0 -> stringResource(R.string.shopping_nothing_to_buy)
                     else -> pluralStringResource(R.plurals.shopping_to_buy, toBuy, toBuy)
                 },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f)
             )
-            Text(stringResource(R.string.shopping_title), style = MaterialTheme.typography.headlineLarge)
+            HeaderActions(toBuy, tidying, onTidy, onAisles, onPlanning, onAddRecipes)
         }
+        Text(
+            stringResource(R.string.shopping_title),
+            style = MaterialTheme.typography.displaySmall,
+            modifier = Modifier.semantics { heading() }
+        )
+    }
+}
+
+@Composable
+private fun HeaderActions(
+    toBuy: Int,
+    tidying: Boolean,
+    onTidy: () -> Unit,
+    onAisles: () -> Unit,
+    onPlanning: () -> Unit,
+    onAddRecipes: () -> Unit
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (toBuy >= 2) {
             CircleIconButton(
                 Icons.Rounded.AutoAwesome,
@@ -411,14 +435,17 @@ private fun AddItemField(onAdd: (String) -> Unit) {
             imeAction = ImeAction.Done
         ),
         keyboardActions = KeyboardActions(onDone = { submit() }),
-        shape = RoundedCornerShape(16.dp),
+        shape = CircleShape,
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent
         ),
-        modifier = Modifier.fillMaxWidth().testTag(ShoppingTestTags.ADD_FIELD)
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            .testTag(ShoppingTestTags.ADD_FIELD)
     )
 }
 

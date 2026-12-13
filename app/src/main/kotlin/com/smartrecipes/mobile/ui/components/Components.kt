@@ -46,6 +46,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -120,12 +122,18 @@ fun ScreenHeader(
             )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            // Grand en-tête d'onglet (refonte 2026-12-13) : sur-titre basilic, titre en grand, comme l'accueil.
             subtitle?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    it,
+                    style = if (large) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodySmall,
+                    color = if (large) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Text(
                 title,
-                style = if (large) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineSmall
+                style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() }
             )
         }
         actions()
