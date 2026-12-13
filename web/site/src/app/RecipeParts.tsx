@@ -362,9 +362,11 @@ export function aiError(code: string, t: T["t"]): string {
 // ---------------------------------------------------------------------------------------------
 // Signaler un résultat de l'IA
 
-export function ReportAiButton({ kind, recipe, onDone }: {
-  kind: "ILLUSTRATION" | "RECIPE";
+export function ReportAiButton({ kind, recipe, excerpt: given, onDone }: {
+  kind: "ILLUSTRATION" | "RECIPE" | "ANSWER";
   recipe: Recipe;
+  /** Texte signalé (réponse de l'assistant) ; sinon le titre ou la recette. */
+  excerpt?: string;
   onDone: (message: string) => void;
 }) {
   const { t } = useText();
@@ -373,9 +375,9 @@ export function ReportAiButton({ kind, recipe, onDone }: {
   const [reason, setReason] = useState<AiReportReason>("WRONG");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const excerpt = kind === "ILLUSTRATION"
+  const excerpt = given ?? (kind === "ILLUSTRATION"
     ? recipe.title
-    : [recipe.title, ...recipe.ingredients.map((i) => i.name), ...recipe.steps.map((s) => s.text)].join("\n");
+    : [recipe.title, ...recipe.ingredients.map((i) => i.name), ...recipe.steps.map((s) => s.text)].join("\n"));
   const send = async () => {
     setBusy(true);
     try {

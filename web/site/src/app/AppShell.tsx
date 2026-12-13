@@ -6,6 +6,7 @@ import { AuthApiError } from "@supabase/supabase-js";
 import { siteClient, SessionProvider, useSessionState } from "./session.tsx";
 import { useText } from "./text.ts";
 import { SharedProvider, Loading } from "./ui.tsx";
+import { KitchenProvider } from "./kitchen.tsx";
 import { RecipeEdit, RecipeImport } from "./RecipeEdit.tsx";
 import { RecipeList } from "./Library.tsx";
 import { RecipeView } from "./Recipes.tsx";
@@ -35,23 +36,25 @@ function Gate() {
   return (
     <SharedProvider>
       <AppTabs />
-      <section className="wrap app-page">
-        <Routes>
-          <Route index element={<Navigate to="recipes" replace />} />
-          <Route path="recipes" element={<RecipeList />} />
-          <Route path="recipes/new" element={<RecipeEdit />} />
-          <Route path="recipes/import" element={<RecipeImport />} />
-          <Route path="recipes/:id" element={<RecipeView />} />
-          <Route path="recipes/:id/edit" element={<RecipeEdit />} />
-          <Route path="collections" element={<CollectionList />} />
-          <Route path="collections/:id" element={<CollectionView />} />
-          <Route path="list" element={<Shopping />} />
-          <Route path="plan" element={<Planning />} />
-          <Route path="family" element={<Family />} />
-          <Route path="account" element={<Account />} />
-          <Route path="*" element={<Navigate to="recipes" replace />} />
-        </Routes>
-      </section>
+      <KitchenProvider>
+        <section className="wrap app-page">
+          <Routes>
+            <Route index element={<Navigate to="recipes" replace />} />
+            <Route path="recipes" element={<RecipeList />} />
+            <Route path="recipes/new" element={<RecipeEdit />} />
+            <Route path="recipes/import" element={<RecipeImport />} />
+            <Route path="recipes/:id" element={<RecipeView />} />
+            <Route path="recipes/:id/edit" element={<RecipeEdit />} />
+            <Route path="collections" element={<CollectionList />} />
+            <Route path="collections/:id" element={<CollectionView />} />
+            <Route path="list" element={<Shopping />} />
+            <Route path="plan" element={<Planning />} />
+            <Route path="family" element={<Family />} />
+            <Route path="account" element={<Account />} />
+            <Route path="*" element={<Navigate to="recipes" replace />} />
+          </Routes>
+        </section>
+      </KitchenProvider>
     </SharedProvider>
   );
 }

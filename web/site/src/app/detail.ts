@@ -26,6 +26,11 @@ export async function getRecipeState(db: SupabaseClient, recipeId: string): Prom
   ) as RecipeState | null;
 }
 
+/** Colonnes de user_recipe_state écrites par le site. */
+export type StateColumn =
+  | "is_favorite" | "personal_rating" | "personal_notes" | "last_cooked_at"
+  | "cooking_active" | "cooking_step" | "cooking_servings";
+
 /**
  * Crée la ligne si besoin et n'écrit que les colonnes données (ENSURE_THEN_PATCH de l'application) :
  * l'upsert de PostgREST ne met à jour que les colonnes envoyées.
@@ -34,7 +39,7 @@ export async function patchRecipeState(
   db: SupabaseClient,
   owner: string,
   recipeId: string,
-  columns: Partial<Pick<RecipeState, "is_favorite" | "personal_rating" | "personal_notes">>,
+  columns: Partial<Pick<RecipeState, StateColumn>>,
 ): Promise<void> {
   const id = await userRecipeStateId(owner, recipeId);
   check(await db.from("user_recipe_state").upsert({ id, owner_id: owner, recipe_id: recipeId, ...columns, updated_at: now() }));
@@ -220,7 +225,7 @@ export type AiReportReason = "OFFENSIVE" | "DANGEROUS" | "WRONG" | "OTHER";
 /** Signale un résultat de l'IA (illustration, recette mise en forme). */
 export async function reportAi(
   db: SupabaseClient,
-  kind: "ILLUSTRATION" | "RECIPE",
+  kind: "ILLUSTRATION" | "RECIPE" | "ANSWER",
   reason: AiReportReason,
   recipeId: string,
   excerpt: string,
@@ -293,4 +298,34 @@ export function reviewNotes(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((r) => (typeof r === "string" ? r : typeof r?.message === "string" ? r.message : null))
     .filter((m): m is string => !!m && m.trim() !== "");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Mode cuisine (W8) : progression, « Terminer », assistant
+
+/** Recette réalisée (MarkCooked) : un cook_event (compteur tenu par le serveur) et last_cooked_at. */
+export async function markCooked(db: SupabaseClient, owner: string, recipeId: string): Promise<void> {
+  const at = now();
+  // `device` n'accepte que PHONE ou WEAR : le site compte comme le téléphone.
+  check(await db.from("cook_events").insert({
+    id: crypto.randomUUID(), owner_id: owner, recipe_id: recipeId, cooked_at: at, device: "PHONE", updated_at: at,
+  }));
+  await patchRecipeState(db, owner, recipeId, {
+    last_cooked_at: at, cooking_active: false, cooking_step: null, cooking_servings: null,
+  });
+}
+
+/** Question libre sur la recette ou l'étape en cours (recipe-ai « ask »), réponse courte. */
+export async function askAssistant(
+  db: SupabaseClient,
+  recipe: Recipe,
+  question: string,
+  stepIndex: number,
+  locale: string,
+): Promise<string> {
+  const result = await callFunction<{ answer?: string }>(db, "recipe-ai", {
+    action: "ask", recipe: aiRecipe(recipe), question: question.trim(), step_index: stepIndex, locale,
+  });
+  if (!result?.answer) throw new FunctionError("AI_INVALID_RESPONSE");
+  return result.answer;
 }

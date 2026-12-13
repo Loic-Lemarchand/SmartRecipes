@@ -3,7 +3,7 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()
   Strict-Transport-Security: max-age=31536000
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://api.openverse.org https://upload.wikimedia.org; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.openverse.org https://www.wikidata.org https://commons.wikimedia.org https://upload.wikimedia.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
 
