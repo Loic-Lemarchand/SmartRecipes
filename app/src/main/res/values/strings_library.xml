@@ -86,4 +86,9 @@
         <item quantity="one">%d recipe hidden for your household</item>
         <item quantity="other">%d recipes hidden for your household</item>
     </plurals>
+    <!-- UI refresh (2026-12-13): library welcome header. -->
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="library_headline">What’s cooking today?</string>
 </resources>

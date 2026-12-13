@@ -95,4 +95,9 @@
         <item quantity="many">%d recettes masquées pour votre foyer</item>
         <item quantity="other">%d recettes masquées pour votre foyer</item>
     </plurals>
+    <!-- Refonte de l’interface (2026-12-13) : en-tête d’accueil de la bibliothèque. -->
+    <string name="greeting_morning">Bonjour</string>
+    <string name="greeting_afternoon">Bon après-midi</string>
+    <string name="greeting_evening">Bonsoir</string>
+    <string name="library_headline">Qu’est-ce qu’on mijote ?</string>
 </resources>
