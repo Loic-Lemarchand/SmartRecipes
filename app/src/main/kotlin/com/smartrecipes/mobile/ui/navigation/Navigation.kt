@@ -259,10 +259,14 @@ fun SmartRecipesNavHost(
             NavHost(
                 navController = navController,
                 startDestination = Routes.LIBRARY,
-                enterTransition = { fadeIn(tween(NAV_ENTER_MS)) + scaleIn(tween(NAV_ENTER_MS), initialScale = NAV_SCALE) },
+                enterTransition = {
+                    fadeIn(tween(NAV_ENTER_MS)) + scaleIn(tween(NAV_ENTER_MS), initialScale = NAV_SCALE)
+                },
                 exitTransition = { fadeOut(tween(NAV_EXIT_MS)) },
                 popEnterTransition = { fadeIn(tween(NAV_ENTER_MS)) },
-                popExitTransition = { fadeOut(tween(NAV_EXIT_MS)) + scaleOut(tween(NAV_EXIT_MS), targetScale = NAV_SCALE) },
+                popExitTransition = {
+                    fadeOut(tween(NAV_EXIT_MS)) + scaleOut(tween(NAV_EXIT_MS), targetScale = NAV_SCALE)
+                },
                 modifier = Modifier
                     .padding(innerPadding)
                     .consumeWindowInsets(innerPadding)

@@ -4,15 +4,18 @@ import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -29,8 +33,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
@@ -95,6 +102,7 @@ import com.smartrecipes.mobile.ui.components.RecipeThumb
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SecondaryButton
 import com.smartrecipes.mobile.ui.components.SectionLabel
+import com.smartrecipes.mobile.ui.components.TopScrim
 import com.smartrecipes.mobile.ui.components.formatDuration
 import com.smartrecipes.shared.config.FeatureFlags
 import com.smartrecipes.shared.domain.model.Difficulty
@@ -241,7 +249,7 @@ fun RecipeDetailScreen(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
+            Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 12.dp) {
                 CookingActions(
                     recipe = r,
                     liveStep = kitchen.session?.takeIf { it.recipeId == r.id.toString() }?.stepIndex,
@@ -260,7 +268,8 @@ fun RecipeDetailScreen(
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                 item {
                     val hasPhoto = r.imagePath != null || r.thumbPath != null
-                    Box(Modifier.fillMaxWidth().height(280.dp)) {
+                    // Photo plus haute (refonte 2026-12-13), assombrie en haut pour les boutons posés dessus.
+                    Box(Modifier.fillMaxWidth().height(HERO_HEIGHT)) {
                         RecipeThumb(
                             seed = r.id.toString(),
                             modifier = Modifier.fillMaxSize(),
@@ -268,6 +277,7 @@ fun RecipeDetailScreen(
                             cornerRadius = 0.dp,
                             imagePath = r.imagePath ?: r.thumbPath
                         )
+                        if (hasPhoto) TopScrim()
                         if (photoBusy) {
                             PhotoBusyOverlay(ai = illustrating)
                         } else if (!hasPhoto) {
@@ -340,7 +350,8 @@ fun RecipeDetailScreen(
                             number = index + 1,
                             text = step.text,
                             timerSeconds = seconds,
-                            onStartTimer = { requestTimer(index, it) }
+                            onStartTimer = { requestTimer(index, it) },
+                            last = index == r.steps.lastIndex
                         )
                     }
                 }
@@ -434,7 +445,7 @@ fun RecipeDetailScreen(
                 contentDescription = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
                 onClick = viewModel::toggleFavorite,
                 bordered = false,
-                contentColor = if (favorite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                contentColor = if (favorite) MaterialTheme.colorScheme.error else null,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
@@ -599,20 +610,29 @@ private fun Summary(r: Recipe, modifier: Modifier = Modifier, onTag: (String) ->
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Text(r.title, style = MaterialTheme.typography.headlineMedium)
+            Text(r.title, style = MaterialTheme.typography.headlineLarge)
             TagsRow(r, modifier = Modifier.padding(top = 4.dp), onTag = onTag)
         }
         val tiles = listOfNotNull(
-            r.prepTimeMin?.let { stringResource(R.string.time_prep) to formatDuration(it) },
-            r.cookTimeMin?.let { stringResource(R.string.time_cook) to formatDuration(it) },
+            r.prepTimeMin?.let {
+                Triple(Icons.Outlined.Schedule, stringResource(R.string.time_prep), formatDuration(it))
+            },
+            r.cookTimeMin?.let {
+                Triple(Icons.Outlined.Whatshot, stringResource(R.string.time_cook), formatDuration(it))
+            },
             r.totalTimeMin
                 ?.takeIf { r.prepTimeMin == null && r.cookTimeMin == null }
-                ?.let { stringResource(R.string.time_total) to formatDuration(it) },
-            r.difficulty?.let { stringResource(R.string.difficulty) to stringResource(difficultyLabel(it)) }
+                ?.let { Triple(Icons.Outlined.Timer, stringResource(R.string.time_total), formatDuration(it)) },
+            r.difficulty?.let {
+                val level = stringResource(difficultyLabel(it))
+                Triple(Icons.Outlined.BarChart, stringResource(R.string.difficulty), level)
+            }
         )
         if (tiles.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                tiles.forEach { (label, value) -> MetaTile(label, value, modifier = Modifier.weight(1f)) }
+                tiles.forEach { (icon, label, value) ->
+                    MetaTile(label, value, modifier = Modifier.weight(1f), icon = icon)
+                }
             }
         }
         r.description?.takeIf { it.isNotBlank() }?.let {
@@ -638,7 +658,7 @@ private fun TabsAndServings(
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
+                .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .padding(4.dp)
         ) {
@@ -653,8 +673,8 @@ private fun TabsAndServings(
         if (servings > 0) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp)),
+                    .clip(CircleShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = { onServings(servings - 1) }, modifier = Modifier.size(40.dp)) {
@@ -681,20 +701,28 @@ private fun TabsAndServings(
     }
 }
 
+/** Onglet du sélecteur Ingrédients / Étapes : pilule basilic quand il est choisi, couleurs animées. */
 @Composable
 private fun Segment(label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val container by animateColorAsState(
+        if (selected) colors.primary else colors.surfaceContainer,
+        label = "segmentContainer"
+    )
+    val content by animateColorAsState(
+        if (selected) colors.onPrimary else colors.onSurfaceVariant,
+        label = "segmentContent"
+    )
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = if (selected) colors.surfaceContainerLowest else colors.surfaceContainer,
-        contentColor = if (selected) colors.onSurface else colors.onSurfaceVariant,
-        shadowElevation = if (selected) 1.dp else 0.dp
+        shape = CircleShape,
+        color = container,
+        contentColor = content
     ) {
         Text(
             label,
-            style = if (selected) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
         )
     }
 }
@@ -757,38 +785,64 @@ private fun IngredientRow(
     }
 }
 
+/**
+ * Étape numérotée (refonte 2026-12-13) : pastille basilic reliée à la suivante par un trait fin,
+ * comme une frise ; la durée lue dans le texte lance le minuteur.
+ */
 @Composable
-private fun StepRow(number: Int, text: String, timerSeconds: Int?, onStartTimer: (Int) -> Unit) {
+private fun StepRow(number: Int, text: String, timerSeconds: Int?, onStartTimer: (Int) -> Unit, last: Boolean = false) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = ScreenPadding, vertical = 10.dp),
+            .height(IntrinsicSize.Min)
+            .padding(horizontal = ScreenPadding),
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier.fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                "$number",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "$number",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+            if (!last) {
+                Box(
+                    Modifier
+                        .padding(top = 6.dp)
+                        .width(2.dp)
+                        .weight(1f)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
+            }
         }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = 14.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Text(text, style = MaterialTheme.typography.bodyLarge)
             timerSeconds?.takeIf { it > 0 }?.let {
                 val label = stringResource(R.string.timer_start_with, TimerMath.formatClock(it))
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.secondaryContainer)
                         .clickable(onClickLabel = label) { onStartTimer(it) }
                         .semantics { contentDescription = label }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -800,7 +854,7 @@ private fun StepRow(number: Int, text: String, timerSeconds: Int?, onStartTimer:
                     )
                     Text(
                         formatDuration((it + 59) / 60),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
@@ -808,6 +862,8 @@ private fun StepRow(number: Int, text: String, timerSeconds: Int?, onStartTimer:
         }
     }
 }
+
+private val HERO_HEIGHT = 340.dp
 
 private fun difficultyLabel(d: Difficulty): Int = when (d) {
     Difficulty.EASY -> R.string.difficulty_easy

@@ -63,25 +63,30 @@ import kotlin.math.absoluteValue
 /** Marge horizontale commune des écrans. */
 val ScreenPadding = 20.dp
 
-/** Bouton rond de 44 dp (cible tactile) avec une seule icône. */
+/**
+ * Bouton rond de 44 dp (cible tactile) avec une seule icône. Sans bordure ([bordered] faux), il est
+ * posé sur une photo : fond « verre » de la marque et légère ombre, pour rester lisible (2026-12-13).
+ */
 @Composable
 fun CircleIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
-    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    containerColor: Color? = null,
+    contentColor: Color? = null,
     bordered: Boolean = true
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val brand = SmartRecipesTheme.brand
     Surface(
         onClick = onClick,
         modifier = modifier.size(44.dp).scaledBy(pressScale(interaction)),
         interactionSource = interaction,
         shape = CircleShape,
-        color = containerColor,
-        contentColor = contentColor,
+        color = containerColor ?: if (bordered) MaterialTheme.colorScheme.surfaceContainerLowest else brand.glass,
+        contentColor = contentColor ?: if (bordered) MaterialTheme.colorScheme.onSurface else brand.onGlass,
+        shadowElevation = if (bordered) 0.dp else 4.dp,
         border = if (bordered) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
     ) {
         Box(contentAlignment = Alignment.Center) {
