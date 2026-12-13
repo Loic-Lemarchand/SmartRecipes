@@ -37,3 +37,35 @@ export function writeDevice(patch: Partial<DeviceSettings>): DeviceSettings {
   }
   return next;
 }
+
+// Prix saisis (« Je paie plutôt… ») et « Mes prix par rapport à la moyenne » : gardés sur l'appareil,
+// comme dans l'application (euros par unité du catalogue, par clé d'ingrédient).
+const PRICES = "mijote.prices";
+const ADJUST = "mijote.priceAdjust";
+
+export function readUserPrices(): Record<string, number> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PRICES) ?? "{}") as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(raw).filter((e): e is [string, number] => typeof e[1] === "number" && e[1] > 0));
+  } catch {
+    return {};
+  }
+}
+
+/** Prix pour `key` ; null ou ≤ 0 : revenir à la moyenne. */
+export function writeUserPrice(key: string, price: number | null): Record<string, number> {
+  const next = readUserPrices();
+  if (price === null || !(price > 0)) delete next[key];
+  else next[key] = price;
+  try {
+    localStorage.setItem(PRICES, JSON.stringify(next));
+  } catch {
+    // Stockage refusé : le prix vaut pour cette visite.
+  }
+  return next;
+}
+
+export function readPriceAdjust(): number {
+  const value = Number(localStorage.getItem(ADJUST) ?? "0");
+  return Number.isFinite(value) ? value : 0;
+}
