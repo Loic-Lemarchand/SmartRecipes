@@ -1,14 +1,35 @@
-// Fiche d'une recette (portions ajustables, collections, planning). La liste est dans Library.tsx.
-import { useState } from "react";
+// Fiche d'une recette, au niveau de l'application (W7, site-web.md §3 bis) : favori, note et notes,
+// ingrédients à cocher puis « Ajouter aux courses », coût estimé, régimes, photo (image, photo libre,
+// illustration par l'IA), IA avancée, partage en texte, export, Communauté, collections et planning.
+// La liste est dans Library.tsx ; les morceaux de la fiche dans RecipeParts.tsx.
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { formatQuantity, readUnit } from "@shared/ingredients.ts";
+import priceFile from "../../../../shared/src/main/resources/ingredient_prices_fr.json";
+import type { FreeImage } from "@shared/freephotos.ts";
+import { formatQuantity, readIngredient, readUnit } from "@shared/ingredients.ts";
+import { cleanTags, DIET_FLAGS, dietConflicts, safeFlags, tagsByFrequency, type DietFlag } from "@shared/library.ts";
+import { CostEstimator, formatEuro, PriceCatalog, type PriceFile } from "@shared/pricing.ts";
+import { recipeSelection } from "@shared/shopping.ts";
+import { recipeText } from "@shared/share.ts";
 import {
-  addPlanEntry, deleteRecipe, familyId, getRecipe, listCollections, setInCollection, signedUrls,
-  type Collection, type Ingredient, type Recipe,
+  addPlanEntry, deleteRecipe, enrichRecipe, exportRecipes, familyId, FunctionError, getRecipe, listCollections,
+  setInCollection, signedUrls, type Collection, type Ingredient, type Recipe, type RecipeState,
 } from "./data.ts";
+import {
+  addToShopping, cachedNutrition, estimateNutrition, getRecipeState, illustrate, keepNutrition, myPublication,
+  patchRecipeState, readCredit, removePhoto, storePhoto, type ImageCredit,
+} from "./detail.ts";
+import { readDevice, readPriceAdjust, readUserPrices, writeUserPrice } from "./local.ts";
+import { canEncodeWebp, fromBase64, fromFile, fromSvg, fromUrl, PhotoError } from "./photos.ts";
+import {
+  aiError, AiToolsCard, CommunityCard, type CommunityUi, CostDialog, costLine, creditText, FreeImageDialog,
+  type NutritionUi, PersonalNotesCard, PhotoDialog, ReportAiButton,
+} from "./RecipeParts.tsx";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
-import { Loaded, minutes, useLoad, useShared } from "./ui.tsx";
+import { Loaded, minutes, Toast, type ToastMessage, useLoad, useShared } from "./ui.tsx";
+
+const catalog = new PriceCatalog(priceFile as PriceFile);
 
 /** « 2 – 3 gousses » : l'unité n'est écrite qu'une fois. */
 function quantityText(i: Ingredient, o: Parameters<typeof formatQuantity>[2]): string {
@@ -32,117 +53,429 @@ function groups(ingredients: Ingredient[]): [string | null, Ingredient[]][] {
   return out;
 }
 
+/** Ingrédients tels que les règles partagées les lisent (unité codée ou libre). */
+function priced(recipe: Recipe) {
+  return recipe.ingredients.map((i) => {
+    const r = readIngredient(i);
+    return { id: i.id, name: i.name, normalized_name: i.normalized_name, quantity: i.quantity, quantity_max: i.quantity_max, unit: r.unit, customUnit: r.customUnit, note: i.note };
+  });
+}
+
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 export function RecipeView() {
   const { id = "" } = useParams();
-  const { t, lang } = useText();
   const { db } = useSession();
-  const { prefs, reloadRecipes } = useShared();
-  const navigate = useNavigate();
   const [load, retry] = useLoad(async () => {
-    const recipe = await getRecipe(db, id);
+    const [recipe, state] = await Promise.all([getRecipe(db, id), getRecipeState(db, id)]);
     const path = recipe?.image_path ?? recipe?.thumb_path;
     const photo = path ? (await signedUrls(db, [path]))[path] ?? null : null;
-    return { recipe, photo };
+    return { recipe, photo, state };
   }, [db, id]);
-  const [servings, setServings] = useState<number | null>(null);
+  return (
+    <Loaded load={load} retry={retry}>
+      {({ recipe, photo, state }) => <RecipeSheet key={recipe?.id ?? "none"} recipe={recipe} photo={photo} initialState={state} reload={retry} />}
+    </Loaded>
+  );
+}
 
-  const remove = async (recipe: Recipe) => {
-    if (!window.confirm(t("recipe.deleteConfirm", { title: recipe.title }))) return;
+function RecipeSheet({ recipe, photo, initialState, reload }: {
+  recipe: Recipe | null;
+  photo: string | null;
+  initialState: RecipeState | null;
+  reload: () => void;
+}) {
+  const text = useText();
+  const { t, tn, lang } = text;
+  const { db, user } = useSession();
+  const { prefs, reloadRecipes, recipes: library } = useShared();
+  const navigate = useNavigate();
+  const heavyAi = readDevice().heavyAi;
+  const [servings, setServings] = useState<number | null>(null);
+  const [state, setState] = useState<RecipeState | null>(initialState);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
+  const [have, setHave] = useState<Set<string>>(() => new Set());
+  const [adding, setAdding] = useState(false);
+  const [userPrices, setUserPrices] = useState(readUserPrices);
+  const [costOpen, setCostOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [freeOpen, setFreeOpen] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState<null | "photo" | "drawing">(null);
+  const [nutrition, setNutrition] = useState<NutritionUi>(() => {
+    const cached = recipe ? cachedNutrition(recipe) : null;
+    return cached ? { status: "ready", value: cached } : { status: "idle" };
+  });
+  const [enriching, setEnriching] = useState(false);
+  const [community, setCommunity] = useState<CommunityUi>({ status: "loading" });
+  const [communityTick, setCommunityTick] = useState(0);
+
+  useEffect(() => {
+    if (!recipe) return;
+    let alive = true;
+    setCommunity({ status: "loading" });
+    myPublication(db, recipe.id).then(
+      (r) => alive && setCommunity({ status: "ready", ...r }),
+      () => alive && setCommunity({ status: "unavailable" }),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [db, recipe?.id, communityTick]);
+
+  const base = recipe?.servings ?? null;
+  const wanted = servings ?? base;
+  const ingredients = useMemo(() => (recipe ? priced(recipe) : []), [recipe]);
+  const estimator = useMemo(() => new CostEstimator(catalog, userPrices, readPriceAdjust()), [userPrices]);
+  const cost = useMemo(() => estimator.recipe(base, ingredients, wanted), [estimator, base, ingredients, wanted]);
+  const linePrices = useMemo(() => estimator.recipeLines(base, ingredients, wanted), [estimator, base, ingredients, wanted]);
+
+  if (!recipe) return <p className="notice">{t("recipe.notFound")}</p>;
+  const r = recipe;
+  const options = { system: prefs.unit_system, lang, recipeServings: base, requestedServings: wanted };
+  const credit: ImageCredit | null = readCredit(r.image_credit);
+  const hasPhoto = !!(r.image_path || r.thumb_path);
+  const names = r.ingredients.map((i) => i.name);
+  const diets = safeFlags(r.diet_flags.filter((f): f is DietFlag => (DIET_FLAGS as readonly string[]).includes(f)), names);
+  const householdDiets = prefs.diet_flags.filter((f): f is DietFlag => (DIET_FLAGS as readonly string[]).includes(f));
+  const conflicts = dietConflicts(names, householdDiets);
+  const invented = /invented|inventée/i.test(r.source_name ?? "");
+  const times = [
+    ["recipe.prep", r.prep_time], ["recipe.cook", r.cook_time],
+    ["recipe.total", r.prep_time === null && r.cook_time === null ? r.total_time : null],
+  ] as const;
+  const origin = [r.source_name, r.cooked_count > 0 ? tn("detail.cooked", r.cooked_count) : null].filter(Boolean).join(" · ");
+
+  // --- État personnel ---
+  const patch = async (columns: Partial<Pick<RecipeState, "is_favorite" | "personal_rating" | "personal_notes">>) => {
+    const previous = state;
+    setState((s) => ({ ...(s ?? emptyState(r.id)), ...columns }));
     try {
-      await deleteRecipe(db, recipe.id);
+      await patchRecipeState(db, user.id, r.id, columns);
       reloadRecipes();
-      navigate("/app/recipes");
     } catch {
-      window.alert(t("common.saveFailed"));
+      setState(previous);
+      setToast({ text: t("common.saveFailed") });
     }
   };
 
-  return (
-    <Loaded load={load} retry={retry}>
-      {({ recipe, photo }) => {
-        if (!recipe) return <p className="notice">{t("recipe.notFound")}</p>;
-        const base = recipe.servings;
-        const wanted = servings ?? base;
-        const options = { system: prefs.unit_system, lang, recipeServings: base, requestedServings: wanted };
-        const times = [
-          ["recipe.prep", recipe.prep_time], ["recipe.cook", recipe.cook_time], ["recipe.total", recipe.total_time],
-        ] as const;
-        return (
-          <article className="recipe">
-            <p><Link to="/app/recipes">← {t("nav.recipes")}</Link></p>
-            <div className="recipe-top">
-              {photo && <img className="recipe-photo" src={photo} alt="" />}
-              <div>
-                <h1>{recipe.title}</h1>
-                {recipe.description && <p className="lead">{recipe.description}</p>}
-                <dl className="facts">
-                  {times.filter(([, v]) => v).map(([k, v]) => (
-                    <div key={k}><dt>{t(k)}</dt><dd>{minutes(t, v)}</dd></div>
-                  ))}
-                </dl>
-                {recipe.tags.length > 0 && <p className="chips">{recipe.tags.map((x) => <span key={x} className="chip">{x}</span>)}</p>}
-                <div className="btn-row">
-                  <Link className="btn ghost small" to={`/app/recipes/${recipe.id}/edit`}>{t("common.edit")}</Link>
-                  <button className="btn ghost small danger" type="button" onClick={() => remove(recipe)}>{t("common.delete")}</button>
-                </div>
-              </div>
-            </div>
+  // --- Courses ---
+  const toggleHave = (ingredientId: string) =>
+    setHave((s) => {
+      const next = new Set(s);
+      if (next.has(ingredientId)) next.delete(ingredientId);
+      else next.add(ingredientId);
+      return next;
+    });
+  const addShopping = async () => {
+    if (adding) return;
+    const selection = recipeSelection({ id: r.id, servings: r.servings, ingredients }, have, wanted ?? 0);
+    if (!selection) {
+      setToast({ text: t("detail.shoppingAllChecked") });
+      return;
+    }
+    setAdding(true);
+    try {
+      const { list, count } = await addToShopping(db, user.id, selection, t("detail.defaultList"));
+      setToast(count === 0
+        ? { text: t("detail.shoppingNothing", { list }) }
+        : { text: tn("detail.shoppingAdded", count, { list }), action: { label: t("detail.shoppingOpen"), to: "/app/list" } });
+    } catch {
+      setToast({ text: t("common.saveFailed") });
+    }
+    setAdding(false);
+  };
 
-            <div className="recipe-body">
-              <section>
-                <div className="section-head">
-                  <h2>{t("recipe.ingredients")}</h2>
-                  {wanted && (
-                    <div className="stepper" role="group" aria-label={t("recipe.servings")}>
-                      <button type="button" aria-label={t("recipe.less")} disabled={wanted <= 1} onClick={() => setServings(wanted - 1)}>−</button>
-                      <span>{t("common.servings", { n: wanted })}</span>
-                      <button type="button" aria-label={t("recipe.more")} disabled={wanted >= 100} onClick={() => setServings(wanted + 1)}>+</button>
-                    </div>
-                  )}
-                </div>
-                {groups(recipe.ingredients).map(([group, items], index) => (
-                  <div key={index}>
-                    {group && <h3 className="group">{group}</h3>}
-                    <ul className="ingredients">
-                      {items.map((i) => {
-                        const q = quantityText(i, options);
-                        return (
-                          <li key={i.id}>
-                            {q && <strong>{q}</strong>} {i.name}
-                            {i.note && <span className="muted">, {i.note}</span>}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ))}
-              </section>
-              <section>
-                <h2>{t("recipe.steps")}</h2>
-                <ol className="steps-list">
-                  {recipe.steps.map((s) => (
-                    <li key={s.id}>
-                      <p>{s.text}</p>
-                      {s.timer_seconds && <p className="muted small">⏱ {t("recipe.timer", { t: timer(s.timer_seconds) })}</p>}
+  // --- Photo ---
+  const photoError = (e: unknown) => {
+    if (e instanceof PhotoError) {
+      return e.code === "NO_WEBP" ? t("photo.noWebp") : e.code === "TOO_LARGE" ? t("photo.tooLarge") : t("photo.unreadable");
+    }
+    if (e instanceof FunctionError) return aiError(e.code, t);
+    return t("photo.uploadFailed");
+  };
+  const runPhoto = async (kind: "photo" | "drawing", make: () => Promise<{ photo: Blob; thumb: Blob }>, credit: ImageCredit, failure?: string) => {
+    setPhotoOpen(false);
+    setFreeOpen(false);
+    if (!canEncodeWebp()) {
+      setToast({ text: t("photo.noWebp") });
+      return;
+    }
+    setPhotoBusy(kind);
+    try {
+      const { photo, thumb } = await make();
+      await storePhoto(db, user.id, r.id, photo, thumb, credit);
+      reloadRecipes();
+      reload();
+    } catch (e) {
+      setToast({ text: failure && e instanceof PhotoError ? failure : photoError(e) });
+    }
+    setPhotoBusy(null);
+  };
+  const pickFile = (file: File) => runPhoto("photo", () => fromFile(file), { source: "OWN" });
+  const useFree = (image: FreeImage) => runPhoto("photo", () => fromUrl(image.url), {
+    source: "FREE", author: image.creator, license: image.license, url: image.landingUrl ?? image.url,
+  }, t("photo.freeUnavailable"));
+  const draw = () => runPhoto("drawing", async () => {
+    const image = await illustrate(db, r, lang);
+    return "svg" in image ? fromSvg(image.svg) : fromBase64(image.mime, image.data);
+  }, { source: "AI" }, t("photo.illustrationFailed"));
+  const dropPhoto = async () => {
+    setPhotoOpen(false);
+    setPhotoBusy("photo");
+    try {
+      await removePhoto(db, r.id);
+      reloadRecipes();
+      reload();
+    } catch {
+      setToast({ text: t("common.saveFailed") });
+    }
+    setPhotoBusy(null);
+  };
+
+  // --- IA avancée ---
+  const estimate = async () => {
+    if (nutrition.status === "loading") return;
+    setNutrition({ status: "loading" });
+    try {
+      const value = await estimateNutrition(db, r, lang);
+      keepNutrition(r, value);
+      setNutrition({ status: "ready", value });
+    } catch (e) {
+      setNutrition({ status: "failed", message: aiError(e instanceof FunctionError ? e.code : "other", t) });
+    }
+  };
+  const suggestTags = async () => {
+    if (enriching) return;
+    setEnriching(true);
+    try {
+      const known = tagsByFrequency(library.status === "ready" ? library.data.map((x) => x.tags) : []);
+      const before = new Set(cleanTags(r.tags));
+      const tags = await enrichRecipe(db, r.id, known, lang);
+      const added = tags.filter((x) => !before.has(x)).length;
+      setToast({ text: added === 0 ? t("ai.tagsNone") : tn("ai.tagsAdded", added) });
+      reloadRecipes();
+      reload();
+    } catch (e) {
+      setToast({ text: aiError(e instanceof FunctionError ? e.code : "other", t) });
+    }
+    setEnriching(false);
+  };
+
+  // --- Partage, export, suppression ---
+  const share = async () => {
+    const body = recipeText(r, wanted, {
+      servings: (n) => tn("price.people", n),
+      ingredients: t("recipe.ingredients"),
+      steps: t("recipe.steps"),
+      source: (s) => `${t("recipe.source")} : ${s}`,
+    }, lang, prefs.unit_system);
+    if (typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches) {
+      try {
+        await navigator.share({ title: r.title, text: body });
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(body);
+      setToast({ text: t("detail.copied") });
+    } catch {
+      setToast({ text: t("common.saveFailed") });
+    }
+  };
+  const exportOne = async () => {
+    try {
+      const file = await exportRecipes(db, [r.id], lang);
+      download(file.blob, file.name);
+      setToast({ text: file.missingPhotos > 0 ? t("select.missingPhotos", { n: file.missingPhotos }) : t("detail.exported") });
+    } catch {
+      setToast({ text: t("select.exportFailed") });
+    }
+  };
+  const remove = async () => {
+    if (!window.confirm(t("recipe.deleteConfirm", { title: r.title }))) return;
+    try {
+      await deleteRecipe(db, r.id);
+      reloadRecipes();
+      navigate("/app/recipes");
+    } catch {
+      setToast({ text: t("common.saveFailed") });
+    }
+  };
+
+  const favorite = state?.is_favorite === true;
+  return (
+    <article className="recipe">
+      <p><Link to="/app/recipes">← {t("nav.recipes")}</Link></p>
+      <div className="recipe-top">
+        <div className="photo-box">
+          {photo ? <img className="recipe-photo" src={photo} alt="" /> : <div className="recipe-photo empty" aria-hidden="true">🍲</div>}
+          {photoBusy && <div className="photo-busy" role="status">{photoBusy === "drawing" ? t("photo.drawing") : t("photo.busy")}</div>}
+          {!photoBusy && !hasPhoto && (
+            <button className="btn ghost small photo-shortcut" type="button" onClick={() => setFreeOpen(true)}>{t("photo.free")}</button>
+          )}
+        </div>
+        <div>
+          {origin && <p className="muted small">{origin}</p>}
+          <h1>{r.title}</h1>
+          {r.tags.length > 0 && <p className="chips">{r.tags.slice(0, 12).map((x) => <span key={x} className="chip">{x}</span>)}</p>}
+          {diets.length > 0 && <p className="chips">{diets.map((d) => <span key={d} className="chip diet">{t(`diet.${d}`)}</span>)}</p>}
+          {conflicts.length > 0 && (
+            <p className="notice small">{t("detail.notForHousehold", { diets: conflicts.map((d) => t(`diet.${d}`)).join(", ") })}</p>
+          )}
+          <dl className="facts">
+            {times.filter(([, v]) => v).map(([k, v]) => (
+              <div key={k}><dt>{t(k)}</dt><dd>{minutes(t, v)}</dd></div>
+            ))}
+            {r.difficulty && ["EASY", "MEDIUM", "HARD"].includes(r.difficulty) && (
+              <div><dt>{t("detail.difficulty")}</dt><dd>{t(`difficulty.${r.difficulty as "EASY" | "MEDIUM" | "HARD"}`)}</dd></div>
+            )}
+          </dl>
+          {r.description && <p className="lead">{r.description}</p>}
+          <div className="btn-row">
+            <button className={favorite ? "btn ghost small fav on" : "btn ghost small fav"} type="button" aria-pressed={favorite}
+              onClick={() => patch({ is_favorite: !favorite })}>
+              {favorite ? "♥ " + t("detail.favoriteRemove") : "♡ " + t("detail.favoriteAdd")}
+            </button>
+            <button className="btn ghost small" type="button" onClick={() => setPhotoOpen(true)} disabled={!!photoBusy}>📷 {t("photo.title")}</button>
+            <Link className="btn ghost small" to={`/app/recipes/${r.id}/edit`}>{t("common.edit")}</Link>
+            <button className="btn ghost small" type="button" onClick={share}>{t("detail.shareText")}</button>
+            <button className="btn ghost small" type="button" onClick={exportOne}>{t("detail.export")}</button>
+            <button className="btn ghost small danger" type="button" onClick={remove}>{t("common.delete")}</button>
+          </div>
+        </div>
+      </div>
+
+      {heavyAi && <AiToolsCard nutrition={nutrition} enriching={enriching} onEstimate={estimate} onSuggestTags={suggestTags} />}
+
+      <div className="recipe-body">
+        <section>
+          <div className="section-head">
+            <h2>{t("recipe.ingredients")}</h2>
+            {wanted && (
+              <div className="stepper" role="group" aria-label={t("recipe.servings")}>
+                <button type="button" aria-label={t("recipe.less")} disabled={wanted <= 1} onClick={() => setServings(wanted - 1)}>−</button>
+                <span>{t("common.servings", { n: wanted })}</span>
+                <button type="button" aria-label={t("recipe.more")} disabled={wanted >= 100} onClick={() => setServings(wanted + 1)}>+</button>
+              </div>
+            )}
+          </div>
+          {r.ingredients.length === 0 && <p className="muted">{t("detail.noIngredients")}</p>}
+          {groups(r.ingredients).map(([group, items], index) => (
+            <div key={index}>
+              {group && <h3 className="group">{group}</h3>}
+              <ul className="ingredients">
+                {items.map((i) => {
+                  const q = quantityText(i, options);
+                  const price = linePrices.get(i.id);
+                  return (
+                    <li key={i.id} className={have.has(i.id) ? "have" : undefined}>
+                      <label>
+                        <input type="checkbox" checked={have.has(i.id)} onChange={() => toggleHave(i.id)} aria-label={`${t("detail.have")} : ${i.name}`} />
+                        <span>
+                          {q && <strong>{q}</strong>} {i.name}
+                          {i.note && <span className="muted">, {i.note}</span>}
+                        </span>
+                        {price?.kind === "ESTIMATED" && <span className="muted small line-price">{formatEuro(price.cost, lang)}</span>}
+                      </label>
                     </li>
-                  ))}
-                </ol>
-                {recipe.source_url && (
-                  <p className="muted small">
-                    {t("recipe.source")} :{" "}
-                    <a href={recipe.source_url} target="_blank" rel="noopener noreferrer nofollow">
-                      {recipe.source_name || hostOf(recipe.source_url)}
-                    </a>
-                  </p>
-                )}
-              </section>
+                  );
+                })}
+              </ul>
             </div>
-            <RecipeExtras recipe={recipe} servings={wanted ?? prefs.default_servings} />
-          </article>
-        );
-      }}
-    </Loaded>
+          ))}
+          {r.ingredients.length > 0 && (
+            <div className="shopping-add">
+              <p className="muted small">{have.size > 0 ? t("detail.shoppingHintChecked") : t("detail.shoppingHint")}</p>
+              <button className="btn primary small" type="button" disabled={adding} onClick={addShopping}>
+                🛒 {t("detail.shoppingAdd")}
+              </button>
+              {cost.estimated > 0 && (
+                <p className="cost-line">
+                  <button className="link-btn" type="button" onClick={() => setCostOpen(true)}>{costLine(cost, text)}</button>
+                  <span className="muted small"> · {t("price.coverage", { done: cost.estimated, all: cost.considered })}</span>
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+        <section>
+          <h2>{t("recipe.steps")}</h2>
+          {r.steps.length === 0 && <p className="muted">{t("detail.noSteps")}</p>}
+          <ol className="steps-list">
+            {r.steps.map((s) => (
+              <li key={s.id}>
+                <p>{s.text}</p>
+                {s.timer_seconds && <p className="muted small">⏱ {t("recipe.timer", { t: timer(s.timer_seconds) })}</p>}
+              </li>
+            ))}
+          </ol>
+          {(r.source_url || r.source_name) && (
+            <p className="muted small">
+              {t("recipe.source")} :{" "}
+              {r.source_url
+                ? <a href={r.source_url} target="_blank" rel="noopener noreferrer nofollow">{r.source_name || hostOf(r.source_url)}</a>
+                : r.source_name}
+            </p>
+          )}
+        </section>
+      </div>
+
+      <div className="recipe-extras">
+        <PersonalNotesCard state={state} onRate={(stars) => patch({ personal_rating: stars })}
+          onSaveNotes={(notes) => patch({ personal_notes: notes })} />
+        <CommunityCard ui={community} recipe={r} onRetry={() => setCommunityTick((n) => n + 1)} />
+      </div>
+
+      <div className="provenance muted small">
+        {hasPhoto && credit?.source === "FREE" && <p>{creditText(credit, t)}</p>}
+        {hasPhoto && credit?.source === "AI" && (
+          <p>{t("ai.illustrationLabel")} · <ReportAiButton kind="ILLUSTRATION" recipe={r} onDone={(m) => setToast({ text: m })} /></p>
+        )}
+        {!invented && r.origin === "IMPORTED" && (
+          <p>{t("ai.importLabel")} · <ReportAiButton kind="RECIPE" recipe={r} onDone={(m) => setToast({ text: m })} /></p>
+        )}
+        {invented && <p>{t("ai.recipeLabel")} · <ReportAiButton kind="RECIPE" recipe={r} onDone={(m) => setToast({ text: m })} /></p>}
+      </div>
+
+      <RecipeExtras recipe={r} servings={wanted ?? prefs.default_servings} />
+
+      {costOpen && (
+        <CostDialog estimate={cost} userPrices={userPrices} onClose={() => setCostOpen(false)}
+          onSetPrice={(key, value) => setUserPrices(writeUserPrice(key, value))} />
+      )}
+      {photoOpen && (
+        <PhotoDialog hasPhoto={hasPhoto} heavyAi={heavyAi} onClose={() => setPhotoOpen(false)} onPick={pickFile}
+          onFree={() => {
+            setPhotoOpen(false);
+            setFreeOpen(true);
+          }}
+          onIllustrate={draw} onRemove={dropPhoto} />
+      )}
+      {freeOpen && (
+        <FreeImageDialog title={r.title} language={(r.language ?? lang).toLowerCase()} onPick={useFree} onClose={() => setFreeOpen(false)} />
+      )}
+      <Toast message={toast} onDone={clearToast} />
+    </article>
   );
+}
+
+function emptyState(recipeId: string): RecipeState {
+  return {
+    id: "", recipe_id: recipeId, is_favorite: false, personal_rating: null, personal_notes: null, last_cooked_at: null,
+    cooking_active: false, cooking_step: null, cooking_servings: null, checked_ingredient_ids: [],
+  };
 }
 
 function timer(seconds: number): string {

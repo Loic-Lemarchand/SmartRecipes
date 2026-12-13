@@ -110,6 +110,8 @@ export interface Recipe extends RecipeSummary {
   language: string | null;
   origin: string;
   difficulty: string | null;
+  /** Provenance et crédit de la photo (JSON `ImageCredit` de l'application). */
+  image_credit: string | null;
   ingredients: Ingredient[];
   steps: Step[];
 }
@@ -152,7 +154,7 @@ export async function loadLibrary(db: SupabaseClient): Promise<Library> {
 export async function getRecipe(db: SupabaseClient, id: string): Promise<Recipe | null> {
   const recipe = check(
     await db.from("recipes")
-      .select(`${SUMMARY},description,source_url,language,origin,difficulty`)
+      .select(`${SUMMARY},description,source_url,language,origin,difficulty,image_credit`)
       .eq("id", id).is("deleted_at", null).maybeSingle(),
   );
   if (!recipe) return null;
@@ -359,7 +361,7 @@ export class FunctionError extends Error {
 }
 
 /** Appelle une Edge Function et renvoie le corps JSON, ou lève FunctionError(code). */
-async function callFunction<T>(db: SupabaseClient, name: string, body: unknown): Promise<T | null> {
+export async function callFunction<T>(db: SupabaseClient, name: string, body: unknown): Promise<T | null> {
   const { data, error } = await db.functions.invoke(name, { body: body as Record<string, unknown> });
   if (!error) return (data ?? null) as T | null;
   const context = (error as { context?: Response }).context;
