@@ -691,6 +691,12 @@
   (droit d'auteur) ; pistes : photos libres CC BY/BY-SA créditées, autorisation écrite de L'Académie du Goût
   pour ses photos, images IA. Reste : relire et publier le lot depuis la console.
 - [ ] P13. **[propriétaire]** Recherche web automatique `--web` (Gemini) : vérifier les conditions de « Grounding with Google Search » (conservation des résultats) avant tout usage ; le propriétaire préfère pour l'instant passer par un chat (P3).
+- [ ] UI1. **[propriétaire]** Refonte de l'interface du téléphone (demandée le 2026-12-13, branche
+  `claude/project-thread-iyx4h6`, non fusionnée) : palette « papier » chaude, boutons pilule, barre d'onglets
+  flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des
+  étapes), en-têtes d'onglets en grand. Écrite sans compilateur (dépôt Maven de Google inaccessible depuis le
+  cloud ce soir-là) : lancer `./gradlew ktlintFormat assembleDebug check`, essayer sur le téléphone, puis
+  décider de la fusion. Le site web (`web/`) n'a pas été touché.
 
 ## Bloc 24 — Sites web : site public, espace connecté, console d'administration (demandé le 2026-12-08)
 

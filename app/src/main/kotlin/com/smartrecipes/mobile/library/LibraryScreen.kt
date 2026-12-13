@@ -227,109 +227,116 @@ fun LibraryScreen(
             return@Scaffold
         }
 
-        // Halo doux derrière l'en-tête (refonte 2026-12-13), sous la barre d'état comprise.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(320.dp)
-                .background(Brush.verticalGradient(listOf(brand.glowStart, MaterialTheme.colorScheme.background)))
-        )
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .testTag(LibraryTestTags.LIST),
-            contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = 12.dp, bottom = 104.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                if (selecting) {
-                    SelectionHeader(
-                        count = selection.selected.size,
-                        allSelected = visibleIds.isNotEmpty() && selection.selected.containsAll(visibleIds),
-                        onClose = actions::clearSelection,
-                        onToggleAll = { actions.toggleAll(visibleIds) }
-                    )
-                } else {
-                    Header(
-                        count = state.totalCount,
-                        layout = state.layout,
-                        onCreate = onCreate,
-                        onFridge = onOpenFridge,
-                        onToggleLayout = viewModel::toggleLayout,
-                        onSelect = actions::startSelection
-                    )
-                }
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                SearchField(query = searchText, onQueryChanged = {
-                    searchText = it
-                    viewModel.onQueryChanged(it)
-                })
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                TagFilterRow(
-                    state = state,
-                    onHousehold = viewModel::toggleHousehold,
-                    onToggle = viewModel::toggleTag,
-                    onClear = viewModel::clearTags,
-                    onOpenAll = { filtersOpen = true }
-                )
-            }
-            if (state.householdOnly && state.hiddenForHousehold > 0) {
+        Box(Modifier.fillMaxSize()) {
+            // Halo doux derrière l'en-tête (refonte 2026-12-13), sous la barre d'état comprise.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(320.dp)
+                    .background(Brush.verticalGradient(listOf(brand.glowStart, MaterialTheme.colorScheme.background)))
+            )
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .testTag(LibraryTestTags.LIST),
+                contentPadding = PaddingValues(
+                    start = ScreenPadding,
+                    end = ScreenPadding,
+                    top = 12.dp,
+                    bottom = 104.dp
+                ),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        pluralStringResource(
-                            R.plurals.library_household_hidden,
-                            state.hiddenForHousehold,
-                            state.hiddenForHousehold
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    if (selecting) {
+                        SelectionHeader(
+                            count = selection.selected.size,
+                            allSelected = visibleIds.isNotEmpty() && selection.selected.containsAll(visibleIds),
+                            onClose = actions::clearSelection,
+                            onToggleAll = { actions.toggleAll(visibleIds) }
+                        )
+                    } else {
+                        Header(
+                            count = state.totalCount,
+                            layout = state.layout,
+                            onCreate = onCreate,
+                            onFridge = onOpenFridge,
+                            onToggleLayout = viewModel::toggleLayout,
+                            onSelect = actions::startSelection
+                        )
+                    }
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    SearchField(query = searchText, onQueryChanged = {
+                        searchText = it
+                        viewModel.onQueryChanged(it)
+                    })
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    TagFilterRow(
+                        state = state,
+                        onHousehold = viewModel::toggleHousehold,
+                        onToggle = viewModel::toggleTag,
+                        onClear = viewModel::clearTags,
+                        onOpenAll = { filtersOpen = true }
                     )
                 }
-            }
-            if (!selecting && state.selectedTags.isNotEmpty() && state.recipes.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    CollectionFromTags(count = state.recipes.size, onClick = { naming = true })
+                if (state.householdOnly && state.hiddenForHousehold > 0) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(
+                            pluralStringResource(
+                                R.plurals.library_household_hidden,
+                                state.hiddenForHousehold,
+                                state.hiddenForHousehold
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-            }
-            if (browsing && cookAgain.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    CookAgainRow(suggestions = cookAgain, onOpen = onOpenRecipe)
+                if (!selecting && state.selectedTags.isNotEmpty() && state.recipes.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        CollectionFromTags(count = state.recipes.size, onClick = { naming = true })
+                    }
                 }
-            }
-            if (state.noMatch) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    EmptyState(
-                        icon = Icons.Rounded.SearchOff,
-                        title = stringResource(R.string.library_no_results),
-                        message = stringResource(R.string.library_no_results_detail),
-                        modifier = Modifier.padding(top = 32.dp)
-                    )
+                if (browsing && cookAgain.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        CookAgainRow(suggestions = cookAgain, onOpen = onOpenRecipe)
+                    }
                 }
-            }
-            if (!selecting) {
-                items(state.cooking, key = { "cooking-${it.id}" }) { job ->
-                    CookingCard(job = job, onClick = { onOpenKitchen(job.id.toString()) })
+                if (state.noMatch) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        EmptyState(
+                            icon = Icons.Rounded.SearchOff,
+                            title = stringResource(R.string.library_no_results),
+                            message = stringResource(R.string.library_no_results_detail),
+                            modifier = Modifier.padding(top = 32.dp)
+                        )
+                    }
                 }
-            }
-            items(
-                state.recipes,
-                key = { it.id.toString() },
-                span = { if (list) GridItemSpan(maxLineSpan) else GridItemSpan(1) }
-            ) { recipe ->
-                val selected = if (selecting) recipe.id in selection.selected else null
-                val onClick = {
-                    if (selecting) actions.toggle(recipe.id) else onOpenRecipe(recipe.id.toString())
+                if (!selecting) {
+                    items(state.cooking, key = { "cooking-${it.id}" }) { job ->
+                        CookingCard(job = job, onClick = { onOpenKitchen(job.id.toString()) })
+                    }
                 }
-                val onLongClick = { actions.toggle(recipe.id) }
-                if (list) {
-                    RecipeRow(recipe, onClick = onClick, selected = selected, onLongClick = onLongClick)
-                } else {
-                    RecipeCard(recipe = recipe, onClick = onClick, selected = selected, onLongClick = onLongClick)
+                items(
+                    state.recipes,
+                    key = { it.id.toString() },
+                    span = { if (list) GridItemSpan(maxLineSpan) else GridItemSpan(1) }
+                ) { recipe ->
+                    val selected = if (selecting) recipe.id in selection.selected else null
+                    val onClick = {
+                        if (selecting) actions.toggle(recipe.id) else onOpenRecipe(recipe.id.toString())
+                    }
+                    val onLongClick = { actions.toggle(recipe.id) }
+                    if (list) {
+                        RecipeRow(recipe, onClick = onClick, selected = selected, onLongClick = onLongClick)
+                    } else {
+                        RecipeCard(recipe = recipe, onClick = onClick, selected = selected, onLongClick = onLongClick)
+                    }
                 }
             }
         }

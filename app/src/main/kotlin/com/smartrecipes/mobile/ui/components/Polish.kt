@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -40,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 
 // Refonte de l'interface (2026-12-13) : petites briques partagées pour un rendu plus vivant
-// (enfoncement au toucher, pastilles posées sur les photos, dégradés de lisibilité, titres de section).
+// (enfoncement au toucher, pastilles posées sur les photos, dégradés de lisibilité).
 
 /** Échelle d'un élément pressé : il s'enfonce un peu, puis revient avec un ressort doux. */
 @Composable
@@ -119,22 +118,6 @@ fun BoxScope.TopScrim(modifier: Modifier = Modifier, height: Dp = 128.dp) {
             .height(height)
             .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.38f), Color.Transparent)))
     )
-}
-
-/** Titre de section (« Ce soir ? », « Ingrédients ») avec une action facultative à droite. */
-@Composable
-fun SectionTitle(
-    title: String,
-    modifier: Modifier = Modifier,
-    action: String? = null,
-    onAction: (() -> Unit)? = null
-) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        if (action != null && onAction != null) {
-            TextButton(onClick = onAction) { Text(action, style = MaterialTheme.typography.labelLarge) }
-        }
-    }
 }
 
 private const val PRESSED_SCALE = 0.96f
