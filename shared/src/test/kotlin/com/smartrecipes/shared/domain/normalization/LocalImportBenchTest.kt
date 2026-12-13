@@ -16,6 +16,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -46,6 +47,25 @@ class LocalImportBenchTest {
         }
         File("build").mkdirs()
         File("build/local-import-bench.json").writeText(Json.encodeToString(JsonArray.serializer(), results))
+    }
+
+    /**
+     * Banc « IA locale » (2026-12-13) : texte OCR des photos du propriétaire (dossier privé, ignoré par
+     * git ; test sauté s'il est absent). Écrit build/banc-local-texte.json, noté par
+     * supabase/selftest/banc-local.js (`node banc-local.js note …`).
+     */
+    @Test
+    fun `analyse locale du texte OCR des photos du proprietaire`() {
+        val name = System.getenv("BANC_TEXTE") ?: "recette-risotto-ocr-approx.txt"
+        val text = File("../supabase/selftest/images/proprio/$name")
+        assumeTrue(text.exists(), "photos du propriétaire absentes")
+        val analysis = LocalRecipeTextParser.analyze(OcrTextCleaner.clean(text.readText()))
+        val report = buildJsonObject {
+            put("candidat", "local")
+            put("texte", buildJsonObject { put("recipe", result("risotto", analysis)) })
+        }
+        File("build").mkdirs()
+        File("build/banc-local-texte.json").writeText(Json.encodeToString(JsonObject.serializer(), report))
     }
 
     private fun result(id: String, analysis: LocalRecipeTextParser.Analysis?): JsonObject = buildJsonObject {

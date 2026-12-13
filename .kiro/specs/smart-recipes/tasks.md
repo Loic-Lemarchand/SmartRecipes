@@ -649,6 +649,19 @@
 - [ ] N20. **[seul]** (audit N1) Petits restes : alarme exacte d'un minuteur si le processus est tué (et retirer
       la permission « au démarrage » si inutile), indicateur de sync et « Synchroniser maintenant » dans Compte,
       PDF d'une seule recette, photo depuis l'éditeur, analyse locale de secours en anglais, langue de la montre.
+- [ ] N21. **[seul]** (demandé le 2026-12-13, branche `feat/mijote-ia-locale-nano`) IA locale et coût de l'IA.
+      Banc sur les photos du propriétaire (`supabase/selftest/banc-local.js`, appli « Mijote (banc) », build type
+      `banc`) : Gemini Nano écarté (absent du POCO F7 Pro, conditions interdites aux moins de 18 ans) ; petits
+      modèles de vision (Qwen, Gemma, MiniCPM, LFM, Moondream, Granite), YOLOE, OWLv2 et lecture des étiquettes
+      du frigo : tous sous l'objectif (≥ 70 % trouvés, ≥ 90 % justes) ; Gemini Flash-Lite seul l'atteint (97/93).
+      Recettes : le texte lu par ML Kit (0,2 s) suffit à Gemini, Cloudflare et Gemma 4 (11/11 ingrédients).
+      Décision du propriétaire : Gemini d'abord, Cloudflare seulement si Gemini échoue.
+      Fait : nettoyage du texte lu (`OcrTextCleaner`), analyse locale d'abord pour tous les comptes,
+      secours Cloudflare (Llama 4 Scout) pour les tâches avec images : mesuré sur les 9 photos (81 % trouvés,
+      63 % justes, 11,6 s par photo, 0 $, rien sur la photo piège) ; `ai-selftest` et `recipe-ai` déployés le
+      2026-12-13 (accord du propriétaire). `parse-recipe` (photos de recette) n'a pas été redéployé : son secours
+      Cloudflare attend un prochain déploiement. Reste : mesurer la part d'imports analysés sur le téléphone
+      (`import_local_first`) une fois l'APK installé.
 
 ### Attend le propriétaire
 - [ ] P1. **[propriétaire]** Vérifier sur le téléphone (APK release du 2026-12-07) : changement de compte ; prix sous chaque ingrédient et total (partiel « Au moins ≈ ») sur la fiche ; total de la liste ; réglage « Mes prix par rapport à la moyenne » ; analyse qui continue appli fermée ; « Améliorer avec l'IA » qui remplace le titre ; minuteurs, écran verrouillé, « Live Update » ; tuile et complication de la montre ; mains libres ; widget « Ce soir » ; livre PDF ; batch cooking ; limites d'IA et étiquettes « IA » ; Communauté. Déjà confirmé : la liste de courses marche (2026-12-07).
@@ -690,7 +703,17 @@
   dans le fichier. Photos : lot publié sans photo ; le propriétaire voudrait des photos non libres, refusé
   (droit d'auteur) ; pistes : photos libres CC BY/BY-SA créditées, autorisation écrite de L'Académie du Goût
   pour ses photos, images IA. Reste : relire et publier le lot depuis la console.
+  2026-12-13 (demande du propriétaire) : photos libres cherchées pour les 102 recettes (Wikimedia Commons :
+  CC0, domaine public, CC BY, CC BY-SA ; Pexels ; Openverse refuse les requêtes automatiques). Rapport
+  `lot-01\photos-libres\photos-libres.html` (un choix et un secours par recette, 35 à revoir) et
+  `photos-libres.json` (liens, auteur, licence, texte de crédit). Rien de téléchargé. Reste : choix du
+  propriétaire, puis téléchargement (avec son accord) et crédit dans `image_credit` (obligatoire en CC BY/BY-SA ;
+  le format de lot le force aujourd'hui à `null`).
 - [ ] P13. **[propriétaire]** Recherche web automatique `--web` (Gemini) : vérifier les conditions de « Grounding with Google Search » (conservation des résultats) avant tout usage ; le propriétaire préfère pour l'instant passer par un chat (P3).
+- [ ] P21. **[propriétaire]** (2026-12-13) Mammouth n'est plus utilisé depuis le 2026-11-28 : tout passe par
+      Gemini, environ 5 fois plus cher par import (0,0034 $ contre 0,0008 $). Vérifier le crédit Mammouth, la clé
+      et le secret `AI_TEXT_PROVIDER`. Ensuite, supprimer le dossier `C:\Users\loic4\ollama-banc` (≈ 37 Go
+      de modèles de test) quand le banc n'est plus utile.
 
 ## Bloc 24 — Sites web : site public, espace connecté, console d'administration (demandé le 2026-12-08)
 

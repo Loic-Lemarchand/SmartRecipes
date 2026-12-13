@@ -5,13 +5,15 @@
 // sans abonnement payant). Cloudflare n'entraîne pas de modèle sur les contenus et ne les garde pas
 // après la réponse (developers.cloudflare.com/workers-ai/platform/data-usage/).
 // API compatible OpenAI : https://api.cloudflare.com/client/v4/accounts/{compte}/ai/v1/chat/completions
-// Pas d'images.
+// Images (2026-12-13, secours du frigo et des photos de recette quand Gemini est en panne) : modèle de
+// vision distinct (WORKERS_AI_VISION_MODEL, défaut ci-dessous), images en parties `image_url` (data URL).
 // Secrets : CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_AI_TOKEN (les deux pour l'utiliser), WORKERS_AI_MODEL
 // (défaut ci-dessous).
 
 import { AppError } from "./errors.ts";
 import {
   type GeminiHttp,
+  type InlineImage,
   invalid,
   type JsonOutcome,
   type JsonTask,
@@ -21,6 +23,8 @@ import { addUsage, emptyUsage } from "./usage.ts";
 import { isAllowedModel } from "./model-guard.ts";
 
 export const DEFAULT_WORKERS_AI_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct";
+/** Modèle des tâches avec images : Cloudflare le marque « Vision : oui » (doc lue le 2026-12-13). */
+export const DEFAULT_WORKERS_AI_VISION_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
 // Essai du 2026-11-09 (13 recettes, une à la fois) : Mistral Small 3.1 répond en 16 s en médiane et
 // 34 s au pire (longue recette OCR), 98 % de justesse ; Qwen3 30B : 97 %, oublie des ingrédients en
 // anglais ; Gemma 3 12B : refusé (403) ; Llama 3.3 70B : trop lent. 38 s : sous les 60 s qu'attend
@@ -43,12 +47,11 @@ export async function callWorkersAiJson<T>(
   if (!account || !token) {
     throw new AppError("AI_UNAVAILABLE", { retryAfterS: 60, hint: "workers_ai_key_missing" });
   }
-  if ((task.images?.length ?? 0) > 0 || task.imageBase64) {
-    throw new AppError("AI_UNAVAILABLE", { retryAfterS: 60, hint: "workers_ai_no_images" });
-  }
-  const wanted = workersAiTest.model || Deno.env.get("WORKERS_AI_MODEL") ||
-    DEFAULT_WORKERS_AI_MODEL;
-  const model = isAllowedModel(wanted) ? wanted : DEFAULT_WORKERS_AI_MODEL;
+  const vision = imagesOf(task).length > 0;
+  const fallback = vision ? DEFAULT_WORKERS_AI_VISION_MODEL : DEFAULT_WORKERS_AI_MODEL;
+  const wanted = workersAiTest.model ||
+    Deno.env.get(vision ? "WORKERS_AI_VISION_MODEL" : "WORKERS_AI_MODEL") || fallback;
+  const model = isAllowedModel(wanted) ? wanted : fallback;
   const url = `https://api.cloudflare.com/client/v4/accounts/${
     encodeURIComponent(account)
   }/ai/v1/chat/completions`;
@@ -76,6 +79,14 @@ export async function callWorkersAiJson<T>(
   throw invalid(`workers_ai_exhausted|${trail.join(",")}`);
 }
 
+/** Images de la tâche, dans l'ordre (ancien champ `imageBase64` compris). */
+function imagesOf(task: JsonTask<unknown>): InlineImage[] {
+  return [
+    ...(task.imageBase64 ? [{ mime: "image/jpeg", data: task.imageBase64 }] : []),
+    ...(task.images ?? []),
+  ];
+}
+
 type CfAttempt<T> = { ok: true; value: T } | { ok: false; reason: string; transient: boolean };
 
 async function attempt<T>(
@@ -94,12 +105,7 @@ async function attempt<T>(
         role: "system",
         content: "Réponds uniquement par un objet JSON valide, sans texte autour.",
       },
-      {
-        role: "user",
-        content: `${task.prompt}\n\nSchéma JSON attendu (respecte exactement ces clés) :\n${
-          JSON.stringify(task.schema)
-        }`,
-      },
+      { role: "user", content: userContent(task) },
     ],
     temperature: 0.2,
     max_tokens: 4096,
@@ -161,4 +167,20 @@ async function attempt<T>(
   return result.ok
     ? { ok: true, value: result.value }
     : { ok: false, reason: result.reason, transient: false };
+}
+
+/** Texte seul, ou images (parties `image_url`, data URL) puis texte, comme l'API d'OpenAI. */
+function userContent(task: JsonTask<unknown>): string | unknown[] {
+  const text = `${task.prompt}\n\nSchéma JSON attendu (respecte exactement ces clés) :\n${
+    JSON.stringify(task.schema)
+  }`;
+  const images = imagesOf(task);
+  if (images.length === 0) return text;
+  return [
+    ...images.map((image) => ({
+      type: "image_url",
+      image_url: { url: `data:${image.mime};base64,${image.data}` },
+    })),
+    { type: "text", text },
+  ];
 }

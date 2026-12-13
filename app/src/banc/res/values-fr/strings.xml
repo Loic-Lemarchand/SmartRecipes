@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="banc_title">Banc IA locale</string>
+    <string name="banc_intro">Lit les photos de test sur ce téléphone (ML Kit) et exporte ce qu\'il voit. Rien n\'est envoyé tant que vous ne partagez pas le rapport.</string>
+    <string name="banc_run">Lancer</string>
+    <string name="banc_share">Partager le rapport</string>
+    <string name="banc_progress">Photo %1$d sur %2$d : %3$s</string>
+    <string name="banc_done">Terminé : %1$d photos en %2$d s. Rapport : %3$s</string>
+    <string name="banc_failed">Échec : %1$s</string>
+</resources>

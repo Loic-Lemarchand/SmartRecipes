@@ -68,7 +68,20 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
+        // Banc d'essai de l'IA locale (2026-12-13) : variante à part, « Mijote (banc) », installée à côté
+        // de l'application et jamais publiée. Lit les photos de test sur le téléphone (ML Kit) et exporte
+        // ce qu'elle voit ; l'analyse se fait sur le PC (supabase/selftest/banc-local.js).
+        create("banc") {
+            initWith(getByName("localRelease"))
+            applicationIdSuffix = ".banc"
+            matchingFallbacks += "release"
+            manifestPlaceholders["appLabel"] = "Mijote (banc)"
+            ndk { abiFilters += "arm64-v8a" }
+        }
     }
+
+    // Photos du banc (dossier privé, ignoré par git) copiées dans les ressources de la variante banc seule.
+    sourceSets.getByName("banc").assets.srcDir("build/generated/bancAssets")
 
     buildFeatures {
         compose = true
@@ -158,4 +171,15 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    "bancImplementation"(libs.mlkit.image.labeling)
 }
+
+// Banc d'essai : photos de supabase/selftest/images (absentes du dépôt) → ressources de la variante banc.
+val copyBancImages by tasks.registering(Sync::class) {
+    from(rootProject.file("supabase/selftest/images")) {
+        include("**/*.jpg", "**/*.txt")
+        into("banc")
+    }
+    into(layout.buildDirectory.dir("generated/bancAssets"))
+}
+tasks.matching { it.name.contains("Banc") && it.name != "copyBancImages" }.configureEach { dependsOn(copyBancImages) }

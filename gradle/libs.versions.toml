@@ -16,6 +16,7 @@ lifecycleRuntimeKtx = "2.9.3"
 wearCompose = "1.5.0"
 playServicesWearable = "19.0.0"
 mlkitTextRecognition = "19.0.1"
+mlkitImageLabeling = "16.0.8"
 wearRemoteInteractions = "1.1.0"
 # Tuile et complication de la montre (2026-12-07, tâche 47).
 wearTiles = "1.5.0"
@@ -88,6 +89,7 @@ androidx-wear-compose-foundation = { module = "androidx.wear.compose:compose-fou
 play-services-wearable = { module = "com.google.android.gms:play-services-wearable", version.ref = "playServicesWearable" }
 # Texte des photos lu sur le téléphone (modèle fourni par les services Google Play : APK inchangé).
 play-services-mlkit-text-recognition = { module = "com.google.android.gms:play-services-mlkit-text-recognition", version.ref = "mlkitTextRecognition" }
+mlkit-image-labeling = { module = "com.google.android.gms:play-services-mlkit-image-labeling", version.ref = "mlkitImageLabeling" }
 androidx-wear-remote-interactions = { module = "androidx.wear:wear-remote-interactions", version.ref = "wearRemoteInteractions" }
 androidx-wear-tiles = { module = "androidx.wear.tiles:tiles", version.ref = "wearTiles" }
 androidx-wear-protolayout = { module = "androidx.wear.protolayout:protolayout", version.ref = "wearProtolayout" }

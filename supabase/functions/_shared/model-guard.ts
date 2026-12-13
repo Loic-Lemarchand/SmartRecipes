@@ -43,6 +43,7 @@ export const ALLOWED_MODELS: Readonly<Record<string, ModelPrice>> = {
   // Cloudflare Workers AI, offre gratuite (dernier secours, 2026-11-09) : 0 $ dans l'allocation du jour ;
   // au-delà l'appel échoue (aucune facturation sans abonnement payant).
   "@cf/mistralai/mistral-small-3.1-24b-instruct": { input: 0, cached: 0, output: 0 },
+  "@cf/meta/llama-4-scout-17b-16e-instruct": { input: 0, cached: 0, output: 0 },
   "@cf/meta/llama-3.3-70b-instruct-fp8-fast": { input: 0, cached: 0, output: 0 },
   "@cf/google/gemma-3-12b-it": { input: 0, cached: 0, output: 0 },
   "@cf/qwen/qwen3-30b-a3b-fp8": { input: 0, cached: 0, output: 0 },

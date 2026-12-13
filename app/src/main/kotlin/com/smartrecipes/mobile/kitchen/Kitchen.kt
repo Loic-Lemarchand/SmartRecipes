@@ -25,7 +25,6 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.smartrecipes.mobile.MainActivity
 import com.smartrecipes.mobile.R
-import com.smartrecipes.mobile.ai.AiMode
 import com.smartrecipes.mobile.importing.ImportImageStore
 import com.smartrecipes.mobile.importing.OnDeviceOcr
 import com.smartrecipes.mobile.photos.PhotoResult
@@ -37,6 +36,7 @@ import com.smartrecipes.shared.domain.model.ImportDraft
 import com.smartrecipes.shared.domain.model.ImportError
 import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.domain.normalization.LocalRecipeTextParser
+import com.smartrecipes.shared.domain.normalization.OcrTextCleaner
 import com.smartrecipes.shared.domain.repository.CookingJobRepository
 import com.smartrecipes.shared.domain.usecase.importing.SaveImportedRecipe
 import com.smartrecipes.shared.domain.usecase.importing.StartGeneratedRecipe
@@ -180,7 +180,6 @@ class CookRecipeWorker @AssistedInject constructor(
     private val images: ImportImageStore,
     private val ocr: OnDeviceOcr,
     private val photos: RecipePhotos,
-    private val aiMode: AiMode,
     private val visibility: AppVisibility
 ) : CoroutineWorker(context, params) {
 
@@ -217,7 +216,9 @@ class CookRecipeWorker @AssistedInject constructor(
      * maintenant après la lecture des photos par l'IA, et ne sert que si celle-ci échoue aussi.
      */
     private suspend fun cookImages(jpegs: List<ByteArray>): ImportDraft {
-        val text = ocr.recipeText(jpegs) ?: return startImageImport(jpegs)
+        // Nettoyage préalable (2026-12-13) : heure, « 2 photos », « HD »… retirés avant toute analyse.
+        val text = ocr.recipeText(jpegs)?.let(OcrTextCleaner::clean)?.takeIf { it.isNotBlank() }
+            ?: return startImageImport(jpegs)
         localFirst(text)?.let { return it }
         val fromText = try {
             startTextImport(text)
@@ -238,13 +239,13 @@ class CookRecipeWorker @AssistedInject constructor(
     /**
      * Imports gratuits (2026-11-09, coût de l'IA) : un texte net (collé, ou lu sur les photos par
      * l'OCR) est d'abord analysé sur le téléphone, sans IA ni quota ; la recette garde un bouton
-     * « Améliorer avec l'IA ». Seulement si l'analyse est complète, sinon l'IA comme avant. Le mode
-     * IA avancée (futur premium) passe directement par l'IA.
+     * « Améliorer avec l'IA ». Seulement si l'analyse est complète, sinon l'IA comme avant.
+     *
+     * Pour tous les comptes depuis le 2026-12-13 (décision du propriétaire, banc « IA locale ») : le
+     * mode IA avancée n'envoie plus à l'IA un texte que le téléphone sait déjà analyser entièrement.
      */
-    private suspend fun localFirst(text: String): ImportDraft? {
-        if (aiMode.heavyAiNow()) return null
-        return startLocalTextImport(text)?.also { AppLogger.info("import_local_first") }
-    }
+    private suspend fun localFirst(text: String): ImportDraft? =
+        startLocalTextImport(text)?.also { AppLogger.info("import_local_first") }
 
     private suspend fun cook(job: CookingJob) = when (job.source) {
         CookingSource.TEXT -> localFirst(job.input) ?: startTextImport(job.input)

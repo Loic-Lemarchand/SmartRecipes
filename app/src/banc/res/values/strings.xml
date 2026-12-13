@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="banc_title">Local AI bench</string>
+    <string name="banc_intro">Reads the test photos on this phone (ML Kit) and exports what it sees. Nothing is sent anywhere until you share the report.</string>
+    <string name="banc_run">Run</string>
+    <string name="banc_share">Share the report</string>
+    <string name="banc_progress">Photo %1$d of %2$d: %3$s</string>
+    <string name="banc_done">Done: %1$d photos in %2$d s. Report: %3$s</string>
+    <string name="banc_failed">Failed: %1$s</string>
+</resources>
