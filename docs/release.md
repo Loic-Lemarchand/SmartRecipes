@@ -7,6 +7,8 @@
 
 Rédigé le 2026-11-07. Statut : ✅ fait · ⬜ à faire (par vous) · ➖ facultatif.
 
+Vue d'ensemble à jour (qui fait quoi, ce qui est faisable maintenant) : `docs/demarches.md`.
+
 Ordre conseillé : §1 → §2 → §3 → §4 → §5 → §6 → §7 → §8 → §9 → §10 (test fermé avec les amis)
 → §11 (production). §13 seulement avant le premium.
 
@@ -372,13 +374,18 @@ Free photos provided through Openverse (CC0 and public domain), credited to thei
 
 ## 13. Avant l'offre premium payante
 
+41 bis. ⬜ **Domiciliation d'entreprise** (ajouté le 2026-12-14) : contrat avec une société de domiciliation
+    agréée par la préfecture. Son adresse remplace celle de votre domicile partout où l'adresse devient
+    publique (registre des entreprises, mentions légales, fiche Play en statut professionnel, n° 44).
+    À faire avant la déclaration de la micro-entreprise (n° 42), qui demande l'adresse.
 42. ⬜ Statut : **micro-entreprise** (déclaration sur [autoentrepreneur.urssaf.fr](https://www.autoentrepreneur.urssaf.fr)),
     obtenir le **SIRET** ; franchise en base de TVA possible, mais pour les ventes sur Google Play
     dans l'UE, **Google collecte et reverse la TVA** au consommateur final.
 43. ⬜ Play Console → **profil marchand** (Paramètres → Profil de paiement), compte bancaire.
 44. ⬜ **Statut de professionnel DSA** : passer en « professionnel » → adresse et téléphone publics.
 45. ⬜ Intégrer **Google Play Billing** (bibliothèque Play Billing ; abonnements ou achat unique),
-    vérification des achats côté serveur.
+    vérification des achats côté serveur. Commencé le 2026-12-14 (abonnement mensuel + annuel, coupé par
+    défaut) : voir `.kiro/specs/smart-recipes/offre-payante.md`, §4 pour la mise en route.
 46. ⬜ Rédiger des **CGV** (conditions générales de vente) : prix, durée, renouvellement,
     résiliation, et **renonciation expresse au droit de rétractation** pour un contenu numérique
     fourni immédiatement (art. L221-28 du Code de la consommation : case à cocher avant l'achat
