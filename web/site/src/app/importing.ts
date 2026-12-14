@@ -10,6 +10,7 @@ import { type ArchivedRecipe, type SharedRecipe } from "@shared/archive.ts";
 import { resolveUnit } from "@shared/ingredients.ts";
 import { detectTimer } from "@shared/kitchen.ts";
 import { analyzeLocally, parseLocally } from "@shared/localParse.ts";
+import { parseQuantity } from "@shared/quantity.ts";
 import { callFunction, FunctionError, type ParsedRecipe, saveRecipe } from "./data.ts";
 import { storePhoto } from "./detail.ts";
 import { fromFile } from "./photos.ts";
@@ -67,6 +68,15 @@ export async function readText(db: SupabaseClient, text: string, locale: string,
 function localComplete(text: string): ParsedRecipe | null {
   const analysis = analyzeLocally(text);
   return analysis?.complete ? analysis.recipe : null;
+}
+
+export type ImportError = "invalidUrl" | "SOURCE_INACCESSIBLE" | "NO_RECIPE_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "AI" | "other";
+
+export function importError(e: unknown): ImportError {
+  const code = e instanceof FunctionError ? e.code : "other";
+  if (code === "SOURCE_INACCESSIBLE" || code === "NO_RECIPE_FOUND" || code === "QUOTA_EXCEEDED" || code === "RATE_LIMITED") return code;
+  if (code.startsWith("AI_")) return "AI";
+  return "other";
 }
 
 export function parseImages(db: SupabaseClient, images: ImagePart[], locale: string, knownTags: string[]): Promise<ParsedRecipe> {
@@ -156,6 +166,14 @@ export function parsedDraft(p: ParsedRecipe): RecipeDraft {
     source_url: p.source_url ?? null, source_name: p.source_name ?? null, language: p.language ?? null,
     ingredients: (p.ingredients ?? []).map((i) => {
       const raw = i.unit?.trim() || null;
+      // Analyse locale : la ligne entière est dans le nom (« 250 g de farine ») ; on la découpe ici.
+      const whole = (i.quantity ?? null) === null && raw === null ? parseQuantity(i.name) : null;
+      if (whole && whole.quantity !== null && whole.name.trim()) {
+        return {
+          name: whole.name, quantity: whole.quantity, quantity_max: whole.quantityMax, unit: whole.unit ?? whole.customUnit,
+          note: whole.note ?? i.note ?? null, group_name: i.group?.trim() || null, original_text: i.name,
+        };
+      }
       return {
         name: i.name, quantity: i.quantity ?? null, quantity_max: null, unit: resolveUnit(raw) ?? raw, note: i.note ?? null,
         group_name: i.group?.trim() || null, original_text: null,

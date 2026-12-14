@@ -4,12 +4,14 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArchiveError, fingerprint, readArchive, type SharedRecipe } from "@shared/archive.ts";
+import { foreignText, readForeign } from "@shared/foreign.ts";
 import { tagsByFrequency } from "@shared/library.ts";
-import { FunctionError, parseUrl, type ParsedRecipe } from "./data.ts";
+import { parseUrl, type ParsedRecipe } from "./data.ts";
 import {
-  imagePart, type ImagePart, MAX_IMAGES, parseImages, parsedDraft, readText, saveDraft, saveShared, TEXT_MAX, TEXT_MIN,
+  imagePart, importError, type ImportError, type ImagePart, MAX_IMAGES, parseImages, readText, saveShared, TEXT_MAX, TEXT_MIN,
   videoFrames,
 } from "./importing.ts";
+import { CuissonList, useCuissons } from "./cuissons.tsx";
 import { fromParsed } from "./RecipeEdit.tsx";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
@@ -17,15 +19,6 @@ import { useShared } from "./ui.tsx";
 
 type Tab = "link" | "text" | "photos" | "video" | "file";
 const TABS: Tab[] = ["link", "text", "photos", "video", "file"];
-
-type ImportError = "invalidUrl" | "SOURCE_INACCESSIBLE" | "NO_RECIPE_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "AI" | "other";
-
-function importError(e: unknown): ImportError {
-  const code = e instanceof FunctionError ? e.code : "other";
-  if (code === "SOURCE_INACCESSIBLE" || code === "NO_RECIPE_FOUND" || code === "QUOTA_EXCEEDED" || code === "RATE_LIMITED") return code;
-  if (code.startsWith("AI_")) return "AI";
-  return "other";
-}
 
 interface Saved {
   id: string;
@@ -39,6 +32,7 @@ export function RecipeImport() {
     <div className="import">
       <p><Link to="/app/recipes">← {t("nav.recipes")}</Link></p>
       <h1>{t("import.title")}</h1>
+      <CuissonList />
       <div className="segmented" role="tablist" aria-label={t("import.title")}>
         {TABS.map((x) => (
           <button key={x} type="button" role="tab" aria-selected={tab === x} className={tab === x ? "on" : undefined}
@@ -83,17 +77,28 @@ function ErrorLine({ error }: { error: ImportError | null }) {
 function LinkImport() {
   const { t, lang } = useText();
   const { db } = useSession();
+  const cuissons = useCuissons();
   const review = useReview();
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ImportError | null>(null);
+  const [started, setStarted] = useState(0);
+  const valid = () => {
+    const ok = /^https?:\/\/\S+\.\S+/i.test(url.trim());
+    if (!ok) setError("invalidUrl");
+    return ok;
+  };
+  const background = () => {
+    if (!valid()) return;
+    cuissons.start("LINK", url.trim());
+    setUrl("");
+    setError(null);
+    setStarted((n) => n + 1);
+  };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const address = url.trim();
-    if (!/^https?:\/\/\S+\.\S+/i.test(address)) {
-      setError("invalidUrl");
-      return;
-    }
+    if (!valid()) return;
     setBusy(true);
     setError(null);
     try {
@@ -111,7 +116,12 @@ function LinkImport() {
         <input type="url" inputMode="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
       </label>
       <ErrorLine error={error} />
-      <button className="btn primary" type="submit" disabled={busy}>{t(busy ? "import.busy" : "import.submit")}</button>
+      <Started count={started} />
+      <div className="btn-row">
+        <button className="btn primary" type="submit" disabled={busy}>{t(busy ? "import.busy" : "import.submit")}</button>
+        <button className="btn ghost" type="button" disabled={busy} onClick={background}>{t("import.background")}</button>
+      </div>
+      <p className="muted small">{t("import.backgroundDetail")}</p>
     </form>
   );
 }
@@ -119,12 +129,21 @@ function LinkImport() {
 function TextImport() {
   const { t, lang } = useText();
   const { db } = useSession();
+  const cuissons = useCuissons();
   const review = useReview();
   const known = useKnownTags();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ImportError | null>(null);
+  const [started, setStarted] = useState(0);
   const tooShort = text.trim().length < TEXT_MIN;
+  const background = () => {
+    if (tooShort) return;
+    cuissons.start("TEXT", text.trim().slice(0, TEXT_MAX));
+    setText("");
+    setError(null);
+    setStarted((n) => n + 1);
+  };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (tooShort) return;
@@ -146,10 +165,13 @@ function TextImport() {
         <textarea rows={12} value={text} maxLength={TEXT_MAX} onChange={(e) => setText(e.target.value)} placeholder={t("import.textPlaceholder")} />
       </label>
       <ErrorLine error={error} />
+      <Started count={started} />
       <div className="btn-row">
         <button className="btn primary" type="submit" disabled={busy || tooShort}>{t(busy ? "import.reading" : "import.analyze")}</button>
+        <button className="btn ghost" type="button" disabled={busy || tooShort} onClick={background}>{t("import.background")}</button>
         <Link className="btn ghost" to="/app/recipes/new">{t("import.typeInstead")}</Link>
       </div>
+      <p className="muted small">{t("import.backgroundDetail")}</p>
     </form>
   );
 }
@@ -165,16 +187,15 @@ interface Picked {
 
 function PhotoImport() {
   const { t, tn, lang } = useText();
-  const { db, user } = useSession();
-  const { reloadRecipes } = useShared();
+  const { db } = useSession();
+  const cuissons = useCuissons();
   const review = useReview();
   const known = useKnownTags();
   const [picked, setPicked] = useState<Picked[]>([]);
   const [onePerPhoto, setOnePerPhoto] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ImportError | "unreadable" | null>(null);
-  const [saved, setSaved] = useState<Saved[]>([]);
-  const [failed, setFailed] = useState(0);
+  const [started, setStarted] = useState(0);
 
   const add = (files: FileList | null) => {
     if (!files) return;
@@ -204,8 +225,7 @@ function PhotoImport() {
     e.preventDefault();
     if (!picked.length) return;
     setError(null);
-    setSaved([]);
-    setFailed(0);
+    setStarted(0);
     if (!onePerPhoto) {
       setBusy(t("import.reading"));
       const images = await parts(picked.map((p) => p.file));
@@ -218,40 +238,19 @@ function PhotoImport() {
       }
       return;
     }
-    // Une recette par photo : chacune est lue puis enregistrée, l'une après l'autre.
-    const done: Saved[] = [];
+    // Une recette par photo : une cuisson par photo, enregistrée directement (comme l'application).
+    setBusy(t("import.reading"));
     let missed = 0;
-    for (let i = 0; i < picked.length; i++) {
-      setBusy(t("import.readingOf", { n: i + 1, count: picked.length }));
-      const images = await parts([picked[i].file]);
-      if (!images) {
-        missed++;
-        continue;
-      }
-      try {
-        const parsed = await parseImages(db, images, lang, known);
-        const id = await saveDraft(db, user.id, parsedDraft(parsed), t("edit.untitled"));
-        done.push({ id, title: parsed.title?.trim() || t("edit.untitled") });
-      } catch (failure) {
-        const kind = importError(failure);
-        // Quota atteint : inutile d'essayer les suivantes.
-        if (kind === "QUOTA_EXCEEDED" || kind === "RATE_LIMITED") {
-          setError(kind);
-          missed += picked.length - i;
-          break;
-        }
-        missed++;
-      }
-      setSaved([...done]);
+    for (const p of picked) {
+      const images = await parts([p.file]);
+      if (images) cuissons.start("IMAGES", "", images);
+      else missed++;
     }
-    setSaved(done);
-    setFailed(missed);
     setBusy(null);
-    if (done.length) {
-      reloadRecipes();
-      picked.forEach((p) => URL.revokeObjectURL(p.preview));
-      setPicked([]);
-    }
+    if (missed) setError("unreadable");
+    setStarted(picked.length - missed);
+    picked.forEach((p) => URL.revokeObjectURL(p.preview));
+    setPicked([]);
   };
 
   return (
@@ -285,11 +284,22 @@ function PhotoImport() {
       )}
       {error === "unreadable" ? <p className="error" role="alert">{t("import.unreadable")}</p> : <ErrorLine error={error} />}
       {busy && <p className="muted" role="status">{busy}</p>}
-      <Results saved={saved} failed={failed} />
+      <Started count={started} />
       <button className="btn primary" type="submit" disabled={!!busy || picked.length === 0}>
         {onePerPhoto && picked.length > 1 ? tn("import.analyzeEach", picked.length) : t("import.analyze")}
       </button>
     </form>
+  );
+}
+
+/** Imports lancés en cuisson : la liste en tête de l'écran les suit. */
+function Started({ count }: { count: number }) {
+  const { t, tn } = useText();
+  if (!count) return null;
+  return (
+    <p className="notice small" role="status">
+      {tn("import.started", count)} <Link to="/app/recipes">{t("import.startedLibrary")}</Link>
+    </p>
   );
 }
 
@@ -368,6 +378,8 @@ function FileImport() {
   const { t, tn } = useText();
   const { db, user } = useSession();
   const { recipes, reloadRecipes } = useShared();
+  const cuissons = useCuissons();
+  const [started, setStarted] = useState(0);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [problem, setProblem] = useState<string | null>(null);
@@ -381,8 +393,10 @@ function FileImport() {
     setProblem(null);
     setSaved([]);
     setFailed(0);
+    setStarted(0);
+    const bytes = new Uint8Array(await file.arrayBuffer());
     try {
-      const list = await readArchive(new Uint8Array(await file.arrayBuffer()));
+      const list = await readArchive(bytes);
       const existing = new Set(
         recipes.status === "ready" ? recipes.data.map((r) => fingerprint(r.title, r.ingredientNames)) : [],
       );
@@ -394,6 +408,16 @@ function FileImport() {
       setChecked(new Set(next.filter((r) => !r.duplicate).map((r) => r.index)));
     } catch (e) {
       setRows(null);
+      // Pas un fichier Mijote : export d'une autre application (Paprika, tableur CSV) ? Chaque
+      // recette part en cuisson, comme dans l'application.
+      if (e instanceof ArchiveError && e.problem === "NOT_RECIPES") {
+        const foreign = await readForeign(bytes).catch(() => []);
+        if (foreign.length) {
+          foreign.forEach((r) => cuissons.start("FILE", foreignText(r)));
+          setStarted(foreign.length);
+          return;
+        }
+      }
       setProblem(e instanceof ArchiveError ? e.problem : "UNREADABLE");
     }
   };
@@ -435,7 +459,7 @@ function FileImport() {
       <p className="lead">{t("import.fileLead")}</p>
       <label className="btn ghost file-pick">
         📄 {t("import.chooseFile")}
-        <input type="file" accept=".smartrecipes,application/zip" onChange={(e) => {
+        <input type="file" accept=".smartrecipes,.paprikarecipes,.paprikarecipe,.csv,application/zip,text/csv" onChange={(e) => {
           void open(e.target.files?.[0]);
           e.target.value = "";
         }} />
@@ -466,6 +490,7 @@ function FileImport() {
         </div>
       )}
       {busy && <p className="muted" role="status">{busy}</p>}
+      <Started count={started} />
       <Results saved={saved} failed={failed} />
       {photoFailures > 0 && <p className="notice small">{tn("import.photoFailed", photoFailures)}</p>}
     </div>
