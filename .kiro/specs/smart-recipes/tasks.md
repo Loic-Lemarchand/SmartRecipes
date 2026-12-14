@@ -606,6 +606,9 @@
 
 ## Bloc 23 — Tout ce qui reste ouvert (mis à jour le 2026-12-08 ; lu par la revue de nuit)
 
+> **Vue d'ensemble pour le propriétaire (2026-12-14) : `docs/demarches.md`** — ce que Loïc peut faire
+> maintenant, ce qui attend une étape, ce que Claude fait seul ou avec son feu vert.
+>
 > Liste unique des choses à faire. Toute demande isolée (conversation, passation, `CLAUDE.md`) est
 > recopiée ici. **[seul]** = faisable sans le propriétaire ; **[propriétaire]** = attend une action ou
 > une décision de sa part (ne pas le faire à sa place, seulement le préparer).
@@ -738,6 +741,7 @@
       suppression de compte exigée par Google Play).
 - [ ] P20. **[propriétaire, avant la publication]** SMTP externe dans Supabase (Authentication › Emails › SMTP Settings ; Brevo ou Resend, offre gratuite ; expéditeur : l'adresse de contact de P18 ; vous tapez vous-même le mot de passe SMTP). Sans lui, Supabase n'envoie les e-mails de confirmation d'inscription et de mot de passe oublié qu'aux membres de l'équipe du projet, 2 par heure (`docs/production-settings.md` §2, `release.md` n° 20).
 - [x] P21. (fait le 2026-12-09 par Claude, à la demande du propriétaire ; vérifié après rechargement) **[propriétaire, production]** Supabase › Authentication › Sign In / Providers › « Allow manual linking » : activer (N22). `docs/production-settings.md` §2, n° 3 bis.
+- [ ] P22. **[propriétaire, faisable maintenant]** (demandé le 2026-12-14) Domiciliation d'entreprise : contrat avec une société de domiciliation agréée, pour une adresse professionnelle publique (SIRET, mentions légales, statut « professionnel » DSA de Play Console) sans exposer le domicile. Préalable à la micro-entreprise (`release.md` n° 41 bis, `docs/demarches.md` A.8).
 - [ ] P19. **[propriétaire]** (audit N1, tâches 36 et 39) À décider, non faits : ordre des collections, couleur ou
       couverture choisie, collections intelligentes (filtre enregistré) ; plusieurs listes de courses (une seule
       aujourd'hui, partagée avec le foyer) ; unités impériales (N16 : conversions oz, lb, cups à concevoir si l'application vise les États-Unis).
