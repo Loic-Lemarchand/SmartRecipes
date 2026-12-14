@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readUnit } from "@shared/ingredients.ts";
 import { userRecipeStateId } from "@shared/ids.ts";
-import { type ExistingItem, mergeSelections, planItems, type Selection } from "@shared/shopping.ts";
+import { type ExistingItem, mergeSelections, planItems, type Selection, type ShoppingIngredient } from "@shared/shopping.ts";
 import {
   aiRecipe, callFunction, classifyAisle, FunctionError, mainList, type Recipe, type RecipeState, STATE_COLUMNS,
 } from "./data.ts";
@@ -26,6 +26,11 @@ export async function getRecipeState(db: SupabaseClient, recipeId: string): Prom
   ) as RecipeState | null;
 }
 
+/** Colonnes de user_recipe_state écrites par le site. */
+export type StateColumn =
+  | "is_favorite" | "personal_rating" | "personal_notes" | "last_cooked_at"
+  | "cooking_active" | "cooking_step" | "cooking_servings";
+
 /**
  * Crée la ligne si besoin et n'écrit que les colonnes données (ENSURE_THEN_PATCH de l'application) :
  * l'upsert de PostgREST ne met à jour que les colonnes envoyées.
@@ -34,7 +39,7 @@ export async function patchRecipeState(
   db: SupabaseClient,
   owner: string,
   recipeId: string,
-  columns: Partial<Pick<RecipeState, "is_favorite" | "personal_rating" | "personal_notes">>,
+  columns: Partial<Pick<RecipeState, StateColumn>>,
 ): Promise<void> {
   const id = await userRecipeStateId(owner, recipeId);
   check(await db.from("user_recipe_state").upsert({ id, owner_id: owner, recipe_id: recipeId, ...columns, updated_at: now() }));
@@ -54,13 +59,19 @@ interface ItemRow {
   source_recipe_ids: string[];
 }
 
-/** Ajoute la sélection à LA liste (fusion des quantités) ; renvoie le nom de la liste et le nombre d'articles écrits. */
+/**
+ * Ajoute une ou plusieurs recettes à LA liste (fusion des quantités) ; renvoie le nom de la liste et
+ * le nombre d'articles écrits.
+ */
 export async function addToShopping(
   db: SupabaseClient,
   owner: string,
-  selection: Selection,
+  selection: Selection | Selection[],
   defaultListName: string,
+  /** Clés d'ingrédients déjà dans Mon frigo, à ne pas ajouter. */
+  pantry: Set<string> = new Set(),
 ): Promise<{ list: string; count: number }> {
+  const selections = Array.isArray(selection) ? selection : [selection];
   const list = await mainList(db, owner, defaultListName);
   const rows = check(
     await db.from("shopping_items")
@@ -71,7 +82,7 @@ export async function addToShopping(
     id: r.id, name: r.name, normalizedName: r.normalized_key, quantity: r.quantity === null ? null : Number(r.quantity),
     unit: readUnit(r.unit).unit, isChecked: r.is_checked, isManual: r.is_manual, sourceRecipeIds: r.source_recipe_ids ?? [],
   }));
-  const planned = planItems(existing, mergeSelections([selection], classifyAisle, existing));
+  const planned = planItems(existing, mergeSelections(selections, classifyAisle, existing, pantry));
   const stamp = now();
   let position = Date.now();
   for (const item of planned) {
@@ -89,6 +100,27 @@ export async function addToShopping(
     }
   }
   return { list: list.name, count: planned.length };
+}
+
+/** Ingrédients de plusieurs recettes (ajout depuis la liste de courses), par recette. */
+export async function recipesIngredients(db: SupabaseClient, ids: string[]): Promise<Map<string, ShoppingIngredient[]>> {
+  const out = new Map<string, ShoppingIngredient[]>();
+  for (let start = 0; start < ids.length; start += 50) {
+    const rows = check(
+      await db.from("ingredients").select("id,recipe_id,position,name,normalized_name,quantity,unit,note")
+        .in("recipe_id", ids.slice(start, start + 50)).is("deleted_at", null).order("position"),
+    ) as { id: string; recipe_id: string; name: string; normalized_name: string | null; quantity: number | null; unit: string | null; note: string | null }[];
+    for (const r of rows) {
+      const ingredient: ShoppingIngredient = {
+        id: r.id, name: r.name, normalized_name: r.normalized_name,
+        quantity: r.quantity === null ? null : Number(r.quantity), unit: readUnit(r.unit).unit, note: r.note,
+      };
+      const list = out.get(r.recipe_id);
+      if (list) list.push(ingredient);
+      else out.set(r.recipe_id, [ingredient]);
+    }
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -197,7 +229,7 @@ export async function illustrate(
 }
 
 /** Nutrition déjà estimée pour cette version de la recette (comme AiResultsCache). */
-export function cachedNutrition(recipe: Recipe): Nutrition | null {
+export function cachedNutrition(recipe: { id: string; updated_at: string }): Nutrition | null {
   try {
     const raw = localStorage.getItem(`mijote.nutrition.${recipe.id}`);
     const stored = raw ? JSON.parse(raw) as { updatedAt: string; value: Nutrition } : null;
@@ -207,7 +239,7 @@ export function cachedNutrition(recipe: Recipe): Nutrition | null {
   }
 }
 
-export function keepNutrition(recipe: Recipe, value: Nutrition) {
+export function keepNutrition(recipe: { id: string; updated_at: string }, value: Nutrition) {
   try {
     localStorage.setItem(`mijote.nutrition.${recipe.id}`, JSON.stringify({ updatedAt: recipe.updated_at, value }));
   } catch {
@@ -220,7 +252,7 @@ export type AiReportReason = "OFFENSIVE" | "DANGEROUS" | "WRONG" | "OTHER";
 /** Signale un résultat de l'IA (illustration, recette mise en forme). */
 export async function reportAi(
   db: SupabaseClient,
-  kind: "ILLUSTRATION" | "RECIPE",
+  kind: "ILLUSTRATION" | "RECIPE" | "ANSWER",
   reason: AiReportReason,
   recipeId: string,
   excerpt: string,
@@ -293,4 +325,34 @@ export function reviewNotes(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((r) => (typeof r === "string" ? r : typeof r?.message === "string" ? r.message : null))
     .filter((m): m is string => !!m && m.trim() !== "");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Mode cuisine (W8) : progression, « Terminer », assistant
+
+/** Recette réalisée (MarkCooked) : un cook_event (compteur tenu par le serveur) et last_cooked_at. */
+export async function markCooked(db: SupabaseClient, owner: string, recipeId: string): Promise<void> {
+  const at = now();
+  // `device` n'accepte que PHONE ou WEAR : le site compte comme le téléphone.
+  check(await db.from("cook_events").insert({
+    id: crypto.randomUUID(), owner_id: owner, recipe_id: recipeId, cooked_at: at, device: "PHONE", updated_at: at,
+  }));
+  await patchRecipeState(db, owner, recipeId, {
+    last_cooked_at: at, cooking_active: false, cooking_step: null, cooking_servings: null,
+  });
+}
+
+/** Question libre sur la recette ou l'étape en cours (recipe-ai « ask »), réponse courte. */
+export async function askAssistant(
+  db: SupabaseClient,
+  recipe: Recipe,
+  question: string,
+  stepIndex: number,
+  locale: string,
+): Promise<string> {
+  const result = await callFunction<{ answer?: string }>(db, "recipe-ai", {
+    action: "ask", recipe: aiRecipe(recipe), question: question.trim(), step_index: stepIndex, locale,
+  });
+  if (!result?.answer) throw new FunctionError("AI_INVALID_RESPONSE");
+  return result.answer;
 }

@@ -5,6 +5,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AppError, errorResponse, jsonResponse } from "../_shared/errors.ts";
+import { withSiteCors } from "../_shared/cors.ts";
 import { logInfo, logWarn, userHash } from "../_shared/log.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { supabaseAdmin } from "../_shared/supabase-admin.ts";
@@ -48,7 +49,8 @@ export async function handleTidy(body: unknown, deps: TidyDeps): Promise<TidyOk>
 }
 
 if (import.meta.main) {
-  Deno.serve(async (req: Request) => {
+  // CORS : le site appelle aussi cette fonction (site-web.md §3 bis).
+  Deno.serve(withSiteCors(async (req: Request) => {
     const started = Date.now();
     try {
       const contentLength = Number(req.headers.get("Content-Length") ?? "0");
@@ -79,5 +81,5 @@ if (import.meta.main) {
       logWarn({ fn: "tidy-shopping-list", event: "tidy_error", code: "UNEXPECTED", reason });
       return errorResponse("AI_INVALID_RESPONSE", { hint: reason });
     }
-  });
+  }));
 }

@@ -1,32 +1,22 @@
-// Créer, modifier ou importer une recette. L'import (parse-recipe) ouvre ce même formulaire,
-// pré-rempli, pour vérifier avant d'enregistrer.
-import { useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { isUnitCode, resolveUnit, unitLabel, UNITS, type Lang, type UnitCode } from "@shared/ingredients.ts";
+// Créer, modifier ou importer une recette (W9) : même saisie que l'application. Une ligne par
+// ingrédient ou par étape, un texte collé de plusieurs lignes devient plusieurs lignes, une ligne
+// « Pâte : » ouvre une section, les lignes se déplacent (glisser ou flèches), les étiquettes se
+// posent une à une avec des suggestions. La saisie survit à un rechargement de l'onglet, et
+// quitter avec des changements demande confirmation. L'import (parse-recipe) ouvre ce même
+// formulaire, pré-rempli, pour vérifier avant d'enregistrer.
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { ingredientLine, type Lang, readIngredient, resolveUnit } from "@shared/ingredients.ts";
 import type { RecipeDraft } from "@shared/bounds.ts";
-import { FunctionError, getRecipe, parseUrl, saveRecipe, type ParsedRecipe, type Recipe } from "./data.ts";
+import {
+  addLines, type EditorLine, ingredientLines, isHeader, line, linesToIngredients, linesToSteps, moveLine, removeLine,
+  stepLines, takeInput, updateLine,
+} from "@shared/editor.ts";
+import { hasTag, normalizeTag, tagKey, tagsByFrequency } from "@shared/library.ts";
+import { getRecipe, saveRecipe, type ParsedRecipe, type Recipe } from "./data.ts";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
-import { Loaded, useLoad, useShared } from "./ui.tsx";
-
-interface IngredientRow {
-  key: string;
-  id: string | null;
-  quantity: string;
-  unit: string;
-  name: string;
-  note: string;
-  group: string;
-  original: string | null;
-  quantityMax: number | null;
-}
-
-interface StepRow {
-  key: string;
-  id: string | null;
-  text: string;
-  timer: string;
-}
+import { Loaded, Modal, useLoad, useShared } from "./ui.tsx";
 
 interface Form {
   title: string;
@@ -35,111 +25,106 @@ interface Form {
   prep: string;
   cook: string;
   total: string;
-  tags: string;
+  tags: string[];
+  tagInput: string;
   sourceUrl: string;
   sourceName: string;
   language: string | null;
   cuisine: string | null;
-  ingredients: IngredientRow[];
-  steps: StepRow[];
+  ingredients: EditorLine[];
+  ingredientInput: string;
+  steps: EditorLine[];
+  stepInput: string;
 }
 
-const key = () => crypto.randomUUID();
+/** Saisie pré-remplie par un import, passée à l'éditeur. */
+export type ImportedForm = Form;
+
 const num = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v));
-
-/** Libellé d'une unité dans le champ (« pièce » plutôt que rien pour PIECE). */
-function unitText(code: UnitCode, lang: Lang): string {
-  if (code === "PIECE") return lang === "fr" ? "pièce" : "piece";
-  return unitLabel(code, lang);
-}
-
-function storedUnitText(stored: string | null, lang: Lang): string {
-  if (!stored) return "";
-  return isUnitCode(stored) ? unitText(stored, lang) : stored;
-}
-
-function emptyIngredient(): IngredientRow {
-  return { key: key(), id: null, quantity: "", unit: "", name: "", note: "", group: "", original: null, quantityMax: null };
-}
-
-function emptyStep(): StepRow {
-  return { key: key(), id: null, text: "", timer: "" };
-}
 
 function fromRecipe(r: Recipe, lang: Lang): Form {
   return {
     title: r.title, description: r.description ?? "", servings: num(r.servings), prep: num(r.prep_time),
-    cook: num(r.cook_time), total: num(r.total_time), tags: r.tags.join(", "), sourceUrl: r.source_url ?? "",
+    cook: num(r.cook_time), total: num(r.total_time), tags: [...r.tags], tagInput: "", sourceUrl: r.source_url ?? "",
     sourceName: r.source_name ?? "", language: r.language, cuisine: r.cuisine,
-    ingredients: r.ingredients.map((i) => ({
-      key: i.id, id: i.id, quantity: num(i.quantity), unit: storedUnitText(i.unit, lang), name: i.name,
-      note: i.note ?? "", group: i.group_name ?? "", original: i.original_text, quantityMax: i.quantity_max,
-    })),
-    steps: r.steps.map((s) => ({ key: s.id, id: s.id, text: s.text, timer: s.timer_seconds ? num(Math.round(s.timer_seconds / 60)) : "" })),
+    ingredients: ingredientLines(r.ingredients, lang), ingredientInput: "",
+    steps: stepLines(r.steps), stepInput: "",
   };
 }
 
-/** Recette lue par parse-recipe : unités reconnues comme dans l'application (UnitCatalog). */
-export function fromParsed(p: ParsedRecipe, lang: Lang): Form {
+/** Recette lue par parse-recipe : une ligne par ingrédient, un titre à chaque section. */
+export function fromParsed(p: ParsedRecipe, lang: Lang): ImportedForm {
+  const ingredients: EditorLine[] = [];
+  let group: string | null = null;
+  for (const i of p.ingredients ?? []) {
+    const g = i.group?.trim() || null;
+    if (g && g !== group) ingredients.push(line(`${g}:`));
+    group = g;
+    const raw = i.unit?.trim() || null;
+    const text = ingredientLine(readIngredient({ quantity: i.quantity ?? null, unit: resolveUnit(raw) ?? raw, name: i.name, note: i.note ?? null }), { lang });
+    ingredients.push(line(text));
+  }
   return {
     title: p.title ?? "", description: p.description ?? "", servings: num(p.servings), prep: num(p.prep_time),
-    cook: num(p.cook_time), total: num(p.total_time), tags: (p.tags ?? []).join(", "), sourceUrl: p.source_url ?? "",
+    cook: num(p.cook_time), total: num(p.total_time), tags: [...(p.tags ?? [])], tagInput: "", sourceUrl: p.source_url ?? "",
     sourceName: p.source_name ?? "", language: p.language ?? null, cuisine: p.cuisine ?? null,
-    ingredients: (p.ingredients ?? []).map((i) => {
-      const code = resolveUnit(i.unit);
-      return {
-        ...emptyIngredient(), quantity: num(i.quantity), unit: code ? unitText(code, lang) : (i.unit ?? "").trim(),
-        name: i.name, note: i.note ?? "", group: i.group ?? "",
-      };
-    }),
-    steps: [...(p.steps ?? [])].sort((a, b) => a.order - b.order).map((s) => ({
-      ...emptyStep(), text: s.text, timer: s.timer_seconds ? num(Math.max(1, Math.round(s.timer_seconds / 60))) : "",
-    })),
+    ingredients, ingredientInput: "",
+    steps: [...(p.steps ?? [])].sort((a, b) => a.order - b.order).map((s) => line(s.text)), stepInput: "",
   };
 }
 
 const EMPTY: Form = {
-  title: "", description: "", servings: "4", prep: "", cook: "", total: "", tags: "", sourceUrl: "", sourceName: "",
-  language: null, cuisine: null, ingredients: [emptyIngredient()], steps: [emptyStep()],
+  title: "", description: "", servings: "4", prep: "", cook: "", total: "", tags: [], tagInput: "", sourceUrl: "",
+  sourceName: "", language: null, cuisine: null, ingredients: [], ingredientInput: "", steps: [], stepInput: "",
 };
 
-function parseNumber(text: string): number | null {
+function parseInteger(text: string): number | null {
   const clean = text.trim().replace(",", ".");
   if (!clean) return null;
   const value = Number(clean);
-  return Number.isFinite(value) ? value : null;
+  return Number.isFinite(value) ? Math.round(value) : null;
 }
 
-function parseInteger(text: string): number | null {
-  const value = parseNumber(text);
-  return value === null ? null : Math.round(value);
-}
-
-function toDraft(f: Form): { draft: RecipeDraft; ingredientIds: (string | null)[]; stepIds: (string | null)[] } {
-  const ingredients = f.ingredients.filter((i) => i.name.trim());
-  const steps = f.steps.filter((s) => s.text.trim());
+/** Le texte resté dans les champs d'ajout compte comme une ligne de plus (comme l'application). */
+function settled(f: Form): Form {
+  const tag = normalizeTag(f.tagInput);
   return {
-    draft: {
-      title: f.title, description: f.description, servings: parseInteger(f.servings), prep_time: parseInteger(f.prep),
-      cook_time: parseInteger(f.cook), total_time: parseInteger(f.total), cuisine: f.cuisine,
-      tags: f.tags.split(",").map((x) => x.trim()).filter(Boolean), source_url: f.sourceUrl || null,
-      source_name: f.sourceName || null, language: f.language,
-      ingredients: ingredients.map((i) => {
-        const quantity = parseNumber(i.quantity);
-        return {
-          name: i.name, quantity, quantity_max: quantity === null ? null : i.quantityMax,
-          unit: resolveUnit(i.unit) ?? (i.unit.trim() || null), note: i.note || null, group_name: i.group || null,
-          original_text: i.original,
-        };
-      }),
-      steps: steps.map((s) => {
-        const minutes = parseInteger(s.timer);
-        return { text: s.text, timer_seconds: minutes && minutes > 0 ? minutes * 60 : null };
-      }),
-    },
-    ingredientIds: ingredients.map((i) => i.id),
-    stepIds: steps.map((s) => s.id),
+    ...f,
+    ingredients: addLines(f.ingredients, f.ingredientInput, false), ingredientInput: "",
+    steps: addLines(f.steps, f.stepInput, true), stepInput: "",
+    tags: tag && !hasTag(f.tags, tag) ? [...f.tags, tag] : f.tags, tagInput: "",
   };
+}
+
+function toDraft(f: Form, existing: Recipe | null, lang: Lang) {
+  const ingredients = linesToIngredients(f.ingredients, existing?.ingredients ?? [], lang);
+  const steps = linesToSteps(f.steps, existing?.steps ?? []);
+  const draft: RecipeDraft = {
+    title: f.title, description: f.description, servings: parseInteger(f.servings), prep_time: parseInteger(f.prep),
+    cook_time: parseInteger(f.cook), total_time: parseInteger(f.total), cuisine: f.cuisine, tags: f.tags,
+    source_url: f.sourceUrl || null, source_name: f.sourceName || null, language: f.language,
+    ingredients: ingredients.map(({ id: _id, ...rest }) => rest),
+    steps: steps.map(({ id: _id, ...rest }) => rest),
+  };
+  return { draft, ingredientIds: ingredients.map((i) => i.id), stepIds: steps.map((s) => s.id) };
+}
+
+/** Ce qui compte pour « y a-t-il des changements ? » (les clés d'affichage n'en font pas partie). */
+function fingerprint(f: Form): string {
+  const { ingredients, steps, ...rest } = settled(f);
+  return JSON.stringify({ ...rest, ingredients: ingredients.map((l) => [l.text, l.sourceId]), steps: steps.map((l) => [l.text, l.sourceId]) });
+}
+
+// Saisie gardée dans l'onglet (EditorDraftStore) : un rechargement ne la perd pas.
+const draftKey = (id: string | undefined) => `mijote.editor.${id ?? "new"}`;
+
+function readDraft(id: string | undefined): Form | null {
+  try {
+    const raw = sessionStorage.getItem(draftKey(id));
+    return raw ? JSON.parse(raw) as Form : null;
+  } catch {
+    return null;
+  }
 }
 
 export function RecipeEdit() {
@@ -149,10 +134,10 @@ export function RecipeEdit() {
   const location = useLocation();
   const imported = (location.state as { imported?: Form } | null)?.imported;
   const [load, retry] = useLoad(async () => (id ? await getRecipe(db, id) : null), [db, id]);
-  if (!id) return <Editor existing={null} initial={imported ?? EMPTY} imported={!!imported} />;
+  if (!id) return <Editor key="new" existing={null} initial={imported ?? EMPTY} imported={!!imported} />;
   return (
     <Loaded load={load} retry={retry}>
-      {(recipe) => recipe ? <Editor existing={recipe} initial={fromRecipe(recipe, lang)} imported={false} /> : <NotFound />}
+      {(recipe) => recipe ? <Editor key={recipe.id} existing={recipe} initial={fromRecipe(recipe, lang)} imported={false} /> : <NotFound />}
     </Loaded>
   );
 }
@@ -165,37 +150,61 @@ function NotFound() {
 function Editor({ existing, initial, imported }: { existing: Recipe | null; initial: Form; imported: boolean }) {
   const { t, lang } = useText();
   const { db, user } = useSession();
-  const { reloadRecipes } = useShared();
+  const { reloadRecipes, recipes } = useShared();
   const navigate = useNavigate();
-  const [form, setForm] = useState<Form>(initial);
+  const storeId = existing?.id;
+  // Un import arrive avec sa propre saisie : elle remplace un brouillon « nouvelle recette » ancien.
+  const [form, setForm] = useState<Form>(() => (!imported && readDraft(storeId)) || initial);
+  const baseline = useMemo(() => fingerprint(initial), [initial]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"titleMissing" | "saveFailed" | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const changed = fingerprint(form) !== baseline;
+  const saved = useRef(false);
+
+  useEffect(() => {
+    if (saved.current) return;
+    if (changed) sessionStorage.setItem(draftKey(storeId), JSON.stringify(form));
+    else sessionStorage.removeItem(draftKey(storeId));
+  }, [form, changed, storeId]);
+
+  // Fermer ou recharger l'onglet avec des changements : le navigateur demande confirmation.
+  useEffect(() => {
+    if (!changed) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener("beforeunload", warn);
+    return () => removeEventListener("beforeunload", warn);
+  }, [changed]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const setIngredient = (index: number, patch: Partial<IngredientRow>) =>
-    set("ingredients", form.ingredients.map((r, i) => (i === index ? { ...r, ...patch } : r)));
-  const setStep = (index: number, patch: Partial<StepRow>) =>
-    set("steps", form.steps.map((r, i) => (i === index ? { ...r, ...patch } : r)));
-  const move = <T,>(rows: T[], from: number, to: number): T[] => {
-    if (to < 0 || to >= rows.length) return rows;
-    const copy = [...rows];
-    const [row] = copy.splice(from, 1);
-    copy.splice(to, 0, row);
-    return copy;
+  const known = useMemo(
+    () => (recipes.status === "ready" ? tagsByFrequency(recipes.data.map((r) => r.tags)) : []),
+    [recipes],
+  );
+
+  const back = existing ? `/app/recipes/${existing.id}` : "/app/recipes";
+  const leave = () => {
+    saved.current = true;
+    sessionStorage.removeItem(draftKey(storeId));
+    navigate(back);
   };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim()) {
+    const final = settled(form);
+    setForm(final);
+    if (!final.title.trim()) {
       setError("titleMissing");
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      const saved = await saveRecipe(db, user.id, toDraft(form), existing, imported ? "IMPORTED" : "CREATED", t("edit.untitled"));
+      const id = await saveRecipe(db, user.id, toDraft(final, existing, lang), existing, imported ? "IMPORTED" : "CREATED", t("edit.untitled"));
+      saved.current = true;
+      sessionStorage.removeItem(draftKey(storeId));
       reloadRecipes();
-      navigate(`/app/recipes/${saved}`, { replace: true });
+      navigate(`/app/recipes/${id}`, { replace: true });
     } catch {
       setError("saveFailed");
       setBusy(false);
@@ -203,10 +212,15 @@ function Editor({ existing, initial, imported }: { existing: Recipe | null; init
   };
 
   const heading = existing ? "edit.editTitle" : imported ? "edit.importTitle" : "edit.newTitle";
-  const back = existing ? `/app/recipes/${existing.id}` : "/app/recipes";
   return (
-    <form className="form wide" onSubmit={submit} noValidate>
-      <p><Link to={back}>← {t("common.back")}</Link></p>
+    <form className="form wide editor" onSubmit={submit} noValidate>
+      <p>
+        <a href={back} onClick={(e) => {
+          e.preventDefault();
+          if (changed) setLeaving(true);
+          else leave();
+        }}>← {t("common.back")}</a>
+      </p>
       <h1>{t(heading)}</h1>
       <label>
         {t("edit.title")}
@@ -220,63 +234,30 @@ function Editor({ existing, initial, imported }: { existing: Recipe | null; init
         {([["servings", "edit.servings"], ["prep", "edit.prep"], ["cook", "edit.cook"], ["total", "edit.total"]] as const).map(([k, label]) => (
           <label key={k}>
             {t(label)}
-            <input inputMode="numeric" value={form[k]} onChange={(e) => set(k, e.target.value)} />
+            <input inputMode="numeric" value={form[k]} onChange={(e) => set(k, e.target.value.replace(/[^\d]/g, "").slice(0, k === "servings" ? 3 : 5))} />
           </label>
         ))}
       </div>
-      <label>
-        {t("edit.tags")}
-        <input value={form.tags} onChange={(e) => set("tags", e.target.value)} />
-      </label>
 
-      <h2>{t("edit.ingredients")}</h2>
-      <datalist id="units">
-        {(Object.keys(UNITS) as UnitCode[]).map((u) => <option key={u} value={unitText(u, lang)} />)}
-      </datalist>
-      <ol className="rows">
-        {form.ingredients.map((row, index) => (
-          <li key={row.key} className="row ingredient-row">
-            <input aria-label={t("edit.quantity")} placeholder={t("edit.quantity")} inputMode="decimal" value={row.quantity}
-              onChange={(e) => setIngredient(index, { quantity: e.target.value, quantityMax: null })} />
-            <input aria-label={t("edit.unit")} placeholder={t("edit.unit")} list="units" value={row.unit} maxLength={20}
-              onChange={(e) => setIngredient(index, { unit: e.target.value })} />
-            <input aria-label={t("edit.name")} placeholder={t("edit.name")} value={row.name} maxLength={200}
-              onChange={(e) => setIngredient(index, { name: e.target.value, original: null })} />
-            <input aria-label={t("edit.note")} placeholder={t("edit.note")} value={row.note} maxLength={500}
-              onChange={(e) => setIngredient(index, { note: e.target.value })} />
-            <input aria-label={t("edit.group")} placeholder={t("edit.group")} value={row.group} maxLength={80}
-              onChange={(e) => setIngredient(index, { group: e.target.value })} />
-            <RowButtons
-              onUp={() => set("ingredients", move(form.ingredients, index, index - 1))}
-              onDown={() => set("ingredients", move(form.ingredients, index, index + 1))}
-              onRemove={() => set("ingredients", form.ingredients.filter((_, i) => i !== index))}
-            />
-          </li>
-        ))}
-      </ol>
-      <button className="btn ghost small" type="button" onClick={() => set("ingredients", [...form.ingredients, emptyIngredient()])}>
-        + {t("edit.addIngredient")}
-      </button>
+      <LineList
+        title={t("edit.ingredients")} hint={t("edit.ingredientsHint")} placeholder={t("edit.ingredientsPlaceholder")}
+        lines={form.ingredients} input={form.ingredientInput} numbered={false}
+        onLines={(lines) => set("ingredients", lines)} onInput={(value) => {
+          const [lines, pending] = takeInput(form.ingredients, value, false);
+          setForm((f) => ({ ...f, ingredients: lines, ingredientInput: pending }));
+        }}
+      />
+      <LineList
+        title={t("edit.steps")} hint={t("edit.stepsHint")} placeholder={t("edit.stepsPlaceholder")}
+        lines={form.steps} input={form.stepInput} numbered stripNumbering
+        onLines={(lines) => set("steps", lines)} onInput={(value) => {
+          const [lines, pending] = takeInput(form.steps, value, true);
+          setForm((f) => ({ ...f, steps: lines, stepInput: pending }));
+        }}
+      />
 
-      <h2>{t("edit.steps")}</h2>
-      <ol className="rows">
-        {form.steps.map((row, index) => (
-          <li key={row.key} className="row step-row">
-            <textarea aria-label={t("edit.step", { n: index + 1 })} placeholder={t("edit.step", { n: index + 1 })} rows={3}
-              value={row.text} maxLength={4000} onChange={(e) => setStep(index, { text: e.target.value })} />
-            <input aria-label={t("edit.timer")} placeholder={t("edit.timer")} inputMode="numeric" value={row.timer}
-              onChange={(e) => setStep(index, { timer: e.target.value })} />
-            <RowButtons
-              onUp={() => set("steps", move(form.steps, index, index - 1))}
-              onDown={() => set("steps", move(form.steps, index, index + 1))}
-              onRemove={() => set("steps", form.steps.filter((_, i) => i !== index))}
-            />
-          </li>
-        ))}
-      </ol>
-      <button className="btn ghost small" type="button" onClick={() => set("steps", [...form.steps, emptyStep()])}>
-        + {t("edit.addStep")}
-      </button>
+      <TagEditor tags={form.tags} input={form.tagInput} known={known}
+        onTags={(tags) => set("tags", tags)} onInput={(value) => set("tagInput", value)} />
 
       <div className="grid2">
         <label>
@@ -292,68 +273,201 @@ function Editor({ existing, initial, imported }: { existing: Recipe | null; init
       {error && <p className="error" role="alert">{t(error === "titleMissing" ? "edit.titleMissing" : "common.saveFailed")}</p>}
       <div className="btn-row">
         <button className="btn primary" type="submit" disabled={busy}>{t(busy ? "common.saving" : "common.save")}</button>
-        <Link className="btn ghost" to={back}>{t("common.cancel")}</Link>
+        <button className="btn ghost" type="button" onClick={() => (changed ? setLeaving(true) : leave())}>{t("common.cancel")}</button>
       </div>
+      {leaving && (
+        <Modal title={t(existing ? "edit.discardChanges" : "edit.discardRecipe")} onClose={() => setLeaving(false)}>
+          <p>{t("edit.discardDetail")}</p>
+          <div className="btn-row end">
+            <button className="btn ghost small" type="button" onClick={() => setLeaving(false)}>{t("edit.keepEditing")}</button>
+            <button className="btn small danger-fill" type="button" onClick={leave}>{t("edit.discard")}</button>
+          </div>
+        </Modal>
+      )}
     </form>
   );
 }
 
-function RowButtons({ onUp, onDown, onRemove }: { onUp: () => void; onDown: () => void; onRemove: () => void }) {
+// ---------------------------------------------------------------------------------------------
+// Liste de lignes (EditableLineList)
+
+function LineList({ title, hint, placeholder, lines, input, numbered, stripNumbering = false, onLines, onInput }: {
+  title: string;
+  hint: string;
+  placeholder: string;
+  lines: EditorLine[];
+  input: string;
+  numbered: boolean;
+  stripNumbering?: boolean;
+  onLines: (lines: EditorLine[]) => void;
+  onInput: (value: string) => void;
+}) {
   const { t } = useText();
-  return (
-    <span className="row-buttons">
-      <button type="button" className="icon" aria-label={t("edit.up")} title={t("edit.up")} onClick={onUp}>↑</button>
-      <button type="button" className="icon" aria-label={t("edit.down")} title={t("edit.down")} onClick={onDown}>↓</button>
-      <button type="button" className="icon" aria-label={t("common.remove")} title={t("common.remove")} onClick={onRemove}>×</button>
-    </span>
-  );
-}
+  const [dragged, setDragged] = useState<number | null>(null);
+  const focusNext = useRef<string | null>(null);
+  const refs = useRef(new Map<string, HTMLTextAreaElement>());
+  const addRef = useRef<HTMLTextAreaElement>(null);
 
-type ImportError = "invalidUrl" | "SOURCE_INACCESSIBLE" | "NO_RECIPE_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "AI" | "other";
-
-function importError(code: string): ImportError {
-  if (code === "SOURCE_INACCESSIBLE" || code === "NO_RECIPE_FOUND" || code === "QUOTA_EXCEEDED" || code === "RATE_LIMITED") return code;
-  if (code.startsWith("AI_")) return "AI";
-  return "other";
-}
-
-export function RecipeImport() {
-  const { t, lang } = useText();
-  const { db } = useSession();
-  const navigate = useNavigate();
-  const [url, setUrl] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<ImportError | null>(null);
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const address = url.trim();
-    if (!/^https?:\/\/\S+\.\S+/i.test(address)) {
-      setError("invalidUrl");
-      return;
+  // Après un découpage (Entrée), le curseur passe sur la nouvelle ligne.
+  useEffect(() => {
+    const target = focusNext.current;
+    if (!target) return;
+    focusNext.current = null;
+    const el = refs.current.get(target);
+    if (el) {
+      el.focus();
+      el.setSelectionRange(0, 0);
     }
-    setBusy(true);
-    setError(null);
-    try {
-      const parsed = await parseUrl(db, address, lang);
-      navigate("/app/recipes/new", { state: { imported: fromParsed(parsed, lang) } });
-    } catch (failure) {
-      setError(importError(failure instanceof FunctionError ? failure.code : "other"));
-      setBusy(false);
+  });
+
+  const onKey = (index: number) => (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    const el = e.currentTarget;
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      const text = el.value.slice(0, el.selectionStart) + "\n" + el.value.slice(el.selectionEnd);
+      const next = updateLine(lines, index, text, stripNumbering);
+      if (next.length > lines.length) {
+        focusNext.current = next[index + 1].key;
+        onLines(next);
+      } else {
+        // Entrée en fin de ligne : on passe à la ligne suivante, ou au champ d'ajout.
+        const following = lines[index + 1];
+        const target = following ? refs.current.get(following.key) : addRef.current;
+        target?.focus();
+        target?.setSelectionRange(target.value.length, target.value.length);
+      }
+    } else if (e.key === "Backspace" && el.value === "" ) {
+      e.preventDefault();
+      const previous = lines[index - 1];
+      onLines(removeLine(lines, index));
+      if (previous) focusNext.current = previous.key;
+    } else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      e.preventDefault();
+      onLines(moveLine(lines, index, index + (e.key === "ArrowUp" ? -1 : 1)));
     }
   };
 
+  let number = 0;
   return (
-    <form className="form" onSubmit={submit} noValidate>
-      <p><Link to="/app/recipes">← {t("nav.recipes")}</Link></p>
-      <h1>{t("import.title")}</h1>
-      <p className="lead">{t("import.lead")}</p>
-      <label>
-        {t("import.url")}
-        <input type="url" inputMode="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
-      </label>
-      {error && <p className="error" role="alert">{t(error === "invalidUrl" ? "import.invalidUrl" : `import.err.${error}`)}</p>}
-      <button className="btn primary" type="submit" disabled={busy}>{t(busy ? "import.busy" : "import.submit")}</button>
-    </form>
+    <section className="line-list">
+      <h2>{title}</h2>
+      <p className="muted small">{hint} {t("edit.moveHint")}</p>
+      <ol className="lines">
+        {lines.map((l, index) => {
+          const header = isHeader(l.text);
+          if (!header) number++;
+          return (
+            <li key={l.key}
+              className={["line", header ? "header" : "", dragged === index ? "dragging" : ""].filter(Boolean).join(" ")}
+              onDragOver={(e) => {
+                if (dragged === null) return;
+                e.preventDefault();
+                if (dragged !== index) {
+                  onLines(moveLine(lines, dragged, index));
+                  setDragged(index);
+                }
+              }}
+              onDrop={(e) => e.preventDefault()}
+            >
+              <span className="handle" draggable aria-hidden="true" title={t("edit.move")}
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", l.text);
+                  setDragged(index);
+                }}
+                onDragEnd={() => setDragged(null)}>⋮⋮</span>
+              {numbered && !header && <span className="line-number">{number}</span>}
+              <textarea
+                ref={(el) => {
+                  if (el) refs.current.set(l.key, el);
+                  else refs.current.delete(l.key);
+                }}
+                rows={1} value={l.text} maxLength={4000} aria-label={numbered ? t("edit.step", { n: number }) : title}
+                onChange={(e) => onLines(updateLine(lines, index, e.target.value, stripNumbering))}
+                onKeyDown={onKey(index)}
+              />
+              <span className="row-buttons">
+                <button type="button" className="icon" aria-label={t("edit.up")} title={t("edit.up")} disabled={index === 0}
+                  onClick={() => onLines(moveLine(lines, index, index - 1))}>↑</button>
+                <button type="button" className="icon" aria-label={t("edit.down")} title={t("edit.down")} disabled={index === lines.length - 1}
+                  onClick={() => onLines(moveLine(lines, index, index + 1))}>↓</button>
+                <button type="button" className="icon" aria-label={t("edit.removeLine", { text: l.text.slice(0, 30) })} title={t("common.remove")}
+                  onClick={() => onLines(removeLine(lines, index))}>×</button>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <textarea ref={addRef} className="line-add" rows={1} value={input} placeholder={placeholder} aria-label={placeholder}
+        onChange={(e) => onInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            onInput(input + "\n");
+          }
+        }} />
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Étiquettes (TagEditor)
+
+function TagEditor({ tags, input, known, onTags, onInput }: {
+  tags: string[];
+  input: string;
+  known: string[];
+  onTags: (tags: string[]) => void;
+  onInput: (value: string) => void;
+}) {
+  const { t } = useText();
+  const add = (raw: string, list = tags): string[] => {
+    const tag = normalizeTag(raw);
+    return tag && !hasTag(list, tag) ? [...list, tag] : list;
+  };
+  const typed = tagKey(input);
+  const suggestions = known.filter((x) => !hasTag(tags, x) && (typed === "" || tagKey(x).includes(typed))).slice(0, 12);
+  return (
+    <section className="tag-editor">
+      <h2>{t("edit.tagsTitle")}</h2>
+      <p className="muted small">{t("edit.tagsDetail")}</p>
+      {tags.length > 0 && (
+        <p className="chips">
+          {tags.map((x) => (
+            <button key={x} type="button" className="chip on" aria-label={t("edit.tagRemove", { tag: x })}
+              onClick={() => onTags(tags.filter((y) => y !== x))}>{x} ×</button>
+          ))}
+        </p>
+      )}
+      <input value={input} placeholder={t("edit.tagPlaceholder")} aria-label={t("edit.tagsTitle")} maxLength={60}
+        onChange={(e) => {
+          const value = e.target.value;
+          // Une virgule valide (« dessert, rapide »).
+          if (value.includes(",")) {
+            const parts = value.split(",");
+            let next = tags;
+            for (const part of parts.slice(0, -1)) next = add(part, next);
+            onTags(next);
+            onInput(parts[parts.length - 1].trimStart());
+          } else onInput(value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            onTags(add(input));
+            onInput("");
+          }
+        }} />
+      {suggestions.length > 0 && (
+        <p className="chips suggestions">
+          {suggestions.map((x) => (
+            <button key={x} type="button" className="chip" onClick={() => {
+              onTags(add(x));
+              onInput("");
+            }}>+ {x}</button>
+          ))}
+        </p>
+      )}
+    </section>
   );
 }

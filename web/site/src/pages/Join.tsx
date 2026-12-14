@@ -41,6 +41,9 @@ export function Join() {
           {copied ? t("join.copied") : t("join.copy")}
         </button>
       </div>
+      <p>
+        <a className="linklike" href={`/app/family?code=${encodeURIComponent(code)}`}>{t("join.web")}</a>
+      </p>
       <h2>{t("join.noApp")}</h2>
       <ol className="steps">
         <li>{t("join.step1")}</li>

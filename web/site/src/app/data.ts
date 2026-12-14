@@ -11,6 +11,7 @@ import {
   ingredientLine, makeAisleClassifier, normalizeIngredientName, readIngredient, type Aisle, type UnitSystem,
 } from "@shared/ingredients.ts";
 import { cleanTags } from "@shared/library.ts";
+import { manualEntry } from "@shared/listing.ts";
 
 export const classifyAisle = makeAisleClassifier(aisleDictionary);
 
@@ -61,6 +62,8 @@ export interface LibraryRecipe extends RecipeSummary {
   ingredientNames: string[];
   /** Au moins un ingrédient ou une étape (« Ce soir ? » ignore les recettes vides). */
   hasContent: boolean;
+  /** Au moins une étape (« Proposer la semaine » ne retient que les plats complets). */
+  hasSteps: boolean;
 }
 
 export interface RecipeState {
@@ -146,6 +149,7 @@ export async function loadLibrary(db: SupabaseClient): Promise<Library> {
       ...r,
       ingredientNames: names.get(r.id) ?? [],
       hasContent: names.has(r.id) || withSteps.has(r.id),
+      hasSteps: withSteps.has(r.id),
     })),
     states,
   };
@@ -196,10 +200,12 @@ export async function saveRecipe(
   owner: string,
   edit: EditableRecipe,
   existing: Recipe | null,
-  origin: "CREATED" | "IMPORTED",
+  origin: "CREATED" | "IMPORTED" | "FORKED",
   untitled: string,
+  /** Identifiant d'une nouvelle recette déjà annoncé au serveur (copie de la communauté). */
+  newId?: string,
 ): Promise<string> {
-  const id = existing?.id ?? uuid();
+  const id = existing?.id ?? newId ?? uuid();
   const stamp = now();
   const r = clampRecipe(edit.draft, untitled);
   // Ce que la borne a retiré n'a plus d'identifiant : on recale par nom de ligne gardée.
@@ -554,15 +560,35 @@ export async function listItems(db: SupabaseClient, listId: string): Promise<Sho
   );
 }
 
-export async function addManualItem(db: SupabaseClient, owner: string, listId: string, name: string): Promise<ShoppingItem> {
-  const clean = name.trim().slice(0, 120);
-  const key = normalizeIngredientName(clean);
+/** Article saisi à la main (« 500 g de farine ») : quantité, unité et nom séparés, jamais fusionné. Null si vide. */
+export async function addManualItem(db: SupabaseClient, owner: string, listId: string, text: string): Promise<ShoppingItem | null> {
+  const entry = manualEntry(text);
+  if (!entry) return null;
   const item: ShoppingItem = {
-    id: uuid(), list_id: listId, owner_id: owner, name: clean, quantity: null, unit: null, aisle: classifyAisle(key),
-    is_checked: false, in_pantry: false, note: null, position: Date.now(),
+    id: uuid(), list_id: listId, owner_id: owner, name: entry.name, quantity: entry.quantity, unit: entry.unit,
+    aisle: classifyAisle(entry.normalizedName), is_checked: false, in_pantry: false, note: null, position: Date.now(),
   };
-  check(await db.from("shopping_items").insert({ ...item, normalized_key: key, is_manual: true, updated_at: now() }));
+  check(await db.from("shopping_items").insert({ ...item, normalized_key: entry.normalizedName, is_manual: true, updated_at: now() }));
   return item;
+}
+
+/**
+ * Modifier un article (EditShoppingItem) : la saisie est relue comme un ajout à la main, le rayon
+ * recalculé si le nom change, et l'article devient « manuel » (plus fusionné). Null si vide.
+ */
+export async function editItem(db: SupabaseClient, item: ShoppingItem, text: string): Promise<ShoppingItem | null> {
+  const entry = manualEntry(text);
+  if (!entry) return null;
+  const renamed = entry.normalizedName !== normalizeIngredientName(item.name);
+  const updated: ShoppingItem = {
+    ...item, name: entry.name, quantity: entry.quantity, unit: entry.unit,
+    aisle: renamed ? classifyAisle(entry.normalizedName) : item.aisle,
+  };
+  check(await db.from("shopping_items").update({
+    name: updated.name, normalized_key: entry.normalizedName, quantity: updated.quantity, unit: updated.unit,
+    aisle: updated.aisle, is_manual: true, updated_at: now(),
+  }).eq("id", item.id));
+  return updated;
 }
 
 export async function setChecked(db: SupabaseClient, id: string, checked: boolean) {
@@ -604,12 +630,14 @@ export async function weekEntries(db: SupabaseClient, monday: string, sunday: st
 export async function addPlanEntry(
   db: SupabaseClient, owner: string, family: string | null, day: string, recipe: { id: string; title: string },
   servings: number,
-) {
+): Promise<string> {
+  const id = uuid();
   check(await db.from("meal_plan_entries").insert({
-    id: uuid(), owner_id: owner, household_id: family, day, recipe_id: recipe.id,
+    id, owner_id: owner, household_id: family, day, recipe_id: recipe.id,
     recipe_title: recipe.title.trim().slice(0, 200), servings: Math.min(100, Math.max(1, servings)),
     position: Date.now(), updated_at: now(),
   }));
+  return id;
 }
 
 export async function removePlanEntry(db: SupabaseClient, id: string) {

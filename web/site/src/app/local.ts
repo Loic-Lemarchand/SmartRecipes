@@ -1,6 +1,7 @@
 // Réglages propres à cet appareil, comme les SharedPreferences de l'application : disposition et tri
 // de la bibliothèque, filtre « Pour mon foyer », IA avancée (activée par défaut).
 import type { SortOrder } from "@shared/library.ts";
+import { clampAdjust } from "@shared/pricing.ts";
 
 const KEY = "mijote.device";
 
@@ -68,4 +69,90 @@ export function writeUserPrice(key: string, price: number | null): Record<string
 export function readPriceAdjust(): number {
   const value = Number(localStorage.getItem(ADJUST) ?? "0");
   return Number.isFinite(value) ? value : 0;
+}
+
+/** « Mes prix par rapport à la moyenne » (−50 à +50 %), réglé dans Compte. */
+export function writePriceAdjust(percent: number): number {
+  const value = clampAdjust(percent);
+  try {
+    localStorage.setItem(ADJUST, String(value));
+  } catch {
+    // Stockage refusé : le réglage vaut pour cette visite.
+  }
+  return value;
+}
+
+// Ordre des rayons de « mon magasin » (AisleOrder de l'application) : gardé sur l'appareil.
+const AISLE_ORDER = "mijote.aisleOrder";
+
+export function readAisleOrder(): string[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(AISLE_ORDER) ?? "[]") as unknown;
+    return Array.isArray(raw) ? raw.filter((a): a is string => typeof a === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function writeAisleOrder(order: string[] | null) {
+  try {
+    if (order === null) localStorage.removeItem(AISLE_ORDER);
+    else localStorage.setItem(AISLE_ORDER, JSON.stringify(order));
+  } catch {
+    // Stockage refusé : l'ordre vaut pour cette visite.
+  }
+}
+
+// « Mon frigo dans les courses » (PantryPrefs de l'application) : réglage de l'appareil, actif par défaut.
+const USE_FRIDGE = "mijote.useFridge";
+
+export function readUseFridge(): boolean {
+  return localStorage.getItem(USE_FRIDGE) !== "false";
+}
+
+export function writeUseFridge(value: boolean) {
+  try {
+    localStorage.setItem(USE_FRIDGE, String(value));
+  } catch {
+    // Stockage refusé : le réglage vaut pour cette visite.
+  }
+}
+
+// Communauté : auteurs masqués (BlockedAuthors, pseudos en minuscules) et règles acceptées
+// (CommunityRules), sur cet appareil comme dans l'application.
+const BLOCKED = "mijote.blockedAuthors";
+const RULES = "mijote.communityRules";
+
+export function readBlocked(): Set<string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(BLOCKED) ?? "[]") as unknown;
+    return new Set(Array.isArray(raw) ? raw.filter((p): p is string => typeof p === "string").map((p) => p.toLowerCase()) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function writeBlocked(next: Set<string>): Set<string> {
+  try {
+    localStorage.setItem(BLOCKED, JSON.stringify([...next]));
+  } catch {
+    // Stockage refusé : vaut pour cette visite.
+  }
+  return next;
+}
+
+export function readRulesAccepted(): boolean {
+  try {
+    return localStorage.getItem(RULES) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function writeRulesAccepted() {
+  try {
+    localStorage.setItem(RULES, "1");
+  } catch {
+    // Stockage refusé : les règles seront redemandées.
+  }
 }

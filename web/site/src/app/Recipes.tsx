@@ -3,7 +3,7 @@
 // illustration par l'IA), IA avancée, partage en texte, export, Communauté, collections et planning.
 // La liste est dans Library.tsx ; les morceaux de la fiche dans RecipeParts.tsx.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import priceFile from "../../../../shared/src/main/resources/ingredient_prices_fr.json";
 import type { FreeImage } from "@shared/freephotos.ts";
 import { formatQuantity, readIngredient, readUnit } from "@shared/ingredients.ts";
@@ -19,6 +19,9 @@ import {
   addToShopping, cachedNutrition, estimateNutrition, getRecipeState, illustrate, keepNutrition, myPublication,
   patchRecipeState, readCredit, removePhoto, storePhoto, type ImageCredit,
 } from "./detail.ts";
+import { CookingPanel } from "./Cooking.tsx";
+import { useKitchen } from "./kitchen.tsx";
+import { useFridge } from "./fridgeStore.ts";
 import { readDevice, readPriceAdjust, readUserPrices, writeUserPrice } from "./local.ts";
 import { canEncodeWebp, fromBase64, fromFile, fromSvg, fromUrl, PhotoError } from "./photos.ts";
 import {
@@ -107,6 +110,7 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
   const [have, setHave] = useState<Set<string>>(() => new Set());
   const [adding, setAdding] = useState(false);
   const [userPrices, setUserPrices] = useState(readUserPrices);
+  const fridge = useFridge();
   const [costOpen, setCostOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [freeOpen, setFreeOpen] = useState(false);
@@ -118,6 +122,15 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
   const [enriching, setEnriching] = useState(false);
   const [community, setCommunity] = useState<CommunityUi>({ status: "loading" });
   const [communityTick, setCommunityTick] = useState(0);
+  const kitchen = useKitchen();
+  const location = useLocation();
+  const cookingHere = !!recipe && kitchen.session?.recipeId === recipe.id;
+
+  // Arrivée depuis la mini-barre : panneau ouvert ; en quittant la fiche, il se replie.
+  useEffect(() => {
+    if (cookingHere && (location.state as { cook?: boolean } | null)?.cook) kitchen.open();
+    return () => kitchen.minimize();
+  }, [recipe?.id]);
 
   useEffect(() => {
     if (!recipe) return;
@@ -185,10 +198,12 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
     }
     setAdding(true);
     try {
-      const { list, count } = await addToShopping(db, user.id, selection, t("detail.defaultList"));
+      const skipped = fridge.skipped([selection]);
+      const { list, count } = await addToShopping(db, user.id, selection, t("detail.defaultList"), skipped);
+      const note = skipped.size > 0 ? ` ${tn("pantry.skipped", skipped.size)}` : "";
       setToast(count === 0
-        ? { text: t("detail.shoppingNothing", { list }) }
-        : { text: tn("detail.shoppingAdded", count, { list }), action: { label: t("detail.shoppingOpen"), to: "/app/list" } });
+        ? { text: t("detail.shoppingNothing", { list }) + note }
+        : { text: tn("detail.shoppingAdded", count, { list }) + note, action: { label: t("detail.shoppingOpen"), to: "/app/list" } });
     } catch {
       setToast({ text: t("common.saveFailed") });
     }
@@ -315,6 +330,21 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
   };
 
   const favorite = state?.is_favorite === true;
+  const sessionServings = cookingHere ? kitchen.session?.servings ?? wanted : wanted;
+  const cookLine = (i: Ingredient) => {
+    const q = quantityText(i, { ...options, requestedServings: sessionServings });
+    return [q, i.name, i.note ? `(${i.note})` : ""].filter(Boolean).join(" ");
+  };
+  // Reprise : cuisine en cours ici, sinon progression enregistrée (téléphone, autre onglet).
+  const savedStep = !cookingHere && state?.cooking_active && state.cooking_step !== null
+    ? Math.min(state.cooking_step, Math.max(r.steps.length - 1, 0))
+    : null;
+  const startCooking = (step: number, servingsAt: number | null) => kitchen.start(r.id, r.title, step, servingsAt);
+  const cookFinished = (message: string) => {
+    setToast({ text: message });
+    setState((s) => (s ? { ...s, cooking_active: false, cooking_step: null, cooking_servings: null } : s));
+    reload();
+  };
   return (
     <article className="recipe">
       <p><Link to="/app/recipes">← {t("nav.recipes")}</Link></p>
@@ -413,6 +443,25 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
         <section>
           <h2>{t("recipe.steps")}</h2>
           {r.steps.length === 0 && <p className="muted">{t("detail.noSteps")}</p>}
+          {r.steps.length > 0 && (
+            <div className="btn-row cook-start">
+              {cookingHere && (
+                <button className="btn primary" type="button" onClick={kitchen.open}>
+                  🍳 {t("cook.resume", { n: (kitchen.session?.step ?? 0) + 1 })}
+                </button>
+              )}
+              {savedStep !== null && (
+                <button className="btn primary" type="button" onClick={() => startCooking(savedStep, state?.cooking_servings ?? wanted)}>
+                  🍳 {t("cook.resume", { n: savedStep + 1 })}
+                </button>
+              )}
+              {!cookingHere && (
+                <button className={savedStep !== null ? "btn ghost" : "btn primary"} type="button" onClick={() => startCooking(0, wanted)}>
+                  {savedStep !== null ? t("cook.start") : `🍳 ${t("cook.start")}`}
+                </button>
+              )}
+            </div>
+          )}
           <ol className="steps-list">
             {r.steps.map((s) => (
               <li key={s.id}>
@@ -435,7 +484,7 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
       <div className="recipe-extras">
         <PersonalNotesCard state={state} onRate={(stars) => patch({ personal_rating: stars })}
           onSaveNotes={(notes) => patch({ personal_notes: notes })} />
-        <CommunityCard ui={community} recipe={r} onRetry={() => setCommunityTick((n) => n + 1)} />
+        <CommunityCard ui={community} recipe={r} onRetry={() => setCommunityTick((n) => n + 1)} onMessage={(text) => setToast({ text })} />
       </div>
 
       <div className="provenance muted small">
@@ -465,6 +514,9 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
       )}
       {freeOpen && (
         <FreeImageDialog title={r.title} language={(r.language ?? lang).toLowerCase()} onPick={useFree} onClose={() => setFreeOpen(false)} />
+      )}
+      {cookingHere && kitchen.panelOpen && r.steps.length > 0 && (
+        <CookingPanel recipe={r} kitchen={kitchen} heavyAi={heavyAi} line={cookLine} onFinished={cookFinished} />
       )}
       <Toast message={toast} onDone={clearToast} />
     </article>
