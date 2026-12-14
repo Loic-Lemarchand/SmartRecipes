@@ -165,6 +165,9 @@ class AccountViewModel @Inject constructor(
     val wantedHeavyAi: StateFlow<Boolean> = aiMode.wantedHeavyAi
     val aiEntitled: StateFlow<Boolean> = aiMode.entitled
 
+    /** Offre payante active et pas encore abonné : la ligne « Mijote Premium » propose l'offre. */
+    val canSubscribe: StateFlow<Boolean> = aiMode.canSubscribe
+
     fun setHeavyAiTask(enabled: Boolean) = aiMode.setHeavyAiTask(enabled)
 
     /** Pseudo public de la communauté (vide : pas encore choisi). */
@@ -220,6 +223,7 @@ fun AccountScreen(
     onOpenLogin: () -> Unit,
     onOpenLegal: (LegalPage) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenPremium: () -> Unit = {},
     viewModel: AccountViewModel = hiltViewModel(),
     dataViewModel: AccountDataViewModel = hiltViewModel()
 ) {
@@ -362,6 +366,7 @@ fun AccountScreen(
                 // Invité : interrupteur grisé et explication ; l'IA avancée demande un compte.
                 val wantedAi by viewModel.wantedHeavyAi.collectAsStateWithLifecycle()
                 val entitled by viewModel.aiEntitled.collectAsStateWithLifecycle()
+                val canSubscribe by viewModel.canSubscribe.collectAsStateWithLifecycle()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -380,7 +385,11 @@ fun AccountScreen(
                         Text(stringResource(R.string.account_ai_title), style = MaterialTheme.typography.titleSmall)
                         Text(
                             stringResource(
-                                if (entitled) R.string.account_ai_detail else R.string.account_ai_account_only
+                                when {
+                                    entitled -> R.string.account_ai_detail
+                                    canSubscribe -> R.string.account_ai_premium_offer
+                                    else -> R.string.account_ai_account_only
+                                }
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -389,6 +398,16 @@ fun AccountScreen(
                     }
                     Switch(checked = wantedAi && entitled, onCheckedChange = null, enabled = entitled)
                 }
+            }
+            // Offre payante (désactivée tant que FeatureFlags.PREMIUM_BILLING est faux) : comptes seulement.
+            if (FeatureFlags.PREMIUM_BILLING && !guest) {
+                val canSubscribe by viewModel.canSubscribe.collectAsStateWithLifecycle()
+                AccountRow(
+                    Icons.Rounded.AutoAwesome,
+                    stringResource(R.string.premium_title),
+                    stringResource(if (canSubscribe) R.string.account_ai_premium_offer else R.string.premium_active),
+                    onClick = onOpenPremium
+                )
             }
 
             SectionLabel(stringResource(R.string.account_section_language))

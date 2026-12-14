@@ -134,6 +134,8 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.google.id)
+    // Google Play Billing (offre-payante.md).
+    implementation(libs.play.billing)
 
     // Data Layer montre (auth de la montre, design §9)
     implementation(libs.play.services.wearable)

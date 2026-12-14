@@ -649,6 +649,15 @@
 - [ ] N20. **[seul]** (audit N1) Petits restes : alarme exacte d'un minuteur si le processus est tué (et retirer
       la permission « au démarrage » si inutile), indicateur de sync et « Synchroniser maintenant » dans Compte,
       PDF d'une seule recette, photo depuis l'éditeur, analyse locale de secours en anglais, langue de la montre.
+- [ ] B1. **[seul, commencé le 2026-12-14]** Offre payante « Mijote Premium » (conception : `offre-payante.md`).
+      Décision du propriétaire (2026-12-14) : abonnement, formules mensuelle et annuelle. Codé sur la branche
+      `claude/project-thread-311ohl`, **coupé par défaut** (`FeatureFlags.PREMIUM_BILLING = false`) : migration
+      `20261214070000_play_billing.sql` + pgTAP `play_billing.test.sql` (11, non lancés : pas de Docker en cloud),
+      Edge Function `verify-purchase` (12 tests, lancés avec Node), `AI_ADVANCED_ACCESS=premium` dans `recipe-ai`
+      (+1 test), application : `premium/` (Play Billing 9.2.1, écran d'offre, `AiMode` lié au droit),
+      `PremiumPlansTest` (6). **Non compilé** (dl.google.com inaccessible en cloud) : `./gradlew assembleDebug check`
+      et `bash tools/db-local/run.sh` à lancer sur le PC. Reste : RTDN (Pub/Sub), état sur le site, case de
+      renonciation au droit de rétractation avec les CGV. Mise en route par le propriétaire : `offre-payante.md` §4.
 
 ### Attend le propriétaire
 - [ ] P1. **[propriétaire]** Vérifier sur le téléphone (APK release du 2026-12-07) : changement de compte ; prix sous chaque ingrédient et total (partiel « Au moins ≈ ») sur la fiche ; total de la liste ; réglage « Mes prix par rapport à la moyenne » ; analyse qui continue appli fermée ; « Améliorer avec l'IA » qui remplace le titre ; minuteurs, écran verrouillé, « Live Update » ; tuile et complication de la montre ; mains libres ; widget « Ce soir » ; livre PDF ; batch cooking ; limites d'IA et étiquettes « IA » ; Communauté. Déjà confirmé : la liste de courses marche (2026-12-07).
@@ -660,7 +669,7 @@
 - [x] N10. (fait le 2026-12-08 : écrans Courses et Planning relus à l'ouverture, puis toutes les 15 s dans une famille tant qu'ils sont affichés, et « tirer pour actualiser » (`LiveRefresh`, `LiveRefreshBox`, `SyncCoordinator.refresh`) ; seules les tables de la famille sont relues ; reste possible plus tard : canal Realtime) **[seul]** S28 : les changements des autres membres (liste, planning) n'arrivent qu'au prochain sync (retour dans l'application, après une écriture, toutes les 6 h). À faire : sync à l'ouverture des écrans Courses et Planning, « tirer pour actualiser », puis canal Realtime de la liste de la famille (`partage-foyer.md` §6.5).
 - [x] N11. (fait le 2026-12-08, demande du propriétaire) Collections : la vignette montre les photos des 4 recettes les plus cuisinées de la collection (mosaïque de 1 à 4 photos, titre sur un dégradé) au lieu de l'emoji ; choix refait à chaque lancement de l'application (`CollectionCovers`, tests `CollectionCoversTest`). Sans photo : teinte et emoji comme avant. À essayer sur le téléphone.
 - [ ] P5. **[propriétaire]** Rappel demandé : idée d'un deuxième palier payant « premium » (groupes, plus de liberté dans l'IA). Rien à décider avant qu'il en reparle.
-- [ ] P6. **[propriétaire]** Offres payantes et Play Billing, limite de 3 vidéos par mois (quand l'abonnement existera), texte Play Store « Vos recettes vous appartiennent », conditions de TikTok et Instagram.
+- [ ] P6. **[propriétaire]** (2026-12-14 : forme décidée, abonnement mensuel + annuel ; code en B1 ; restent les prix et `offre-payante.md` §4) Offres payantes et Play Billing, limite de 3 vidéos par mois (quand l'abonnement existera), texte Play Store « Vos recettes vous appartiennent », conditions de TikTok et Instagram.
 - [x] P7. (remplacé par P17, fait le 2026-12-09) **[propriétaire]** Bouton de connexion Google : code prêt, client OAuth Android à créer pour l'App ID Mijote.
 - [ ] P8. **[propriétaire]** Play Console : déclarer le service de premier plan de type `dataSync` (analyse appli fermée) avant publication.
 - [ ] P9. **[propriétaire]** Recette de test « Gâteau au yaourt de Mamie » dans sa bibliothèque : lui demander avant de la supprimer.

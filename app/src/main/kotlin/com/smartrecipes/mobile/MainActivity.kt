@@ -11,10 +11,12 @@ import com.smartrecipes.mobile.household.PendingJoin
 import com.smartrecipes.mobile.kitchen.AppVisibility
 import com.smartrecipes.mobile.kitchen.CookRecipeWorker
 import com.smartrecipes.mobile.kitchen.PendingRecipeOpen
+import com.smartrecipes.mobile.premium.PlayBilling
 import com.smartrecipes.mobile.sync.SyncTriggers
 import com.smartrecipes.mobile.ui.navigation.SmartRecipesNavHost
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.mobile.wear.WatchAuthCoordinator
+import com.smartrecipes.shared.config.FeatureFlags
 import com.smartrecipes.shared.data.auth.CurrentUserProvider
 import com.smartrecipes.shared.domain.repository.AuthRepository
 import com.smartrecipes.shared.kitchen.KitchenDataLayerBridge
@@ -54,6 +56,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var authRepository: AuthRepository
 
+    @Inject
+    lateinit var playBilling: PlayBilling
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -74,6 +79,8 @@ class MainActivity : ComponentActivity() {
         // Invité créé s'il manque (premier lancement hors ligne : réessayé ici).
         lifecycleScope.launch { authRepository.ensureSession() }
         lifecycleScope.launch { kitchenSync.refresh() }
+        // Abonnement renouvelé, résilié ou acheté ailleurs : le serveur relit les achats Google Play.
+        if (FeatureFlags.PREMIUM_BILLING) lifecycleScope.launch { playBilling.syncPurchases() }
         appVisibility.set(true)
     }
 

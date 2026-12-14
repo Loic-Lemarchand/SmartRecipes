@@ -378,7 +378,8 @@ Free photos provided through Openverse (CC0 and public domain), credited to thei
 43. ⬜ Play Console → **profil marchand** (Paramètres → Profil de paiement), compte bancaire.
 44. ⬜ **Statut de professionnel DSA** : passer en « professionnel » → adresse et téléphone publics.
 45. ⬜ Intégrer **Google Play Billing** (bibliothèque Play Billing ; abonnements ou achat unique),
-    vérification des achats côté serveur.
+    vérification des achats côté serveur. Commencé le 2026-12-14 (abonnement mensuel + annuel, coupé par
+    défaut) : voir `.kiro/specs/smart-recipes/offre-payante.md`, §4 pour la mise en route.
 46. ⬜ Rédiger des **CGV** (conditions générales de vente) : prix, durée, renouvellement,
     résiliation, et **renonciation expresse au droit de rétractation** pour un contenu numérique
     fourni immédiatement (art. L221-28 du Code de la consommation : case à cocher avant l'achat
