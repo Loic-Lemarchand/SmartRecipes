@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ai.AiMode
+import com.smartrecipes.shared.data.sync.SyncStatusStore
 import com.smartrecipes.shared.domain.ai.RecipeAi
 import com.smartrecipes.shared.domain.ai.withEnrichment
 import com.smartrecipes.shared.domain.model.CookingJob
@@ -96,10 +97,18 @@ data class LibraryUiState(
     val householdDiets: Set<DietFlag> = emptySet(),
     val householdOnly: Boolean = false,
     /** Recettes masquées par « Pour mon foyer ». */
-    val hiddenForHousehold: Int = 0
+    val hiddenForHousehold: Int = 0,
+    /** Premier téléchargement des recettes du compte, juste après la connexion (2026-12-14). */
+    val downloading: Boolean = false
 ) {
+    /** Rien à montrer pour l'instant (aucune recette, rien en cuisson). */
+    private val nothingYet: Boolean get() = !loading && totalCount == 0 && cooking.isEmpty()
+
     /** Bibliothèque vide (aucune recette du tout, pas seulement filtrée, et rien en cuisson). */
-    val isEmpty: Boolean get() = !loading && totalCount == 0 && cooking.isEmpty()
+    val isEmpty: Boolean get() = nothingYet && !downloading
+
+    /** Aucune recette sur le téléphone, mais celles du compte sont en cours de récupération. */
+    val waitingForDownload: Boolean get() = nothingYet && downloading
 
     /** Recettes existantes, mais aucune ne correspond à la recherche ou aux étiquettes. */
     val noMatch: Boolean get() = !loading && totalCount > 0 && recipes.isEmpty()
@@ -148,7 +157,8 @@ class LibraryViewModel @Inject constructor(
     userStates: UserStateRepository,
     preferences: PreferencesRepository,
     private val createWithRecipes: CreateCollectionWithRecipes,
-    tagRequest: LibraryTagRequest
+    tagRequest: LibraryTagRequest,
+    syncStatus: SyncStatusStore
 ) : ViewModel() {
 
     private val _createdCollection = MutableStateFlow<CreatedCollection?>(null)
@@ -230,8 +240,9 @@ class LibraryViewModel @Inject constructor(
             base,
             aiMode.heavyAiTask,
             tagging.asStateFlow(),
-            householdDiets
-        ) { (lib, jobs, s), heavy, progress, diets ->
+            householdDiets,
+            syncStatus.firstDownload
+        ) { (lib, jobs, s), heavy, progress, diets, downloading ->
             val words = searchWords(s.query)
             val household = if (s.householdOnly) diets else emptySet()
             val fits = { recipe: Recipe -> lib.contradicted.getValue(recipe.id).none { it in household } }
@@ -253,7 +264,8 @@ class LibraryViewModel @Inject constructor(
                 cooking = jobs.filter { it.status == CookingStatus.COOKING || it.status == CookingStatus.FAILED },
                 householdDiets = diets,
                 householdOnly = s.householdOnly && diets.isNotEmpty(),
-                hiddenForHousehold = lib.recipes.count { !fits(it) }
+                hiddenForHousehold = lib.recipes.count { !fits(it) },
+                downloading = downloading
             )
         }
             .flowOn(Dispatchers.Default)

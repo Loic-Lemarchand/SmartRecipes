@@ -91,4 +91,6 @@
     <string name="greeting_afternoon">Good afternoon</string>
     <string name="greeting_evening">Good evening</string>
     <string name="library_headline">What’s cooking today?</string>
+    <string name="library_downloading">Retrieving your recipes…</string>
+    <string name="library_downloading_detail">They are coming from your account. This only takes a few moments.</string>
 </resources>

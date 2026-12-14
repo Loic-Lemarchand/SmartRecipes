@@ -38,7 +38,9 @@ class SyncCoordinator(
     private val pendingDao: PendingWriteDao,
     private val currentUser: CurrentUserProvider,
     private val status: SyncStatusStore,
-    private val now: () -> Long = System::currentTimeMillis
+    private val now: () -> Long = System::currentTimeMillis,
+    /** Vrai tant que le compte n'a jamais été tiré sur ce téléphone (curseurs vierges). */
+    private val isFirstDownload: suspend () -> Boolean = { false }
 ) {
     private val mutex = Mutex()
 
@@ -56,8 +58,14 @@ class SyncCoordinator(
     suspend fun sync(): SyncRunResult = mutex.withLock {
         if (currentUser.currentUserId() == null) return SyncRunResult.SKIPPED
         status.setSyncing()
-        val pushed = pushUntilEmpty()
-        val result = if (pushed != SyncRunResult.SUCCESS) pushed else pull()
+        val first = isFirstDownload()
+        if (first) status.setFirstDownload(true)
+        val result = try {
+            val pushed = pushUntilEmpty()
+            if (pushed != SyncRunResult.SUCCESS) pushed else pull()
+        } finally {
+            if (first) status.setFirstDownload(false)
+        }
         if (result == SyncRunResult.SUCCESS) lastSuccessAtMillis = now()
         report(result)
         result

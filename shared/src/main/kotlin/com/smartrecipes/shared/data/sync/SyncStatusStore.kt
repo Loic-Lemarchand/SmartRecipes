@@ -24,6 +24,18 @@ class SyncStatusStore {
     private val _state = MutableStateFlow<SyncState>(SyncState.UpToDate(null))
     val state: StateFlow<SyncState> = _state.asStateFlow()
 
+    private val _firstDownload = MutableStateFlow(false)
+
+    /**
+     * Premier téléchargement des données du compte (juste après une connexion, curseurs vierges) :
+     * la bibliothèque affiche « Récupération de vos recettes… » au lieu d'une page vide (2026-12-14).
+     */
+    val firstDownload: StateFlow<Boolean> = _firstDownload.asStateFlow()
+
+    fun setFirstDownload(running: Boolean) {
+        _firstDownload.value = running
+    }
+
     fun setSyncing() {
         _state.value = SyncState.Syncing
     }

@@ -97,6 +97,7 @@ import java.time.LocalTime
 object LibraryTestTags {
     const val LIST = "library_list"
     const val EMPTY = "library_empty"
+    const val DOWNLOADING = "library_downloading"
     const val FAB = "library_fab"
     const val SEARCH = "library_search"
     const val COOK_AGAIN = "library_cook_again"
@@ -174,7 +175,7 @@ fun LibraryScreen(
             }
         },
         floatingActionButton = {
-            if (!state.isEmpty && !selecting) {
+            if (!state.isEmpty && !state.waitingForDownload && !selecting) {
                 ExtendedFloatingActionButton(
                     onClick = onImport,
                     icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
@@ -195,6 +196,12 @@ fun LibraryScreen(
             }
         }
     ) { padding ->
+        if (state.waitingForDownload) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                DownloadingRecipes(Modifier.testTag(LibraryTestTags.DOWNLOADING))
+            }
+            return@Scaffold
+        }
         if (state.isEmpty) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 EmptyState(
@@ -267,6 +274,11 @@ fun LibraryScreen(
                             onToggleLayout = viewModel::toggleLayout,
                             onSelect = actions::startSelection
                         )
+                    }
+                }
+                if (state.downloading) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        DownloadingBanner(Modifier.testTag(LibraryTestTags.DOWNLOADING))
                     }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {

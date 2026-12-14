@@ -101,18 +101,70 @@ class SyncCoordinatorTest {
         writer: Writer,
         gateway: Gateway,
         status: SyncStatusStore = SyncStatusStore(),
-        currentUser: CurrentUserProvider = user
+        currentUser: CurrentUserProvider = user,
+        gatewayOverride: RemoteGateway = gateway,
+        isFirstDownload: suspend () -> Boolean = { false }
     ): SyncCoordinator {
         val runner = PushRunner(dao, writer)
         val engine =
             SyncEngine(
-                gateway,
+                gatewayOverride,
                 applier,
                 SyncCursorStore(MemoryCursorDao()),
                 { runner.runOnce() },
                 listOf("recipes", "steps")
             )
-        return SyncCoordinator(engine, runner, dao, currentUser, status, now = { 42L })
+        return SyncCoordinator(
+            engine,
+            runner,
+            dao,
+            currentUser,
+            status,
+            now = { 42L },
+            isFirstDownload = isFirstDownload
+        )
+    }
+
+    @Test
+    fun `premier telechargement signale pendant le pull puis retombe`() = runTest {
+        val status = SyncStatusStore()
+        val seen = mutableListOf<Boolean>()
+        val watching = object : RemoteGateway {
+            override suspend fun pullPage(table: String, fromSyncedAtMillis: Long, fromId: String, limit: Int) =
+                emptyList<RemoteRow>().also { seen += status.firstDownload.value }
+        }
+        val c = coordinator(CoordinatorFakeDao(), Writer(), Gateway(), status, gatewayOverride = watching) { true }
+
+        assertEquals(SyncRunResult.SUCCESS, c.sync())
+        assertEquals(listOf(true, true), seen)
+        assertEquals(false, status.firstDownload.value)
+    }
+
+    @Test
+    fun `premier telechargement retombe aussi en cas d'echec`() = runTest {
+        val status = SyncStatusStore()
+        val c = coordinator(
+            CoordinatorFakeDao(),
+            Writer(),
+            Gateway(failure = IOException("offline")),
+            status,
+            gatewayOverride = Gateway(failure = IOException("offline"))
+        ) { true }
+
+        assertEquals(SyncRunResult.RETRY, c.sync())
+        assertEquals(false, status.firstDownload.value)
+    }
+
+    @Test
+    fun `sync ordinaire ne signale pas de premier telechargement`() = runTest {
+        val status = SyncStatusStore()
+        var seen = false
+        val watching = object : RemoteGateway {
+            override suspend fun pullPage(table: String, fromSyncedAtMillis: Long, fromId: String, limit: Int) =
+                emptyList<RemoteRow>().also { seen = seen || status.firstDownload.value }
+        }
+        coordinator(CoordinatorFakeDao(), Writer(), Gateway(), status, gatewayOverride = watching).sync()
+        assertEquals(false, seen)
     }
 
     @Test
