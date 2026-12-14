@@ -382,6 +382,30 @@ export async function callFunction<T>(db: SupabaseClient, name: string, body: un
   throw new FunctionError(code, retry);
 }
 
+/** Aliment repéré sur une photo du frigo ; `sure` faux : mal visible ou deviné, à vérifier. */
+export interface PantryItem {
+  name: string;
+  sure: boolean;
+}
+
+/** Photo du frigo (IA avancée, `recipe-ai` pantry) : 4 images JPEG au plus. */
+export async function scanPantry(db: SupabaseClient, images: string[], locale: string): Promise<PantryItem[]> {
+  const result = await callFunction<{ items?: PantryItem[] }>(db, "recipe-ai", {
+    action: "pantry", images: images.slice(0, 4), locale: locale === "en" ? "en" : "fr",
+  });
+  return (result?.items ?? []).filter((i) => typeof i?.name === "string" && i.name.trim() !== "");
+}
+
+/** Recette inventée avec ce qu'il y a (IA avancée, `recipe-ai` generate). */
+export async function generateRecipe(db: SupabaseClient, ingredients: string[], servings: number, locale: string): Promise<ParsedRecipe> {
+  const result = await callFunction<{ recipe?: ParsedRecipe }>(db, "recipe-ai", {
+    action: "generate", ingredients: ingredients.slice(0, 80).map((i) => i.slice(0, 80)), servings,
+    locale: locale === "en" ? "en" : "fr",
+  });
+  if (!result?.recipe) throw new FunctionError("NO_RECIPE_FOUND");
+  return result.recipe;
+}
+
 /** Import depuis une adresse web (Edge Function `parse-recipe`, mêmes quotas que l'application). */
 export async function parseUrl(db: SupabaseClient, url: string, locale: string): Promise<ParsedRecipe> {
   const result = await callFunction<{ recipe: ParsedRecipe }>(db, "parse-recipe", { kind: "URL", url, locale });

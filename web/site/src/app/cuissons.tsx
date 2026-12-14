@@ -8,7 +8,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { analyzeLocally, parseLocally } from "@shared/localParse.ts";
-import { type ParsedRecipe, parseUrl } from "./data.ts";
+import { PREMIUM_REQUIRED } from "@shared/premium.ts";
+import { FunctionError, generateRecipe, type ParsedRecipe, parseUrl } from "./data.ts";
 import {
   type ImagePart, importError, type ImportError, parseImages, parsedDraft, readText, saveDraft,
 } from "./importing.ts";
@@ -16,7 +17,32 @@ import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
 import { useShared } from "./ui.tsx";
 
-export type CuissonSource = "TEXT" | "LINK" | "FILE" | "IMAGES";
+export type CuissonSource = "TEXT" | "LINK" | "FILE" | "IMAGES" | "GENERATED";
+
+/** Entrée d'une recette inventée : personnes et ingrédients disponibles (GeneratedRecipeInput). */
+export function generatedInput(servings: number, ingredients: string[]): string {
+  return JSON.stringify({ servings, ingredients });
+}
+
+function readGenerated(input: string): { servings: number; ingredients: string[] } {
+  try {
+    const v = JSON.parse(input) as { servings?: unknown; ingredients?: unknown };
+    const ingredients = Array.isArray(v.ingredients) ? v.ingredients.filter((i): i is string => typeof i === "string") : [];
+    return { servings: typeof v.servings === "number" ? v.servings : 4, ingredients };
+  } catch {
+    return { servings: 4, ingredients: [] };
+  }
+}
+
+type CuissonError = ImportError | "interrupted" | "premium" | "account";
+
+function cuissonError(e: unknown): CuissonError {
+  if (e instanceof Error && e.message === "interrupted") return "interrupted";
+  const code = e instanceof FunctionError ? e.code : "";
+  if (code === PREMIUM_REQUIRED) return "premium";
+  if (code === "ACCOUNT_REQUIRED" || code === "HTTP_403") return "account";
+  return importError(e);
+}
 
 export interface Cuisson {
   id: string;
@@ -27,7 +53,7 @@ export interface Cuisson {
   preview: string | null;
   imageCount: number;
   state: "cooking" | "failed";
-  error: ImportError | "interrupted" | null;
+  error: CuissonError | null;
 }
 
 export interface Ready {
@@ -68,6 +94,7 @@ function previewOf(source: CuissonSource, input: string): string | null {
     }
   }
   if (source === "IMAGES") return null;
+  if (source === "GENERATED") return null;
   const local = parseLocally(input)?.title;
   const first = input.split("\n").map((l) => l.trim()).find((l) => l !== "");
   return (local ?? first ?? "").slice(0, PREVIEW_MAX) || null;
@@ -122,6 +149,10 @@ export function CuissonsProvider({ children }: { children: ReactNode }) {
         return readText(db, job.input, locale, tags);
       case "LINK":
         return { recipe: await parseUrl(db, job.input, locale), local: false };
+      case "GENERATED": {
+        const { servings, ingredients } = readGenerated(job.input);
+        return { recipe: await generateRecipe(db, ingredients, servings, locale), local: false };
+      }
       case "IMAGES": {
         const parts = images.current.get(job.id);
         if (!parts) throw new Error("interrupted");
@@ -145,7 +176,7 @@ export function CuissonsProvider({ children }: { children: ReactNode }) {
         setReady((all) => [...all, { id: next.id, recipeId: id, title: recipe.title?.trim() || context.current.untitled, local }]);
         reloadRecipes();
       } catch (e) {
-        const error = e instanceof Error && e.message === "interrupted" ? "interrupted" : importError(e);
+        const error = cuissonError(e);
         setJobs((all) => all.map((j) => (j.id === next.id ? { ...j, state: "failed", error } : j)));
       } finally {
         running.current = null;
@@ -187,7 +218,28 @@ export function CuissonList() {
   const label = (j: Cuisson) => {
     if (j.preview) return j.preview;
     if (j.source === "IMAGES") return j.imageCount > 1 ? tn("cuisson.images", j.imageCount) : t("cuisson.photo");
+    if (j.source === "GENERATED") {
+      const names = readGenerated(j.input).ingredients.slice(0, 3);
+      return names.length ? t("cuisson.idea", { names: names.join(", ") }) : t("cuisson.invented");
+    }
     return t(j.source === "LINK" ? "cuisson.web" : "cuisson.new");
+  };
+  const failure = (j: Cuisson) => {
+    switch (j.error) {
+      case "interrupted":
+        return t("cuisson.interrupted");
+      case "premium":
+        return t("ai.errorPremium");
+      case "account":
+        return t("ai.errorAccount");
+      case "NO_RECIPE_FOUND":
+        return t(j.source === "GENERATED" ? "cuisson.failGenerated" : "import.err.NO_RECIPE_FOUND");
+      case null:
+      case "invalidUrl":
+        return t("import.err.other");
+      default:
+        return t(`import.err.${j.error}`);
+    }
   };
   const cooking = jobs.filter((j) => j.state === "cooking").length;
   return (
@@ -220,12 +272,12 @@ export function CuissonList() {
               {j.state === "cooking" ? <span className="spinner" aria-hidden="true" /> : null}
               <strong>{label(j)}</strong>{" "}
               <span className="muted small">
-                {j.state === "cooking" ? t("cuisson.cooking") : t(j.error === "interrupted" ? "cuisson.interrupted" : `import.err.${j.error === "invalidUrl" || !j.error ? "other" : j.error}`)}
+                {j.state === "cooking" ? t("cuisson.cooking") : failure(j)}
               </span>
             </span>
             {j.state === "failed" && (
               <span className="btn-row">
-                {j.error !== "interrupted" && (
+                {j.error !== "interrupted" && j.error !== "premium" && j.error !== "account" && (
                   <button className="btn ghost small" type="button" onClick={() => retry(j.id)}>{t("cuisson.retry")}</button>
                 )}
                 <button className="btn ghost small" type="button" onClick={() => discard(j.id)}>{t("cuisson.discard")}</button>

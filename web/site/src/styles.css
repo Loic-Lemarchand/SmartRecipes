@@ -676,3 +676,11 @@ body:has(.kitchen-bar) .toast { bottom: 5rem; }
   border: 2px solid var(--line); border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* Mon frigo : photo, aliments à vérifier, recette inventée */
+.fridge-photo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: .75rem 0; }
+.file-pick.disabled { opacity: .6; pointer-events: none; }
+.chip.uncertain { outline: 2px dashed #d9822b; outline-offset: -2px; }
+.fridge-invent { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; }
+.fridge-invent p { margin: .25rem 0 0; }
+.stepper { display: inline-flex; align-items: center; gap: .5rem; }
