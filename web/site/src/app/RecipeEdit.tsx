@@ -13,7 +13,8 @@ import {
   stepLines, takeInput, updateLine,
 } from "@shared/editor.ts";
 import { hasTag, normalizeTag, tagKey, tagsByFrequency } from "@shared/library.ts";
-import { getRecipe, saveRecipe, type ParsedRecipe, type Recipe } from "./data.ts";
+import { FunctionError, getRecipe, saveRecipe, type ParsedRecipe, type Recipe } from "./data.ts";
+import { parseText } from "./importing.ts";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
 import { Loaded, Modal, useLoad, useShared } from "./ui.tsx";
@@ -132,9 +133,12 @@ export function RecipeEdit() {
   const { db } = useSession();
   const { lang } = useText();
   const location = useLocation();
-  const imported = (location.state as { imported?: Form } | null)?.imported;
+  const state = location.state as { imported?: Form; localSource?: string } | null;
+  const imported = state?.imported;
   const [load, retry] = useLoad(async () => (id ? await getRecipe(db, id) : null), [db, id]);
-  if (!id) return <Editor key="new" existing={null} initial={imported ?? EMPTY} imported={!!imported} />;
+  if (!id) return (
+    <Editor key="new" existing={null} initial={imported ?? EMPTY} imported={!!imported} localSource={imported ? state?.localSource : undefined} />
+  );
   return (
     <Loaded load={load} retry={retry}>
       {(recipe) => recipe ? <Editor key={recipe.id} existing={recipe} initial={fromRecipe(recipe, lang)} imported={false} /> : <NotFound />}
@@ -147,7 +151,13 @@ function NotFound() {
   return <p className="notice">{t("recipe.notFound")}</p>;
 }
 
-function Editor({ existing, initial, imported }: { existing: Recipe | null; initial: Form; imported: boolean }) {
+function Editor({ existing, initial, imported, localSource }: {
+  existing: Recipe | null;
+  initial: Form;
+  imported: boolean;
+  /** Texte analysé sans IA (IA indisponible) : bandeau « Analysée sans IA » et « Améliorer avec l'IA ». */
+  localSource?: string;
+}) {
   const { t, lang } = useText();
   const { db, user } = useSession();
   const { reloadRecipes, recipes } = useShared();
@@ -161,6 +171,9 @@ function Editor({ existing, initial, imported }: { existing: Recipe | null; init
   const [leaving, setLeaving] = useState(false);
   const changed = fingerprint(form) !== baseline;
   const saved = useRef(false);
+  const [local, setLocal] = useState(localSource ?? null);
+  const [improving, setImproving] = useState(false);
+  const [improveError, setImproveError] = useState<"AI" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "NO_RECIPE_FOUND" | null>(null);
 
   useEffect(() => {
     if (saved.current) return;
@@ -181,6 +194,23 @@ function Editor({ existing, initial, imported }: { existing: Recipe | null; init
     () => (recipes.status === "ready" ? tagsByFrequency(recipes.data.map((r) => r.tags)) : []),
     [recipes],
   );
+
+  // Relance l'IA sur le texte d'origine ; la recette lue remplace la saisie (comme dans l'application).
+  const improve = async () => {
+    if (!local) return;
+    setImproving(true);
+    setImproveError(null);
+    try {
+      const parsed = await parseText(db, local, lang, known);
+      setForm(fromParsed(parsed, lang));
+      setLocal(null);
+    } catch (e) {
+      const code = e instanceof FunctionError ? e.code : "AI";
+      setImproveError(code === "QUOTA_EXCEEDED" || code === "RATE_LIMITED" || code === "NO_RECIPE_FOUND" ? code : "AI");
+    } finally {
+      setImproving(false);
+    }
+  };
 
   const back = existing ? `/app/recipes/${existing.id}` : "/app/recipes";
   const leave = () => {
@@ -222,6 +252,15 @@ function Editor({ existing, initial, imported }: { existing: Recipe | null; init
         }}>← {t("common.back")}</a>
       </p>
       <h1>{t(heading)}</h1>
+      {local && (
+        <div className="notice local-parse" role="status">
+          <p><strong>{t("edit.localTitle")}</strong> {t("edit.localDetail")}</p>
+          {improveError && <p className="error" role="alert">{t(`import.err.${improveError}`)}</p>}
+          <button className="btn small" type="button" disabled={improving} onClick={improve}>
+            {t(improving ? "import.reading" : "edit.localImprove")}
+          </button>
+        </div>
+      )}
       <label>
         {t("edit.title")}
         <input value={form.title} maxLength={200} onChange={(e) => set("title", e.target.value)} required />

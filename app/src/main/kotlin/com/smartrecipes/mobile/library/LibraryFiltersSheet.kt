@@ -1,7 +1,8 @@
 package com.smartrecipes.mobile.library
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +34,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -45,6 +45,7 @@ import com.smartrecipes.mobile.ui.components.RecipeThumb
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SectionLabel
 import com.smartrecipes.mobile.ui.components.formatDuration
+import com.smartrecipes.mobile.ui.components.springyClickable
 import com.smartrecipes.shared.domain.model.Recipe
 
 /**
@@ -172,13 +173,17 @@ internal fun RecipeRow(
     selected: Boolean? = null,
     onLongClick: (() -> Unit)? = null
 ) {
+    // Liste (refonte 2026-12-13) : chaque recette sur une carte blanche bordée, qui s'enfonce au toucher.
+    val shape = RoundedCornerShape(20.dp)
     Box(
         Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .springyClickable(shape, onClick = onClick, onLongClick = onLongClick)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .padding(8.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            SelectableThumb(selected = selected, cornerRadius = 14.dp, modifier = Modifier.size(72.dp)) {
+            SelectableThumb(selected = selected, cornerRadius = 14.dp, modifier = Modifier.size(76.dp)) {
                 RecipeThumb(
                     seed = recipe.id.toString(),
                     modifier = Modifier.fillMaxSize(),
@@ -190,7 +195,7 @@ internal fun RecipeRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     recipe.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )

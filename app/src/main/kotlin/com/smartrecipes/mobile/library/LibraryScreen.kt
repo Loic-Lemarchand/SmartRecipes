@@ -1,14 +1,16 @@
 package com.smartrecipes.mobile.library
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,12 +23,12 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.outlined.CreateNewFolder
-import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Kitchen
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.Add
@@ -61,13 +63,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -80,17 +83,22 @@ import com.smartrecipes.mobile.files.ExportSheet
 import com.smartrecipes.mobile.kitchen.CookingCard
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.EmptyState
+import com.smartrecipes.mobile.ui.components.GlassPill
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.RecipeThumb
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SecondaryButton
+import com.smartrecipes.mobile.ui.components.SectionHeader
 import com.smartrecipes.mobile.ui.components.formatDuration
+import com.smartrecipes.mobile.ui.components.springyClickable
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.shared.domain.model.Recipe
+import java.time.LocalTime
 
 object LibraryTestTags {
     const val LIST = "library_list"
     const val EMPTY = "library_empty"
+    const val DOWNLOADING = "library_downloading"
     const val FAB = "library_fab"
     const val SEARCH = "library_search"
     const val COOK_AGAIN = "library_cook_again"
@@ -168,7 +176,7 @@ fun LibraryScreen(
             }
         },
         floatingActionButton = {
-            if (!state.isEmpty && !selecting) {
+            if (!state.isEmpty && !state.waitingForDownload && !selecting) {
                 ExtendedFloatingActionButton(
                     onClick = onImport,
                     icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
@@ -189,6 +197,12 @@ fun LibraryScreen(
             }
         }
     ) { padding ->
+        if (state.waitingForDownload) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                DownloadingRecipes(Modifier.testTag(LibraryTestTags.DOWNLOADING))
+            }
+            return@Scaffold
+        }
         if (state.isEmpty) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 EmptyState(
@@ -221,102 +235,132 @@ fun LibraryScreen(
             return@Scaffold
         }
 
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .testTag(LibraryTestTags.LIST),
-            contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = 12.dp, bottom = 104.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                if (selecting) {
-                    SelectionHeader(
-                        count = selection.selected.size,
-                        allSelected = visibleIds.isNotEmpty() && selection.selected.containsAll(visibleIds),
-                        onClose = actions::clearSelection,
-                        onToggleAll = { actions.toggleAll(visibleIds) }
-                    )
-                } else {
-                    Header(
-                        count = state.totalCount,
-                        layout = state.layout,
-                        onCreate = onCreate,
-                        onFridge = onOpenFridge,
-                        onToggleLayout = viewModel::toggleLayout,
-                        onSelect = actions::startSelection
-                    )
-                }
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                SearchField(query = searchText, onQueryChanged = {
-                    searchText = it
-                    viewModel.onQueryChanged(it)
-                })
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                TagFilterRow(
-                    state = state,
-                    onHousehold = viewModel::toggleHousehold,
-                    onToggle = viewModel::toggleTag,
-                    onClear = viewModel::clearTags,
-                    onOpenAll = { filtersOpen = true }
-                )
-            }
-            if (state.householdOnly && state.hiddenForHousehold > 0) {
+        Box(Modifier.fillMaxSize()) {
+            // Halo doux derrière l'en-tête (refonte 2026-12-13), sous la barre d'état comprise.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(320.dp)
+                    .background(Brush.verticalGradient(listOf(brand.glowStart, MaterialTheme.colorScheme.background)))
+            )
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .testTag(LibraryTestTags.LIST),
+                contentPadding = PaddingValues(
+                    start = ScreenPadding,
+                    end = ScreenPadding,
+                    top = 12.dp,
+                    bottom = 104.dp
+                ),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        pluralStringResource(
-                            R.plurals.library_household_hidden,
-                            state.hiddenForHousehold,
-                            state.hiddenForHousehold
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    if (selecting) {
+                        SelectionHeader(
+                            count = selection.selected.size,
+                            allSelected = visibleIds.isNotEmpty() && selection.selected.containsAll(visibleIds),
+                            onClose = actions::clearSelection,
+                            onToggleAll = { actions.toggleAll(visibleIds) }
+                        )
+                    } else {
+                        Header(
+                            count = state.totalCount,
+                            layout = state.layout,
+                            onCreate = onCreate,
+                            onFridge = onOpenFridge,
+                            onToggleLayout = viewModel::toggleLayout,
+                            onSelect = actions::startSelection
+                        )
+                    }
                 }
-            }
-            if (!selecting && state.selectedTags.isNotEmpty() && state.recipes.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    CollectionFromTags(count = state.recipes.size, onClick = { naming = true })
+                if (state.downloading) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        DownloadingBanner(Modifier.testTag(LibraryTestTags.DOWNLOADING))
+                    }
                 }
-            }
-            if (browsing && cookAgain.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    CookAgainRow(suggestions = cookAgain, onOpen = onOpenRecipe)
+                    SearchField(query = searchText, onQueryChanged = {
+                        searchText = it
+                        viewModel.onQueryChanged(it)
+                    })
                 }
-            }
-            if (state.noMatch) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    EmptyState(
-                        icon = Icons.Rounded.SearchOff,
-                        title = stringResource(R.string.library_no_results),
-                        message = stringResource(R.string.library_no_results_detail),
-                        modifier = Modifier.padding(top = 32.dp)
+                    TagFilterRow(
+                        state = state,
+                        onHousehold = viewModel::toggleHousehold,
+                        onToggle = viewModel::toggleTag,
+                        onClear = viewModel::clearTags,
+                        onOpenAll = { filtersOpen = true }
                     )
                 }
-            }
-            if (!selecting) {
-                items(state.cooking, key = { "cooking-${it.id}" }) { job ->
-                    CookingCard(job = job, onClick = { onOpenKitchen(job.id.toString()) })
+                if (state.householdOnly && state.hiddenForHousehold > 0) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(
+                            pluralStringResource(
+                                R.plurals.library_household_hidden,
+                                state.hiddenForHousehold,
+                                state.hiddenForHousehold
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-            }
-            items(
-                state.recipes,
-                key = { it.id.toString() },
-                span = { if (list) GridItemSpan(maxLineSpan) else GridItemSpan(1) }
-            ) { recipe ->
-                val selected = if (selecting) recipe.id in selection.selected else null
-                val onClick = {
-                    if (selecting) actions.toggle(recipe.id) else onOpenRecipe(recipe.id.toString())
+                if (!selecting && state.selectedTags.isNotEmpty() && state.recipes.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        CollectionFromTags(count = state.recipes.size, onClick = { naming = true })
+                    }
                 }
-                val onLongClick = { actions.toggle(recipe.id) }
-                if (list) {
-                    RecipeRow(recipe, onClick = onClick, selected = selected, onLongClick = onLongClick)
-                } else {
-                    RecipeCard(recipe = recipe, onClick = onClick, selected = selected, onLongClick = onLongClick)
+                if (browsing && cookAgain.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        CookAgainRow(suggestions = cookAgain, onOpen = onOpenRecipe)
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        SectionHeader(
+                            stringResource(R.string.library_all_recipes),
+                            subtitle = pluralStringResource(
+                                R.plurals.recipes_count,
+                                state.totalCount,
+                                state.totalCount
+                            ),
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
+                }
+                if (state.noMatch) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        EmptyState(
+                            icon = Icons.Rounded.SearchOff,
+                            title = stringResource(R.string.library_no_results),
+                            message = stringResource(R.string.library_no_results_detail),
+                            modifier = Modifier.padding(top = 32.dp)
+                        )
+                    }
+                }
+                if (!selecting) {
+                    items(state.cooking, key = { "cooking-${it.id}" }) { job ->
+                        CookingCard(job = job, onClick = { onOpenKitchen(job.id.toString()) })
+                    }
+                }
+                items(
+                    state.recipes,
+                    key = { it.id.toString() },
+                    span = { if (list) GridItemSpan(maxLineSpan) else GridItemSpan(1) }
+                ) { recipe ->
+                    val selected = if (selecting) recipe.id in selection.selected else null
+                    val onClick = {
+                        if (selecting) actions.toggle(recipe.id) else onOpenRecipe(recipe.id.toString())
+                    }
+                    val onLongClick = { actions.toggle(recipe.id) }
+                    if (list) {
+                        RecipeRow(recipe, onClick = onClick, selected = selected, onLongClick = onLongClick)
+                    } else {
+                        RecipeCard(recipe = recipe, onClick = onClick, selected = selected, onLongClick = onLongClick)
+                    }
                 }
             }
         }
@@ -375,6 +419,10 @@ private fun SelectionDialogs(selection: LibraryActionsState, pseudo: String, act
     selection.exported?.let { ExportSheet(file = it, onSave = actions::saveExport, onDismiss = actions::dismissExport) }
 }
 
+/**
+ * En-tête d'accueil (refonte 2026-12-13) : salutation selon l'heure, grande question
+ * « Qu'est-ce qu'on mijote ? », puis le nombre de recettes et « Sélectionner ».
+ */
 @Composable
 private fun Header(
     count: Int,
@@ -384,54 +432,82 @@ private fun Header(
     onToggleLayout: () -> Unit,
     onSelect: () -> Unit
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                greeting(),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CircleIconButton(
+                    Icons.Outlined.Kitchen,
+                    contentDescription = stringResource(R.string.fridge_title),
+                    onClick = onFridge
+                )
+                CircleIconButton(
+                    if (layout == LibraryLayout.GRID) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
+                    contentDescription = stringResource(
+                        if (layout == LibraryLayout.GRID) R.string.layout_list else R.string.layout_grid
+                    ),
+                    onClick = onToggleLayout
+                )
+                CircleIconButton(
+                    Icons.Rounded.EditNote,
+                    contentDescription = stringResource(R.string.write_recipe),
+                    onClick = onCreate
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.library_headline),
+            style = MaterialTheme.typography.displaySmall,
+            modifier = Modifier.semantics { heading() }
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.library_title) + " · " +
                     pluralStringResource(R.plurals.recipes_count, count, count),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (count > 0) {
+                Text(
+                    " · ",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (count > 0) {
-                    Text(
-                        " · ",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        stringResource(R.string.select),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable(onClick = onSelect)
-                            .padding(horizontal = 2.dp)
-                    )
-                }
+                Text(
+                    stringResource(R.string.select),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClick = onSelect)
+                        .padding(horizontal = 2.dp)
+                )
             }
-            Text(stringResource(R.string.library_title), style = MaterialTheme.typography.headlineLarge)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircleIconButton(
-                Icons.Outlined.Kitchen,
-                contentDescription = stringResource(R.string.fridge_title),
-                onClick = onFridge
-            )
-            CircleIconButton(
-                if (layout == LibraryLayout.GRID) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
-                contentDescription = stringResource(
-                    if (layout == LibraryLayout.GRID) R.string.layout_list else R.string.layout_grid
-                ),
-                onClick = onToggleLayout
-            )
-            CircleIconButton(
-                Icons.Rounded.EditNote,
-                contentDescription = stringResource(R.string.write_recipe),
-                onClick = onCreate
-            )
         }
     }
 }
+
+/** « Bonjour » jusqu'à midi, « Bon après-midi » jusqu'à 18 h, « Bonsoir » ensuite. */
+@Composable
+private fun greeting(): String {
+    val hour = remember { LocalTime.now().hour }
+    return stringResource(
+        when (hour) {
+            in MORNING_START until NOON -> R.string.greeting_morning
+            in NOON until EVENING_START -> R.string.greeting_afternoon
+            else -> R.string.greeting_evening
+        }
+    )
+}
+
+private const val MORNING_START = 5
+private const val NOON = 12
+private const val EVENING_START = 18
 
 @Composable
 private fun SearchField(query: String, onQueryChanged: (String) -> Unit) {
@@ -440,6 +516,7 @@ private fun SearchField(query: String, onQueryChanged: (String) -> Unit) {
         onValueChange = onQueryChanged,
         modifier = Modifier
             .fillMaxWidth()
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
             .testTag(LibraryTestTags.SEARCH),
         placeholder = { Text(stringResource(R.string.library_search_placeholder)) },
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
@@ -451,10 +528,10 @@ private fun SearchField(query: String, onQueryChanged: (String) -> Unit) {
             }
         },
         singleLine = true,
-        shape = RoundedCornerShape(16.dp),
+        shape = CircleShape,
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
             unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -538,6 +615,10 @@ private fun TagChip(label: String, selected: Boolean, onClick: () -> Unit) {
     )
 }
 
+/**
+ * Carte d'une recette en grille (refonte 2026-12-13) : grande photo au format portrait avec la durée
+ * en pastille, titre en police de titre, portions et première étiquette dessous. S'enfonce au toucher.
+ */
 @Composable
 internal fun RecipeCard(
     recipe: Recipe,
@@ -545,52 +626,59 @@ internal fun RecipeCard(
     selected: Boolean? = null,
     onLongClick: (() -> Unit)? = null
 ) {
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+    Column(
+        modifier = Modifier.springyClickable(CARD_SHAPE, onClick = onClick, onLongClick = onLongClick),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SelectableThumb(
-                selected = selected,
-                cornerRadius = 18.dp,
-                modifier = Modifier.fillMaxWidth().height(128.dp)
-            ) {
-                RecipeThumb(
-                    seed = recipe.id.toString(),
-                    modifier = Modifier.fillMaxSize(),
-                    imagePath = recipe.thumbPath ?: recipe.imagePath
+        SelectableThumb(
+            selected = selected,
+            cornerRadius = 22.dp,
+            modifier = Modifier.fillMaxWidth().aspectRatio(CARD_RATIO)
+        ) {
+            RecipeThumb(
+                seed = recipe.id.toString(),
+                modifier = Modifier.fillMaxSize(),
+                iconSize = 48.dp,
+                cornerRadius = 22.dp,
+                imagePath = recipe.thumbPath ?: recipe.imagePath
+            )
+            LibraryViewModel.totalMinutes(recipe)?.let {
+                GlassPill(
+                    formatDuration(it),
+                    icon = Icons.Outlined.Schedule,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)
                 )
             }
+        }
+        Column(
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
             Text(
                 recipe.title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontWeight = MaterialTheme.typography.labelMedium.fontWeight
-                ),
+                style = MaterialTheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                LibraryViewModel.totalMinutes(recipe)?.let { Meta(Icons.Outlined.Schedule, formatDuration(it)) }
-                recipe.servings?.let { Meta(Icons.Outlined.Group, it.toString()) }
+            val details = listOfNotNull(
+                recipe.servings?.let { pluralStringResource(R.plurals.servings_short, it, it) },
+                recipe.tags.firstOrNull()
+            )
+            if (details.isNotEmpty()) {
+                Text(
+                    details.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Spacer(Modifier.height(2.dp))
         }
     }
 }
 
-@Composable
-private fun Meta(icon: ImageVector, text: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            icon,
-            contentDescription = null,
-            modifier = Modifier.size(14.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
+private val CARD_SHAPE = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 14.dp, bottomEnd = 14.dp)
+private const val CARD_RATIO = 0.86f
 
 /** S32 : « Créer une collection avec ces N recettes » sous les étiquettes choisies (copie ponctuelle). */
 @Composable

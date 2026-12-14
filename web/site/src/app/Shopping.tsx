@@ -7,7 +7,9 @@ import { type Aisle, formatQuantity, normalizeIngredientName, readUnit } from "@
 import { completeOrder, editText, itemLine, MAX_ITEM_NAME, moveAisle, shoppingText } from "@shared/listing.ts";
 import { CostEstimator, PriceCatalog, type PriceFile } from "@shared/pricing.ts";
 import { recipeSelection, type Selection } from "@shared/shopping.ts";
-import { addManualItem, editItem, listItems, mainList, removeItems, setChecked, type ShoppingItem, type ShoppingList } from "./data.ts";
+import {
+  addManualItem, editItem, FunctionError, listItems, mainList, removeItems, setChecked, type ShoppingItem, type ShoppingList, tidyList,
+} from "./data.ts";
 import { addToShopping, recipesIngredients } from "./detail.ts";
 import { useFridge } from "./fridgeStore.ts";
 import { readAisleOrder, readPriceAdjust, readUserPrices, writeAisleOrder, writeUserPrice } from "./local.ts";
@@ -67,7 +69,27 @@ function ListBody({ list, items, onChange, reload }: {
   const [order, setOrder] = useState(() => completeOrder(readAisleOrder()));
   const [userPrices, setUserPrices] = useState(readUserPrices);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [tidying, setTidying] = useState(false);
   const fridge = useFridge();
+
+  // « Ranger avec l'IA » : doublons regroupés, noms nettoyés, rayons ; la liste reste telle quelle si l'IA échoue.
+  const tidy = async () => {
+    setTidying(true);
+    try {
+      const result = await tidyList(db, list.id, lang);
+      setToast({
+        text: result.merged > 0
+          ? t("list.tidiedMerged", { what: tn("list.duplicates", result.merged) })
+          : t(result.updated > 0 ? "list.tidiedUpdated" : "list.alreadyTidy"),
+      });
+      reload();
+    } catch (e) {
+      const code = e instanceof FunctionError ? e.code : "";
+      setToast({ text: t(code === "QUOTA_EXCEEDED" ? "import.err.QUOTA_EXCEEDED" : "list.tidyUnavailable") });
+    } finally {
+      setTidying(false);
+    }
+  };
 
   const guard = async (previous: ShoppingItem[], action: () => Promise<unknown>) => {
     try {
@@ -185,6 +207,11 @@ function ListBody({ list, items, onChange, reload }: {
         <button className="btn small" type="button" onClick={() => setPicking(true)}>{t("list.addRecipes")}</button>
         <button className="btn ghost small" type="button" onClick={() => setOrdering(true)}>{t("list.order")}</button>
         {open.length > 0 && <button className="btn ghost small" type="button" onClick={share}>{t("list.share")}</button>}
+        {open.length > 1 && (
+          <button className="btn ghost small" type="button" disabled={tidying} onClick={tidy}>
+            {t(tidying ? "list.tidying" : "list.tidy")}
+          </button>
+        )}
       </div>
       <form className="inline-form" onSubmit={add}>
         <input aria-label={t("list.add")} placeholder={t("list.addPlaceholder")} value={name} maxLength={MAX_ITEM_NAME}

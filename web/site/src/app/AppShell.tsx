@@ -6,6 +6,7 @@ import { AuthApiError } from "@supabase/supabase-js";
 import { siteClient, SessionProvider, useSessionState } from "./session.tsx";
 import { useText } from "./text.ts";
 import { SharedProvider, Loading } from "./ui.tsx";
+import { CuissonsProvider } from "./cuissons.tsx";
 import { KitchenProvider } from "./kitchen.tsx";
 import { RecipeEdit } from "./RecipeEdit.tsx";
 import { RecipeImport } from "./Import.tsx";
@@ -44,6 +45,7 @@ function Gate() {
     <SharedProvider>
       <AppTabs />
       <KitchenProvider>
+        <CuissonsProvider>
         <section className="wrap app-page">
           <Routes>
             <Route index element={<Navigate to="recipes" replace />} />
@@ -64,9 +66,11 @@ function Gate() {
             <Route path="family" element={<Family />} />
             <Route path="shared/:id" element={<SharedRecipe />} />
             <Route path="account" element={<Account />} />
-            <Route path="*" element={<Navigate to="recipes" replace />} />
+            {/* Chemin absolu : « recipes » relatif ajouterait un segment à chaque redirection (boucle). */}
+            <Route path="*" element={<Navigate to="/app/recipes" replace />} />
           </Routes>
         </section>
+        </CuissonsProvider>
       </KitchenProvider>
     </SharedProvider>
   );

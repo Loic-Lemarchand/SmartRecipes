@@ -206,4 +206,22 @@
     <string name="variants_of">Variantes · %1$s</string>
     <string name="variants_none">Aucune recette publique de ce plat pour l’instant.</string>
     <string name="variants_related">Plats proches</string>
+    <string name="community_hint_title">Comment fonctionne la Communauté ?</string>
+    <string name="community_hint_text">Les membres y partagent leurs recettes. Chacune est relue par d’autres cuisiniers avant d’être marquée « vérifiée ».</string>
+    <string name="community_hint_search">« Rechercher » trouve une recette par son nom, un ingrédient ou une étiquette.</string>
+    <string name="community_hint_discover">« Découvrir » montre les recettes populaires et les nouveautés.</string>
+    <string name="community_hint_verified">Une recette « vérifiée » a reçu assez d’avis favorables ; les autres peuvent encore contenir des erreurs.</string>
+    <string name="community_hint_publish">Pour partager une de vos recettes, ouvrez-la et touchez « Publier » dans sa fiche.</string>
+    <string name="community_section_help">Aider la communauté</string>
+    <string name="community_section_recipes">Recettes à découvrir</string>
+    <string name="review_hint_title">Comment vérifier une recette ?</string>
+    <string name="review_hint_text">Lisez-la comme si vous alliez la cuisiner. L’auteur reste anonyme, et plusieurs avis favorables sont nécessaires pour qu’elle soit vérifiée.</string>
+    <string name="review_hint_quantities">Les quantités sont réalistes pour le nombre de portions.</string>
+    <string name="review_hint_steps">Les étapes sont complètes et dans le bon ordre.</string>
+    <string name="review_hint_safety">Les cuissons et les températures sont sûres.</string>
+    <string name="review_hint_answer">Répondez « Oui » si vous la cuisineriez telle quelle, « Non » sinon (vous direz pourquoi), « Passer » si vous ne savez pas.</string>
+    <string name="review_section_recipe">La recette à vérifier</string>
+    <string name="review_section_votes">Avis déjà donnés</string>
+    <string name="review_section_content">Son contenu</string>
+    <string name="review_reject_detail">Choisissez un ou plusieurs problèmes.</string>
 </resources>

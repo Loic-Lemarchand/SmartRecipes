@@ -82,4 +82,8 @@
         <item quantity="one">%d item to buy</item>
         <item quantity="other">%d items to buy</item>
     </plurals>
+    <string name="hint_got_it">Got it</string>
+    <string name="hints_reset">Show tips again</string>
+    <string name="hints_reset_detail">Brings back the help cards you dismissed</string>
+    <string name="hints_reset_done">Tips are back.</string>
 </resources>

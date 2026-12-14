@@ -1,8 +1,11 @@
 package com.smartrecipes.mobile.library
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -11,17 +14,22 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.ui.components.GlassPill
 import com.smartrecipes.mobile.ui.components.RecipeThumb
+import com.smartrecipes.mobile.ui.components.springyClickable
+import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.shared.domain.suggestion.CookAgainReason
 import com.smartrecipes.shared.domain.suggestion.CookAgainSuggestion
 
@@ -31,12 +39,30 @@ import com.smartrecipes.shared.domain.suggestion.CookAgainSuggestion
  */
 @Composable
 fun CookAgainRow(suggestions: List<CookAgainSuggestion>, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+    // Encadré teinté (retour du propriétaire, 2026-12-14) : « Ce soir ? » se détache nettement de la
+    // bibliothèque qui suit, sous son propre titre « Toutes mes recettes ».
+    val brand = SmartRecipesTheme.brand
     Column(
-        modifier.fillMaxWidth().testTag(LibraryTestTags.COOK_AGAIN),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(Brush.linearGradient(listOf(brand.glowStart, brand.glowEnd)))
+            .padding(top = 16.dp, bottom = 14.dp)
+            .testTag(LibraryTestTags.COOK_AGAIN),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(stringResource(R.string.cook_again_title), style = MaterialTheme.typography.titleMedium)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 8.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.cook_again_title), style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(R.string.cook_again_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp)
+        ) {
             items(suggestions, key = { it.recipe.id.toString() }) { suggestion ->
                 SuggestionCard(suggestion, onClick = { onOpen(suggestion.recipe.id.toString()) })
             }
@@ -44,39 +70,36 @@ fun CookAgainRow(suggestions: List<CookAgainSuggestion>, onOpen: (String) -> Uni
     }
 }
 
+/** Carte « Ce soir ? » (refonte 2026-12-13) : photo large, raison en pastille, titre dessous. */
 @Composable
 private fun SuggestionCard(suggestion: CookAgainSuggestion, onClick: () -> Unit) {
     val recipe = suggestion.recipe
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        modifier = Modifier.width(CARD_WIDTH)
+    Column(
+        modifier = Modifier
+            .width(CARD_WIDTH)
+            .springyClickable(RoundedCornerShape(20.dp), onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.fillMaxWidth().height(CARD_IMAGE_HEIGHT)) {
             RecipeThumb(
                 seed = recipe.id.toString(),
-                modifier = Modifier.fillMaxWidth().height(96.dp),
-                iconSize = 32.dp,
-                cornerRadius = 16.dp,
+                modifier = Modifier.fillMaxSize(),
+                iconSize = 36.dp,
+                cornerRadius = 20.dp,
                 imagePath = recipe.thumbPath ?: recipe.imagePath
             )
-            Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp)) {
-                Text(
-                    recipe.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    reasonText(suggestion),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            GlassPill(
+                reasonText(suggestion),
+                modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)
+            )
         }
+        Text(
+            recipe.title,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
     }
 }
 
@@ -98,6 +121,7 @@ private fun reasonText(suggestion: CookAgainSuggestion): String {
     }
 }
 
-private val CARD_WIDTH = 150.dp
+private val CARD_WIDTH = 196.dp
+private val CARD_IMAGE_HEIGHT = 128.dp
 private const val DAYS_IN_WEEK = 7L
 private const val DAYS_IN_MONTH = 30L

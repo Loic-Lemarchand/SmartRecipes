@@ -23,6 +23,7 @@
     <string name="timer_resume">Resume</string>
     <string name="timer_start_with">Start timer · %1$s</string>
     <string name="cooking_for_this_step">For this step</string>
+    <string name="cooking_mise_en_place">Get everything ready</string>
     <string name="timer_finished">Timer finished!</string>
     <string name="timer">Timer</string>
     <string name="timer_paused">Timer paused</string>
