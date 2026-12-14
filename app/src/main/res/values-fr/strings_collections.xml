@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collections_title">Collections</string>
+    <string name="collections_none">Aucune collection</string>
+    <string name="collections_none_detail">Rangez vos recettes par thème : apéros, desserts, batch cooking…</string>
+    <string name="collections_create">Créer une collection</string>
+    <string name="collections_count_zero">Aucune collection</string>
+    <plurals name="collections_count">
+        <item quantity="one">%d collection</item>
+        <item quantity="many">%d collections</item>
+        <item quantity="other">%d collections</item>
+    </plurals>
+    <string name="recipes_count_zero">Aucune recette</string>
+    <string name="collections_new">Nouvelle collection</string>
+    <string name="create">Créer</string>
+    <string name="name">Nom</string>
+    <string name="collections_name_placeholder">Desserts, apéros…</string>
+    <string name="collections_fill_with_tag">Remplir avec une étiquette (facultatif)</string>
+    <string name="tag_show_recipes">Voir ces recettes</string>
+    <string name="tag_create_collection">Créer la collection « %1$s »</string>
+    <string name="more_options">Plus d’options</string>
+    <string name="rename">Renommer</string>
+    <string name="collections_delete">Supprimer la collection</string>
+    <string name="collections_empty">Collection vide</string>
+    <string name="collections_empty_detail">Choisissez des recettes de votre bibliothèque à ranger ici.</string>
+    <string name="collections_recipes_of">Recettes de « %1$s »</string>
+    <string name="collections_rename">Renommer la collection</string>
+    <string name="collections_delete_title">Supprimer « %1$s » ?</string>
+    <string name="collections_delete_detail">Les recettes restent dans votre bibliothèque.</string>
+    <string name="planning_short">Planning</string>
+    <string name="planning_week_of">Semaine du %1$s</string>
+    <string name="planning_previous_week">Semaine précédente</string>
+    <string name="planning_next_week">Semaine suivante</string>
+    <string name="planning_add_to_week">Ajoutez des recettes à la semaine</string>
+    <plurals name="planning_create_list">
+        <item quantity="one">Créer la liste de courses · %d recette</item>
+        <item quantity="many">Créer la liste de courses · %d recettes</item>
+        <item quantity="other">Créer la liste de courses · %d recettes</item>
+    </plurals>
+    <string name="planning_this_week">Revenir à cette semaine</string>
+    <string name="planning_add_to_day">Ajouter à %1$s</string>
+    <string name="today">aujourd’hui</string>
+    <string name="recipe_deleted">Recette supprimée</string>
+    <string name="planning_remove">Retirer du planning</string>
+    <!-- La liste suit le planning (2026-12-07) -->
+    <plurals name="planning_open_list">
+        <item quantity="one">Liste de courses à jour · %d recette</item>
+        <item quantity="many">Liste de courses à jour · %d recettes</item>
+        <item quantity="other">Liste de courses à jour · %d recettes</item>
+    </plurals>
+    <string name="planning_list_updated">Liste de courses mise à jour</string>
+    <!-- Nutrition de la semaine (2026-12-07) -->
+    <string name="week_nutrition_title">Nutrition de la semaine</string>
+    <string name="week_nutrition_total">%1$d kcal par personne · %2$d repas estimés sur %3$d</string>
+    <string name="week_nutrition_protein">Protéines</string>
+    <string name="week_nutrition_carbs">Glucides</string>
+    <string name="week_nutrition_fat">Lipides</string>
+    <string name="week_nutrition_reference">%1$s (repère %2$s)</string>
+    <string name="week_nutrition_low">un peu bas</string>
+    <string name="week_nutrition_ok">dans les repères</string>
+    <string name="week_nutrition_high">un peu haut</string>
+    <string name="week_nutrition_note">Fibres : %1$d g. Estimation par l’IA, par personne et pour les repas prévus, à titre indicatif.</string>
+    <string name="week_nutrition_estimating">Estimation en cours…</string>
+    <string name="week_nutrition_needs_ai">Activez l’IA avancée dans Compte pour estimer la nutrition.</string>
+    <plurals name="week_nutrition_estimate">
+        <item quantity="one">Estimer %d recette</item>
+        <item quantity="many">Estimer %d recettes</item>
+        <item quantity="other">Estimer %d recettes</item>
+    </plurals>
+    <!-- Livre de recettes imprimable (2026-12-07) -->
+    <string name="cookbook_menu">Livre de recettes (PDF)</string>
+    <string name="cookbook_making">Préparation du PDF…</string>
+    <string name="cookbook_failed">Le PDF n’a pas pu être créé. Réessayez.</string>
+    <string name="cookbook_ingredients">Ingrédients</string>
+    <string name="cookbook_steps">Préparation</string>
+    <string name="cookbook_minutes">%1$d min</string>
+    <plurals name="planning_servings_short">
+        <item quantity="one">%d pers.</item>
+        <item quantity="many">%d pers.</item>
+        <item quantity="other">%d pers.</item>
+    </plurals>
+    <plurals name="cookbook_servings">
+        <item quantity="one">%d personne</item>
+        <item quantity="many">%d personnes</item>
+        <item quantity="other">%d personnes</item>
+    </plurals>
+    <!-- Proposer la semaine (2026-12-07) -->
+    <string name="planning_propose">Proposer la semaine</string>
+    <string name="planning_undo">Annuler</string>
+    <string name="planning_week_full">Chaque jour de la semaine a déjà son repas.</string>
+    <string name="planning_propose_none">Aucune recette de votre bibliothèque ne convient. Ajoutez des plats, ou revoyez les régimes du foyer.</string>
+    <plurals name="planning_proposed">
+        <item quantity="one">%d repas proposé depuis votre bibliothèque</item>
+        <item quantity="many">%d repas proposés depuis votre bibliothèque</item>
+        <item quantity="other">%d repas proposés depuis votre bibliothèque</item>
+    </plurals>
+    <!-- Batch cooking (2026-12-07) -->
+    <string name="batch_title">Batch cooking</string>
+    <string name="batch_empty">Ajoutez des recettes à la semaine pour préparer une séance.</string>
+    <string name="batch_phase_preheat">Préchauffage</string>
+    <string name="batch_phase_prep">Préparations</string>
+    <string name="batch_phase_long">Cuissons longues, à lancer d’abord</string>
+    <string name="batch_phase_cook">Cuissons</string>
+    <string name="batch_phase_assemble">Assemblage</string>
+    <string name="batch_phase_store">Conservation</string>
+    <plurals name="batch_recipes">
+        <item quantity="one">%d recette en une séance</item>
+        <item quantity="many">%d recettes en une séance</item>
+        <item quantity="other">%d recettes en une séance</item>
+    </plurals>
+    <!-- Collection depuis les étiquettes (S32, 2026-12-08) -->
+    <plurals name="collection_from_tags">
+        <item quantity="one">Créer une collection avec %1$d recette</item>
+        <item quantity="many">Créer une collection avec ces %1$d recettes</item>
+        <item quantity="other">Créer une collection avec ces %1$d recettes</item>
+    </plurals>
+    <string name="collection_from_tags_note">Les recettes étiquetées plus tard n’y seront pas ajoutées automatiquement.</string>
+    <plurals name="collection_from_tags_done">
+        <item quantity="one">« %1$s » créée avec %2$d recette</item>
+        <item quantity="many">« %1$s » créée avec %2$d recettes</item>
+        <item quantity="other">« %1$s » créée avec %2$d recettes</item>
+    </plurals>
+</resources>

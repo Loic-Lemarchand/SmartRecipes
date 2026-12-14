@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aisle_produce">Fruits et légumes</string>
+    <string name="aisle_meat_fish">Boucherie, poissonnerie</string>
+    <string name="aisle_dairy">Crèmerie</string>
+    <string name="aisle_bakery">Boulangerie</string>
+    <string name="aisle_grocery">Épicerie</string>
+    <string name="aisle_spices">Épices et condiments</string>
+    <string name="aisle_frozen">Surgelés</string>
+    <string name="aisle_drinks">Boissons</string>
+    <string name="aisle_household">Maison</string>
+    <string name="aisle_other">Autres</string>
+    <string name="shopping_no_ingredients">Ces recettes n’ont pas d’ingrédients.</string>
+    <string name="shopping_tidy_unavailable">Rangement indisponible pour le moment : la liste reste telle quelle.</string>
+    <plurals name="shopping_duplicates">
+        <item quantity="one">%d doublon regroupé</item>
+        <item quantity="many">%d doublons regroupés</item>
+        <item quantity="other">%d doublons regroupés</item>
+    </plurals>
+    <string name="shopping_tidied_merged">Liste rangée : %1$s.</string>
+    <string name="shopping_tidied_updated">Liste rangée : noms et rayons corrigés.</string>
+    <string name="shopping_already_tidy">La liste est déjà rangée.</string>
+    <plurals name="shopping_added">
+        <item quantity="one">%d article ajouté</item>
+        <item quantity="many">%d articles ajoutés</item>
+        <item quantity="other">%d articles ajoutés</item>
+    </plurals>
+    <string name="shopping_added_to_list">%1$s à la liste.</string>
+    <string name="shopping_added_merged">%1$s, %2$s par l’IA.</string>
+    <string name="shopping_added_tidied">%1$s et rangés par l’IA.</string>
+    <string name="shopping_empty">Liste vide</string>
+    <string name="shopping_empty_detail">Ajoutez des recettes : leurs ingrédients sont regroupés et rangés par rayon.</string>
+    <string name="shopping_add_recipes">Ajouter des recettes</string>
+    <string name="shopping_in_basket">Dans le panier · %1$d</string>
+    <string name="shopping_pick_recipes">Choisissez des recettes</string>
+    <plurals name="shopping_add_n_recipes">
+        <item quantity="one">Ajouter %d recette</item>
+        <item quantity="many">Ajouter %d recettes</item>
+        <item quantity="other">Ajouter %d recettes</item>
+    </plurals>
+    <string name="shopping_nothing_to_buy">Rien à acheter</string>
+    <plurals name="shopping_to_buy">
+        <item quantity="one">%d article à acheter</item>
+        <item quantity="many">%d articles à acheter</item>
+        <item quantity="other">%d articles à acheter</item>
+    </plurals>
+    <string name="shopping_title">Courses</string>
+    <string name="shopping_tidy">Ranger avec l’IA</string>
+    <string name="planning_title">Planning de la semaine</string>
+    <string name="shopping_add_item">Ajouter un article…</string>
+    <string name="delete_item">Supprimer %1$s</string>
+    <string name="shopping_tidying">L’IA range votre liste : doublons, noms et rayons…</string>
+    <!-- Appui long sur un article (2026-12-04) -->
+    <string name="shopping_edit_title">Modifier l’article</string>
+    <string name="shopping_edit_hint">Quantité puis nom, par exemple « 500 g de farine ».</string>
+    <string name="shopping_edit_action">Modifier</string>
+    <string name="shopping_edit_empty">Saisissez un article, ou supprimez-le avec la croix.</string>
+    <!-- Ordre des rayons de mon magasin (2026-12-07) -->
+    <string name="aisle_order_title">Ordre des rayons</string>
+    <string name="aisle_order_detail">Rangez les rayons dans l’ordre de votre magasin : la liste suivra votre parcours.</string>
+    <string name="aisle_order_up">Monter %1$s</string>
+    <string name="aisle_order_down">Descendre %1$s</string>
+    <string name="aisle_order_reset">Ordre par défaut</string>
+    <!-- Prix estimés (2026-12-07) -->
+    <string name="price_per_serving">≈ %1$s par portion</string>
+    <plurals name="price_for_people">
+        <item quantity="one">≈ %1$s pour %2$d</item>
+        <item quantity="many">≈ %1$s pour %2$d</item>
+        <item quantity="other">≈ %1$s pour %2$d</item>
+    </plurals>
+    <string name="price_total">≈ %1$s</string>
+    <string name="price_coverage">Moyennes nationales, %1$d ingrédients sur %2$d estimés</string>
+    <plurals name="price_items_not_estimated">
+        <item quantity="one">%d article non estimé</item>
+        <item quantity="many">%d articles non estimés</item>
+        <item quantity="other">%d articles non estimés</item>
+    </plurals>
+    <string name="price_detail_title">Coût estimé</string>
+    <string name="price_source_insee">Insee</string>
+    <string name="price_source_open_prices">Open Prices</string>
+    <string name="price_source_web">Estimation web</string>
+    <string name="price_source_user">Votre prix</string>
+    <string name="price_not_estimated">Non estimés : %1$s</string>
+    <string name="price_i_pay">Je paie plutôt…</string>
+    <string name="price_dialog_title">Votre prix : %1$s</string>
+    <string name="price_dialog_hint">En euros par %1$s</string>
+    <string name="price_dialog_average">Moyenne nationale : %1$s par %2$s</string>
+    <string name="price_reset">Moyenne nationale</string>
+    <string name="price_unit_kg">kg</string>
+    <string name="price_unit_l">litre</string>
+    <string name="price_unit_piece">pièce</string>
+    <string name="price_disclaimer">Prix estimés d’après des moyennes nationales (Insee, Open Prices) : ils peuvent varier selon le magasin et la région.</string>
+    <string name="price_at_least">Au moins ≈ %1$s</string>
+    <plurals name="price_people">
+        <item quantity="one">%d personne</item>
+        <item quantity="many">%d personnes</item>
+        <item quantity="other">%d personnes</item>
+    </plurals>
+    <string name="price_adjust_title">Mes prix par rapport à la moyenne</string>
+    <string name="price_adjust_average">Comme la moyenne nationale</string>
+    <string name="price_adjust_more">%1$d %% plus cher</string>
+    <string name="price_adjust_less">%1$d %% moins cher</string>
+    <string name="price_adjust_detail">Appliqué aux prix moyens de la fiche recette et de la liste de courses. Les prix que vous saisissez (« Je paie plutôt… ») ne changent pas.</string>
+    <!-- Vider la liste (2026-12-08) -->
+    <string name="shopping_clear_all">Vider la liste</string>
+    <string name="shopping_clear_all_title">Vider toute la liste ?</string>
+    <string name="shopping_clear_all_confirm">Vider</string>
+    <string name="shopping_cleared">Liste vidée</string>
+    <plurals name="shopping_clear_all_detail">
+        <item quantity="one">%1$d article sera retiré.</item>
+        <item quantity="many">%1$d articles seront retirés.</item>
+        <item quantity="other">%1$d articles seront retirés.</item>
+    </plurals>
+    <plurals name="shopping_clear_all_family">
+        <item quantity="one">%1$d article sera retiré pour toute la famille.</item>
+        <item quantity="many">%1$d articles seront retirés pour toute la famille.</item>
+        <item quantity="other">%1$d articles seront retirés pour toute la famille.</item>
+    </plurals>
+    <string name="shopping_share">Partager la liste</string>
+</resources>

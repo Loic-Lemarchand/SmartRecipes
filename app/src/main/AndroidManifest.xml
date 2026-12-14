@@ -1,15 +1,197 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Minuteurs de cuisine (design §12.2) : notification de fin, service de premier plan
+         dédié aux minuteurs, alarme exacte pour déclencher à l'heure, reprise après redémarrage. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Android 16 : minuteur en « Live Update » (puce dans la barre d'état, écran verrouillé). -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Analyse des recettes (CookRecipeWorker) : service de premier plan de WorkManager, pour qu'elle
+         continue quand l'application est fermée. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Cuisine mains libres : commandes à la voix (« suivant », « répète »), demandé au premier usage. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Reconnaissance vocale et lecture à voix haute du système (mains libres, Android 11 et après). -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
-        android:allowBackup="true"
-        android:label="Android Wear OS Hello"
-        android:icon="@drawable/ic_launcher"
-        android:theme="@style/Theme.AndroidWearOSHello">
-        <activity android:name=".MainActivity" android:exported="true">
+        android:name=".SmartRecipesApp"
+        android:allowBackup="false"
+        android:localeConfig="@xml/locales_config"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:label="${appLabel}"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@style/Theme.SmartRecipes">
+        <!-- Lecture des photos de recette sur le téléphone : modèle ML Kit téléchargé à l'installation. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr" />
+        <!-- adjustResize : le clavier ne fait plus glisser tout l'écran ; chaque écran garde sa place
+             au-dessus du clavier (imePadding). -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Deep links (design §9.2) : « open » (bouton de la montre), « join » (invitation, S28) et « auth » (callback de
+                 réinitialisation du mot de passe, §8). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="smartrecipes" />
+                <data android:host="open" />
+                <data android:host="auth" />
+                <data android:host="join" />
+            </intent-filter>
         </activity>
+
+        <!-- « Partager → SmartRecipes » depuis n'importe quelle application (texte, lien, images) :
+             la recette part en cuisson sans ouvrir l'application. -->
+        <activity
+            android:name=".share.ShareReceiverActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:label="@string/share_target_label"
+            android:theme="@style/Theme.SmartRecipes.Share">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <!-- Vidéo de recette (TikTok, Instagram, galerie) : images clés lues sur le téléphone. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <!-- Fichier de recettes (.smartrecipes, archive ZIP) partagé ou ouvert depuis une
+                 messagerie, un e-mail ou les fichiers : aperçu puis ajout à la bibliothèque. Les
+                 stockages le décrivent souvent comme un fichier binaire quelconque. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity>
+
+        <!-- Data Layer montre (design §9.1) : uniquement /auth/request. -->
+        <service
+            android:name=".wear.AuthRequestListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/auth/"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
+        <!-- Montre : cuisine partagée (recette, étape, minuteurs), /kitchen/state. -->
+        <service
+            android:name=".wear.KitchenListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/kitchen/"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
+        <!-- Minuteurs de cuisine (design §12.2) : décompte et alarme pendant que la recette cuit. -->
+        <service
+            android:name=".cooking.KitchenTimerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Cooking timers started by the user, with an alarm when they end" />
+        </service>
+
+        <!-- Service de premier plan de WorkManager : analyse des recettes (transfert réseau), voir
+             CookRecipeWorker.promote. Le type doit être déclaré ici pour Android 14 et après. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
+        <!-- Widget d'écran d'accueil « Ce soir » : repas prévu et liste de courses. -->
+        <receiver
+            android:name=".widget.TonightWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tonight_info" />
+        </receiver>
+
+        <!-- Configuration.Provider personnalisée : désactiver l'initialiseur WorkManager par défaut. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
+        <!-- Import photo : fichier où l'appareil photo du système enregistre la prise de vue. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/import_paths" />
+        </provider>
     </application>
 </manifest>

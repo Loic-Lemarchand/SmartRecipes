@@ -1,0 +1,2001 @@
+{
+ "_doc": "Table de correspondance des prix estimés (prix-estimes.md §4.1). insee.idbank : séries mensuelles actives à compléter (insee.fr, « Prix moyens de vente de détail »). openPrices.category : prix au kilo ou à la pièce des produits bruts ; openPrices.productCategory : produits emballés (prix ÷ quantité du paquet). Catégories à vérifier quand un ingrédient reste sans prix.",
+ "items": [
+  {
+   "key": "tomate",
+   "keywords": [
+    "tomate"
+   ],
+   "exclude": [
+    "concentre de tomate",
+    "tomate cerise",
+    "coulis de tomate",
+    "sauce tomate",
+    "tomate sechee",
+    "pulpe de tomate"
+   ],
+   "basis": "KG",
+   "pieceGrams": 120,
+   "insee": {
+    "idbank": "000641429",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:tomatoes"
+   }
+  },
+  {
+   "key": "tomate cerise",
+   "keywords": [
+    "tomate cerise"
+   ],
+   "basis": "KG",
+   "pieceGrams": 15,
+   "openPrices": {
+    "productCategory": "en:cherry-tomatoes"
+   }
+  },
+  {
+   "key": "carotte",
+   "keywords": [
+    "carotte"
+   ],
+   "basis": "KG",
+   "pieceGrams": 120,
+   "insee": {
+    "idbank": "000641422",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:carrots"
+   }
+  },
+  {
+   "key": "oignon",
+   "keywords": [
+    "oignon",
+    "onion"
+   ],
+   "exclude": [
+    "oignon nouveau"
+   ],
+   "basis": "KG",
+   "pieceGrams": 150,
+   "insee": {
+    "idbank": "000641427",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:onions"
+   }
+  },
+  {
+   "key": "echalote",
+   "keywords": [
+    "echalote"
+   ],
+   "basis": "KG",
+   "pieceGrams": 30,
+   "openPrices": {
+    "category": "en:shallots"
+   }
+  },
+  {
+   "key": "ail",
+   "keywords": [
+    "ail",
+    "garlic"
+   ],
+   "exclude": [
+    "ail des ours",
+    "ail en poudre"
+   ],
+   "basis": "KG",
+   "pieceGrams": 50,
+   "openPrices": {
+    "category": "en:garlic"
+   }
+  },
+  {
+   "key": "pomme de terre",
+   "keywords": [
+    "pomme de terre",
+    "patate"
+   ],
+   "basis": "KG",
+   "pieceGrams": 150,
+   "insee": {
+    "idbank": "000641360",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:potatoes"
+   }
+  },
+  {
+   "key": "poireau",
+   "keywords": [
+    "poireau"
+   ],
+   "basis": "KG",
+   "pieceGrams": 250,
+   "insee": {
+    "idbank": "000641428",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:leeks"
+   }
+  },
+  {
+   "key": "courgette",
+   "keywords": [
+    "courgette"
+   ],
+   "basis": "KG",
+   "pieceGrams": 250,
+   "insee": {
+    "idbank": "000641425",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:zucchini"
+   }
+  },
+  {
+   "key": "aubergine",
+   "keywords": [
+    "aubergine"
+   ],
+   "basis": "KG",
+   "pieceGrams": 300,
+   "openPrices": {
+    "category": "en:aubergines"
+   }
+  },
+  {
+   "key": "poivron",
+   "keywords": [
+    "poivron"
+   ],
+   "basis": "KG",
+   "pieceGrams": 180,
+   "insee": {
+    "idbank": "010596274",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:bell-peppers"
+   }
+  },
+  {
+   "key": "concombre",
+   "keywords": [
+    "concombre"
+   ],
+   "basis": "KG",
+   "pieceGrams": 350,
+   "openPrices": {
+    "category": "en:cucumbers"
+   }
+  },
+  {
+   "key": "salade",
+   "keywords": [
+    "salade",
+    "laitue",
+    "batavia"
+   ],
+   "exclude": [
+    "salade de fruit"
+   ],
+   "basis": "KG",
+   "pieceGrams": 350,
+   "openPrices": {
+    "category": "en:lettuces"
+   }
+  },
+  {
+   "key": "epinard",
+   "keywords": [
+    "epinard"
+   ],
+   "exclude": [
+    "pousse d epinard"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:spinachs"
+   }
+  },
+  {
+   "key": "brocoli",
+   "keywords": [
+    "brocoli"
+   ],
+   "basis": "KG",
+   "pieceGrams": 400,
+   "openPrices": {
+    "category": "en:broccoli"
+   }
+  },
+  {
+   "key": "chou-fleur",
+   "keywords": [
+    "chou-fleur",
+    "chou fleur"
+   ],
+   "basis": "KG",
+   "pieceGrams": 800,
+   "insee": {
+    "idbank": "001791254",
+    "unit": "PIECE"
+   },
+   "openPrices": {
+    "category": "en:cauliflowers"
+   }
+  },
+  {
+   "key": "chou",
+   "keywords": [
+    "chou"
+   ],
+   "exclude": [
+    "chou-fleur",
+    "chou fleur",
+    "chou de bruxelles"
+   ],
+   "basis": "KG",
+   "pieceGrams": 1000,
+   "openPrices": {
+    "category": "en:cabbages"
+   }
+  },
+  {
+   "key": "champignon",
+   "keywords": [
+    "champignon"
+   ],
+   "exclude": [
+    "champignon noir",
+    "champignon seche"
+   ],
+   "basis": "KG",
+   "pieceGrams": 20,
+   "insee": {
+    "idbank": "000641423",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:mushrooms"
+   }
+  },
+  {
+   "key": "haricot vert",
+   "keywords": [
+    "haricot vert"
+   ],
+   "basis": "KG",
+   "insee": {
+    "idbank": "000641359",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:green-beans"
+   }
+  },
+  {
+   "key": "petit pois",
+   "keywords": [
+    "petit pois"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:peas"
+   }
+  },
+  {
+   "key": "navet",
+   "keywords": [
+    "navet"
+   ],
+   "basis": "KG",
+   "pieceGrams": 150,
+   "openPrices": {
+    "category": "en:turnip"
+   }
+  },
+  {
+   "key": "celeri",
+   "keywords": [
+    "celeri"
+   ],
+   "basis": "KG",
+   "pieceGrams": 500,
+   "openPrices": {
+    "category": "en:celeriac"
+   }
+  },
+  {
+   "key": "potiron",
+   "keywords": [
+    "potiron",
+    "courge",
+    "butternut",
+    "potimarron"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "category": "en:pumpkins"
+   }
+  },
+  {
+   "key": "fenouil",
+   "keywords": [
+    "fenouil"
+   ],
+   "basis": "KG",
+   "pieceGrams": 300,
+   "openPrices": {
+    "category": "en:fennels"
+   }
+  },
+  {
+   "key": "radis",
+   "keywords": [
+    "radis"
+   ],
+   "basis": "KG",
+   "pieceGrams": 10,
+   "openPrices": {
+    "category": "en:radishes"
+   }
+  },
+  {
+   "key": "betterave",
+   "keywords": [
+    "betterave"
+   ],
+   "basis": "KG",
+   "pieceGrams": 150,
+   "openPrices": {
+    "productCategory": "en:cooked-beetroots"
+   }
+  },
+  {
+   "key": "patate douce",
+   "keywords": [
+    "patate douce"
+   ],
+   "basis": "KG",
+   "pieceGrams": 300,
+   "openPrices": {
+    "category": "en:sweet-potatoes"
+   }
+  },
+  {
+   "key": "avocat",
+   "keywords": [
+    "avocat"
+   ],
+   "basis": "KG",
+   "pieceGrams": 200,
+   "insee": {
+    "idbank": "001791255",
+    "unit": "PIECE"
+   },
+   "openPrices": {
+    "category": "en:avocados"
+   }
+  },
+  {
+   "key": "citron",
+   "keywords": [
+    "citron",
+    "lemon"
+   ],
+   "exclude": [
+    "citron vert",
+    "jus de citron"
+   ],
+   "basis": "KG",
+   "pieceGrams": 120,
+   "insee": {
+    "idbank": "000641434",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:lemons"
+   }
+  },
+  {
+   "key": "citron vert",
+   "keywords": [
+    "citron vert"
+   ],
+   "basis": "KG",
+   "pieceGrams": 70,
+   "openPrices": {
+    "category": "en:limes"
+   }
+  },
+  {
+   "key": "pomme",
+   "keywords": [
+    "pomme"
+   ],
+   "exclude": [
+    "pomme de terre",
+    "jus de pomme",
+    "compote de pomme"
+   ],
+   "basis": "KG",
+   "pieceGrams": 170,
+   "insee": {
+    "idbank": "000641367",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:apples"
+   }
+  },
+  {
+   "key": "poire",
+   "keywords": [
+    "poire"
+   ],
+   "basis": "KG",
+   "pieceGrams": 180,
+   "insee": {
+    "idbank": "000641369",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:pears"
+   }
+  },
+  {
+   "key": "banane",
+   "keywords": [
+    "banane"
+   ],
+   "basis": "KG",
+   "pieceGrams": 120,
+   "insee": {
+    "idbank": "000641432",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:bananas"
+   }
+  },
+  {
+   "key": "orange",
+   "keywords": [
+    "orange"
+   ],
+   "exclude": [
+    "jus d orange",
+    "zeste d orange"
+   ],
+   "basis": "KG",
+   "pieceGrams": 200,
+   "insee": {
+    "idbank": "000641365",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "category": "en:oranges"
+   }
+  },
+  {
+   "key": "fraise",
+   "keywords": [
+    "fraise"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "category": "en:strawberries"
+   }
+  },
+  {
+   "key": "framboise",
+   "keywords": [
+    "framboise"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:raspberries"
+   }
+  },
+  {
+   "key": "myrtille",
+   "keywords": [
+    "myrtille"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:blueberries"
+   }
+  },
+  {
+   "key": "raisin",
+   "keywords": [
+    "raisin"
+   ],
+   "exclude": [
+    "raisin sec"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "category": "en:grapes"
+   }
+  },
+  {
+   "key": "kiwi",
+   "keywords": [
+    "kiwi"
+   ],
+   "basis": "KG",
+   "pieceGrams": 80,
+   "insee": {
+    "idbank": "001791257",
+    "unit": "PIECE"
+   },
+   "openPrices": {
+    "category": "en:kiwis"
+   }
+  },
+  {
+   "key": "mangue",
+   "keywords": [
+    "mangue"
+   ],
+   "basis": "KG",
+   "pieceGrams": 400,
+   "openPrices": {
+    "category": "en:mangoes"
+   }
+  },
+  {
+   "key": "ananas",
+   "keywords": [
+    "ananas"
+   ],
+   "basis": "KG",
+   "pieceGrams": 1200,
+   "openPrices": {
+    "category": "en:pineapples"
+   }
+  },
+  {
+   "key": "peche",
+   "keywords": [
+    "peche"
+   ],
+   "basis": "KG",
+   "pieceGrams": 150,
+   "openPrices": {
+    "category": "en:peaches"
+   }
+  },
+  {
+   "key": "abricot",
+   "keywords": [
+    "abricot"
+   ],
+   "basis": "KG",
+   "pieceGrams": 45,
+   "openPrices": {
+    "category": "en:apricots"
+   }
+  },
+  {
+   "key": "persil",
+   "keywords": [
+    "persil"
+   ],
+   "basis": "PIECE",
+   "pieceGrams": 50,
+   "openPrices": {
+    "category": "en:parsley"
+   }
+  },
+  {
+   "key": "coriandre",
+   "keywords": [
+    "coriandre"
+   ],
+   "basis": "PIECE",
+   "pieceGrams": 40,
+   "openPrices": {
+    "category": "en:coriander"
+   },
+   "exclude": [
+    "graine de coriandre",
+    "coriandre en poudre"
+   ]
+  },
+  {
+   "key": "basilic",
+   "keywords": [
+    "basilic"
+   ],
+   "basis": "PIECE",
+   "pieceGrams": 30,
+   "openPrices": {
+    "category": "en:basil"
+   }
+  },
+  {
+   "key": "ciboulette",
+   "keywords": [
+    "ciboulette"
+   ],
+   "basis": "PIECE",
+   "pieceGrams": 25,
+   "openPrices": {
+    "category": "en:chives"
+   }
+  },
+  {
+   "key": "menthe",
+   "keywords": [
+    "menthe"
+   ],
+   "basis": "PIECE",
+   "pieceGrams": 30,
+   "openPrices": {
+    "category": "en:mint"
+   }
+  },
+  {
+   "key": "gingembre",
+   "keywords": [
+    "gingembre"
+   ],
+   "basis": "KG",
+   "pieceGrams": 50,
+   "openPrices": {
+    "category": "en:ginger"
+   },
+   "exclude": [
+    "gingembre en poudre"
+   ]
+  },
+  {
+   "key": "poulet",
+   "keywords": [
+    "poulet",
+    "filet de poulet",
+    "blanc de poulet",
+    "cuisse de poulet",
+    "volaille"
+   ],
+   "basis": "KG",
+   "pieceGrams": 1500,
+   "openPrices": {
+    "productCategory": "en:chicken-breasts"
+   }
+  },
+  {
+   "key": "boeuf",
+   "keywords": [
+    "boeuf",
+    "steak",
+    "bavette",
+    "paleron",
+    "viande hachee"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:beef"
+   }
+  },
+  {
+   "key": "porc",
+   "keywords": [
+    "porc",
+    "echine",
+    "filet mignon",
+    "cote de porc"
+   ],
+   "basis": "KG",
+   "insee": {
+    "idbank": "000442448",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "productCategory": "en:pork"
+   }
+  },
+  {
+   "key": "lardon",
+   "keywords": [
+    "lardon",
+    "pancetta"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:lardons"
+   }
+  },
+  {
+   "key": "jambon",
+   "keywords": [
+    "jambon"
+   ],
+   "exclude": [
+    "jambon cru"
+   ],
+   "basis": "KG",
+   "insee": {
+    "idbank": "000849397",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "productCategory": "en:white-hams"
+   }
+  },
+  {
+   "key": "saumon",
+   "keywords": [
+    "saumon",
+    "salmon"
+   ],
+   "exclude": [
+    "saumon fume"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:salmons"
+   }
+  },
+  {
+   "key": "cabillaud",
+   "keywords": [
+    "cabillaud",
+    "colin",
+    "merlu"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:cod-fillets"
+   }
+  },
+  {
+   "key": "crevette",
+   "keywords": [
+    "crevette",
+    "gambas"
+   ],
+   "basis": "KG",
+   "insee": {
+    "idbank": "000641354",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "productCategory": "en:shrimps"
+   }
+  },
+  {
+   "key": "oeuf",
+   "keywords": [
+    "oeuf",
+    "jaune d oeuf",
+    "blanc d oeuf",
+    "egg"
+   ],
+   "basis": "PIECE",
+   "pieceGrams": 60,
+   "openPrices": {
+    "productCategory": "en:eggs"
+   }
+  },
+  {
+   "key": "beurre",
+   "keywords": [
+    "beurre",
+    "butter"
+   ],
+   "exclude": [
+    "beurre de cacahuete",
+    "beurre d arachide",
+    "beurre de cacao"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 0.91,
+   "openPrices": {
+    "productCategory": "en:butters"
+   }
+  },
+  {
+   "key": "lait",
+   "keywords": [
+    "lait",
+    "milk"
+   ],
+   "exclude": [
+    "lait de coco",
+    "lait d amande",
+    "lait de soja",
+    "lait d avoine",
+    "lait concentre"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1.03,
+   "openPrices": {
+    "productCategory": "en:milks"
+   }
+  },
+  {
+   "key": "creme",
+   "keywords": [
+    "creme",
+    "creme fraiche",
+    "creme liquide",
+    "creme epaisse"
+   ],
+   "exclude": [
+    "creme de coco",
+    "creme patissiere",
+    "creme de marron"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1,
+   "openPrices": {
+    "productCategory": "en:creams"
+   }
+  },
+  {
+   "key": "yaourt",
+   "keywords": [
+    "yaourt",
+    "yogourt"
+   ],
+   "basis": "KG",
+   "pieceGrams": 125,
+   "openPrices": {
+    "productCategory": "en:yogurts"
+   }
+  },
+  {
+   "key": "fromage blanc",
+   "keywords": [
+    "fromage blanc"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 1,
+   "openPrices": {
+    "productCategory": "fr:fromages-blancs"
+   }
+  },
+  {
+   "key": "mozzarella",
+   "keywords": [
+    "mozzarella"
+   ],
+   "basis": "KG",
+   "pieceGrams": 125,
+   "openPrices": {
+    "productCategory": "en:mozzarella"
+   }
+  },
+  {
+   "key": "parmesan",
+   "keywords": [
+    "parmesan",
+    "parmigiano",
+    "grana padano",
+    "pecorino",
+    "parmigiano reggiano"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:parmigiano-reggiano"
+   }
+  },
+  {
+   "key": "gruyere",
+   "keywords": [
+    "gruyere",
+    "emmental",
+    "fromage rape",
+    "comte"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:grated-cheese"
+   }
+  },
+  {
+   "key": "chevre",
+   "keywords": [
+    "chevre",
+    "fromage de chevre"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:goat-cheeses"
+   }
+  },
+  {
+   "key": "feta",
+   "keywords": [
+    "feta"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:feta"
+   }
+  },
+  {
+   "key": "farine",
+   "keywords": [
+    "farine",
+    "flour"
+   ],
+   "exclude": [
+    "farine de riz",
+    "farine de mais",
+    "farine de sarrasin",
+    "farine de chataigne",
+    "farine de pois chiche"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 0.55,
+   "openPrices": {
+    "productCategory": "en:wheat-flours"
+   }
+  },
+  {
+   "key": "sucre",
+   "keywords": [
+    "sucre",
+    "sucre en poudre",
+    "cassonade",
+    "sucre roux",
+    "sugar",
+    "sucre blanc",
+    "sucre cristal",
+    "sucre semoule",
+    "sucre complet",
+    "panela",
+    "vergeoise"
+   ],
+   "exclude": [
+    "sucre glace",
+    "sucre vanille"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 0.85,
+   "openPrices": {
+    "productCategory": "en:sugars"
+   }
+  },
+  {
+   "key": "sucre glace",
+   "keywords": [
+    "sucre glace"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 0.56,
+   "openPrices": {
+    "productCategory": "en:powdered-sugars"
+   }
+  },
+  {
+   "key": "pate",
+   "keywords": [
+    "pate",
+    "spaghetti",
+    "tagliatelle",
+    "penne",
+    "fusilli",
+    "macaroni",
+    "coquillette"
+   ],
+   "exclude": [
+    "pate brisee",
+    "pate feuilletee",
+    "pate sablee",
+    "pate a pizza",
+    "pate a tartiner",
+    "pate de fruit"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:dry-pastas"
+   }
+  },
+  {
+   "key": "riz",
+   "keywords": [
+    "riz",
+    "rice"
+   ],
+   "exclude": [
+    "farine de riz",
+    "vinaigre de riz",
+    "riz au lait"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 0.85,
+   "openPrices": {
+    "productCategory": "en:rices"
+   }
+  },
+  {
+   "key": "semoule",
+   "keywords": [
+    "semoule",
+    "couscous"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 0.7,
+   "openPrices": {
+    "productCategory": "en:durum-wheat-semolinas"
+   }
+  },
+  {
+   "key": "lentille",
+   "keywords": [
+    "lentille"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 0.8,
+   "openPrices": {
+    "productCategory": "en:lentils"
+   }
+  },
+  {
+   "key": "pois chiche",
+   "keywords": [
+    "pois chiche"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:chickpeas"
+   }
+  },
+  {
+   "key": "huile d olive",
+   "keywords": [
+    "huile d olive"
+   ],
+   "basis": "L",
+   "densityGPerMl": 0.91,
+   "openPrices": {
+    "productCategory": "en:olive-oils"
+   }
+  },
+  {
+   "key": "huile",
+   "keywords": [
+    "huile",
+    "huile de tournesol",
+    "huile neutre",
+    "huile de colza"
+   ],
+   "exclude": [
+    "huile d olive",
+    "huile de sesame"
+   ],
+   "basis": "L",
+   "densityGPerMl": 0.92,
+   "openPrices": {
+    "productCategory": "en:sunflower-oils"
+   }
+  },
+  {
+   "key": "vinaigre",
+   "keywords": [
+    "vinaigre"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1,
+   "openPrices": {
+    "productCategory": "en:wine-vinegars"
+   }
+  },
+  {
+   "key": "moutarde",
+   "keywords": [
+    "moutarde"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 1,
+   "openPrices": {
+    "productCategory": "en:mustards"
+   }
+  },
+  {
+   "key": "chocolat",
+   "keywords": [
+    "chocolat",
+    "chocolat noir",
+    "chocolat patissier"
+   ],
+   "exclude": [
+    "chocolat chaud",
+    "chocolat au lait",
+    "chocolat blanc"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:dark-chocolates"
+   }
+  },
+  {
+   "key": "pate brisee",
+   "keywords": [
+    "pate brisee",
+    "pate sablee"
+   ],
+   "basis": "PIECE",
+   "pieceGrams": 230,
+   "openPrices": {
+    "productCategory": "en:shortcrust-pastry"
+   }
+  },
+  {
+   "key": "pate feuilletee",
+   "keywords": [
+    "pate feuilletee"
+   ],
+   "basis": "PIECE",
+   "pieceGrams": 230,
+   "openPrices": {
+    "productCategory": "en:puff-pastries"
+   }
+  },
+  {
+   "key": "pate a pizza",
+   "keywords": [
+    "pate a pizza"
+   ],
+   "basis": "PIECE",
+   "pieceGrams": 260,
+   "openPrices": {
+    "productCategory": "en:pizza-dough"
+   }
+  },
+  {
+   "key": "tomate concassee",
+   "keywords": [
+    "tomate concassee",
+    "pulpe de tomate",
+    "coulis de tomate",
+    "tomate pelee",
+    "passata",
+    "tomate en conserve",
+    "tomate entiere en conserve"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:canned-tomatoes"
+   }
+  },
+  {
+   "key": "concentre de tomate",
+   "keywords": [
+    "concentre de tomate"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 1.1,
+   "openPrices": {
+    "productCategory": "en:tomato-pastes"
+   }
+  },
+  {
+   "key": "lait de coco",
+   "keywords": [
+    "lait de coco",
+    "creme de coco"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1,
+   "openPrices": {
+    "productCategory": "en:coconut-milks"
+   }
+  },
+  {
+   "key": "bouillon",
+   "keywords": [
+    "bouillon",
+    "cube de bouillon",
+    "bouillon cube",
+    "fond de volaille",
+    "fond de veau",
+    "fond blanc",
+    "fond brun",
+    "bouillon de volaille",
+    "bouillon de poule",
+    "bouillon de poulet",
+    "bouillon de legume",
+    "bouillon de boeuf",
+    "fond de poulet",
+    "base bouillon"
+   ],
+   "basis": "PIECE",
+   "pieceGrams": 10,
+   "openPrices": {
+    "productCategory": "en:bouillon-cubes"
+   }
+  },
+  {
+   "key": "levure",
+   "keywords": [
+    "levure",
+    "levure chimique",
+    "levure boulangere"
+   ],
+   "basis": "PIECE",
+   "pieceGrams": 11,
+   "openPrices": {
+    "productCategory": "en:baking-powders"
+   }
+  },
+  {
+   "key": "miel",
+   "keywords": [
+    "miel"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 1.4,
+   "openPrices": {
+    "productCategory": "en:honeys"
+   }
+  },
+  {
+   "key": "pain",
+   "keywords": [
+    "pain"
+   ],
+   "exclude": [
+    "pain d epice",
+    "pain de mie",
+    "chapelure"
+   ],
+   "basis": "KG",
+   "pieceGrams": 250,
+   "insee": {
+    "idbank": "000442423",
+    "unit": "KG"
+   },
+   "openPrices": {
+    "productCategory": "en:breads"
+   }
+  },
+  {
+   "key": "pain de mie",
+   "keywords": [
+    "pain de mie"
+   ],
+   "basis": "KG",
+   "pieceGrams": 25,
+   "openPrices": {
+    "productCategory": "en:sliced-breads"
+   }
+  },
+  {
+   "key": "amande",
+   "keywords": [
+    "amande",
+    "poudre d amande"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:almonds"
+   }
+  },
+  {
+   "key": "noix",
+   "keywords": [
+    "noix"
+   ],
+   "exclude": [
+    "noix de coco",
+    "noix de muscade",
+    "noix de cajou",
+    "noix de pecan"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:walnuts"
+   }
+  },
+  {
+   "key": "noisette",
+   "keywords": [
+    "noisette"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:hazelnuts"
+   }
+  },
+  {
+   "key": "sel",
+   "keywords": [
+    "sel",
+    "fleur de sel",
+    "gros sel",
+    "salt",
+    "sel fin",
+    "sel kasher",
+    "kosher salt",
+    "sel noir",
+    "kala namak"
+   ],
+   "skip": true
+  },
+  {
+   "key": "poivre",
+   "keywords": [
+    "poivre",
+    "poivre noir",
+    "pepper",
+    "white pepper"
+   ],
+   "skip": true
+  },
+  {
+   "key": "eau",
+   "keywords": [
+    "eau",
+    "water",
+    "glacon"
+   ],
+   "skip": true
+  },
+  {
+   "key": "epice",
+   "keywords": [
+    "epice",
+    "paprika",
+    "cumin",
+    "curcuma",
+    "cannelle",
+    "muscade",
+    "noix de muscade",
+    "piment",
+    "curry",
+    "herbe de provence",
+    "thym",
+    "laurier",
+    "origan",
+    "romarin",
+    "vanille",
+    "sucre vanille",
+    "clou de girofle",
+    "girofle",
+    "cardamome",
+    "garam masala",
+    "graine de coriandre",
+    "coriandre en poudre",
+    "shichimi",
+    "togarashi",
+    "piment du cachemire",
+    "piment d espelette",
+    "kasuri methi",
+    "fenugrec",
+    "ail en poudre",
+    "oignon en poudre",
+    "gingembre en poudre",
+    "bicarbonate",
+    "safran",
+    "badiane",
+    "anis etoile",
+    "cinq epices",
+    "quatre epices",
+    "ras el hanout",
+    "zaatar",
+    "sumac",
+    "furikake",
+    "maci",
+    "macis",
+    "graine de cumin",
+    "graine de fenouil",
+    "graine de moutarde",
+    "herbe aromatique",
+    "aneth",
+    "estragon",
+    "sauge",
+    "kinome",
+    "shiso"
+   ],
+   "skip": true
+  },
+  {
+   "key": "glacon",
+   "keywords": [
+    "glacon"
+   ],
+   "skip": true
+  },
+  {
+   "key": "sauce soja",
+   "keywords": [
+    "sauce soja",
+    "soy sauce",
+    "tamari",
+    "shoyu"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1.15,
+   "openPrices": {
+    "productCategory": "en:soy-sauces"
+   }
+  },
+  {
+   "key": "vinaigre de riz",
+   "keywords": [
+    "vinaigre de riz",
+    "rice vinegar"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1.01,
+   "openPrices": {
+    "productCategory": "en:rice-vinegars"
+   }
+  },
+  {
+   "key": "vinaigre balsamique",
+   "keywords": [
+    "vinaigre balsamique",
+    "balsamique"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1.1,
+   "openPrices": {
+    "productCategory": "en:balsamic-vinegars"
+   }
+  },
+  {
+   "key": "huile de sesame",
+   "keywords": [
+    "huile de sesame",
+    "sesame oil"
+   ],
+   "basis": "L",
+   "densityGPerMl": 0.92,
+   "openPrices": {
+    "productCategory": "en:sesame-oils"
+   }
+  },
+  {
+   "key": "sesame",
+   "keywords": [
+    "sesame",
+    "graine de sesame",
+    "sesame seed"
+   ],
+   "exclude": [
+    "huile de sesame",
+    "sesame oil"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:sesame"
+   }
+  },
+  {
+   "key": "vin blanc",
+   "keywords": [
+    "vin blanc",
+    "white wine"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1,
+   "openPrices": {
+    "productCategory": "en:white-wines"
+   }
+  },
+  {
+   "key": "vin rouge",
+   "keywords": [
+    "vin rouge",
+    "red wine"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1,
+   "openPrices": {
+    "productCategory": "en:red-wines"
+   }
+  },
+  {
+   "key": "mirin",
+   "keywords": [
+    "mirin"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1.1,
+   "openPrices": {
+    "productCategory": "en:mirin"
+   }
+  },
+  {
+   "key": "miso",
+   "keywords": [
+    "miso",
+    "pate miso"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 1.2,
+   "openPrices": {
+    "productCategory": "en:misos"
+   }
+  },
+  {
+   "key": "tofu",
+   "keywords": [
+    "tofu"
+   ],
+   "basis": "KG"
+  },
+  {
+   "key": "ketchup",
+   "keywords": [
+    "ketchup"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 1.1,
+   "openPrices": {
+    "productCategory": "en:ketchup"
+   }
+  },
+  {
+   "key": "mayonnaise",
+   "keywords": [
+    "mayonnaise",
+    "mayo"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 0.92,
+   "openPrices": {
+    "productCategory": "en:mayonnaises"
+   }
+  },
+  {
+   "key": "sauce barbecue",
+   "keywords": [
+    "sauce barbecue",
+    "sauce bbq",
+    "barbecue sauce",
+    "bbq sauce"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 1.2,
+   "openPrices": {
+    "productCategory": "en:barbecue-sauces"
+   }
+  },
+  {
+   "key": "sauce tonkatsu",
+   "keywords": [
+    "sauce tonkatsu",
+    "tonkatsu sauce",
+    "sauce worcestershire",
+    "worcestershire"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1.15
+  },
+  {
+   "key": "chapelure",
+   "keywords": [
+    "chapelure",
+    "panko",
+    "breadcrumb"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:bread-crumbs"
+   }
+  },
+  {
+   "key": "fecule",
+   "keywords": [
+    "fecule",
+    "fecule de mais",
+    "fecule de pomme de terre",
+    "maizena",
+    "amidon de mais",
+    "cornstarch"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:corn-starch"
+   }
+  },
+  {
+   "key": "noix de cajou",
+   "keywords": [
+    "noix de cajou",
+    "cajou",
+    "cashew"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:cashew-nuts"
+   }
+  },
+  {
+   "key": "cacahuete",
+   "keywords": [
+    "cacahuete",
+    "arachide",
+    "peanut"
+   ],
+   "exclude": [
+    "beurre de cacahuete",
+    "peanut butter",
+    "huile d arachide"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:peanuts"
+   }
+  },
+  {
+   "key": "beurre de cacahuete",
+   "keywords": [
+    "beurre de cacahuete",
+    "peanut butter"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:peanut-butters"
+   }
+  },
+  {
+   "key": "noix de pecan",
+   "keywords": [
+    "noix de pecan",
+    "pecan"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:pecan-nuts"
+   }
+  },
+  {
+   "key": "raisin sec",
+   "keywords": [
+    "raisin sec"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:raisins"
+   }
+  },
+  {
+   "key": "sirop d erable",
+   "keywords": [
+    "sirop d erable",
+    "maple syrup"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1.33,
+   "openPrices": {
+    "productCategory": "en:maple-syrups"
+   }
+  },
+  {
+   "key": "chocolat blanc",
+   "keywords": [
+    "chocolat blanc"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:white-chocolates"
+   }
+  },
+  {
+   "key": "reblochon",
+   "keywords": [
+    "reblochon"
+   ],
+   "basis": "KG",
+   "pieceGrams": 450,
+   "openPrices": {
+    "productCategory": "en:reblochon"
+   }
+  },
+  {
+   "key": "mascarpone",
+   "keywords": [
+    "mascarpone"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:mascarpone"
+   }
+  },
+  {
+   "key": "ricotta",
+   "keywords": [
+    "ricotta"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:ricotta"
+   }
+  },
+  {
+   "key": "crozet",
+   "keywords": [
+    "crozet"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:crozets"
+   }
+  },
+  {
+   "key": "tortilla",
+   "keywords": [
+    "tortilla",
+    "wrap"
+   ],
+   "basis": "PIECE",
+   "pieceGrams": 40,
+   "openPrices": {
+    "productCategory": "en:tortillas"
+   }
+  },
+  {
+   "key": "thon",
+   "keywords": [
+    "thon",
+    "tuna"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:canned-tunas"
+   }
+  },
+  {
+   "key": "saucisse",
+   "keywords": [
+    "saucisse",
+    "chipolata",
+    "merguez"
+   ],
+   "basis": "KG",
+   "pieceGrams": 60,
+   "openPrices": {
+    "productCategory": "en:sausages"
+   }
+  },
+  {
+   "key": "bacon",
+   "keywords": [
+    "bacon"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:bacon"
+   }
+  },
+  {
+   "key": "canard",
+   "keywords": [
+    "canard",
+    "magret",
+    "magret de canard"
+   ],
+   "exclude": [
+    "foie gras"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:duck-breasts"
+   }
+  },
+  {
+   "key": "dinde",
+   "keywords": [
+    "dinde",
+    "escalope de dinde"
+   ],
+   "exclude": [
+    "lardon de dinde"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:turkey-escalopes"
+   }
+  },
+  {
+   "key": "haricot rouge",
+   "keywords": [
+    "haricot rouge",
+    "kidney bean"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:red-beans"
+   }
+  },
+  {
+   "key": "oignon nouveau",
+   "keywords": [
+    "oignon nouveau",
+    "cebette",
+    "oignon vert",
+    "spring onion",
+    "ciboule",
+    "green onion"
+   ],
+   "basis": "KG",
+   "pieceGrams": 20,
+   "openPrices": {
+    "category": "en:spring-onions"
+   }
+  },
+  {
+   "key": "endive",
+   "keywords": [
+    "endive",
+    "chicon"
+   ],
+   "basis": "KG",
+   "pieceGrams": 150,
+   "openPrices": {
+    "category": "en:endives"
+   }
+  },
+  {
+   "key": "cepe",
+   "keywords": [
+    "cepe",
+    "bolet"
+   ],
+   "basis": "KG"
+  },
+  {
+   "key": "girolle",
+   "keywords": [
+    "girolle",
+    "chanterelle"
+   ],
+   "basis": "KG"
+  },
+  {
+   "key": "champignon seche",
+   "keywords": [
+    "champignon seche",
+    "melange de champignon seche"
+   ],
+   "basis": "KG",
+   "openPrices": {
+    "productCategory": "en:dried-mushrooms"
+   }
+  },
+  {
+   "key": "shiitake",
+   "keywords": [
+    "shiitake"
+   ],
+   "basis": "KG"
+  },
+  {
+   "key": "guanciale",
+   "keywords": [
+    "guanciale"
+   ],
+   "basis": "KG"
+  },
+  {
+   "key": "foie gras",
+   "keywords": [
+    "foie gras"
+   ],
+   "basis": "KG"
+  },
+  {
+   "key": "matcha",
+   "keywords": [
+    "matcha"
+   ],
+   "basis": "KG"
+  },
+  {
+   "key": "nori",
+   "keywords": [
+    "nori",
+    "algue nori",
+    "yaki nori"
+   ],
+   "basis": "PIECE",
+   "pieceGrams": 3
+  },
+  {
+   "key": "katsuobushi",
+   "keywords": [
+    "katsuobushi",
+    "bonite sechee",
+    "bonito flake"
+   ],
+   "basis": "KG"
+  },
+  {
+   "key": "umeboshi",
+   "keywords": [
+    "umeboshi"
+   ],
+   "basis": "KG"
+  },
+  {
+   "key": "pate de haricot rouge",
+   "keywords": [
+    "pate de haricot rouge",
+    "anko",
+    "azuki"
+   ],
+   "basis": "KG"
+  },
+  {
+   "key": "gochujang",
+   "keywords": [
+    "gochujang",
+    "pate de piment",
+    "pate de haricot pimente",
+    "doubanjiang"
+   ],
+   "basis": "KG"
+  },
+  {
+   "key": "huile pimentee",
+   "keywords": [
+    "huile pimentee",
+    "chili crisp",
+    "chili oil"
+   ],
+   "basis": "L",
+   "densityGPerMl": 0.92
+  },
+  {
+   "key": "vin de shaoxing",
+   "keywords": [
+    "vin de shaoxing",
+    "shaoxing",
+    "vin chinoi",
+    "vin jaune chinoi"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1
+  },
+  {
+   "key": "sake",
+   "keywords": [
+    "sake"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1
+  },
+  {
+   "key": "ponzu",
+   "keywords": [
+    "ponzu"
+   ],
+   "basis": "L",
+   "densityGPerMl": 1.1
+  },
+  {
+   "key": "tahini",
+   "keywords": [
+    "tahini",
+    "tahin",
+    "creme de sesame"
+   ],
+   "basis": "KG",
+   "densityGPerMl": 1.1,
+   "openPrices": {
+    "productCategory": "en:tahini"
+   }
+  }
+ ]
+}

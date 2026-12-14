@@ -1,0 +1,56 @@
+/* Mijote — legal pages. One small shared stylesheet, no external resources.
+   Used both on GitHub Pages (docs/site/) and offline in the app (assets/legal/). */
+:root {
+  color-scheme: light dark;
+  --bg: #fbfaf7;
+  --fg: #1d1f1c;
+  --muted: #5c615a;
+  --accent: #2f6b3a;
+  --border: #dcdcd4;
+  --panel: #f0efe8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141614;
+    --fg: #e6e8e3;
+    --muted: #a3a99f;
+    --accent: #8fd19b;
+    --border: #343a33;
+    --panel: #1e221e;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  overflow-wrap: break-word;
+}
+main { max-width: 46rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
+nav.top {
+  display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center;
+  font-size: .9rem; padding-bottom: .75rem; border-bottom: 1px solid var(--border);
+}
+nav.top .lang { margin-left: auto; }
+h1 { font-size: 1.6rem; line-height: 1.25; margin: 1.25rem 0 .25rem; }
+h2 { font-size: 1.2rem; line-height: 1.3; margin: 2rem 0 .5rem; }
+h3 { font-size: 1.02rem; margin: 1.25rem 0 .25rem; }
+p, ul, ol { margin: .5rem 0; }
+ul, ol { padding-left: 1.4rem; }
+li { margin: .2rem 0; }
+a { color: var(--accent); }
+.updated { color: var(--muted); font-size: .9rem; margin-top: 0; }
+.summary {
+  background: var(--panel); border: 1px solid var(--border); border-radius: .5rem;
+  padding: .5rem 1rem; margin: 1rem 0;
+}
+.table-wrap { overflow-x: auto; margin: .75rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { border: 1px solid var(--border); padding: .4rem .5rem; text-align: left; vertical-align: top; }
+th { background: var(--panel); }
+code { font-size: .9em; background: var(--panel); padding: 0 .25em; border-radius: .2em; }
+ul.pages { list-style: none; padding: 0; }
+ul.pages li { margin: .4rem 0; }
+footer { margin-top: 3rem; padding-top: .75rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; }

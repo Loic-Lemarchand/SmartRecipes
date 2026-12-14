@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="share_text">
+        <item quantity="one">A recipe for you! Open the file with the Mijote app to add it.</item>
+        <item quantity="other">%d recipes for you! Open the file with the Mijote app to add them.</item>
+    </plurals>
+    <string name="file_not_recipes">This isn’t a Mijote recipe file.</string>
+    <string name="file_newer_version">This file comes from a newer version of Mijote. Update the app.</string>
+    <string name="file_too_large">This file is too large.</string>
+    <string name="file_empty">This file contains no recipes.</string>
+    <string name="file_unreadable">This file couldn’t be opened.</string>
+    <string name="more_actions">More actions</string>
+    <string name="export_private">Export (private sharing)</string>
+    <string name="delete_recipe_title">Delete this recipe?</string>
+    <string name="delete_recipe_detail">It disappears from your library on all your devices. Anything published in the Community stays there.</string>
+    <string name="received_title">Received recipes</string>
+    <string name="received_none">No file to import</string>
+    <string name="received_none_detail">Open the recipe file you received again.</string>
+    <string name="received_hint">Checked recipes join your library, privately, with their photos.</string>
+    <string name="received_duplicates">Those you already have are unchecked.</string>
+    <string name="uncheck_all">Uncheck all</string>
+    <string name="check_all">Check all</string>
+    <string name="received_already">Already in your recipes</string>
+    <plurals name="ingredients_n">
+        <item quantity="one">%d ingredient</item>
+        <item quantity="other">%d ingredients</item>
+    </plurals>
+    <plurals name="steps_n">
+        <item quantity="one">%d step</item>
+        <item quantity="other">%d steps</item>
+    </plurals>
+    <plurals name="received_added">
+        <item quantity="one">Recipe added</item>
+        <item quantity="other">%d recipes added</item>
+    </plurals>
+    <string name="received_see">See my recipes</string>
+    <plurals name="export_ready">
+        <item quantity="one">Recipe ready to share</item>
+        <item quantity="other">%d recipes ready to share</item>
+    </plurals>
+    <string name="export_detail">The file stays private: it isn’t published. Whoever receives it opens it with Mijote to add the recipes, with their photos, to their library.</string>
+    <plurals name="export_missing_photos">
+        <item quantity="one">A photo couldn’t be added (offline?).</item>
+        <item quantity="other">%d photos couldn’t be added (offline?).</item>
+    </plurals>
+    <string name="share_dots">Share…</string>
+    <string name="export_save_phone">Save to phone</string>
+    <string name="share_images_unreadable">These images couldn’t be read.</string>
+    <string name="share_nothing">Nothing to import: share a link, a recipe text or screenshots.</string>
+    <string name="share_preparing">Preparing the recipe…</string>
+    <string name="share_cooking">The recipe is cooking</string>
+    <string name="share_notified">You’ll be notified when it’s ready.</string>
+    <string name="open">Open</string>
+    <string name="share_sign_in_first">Sign in first</string>
+    <string name="share_sign_in_detail">Open Mijote and sign in, then share the recipe again.</string>
+    <string name="share_open_app">Open Mijote</string>
+    <string name="share_import_failed">Couldn’t import</string>
+    <string name="share_chooser_one">Share the recipe</string>
+    <string name="share_chooser_many">Share the recipes</string>
+    <string name="received_in_library_one">It’s in your library.</string>
+    <string name="received_in_library_many">They’re in your library.</string>
+    <string name="received_photo_coming_one">Its photo is on its way.</string>
+    <string name="received_photo_coming_many">The photos are on their way.</string>
+</resources>

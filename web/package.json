@@ -1,0 +1,24 @@
+{
+  "name": "mijote-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:site": "vite --config vite.site.config.ts",
+    "dev:admin": "vite --config vite.admin.config.ts",
+    "build:site": "tsc -p tsconfig.json --noEmit && vite build --config vite.site.config.ts",
+    "build:admin": "tsc -p tsconfig.json --noEmit && vite build --config vite.admin.config.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}

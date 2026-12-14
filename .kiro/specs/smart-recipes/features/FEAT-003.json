@@ -1,0 +1,28 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Backend Supabase : schéma SQL, triggers (LWW, protections, search, cascade), fonctions SQL, RLS, Storage, cron, Realtime, migrations versionnées + suite pgTAP ; et accès Supabase côté shared (DTO, data sources, EncryptedSessionManager, DI). Couvre tasks.md 16 à 22 (SDD §10.3 étape 3). Dépend de : FEAT-001/002 (modèles, DeterministicIds, base Room). Les tests pgTAP exigent Docker + Supabase CLI.",
+  "status": "completed",
+  "steps": [
+    "tasks.md #16 : supabase/config.toml (verify_jwt par fonction) + migration 0001 (extensions, tg_sync_columns LWW+curseur, tg_recipes_protect) + pgTAP lww_trigger (plus ancien/égal ignorés, plus récent appliqué, borne +5 min, UPDATE sans updated_at hors server_write → inchangé) (design §4.1, §4.2, §5.4).",
+    "tasks.md #17 : migrations 0002 (profiles, user_preferences, handle_new_user) et 0003 (recipes, ingredients, steps) : CHECK, triggers recipes_protect/recipes_sync, index, contraintes recipes_imported_never_public et recipes_v1_private_only + pgTAP constraints (IMPORTED/PUBLIC refusé, V1 PRIVATE, origin immuable) (design §4.3, §3.2).",
+    "tasks.md #18 : migrations 0004 (collections, collection_recipes), 0005 (shopping_lists, shopping_items), 0006 (user_recipe_state, cook_events + tg_cook_events_count) (design §4.3).",
+    "tasks.md #19 : migrations 0007 (device_sessions, device_link_codes), 0008 (ai_import_quota, ai_global_usage), 0009_search (refresh_recipe_search, triggers, search_recipes avec unaccent qualifié 2 args et operator(extensions.%)) + pgTAP search (recette+ingrédient accentués, « creme », trigramme) (design §4.3, §4.4).",
+    "tasks.md #20 : migrations 0010_functions (consume_ai_quota, refund_ai_quota, redeem_device_link_code, revoke_device_session, register_device_session + grants §4.6), 0011_cron (purge 90 j), 0012_realtime (publication) + pgTAP quota, device_sessions (connexion→déconnexion→reconnexion), revoke_device_session (suppression auth.sessions, D-6), deterministic_ids (design §4.3, §4.5, §4.6, §4.7, D-6).",
+    "tasks.md #21 : migrations 0013_rls (RLS activée + policies par op/table, privilèges de colonnes profiles/device_sessions) et 0014_storage (bucket recipe-images privé + policies) + seed.sql + pgTAP rls_enabled, rls_isolation (42501), profiles (UPSERT refusé/PATCH accepté), user_recipe_state (INSERT ON CONFLICT DO NOTHING n'écrase pas) (design §5.1, §5.2, §5.3).",
+    "tasks.md #22 : accès Supabase côté shared : data/remote (SupabaseClientFactory, DTO kotlinx.serialization à colonnes explicites, mapping group_name↔group, PostgrestDataSource, FunctionsDataSource, StorageDataSource, RealtimeDataSource) ; data/auth (EncryptedSessionManager Tink+Keystore, TinkAeadProvider, InstallationId) ; di SupabaseModule/DatabaseModule + tests sérialisation DTO et session round-trip/échec (design §2.5, §8, §4.1, §5.3)."
+  ],
+  "acceptance_criteria": [
+    "`supabase db reset` applique toutes les migrations 0001→0014 sans erreur.",
+    "`supabase test db` : toute la suite pgTAP est verte (lww_trigger, constraints, search, quota, device_sessions, deterministic_ids, rls_enabled, rls_isolation, profiles).",
+    "`.\\gradlew.bat :shared:test` passe les tests de sérialisation des DTO et d'EncryptedSessionManager ; `.\\gradlew.bat :shared:assembleDebug` réussit.",
+    "Si Docker/Supabase CLI indisponibles : noter dans findings que pgTAP n'a pas pu s'exécuter localement, mais garder la vérification Kotlin verte."
+  ],
+  "verification": [
+    "supabase db reset",
+    "supabase test db",
+    ".\\gradlew.bat :shared:assembleDebug :shared:test"
+  ],
+  "blocked_reason": null,
+  "findings": "Partiellement vérifiable localement. MOITIÉ KOTLIN VÉRIFIÉE VERTE : :shared:assembleDebug OK (DTO, SupabaseClientFactory, data sources Postgrest/Functions/Storage/Realtime, EncryptedSessionManager Tink+Keystore, DataStore stores, modules Hilt SupabaseModule/DatabaseModule) ; :shared:testDebugUnitTest OK (sérialisation DTO snake_case + group_name + ignoreUnknownKeys ; EncryptedSessionManager round-trip, blob chiffré, null si absent, échec de déchiffrement efface+null). Hilt+KSP réintroduits dans shared sans crash 'different roots'. MOITIÉ SQL ÉCRITE MAIS NON EXÉCUTÉE LOCALEMENT : Docker et Supabase CLI absents sur la machine → `supabase db reset` et `supabase test db` n'ont PAS pu être lancés. Toutes les migrations 0001-0014, seed.sql et la suite pgTAP (rls_enabled, rls_isolation, lww_trigger, constraints, search, quota, device_sessions, deterministic_ids, profiles, user_recipe_state) sont écrites conformément au design §4-§5 et devront être validées sur un environnement avec Docker (ou à la CI). Corrections d'API supabase-kt 3.1.4 pendant la vérif : (1) AuthConfig n'a pas autoRefreshToken → autoSaveToStorage + alwaysAutoRefresh + autoLoadFromStorage ; (2) SessionManager.loadSession() renvoie UserSession? (nullable) en 3.1.4, pas de NoSessionFoundException (c'est master) ; (3) UserSession.expiresAt attend kotlinx.datetime.Instant en 3.1.4 → omis (défaut) dans le test ; (4) PostgrestDataSource.client passé en @PublishedApi internal pour les fonctions inline publiques."
+}

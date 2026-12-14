@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collections_title">Collections</string>
+    <string name="collections_none">No collections</string>
+    <string name="collections_none_detail">Sort your recipes by theme: party food, desserts, batch cooking…</string>
+    <string name="collections_create">Create a collection</string>
+    <string name="collections_count_zero">No collections</string>
+    <plurals name="collections_count">
+        <item quantity="one">%d collection</item>
+        <item quantity="other">%d collections</item>
+    </plurals>
+    <string name="recipes_count_zero">No recipes</string>
+    <string name="collections_new">New collection</string>
+    <string name="create">Create</string>
+    <string name="name">Name</string>
+    <string name="collections_name_placeholder">Desserts, party food…</string>
+    <string name="collections_fill_with_tag">Fill with a tag (optional)</string>
+    <string name="tag_show_recipes">See these recipes</string>
+    <string name="tag_create_collection">Create the “%1$s” collection</string>
+    <string name="more_options">More options</string>
+    <string name="rename">Rename</string>
+    <string name="collections_delete">Delete collection</string>
+    <string name="collections_empty">Empty collection</string>
+    <string name="collections_empty_detail">Choose recipes from your library to put here.</string>
+    <string name="collections_recipes_of">Recipes in “%1$s”</string>
+    <string name="collections_rename">Rename collection</string>
+    <string name="collections_delete_title">Delete “%1$s”?</string>
+    <string name="collections_delete_detail">The recipes stay in your library.</string>
+    <string name="planning_short">Planning</string>
+    <string name="planning_week_of">Week of %1$s</string>
+    <string name="planning_previous_week">Previous week</string>
+    <string name="planning_next_week">Next week</string>
+    <string name="planning_add_to_week">Add recipes to the week</string>
+    <plurals name="planning_create_list">
+        <item quantity="one">Create the shopping list · %d recipe</item>
+        <item quantity="other">Create the shopping list · %d recipes</item>
+    </plurals>
+    <string name="planning_this_week">Back to this week</string>
+    <string name="planning_add_to_day">Add to %1$s</string>
+    <string name="today">today</string>
+    <string name="recipe_deleted">Deleted recipe</string>
+    <string name="planning_remove">Remove from plan</string>
+    <!-- The list follows the plan (2026-12-07) -->
+    <plurals name="planning_open_list">
+        <item quantity="one">Shopping list up to date · %d recipe</item>
+        <item quantity="other">Shopping list up to date · %d recipes</item>
+    </plurals>
+    <string name="planning_list_updated">Shopping list updated</string>
+    <!-- Weekly nutrition (2026-12-07) -->
+    <string name="week_nutrition_title">Nutrition this week</string>
+    <string name="week_nutrition_total">%1$d kcal per person · %2$d of %3$d meals estimated</string>
+    <string name="week_nutrition_protein">Protein</string>
+    <string name="week_nutrition_carbs">Carbs</string>
+    <string name="week_nutrition_fat">Fat</string>
+    <string name="week_nutrition_reference">%1$s (guideline %2$s)</string>
+    <string name="week_nutrition_low">a bit low</string>
+    <string name="week_nutrition_ok">within guidelines</string>
+    <string name="week_nutrition_high">a bit high</string>
+    <string name="week_nutrition_note">Fibre: %1$d g. AI estimate, per person, for the planned meals only. A guide, not advice.</string>
+    <string name="week_nutrition_estimating">Estimating…</string>
+    <string name="week_nutrition_needs_ai">Turn on advanced AI in Account to estimate nutrition.</string>
+    <plurals name="week_nutrition_estimate">
+        <item quantity="one">Estimate %d recipe</item>
+        <item quantity="other">Estimate %d recipes</item>
+    </plurals>
+    <!-- Printable cookbook (2026-12-07) -->
+    <string name="cookbook_menu">Cookbook (PDF)</string>
+    <string name="cookbook_making">Making the PDF…</string>
+    <string name="cookbook_failed">The PDF couldn’t be made. Try again.</string>
+    <string name="cookbook_ingredients">Ingredients</string>
+    <string name="cookbook_steps">Method</string>
+    <string name="cookbook_minutes">%1$d min</string>
+    <plurals name="cookbook_servings">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <!-- Portions d'un repas du planning, en libellé court -->
+    <plurals name="planning_servings_short">
+        <item quantity="one">%d serving</item>
+        <item quantity="other">%d servings</item>
+    </plurals>
+    <!-- Suggest the week (2026-12-07) -->
+    <string name="planning_propose">Suggest the week</string>
+    <string name="planning_undo">Undo</string>
+    <string name="planning_week_full">Every day of the week already has a meal.</string>
+    <string name="planning_propose_none">No recipe in your library fits. Add some dishes, or check your household’s diets.</string>
+    <plurals name="planning_proposed">
+        <item quantity="one">%d meal suggested from your library</item>
+        <item quantity="other">%d meals suggested from your library</item>
+    </plurals>
+    <!-- Batch cooking (2026-12-07) -->
+    <string name="batch_title">Batch cooking</string>
+    <string name="batch_empty">Add recipes to the week to prepare a session.</string>
+    <string name="batch_phase_preheat">Preheat</string>
+    <string name="batch_phase_prep">Prep</string>
+    <string name="batch_phase_long">Long cooking, start first</string>
+    <string name="batch_phase_cook">Cooking</string>
+    <string name="batch_phase_assemble">Assembly</string>
+    <string name="batch_phase_store">Storing</string>
+    <plurals name="batch_recipes">
+        <item quantity="one">%d recipe in one session</item>
+        <item quantity="other">%d recipes in one session</item>
+    </plurals>
+    <!-- Collection depuis les étiquettes (S32, 2026-12-08) -->
+    <plurals name="collection_from_tags">
+        <item quantity="one">Create a collection with %1$d recipe</item>
+        <item quantity="other">Create a collection with these %1$d recipes</item>
+    </plurals>
+    <string name="collection_from_tags_note">Recipes tagged later will not be added automatically.</string>
+    <plurals name="collection_from_tags_done">
+        <item quantity="one">“%1$s” created with %2$d recipe</item>
+        <item quantity="other">“%1$s” created with %2$d recipes</item>
+    </plurals>
+</resources>

@@ -17,5 +17,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "android-wearos-hello"
-include(":app", ":wear")
+rootProject.name = "SmartRecipes"
+include(":app", ":wear", ":shared")

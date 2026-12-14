@@ -98,7 +98,7 @@ Traçabilité : §2.1, §7 (Fiabilité), EX-65
 1. WHILE l'application est au premier plan et en ligne, THE SYSTEM SHALL s'abonner à Supabase Realtime pour les données de l'utilisateur connecté.
 2. WHEN une modification est reçue via Realtime, THE SYSTEM SHALL mettre à jour le cache local.
 3. WHEN l'application passe en arrière-plan, THE SYSTEM SHALL se désabonner de Supabase Realtime.
-4. WHEN l'application s'ouvre, THE SYSTEM SHALL effectuer une synchronisation incrémentale des enregistrements dont `updated_at` est postérieur au dernier sync.
+4. WHEN l'application s'ouvre, THE SYSTEM SHALL effectuer une synchronisation incrémentale des enregistrements modifiés depuis le dernier sync, c'est-à-dire dont l'horodatage serveur de dernière écriture (`synced_at`) est postérieur au curseur du dernier sync.
 5. THE SYSTEM SHALL planifier une synchronisation incrémentale périodique via WorkManager, exécutée y compris lorsque l'application est fermée.
 6. WHEN une synchronisation incrémentale réussit, THE SYSTEM SHALL enregistrer la nouvelle date de dernier sync.
 7. IF une synchronisation incrémentale échoue, THEN THE SYSTEM SHALL conserver la date de dernier sync précédente.
@@ -152,13 +152,14 @@ Traçabilité : §2.2, §7 (Sécurité)
 1. WHEN le téléphone reçoit `/auth/request` et que l'utilisateur y est connecté, THE SYSTEM SHALL appeler l'Edge Function `create-device-session` avec le JWT de l'utilisateur.
 2. IF l'appel à `create-device-session` ne contient pas de JWT valide, THEN THE SYSTEM SHALL refuser la requête (HTTP 401) sans générer de code.
 3. IF la fréquence d'appels à `create-device-session` dépasse la limite définie pour un utilisateur, THEN THE SYSTEM SHALL refuser la requête (HTTP 429) sans générer de code.
-4. WHEN la requête est valide, THE SYSTEM SHALL générer via l'API admin Supabase un code à usage unique lié à l'utilisateur du JWT.
+4. WHEN la requête est valide, THE SYSTEM SHALL générer un code opaque à usage unique lié à l'utilisateur du JWT.
 5. THE SYSTEM SHALL limiter la validité de chaque code de session appareil à 60 secondes après sa génération.
 6. IF un code de session appareil déjà utilisé est présenté, THEN THE SYSTEM SHALL le rejeter.
 7. IF un code de session appareil est présenté plus de 60 secondes après sa génération, THEN THE SYSTEM SHALL le rejeter.
 8. THE SYSTEM SHALL ne jamais écrire le code de session appareil dans les logs de l'Edge Function.
 9. THE SYSTEM SHALL ne jamais écrire le code de session appareil dans les logs Android (téléphone et montre).
 10. WHEN un code est généré, THE SYSTEM SHALL le transmettre à la montre demandeuse via MessageClient sur le chemin `/auth/token`.
+11. WHEN la montre présente un code valide à l'Edge Function `redeem-device-session`, THE SYSTEM SHALL obtenir via l'API admin Supabase (`generateLink`) un jeton à usage unique échangeable par `verifyOtp`, et le renvoyer à la montre.
 
 ### Requirement 9: Session propre à la montre
 Traçabilité : §2.2, §7 (Sécurité)
@@ -340,7 +341,7 @@ Traçabilité : EX-07, EX-08, EX-09, EX-10
 
 #### Acceptance Criteria
 1. THE SYSTEM SHALL permettre la création manuelle d'une recette avec tous ses champs. (EX-07)
-2. WHEN une recette est créée manuellement, THE SYSTEM SHALL l'enregistrer avec `origin = CREATED`. (EX-07)
+2. WHEN une recette est créée depuis l'écran de création manuelle, THE SYSTEM SHALL l'enregistrer avec `origin = CREATED` ; WHEN elle est créée depuis le repli d'un import échoué, THE SYSTEM SHALL l'enregistrer avec `origin = IMPORTED`. (EX-07)
 3. WHEN une recette en cours d'import a la même URL source qu'une recette existante non supprimée, THE SYSTEM SHALL avertir l'utilisateur d'un doublon potentiel. (EX-08)
 4. WHEN une recette en cours d'import a un titre très proche d'une recette existante non supprimée, THE SYSTEM SHALL avertir l'utilisateur d'un doublon potentiel. (EX-08)
 5. WHEN un doublon potentiel est signalé, THE SYSTEM SHALL laisser l'utilisateur choisir entre continuer l'import et ouvrir la recette existante. (EX-08)
@@ -632,6 +633,8 @@ Traçabilité : §7 (Sécurité), §8
 12. THE SYSTEM SHALL garantir que le code de session appareil est à usage unique, valable 60 s et jamais journalisé (cf. Requirement 8).
 13. THE SYSTEM SHALL exiger un JWT valide sur `create-device-session` (cf. Requirement 8).
 14. THE SYSTEM SHALL appliquer une limitation de fréquence sur `create-device-session` (cf. Requirement 8).
+15. THE SYSTEM SHALL accepter les appels à `redeem-device-session` sans JWT, uniquement avec un code de session appareil valide, à usage unique et non expiré.
+16. THE SYSTEM SHALL renvoyer les réponses de `create-device-session` et `redeem-device-session` avec `Cache-Control: no-store` et ne jamais journaliser le code ni le `token_hash`.
 
 ### Requirement 39: Performance
 Traçabilité : §7 (Performance), §4

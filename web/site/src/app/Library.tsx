@@ -1,0 +1,529 @@
+// Mes recettes : même bibliothèque que l'application (LibraryScreen) — recherche dans le titre, les
+// étiquettes et les ingrédients, étiquettes combinées, « Pour mon foyer », tri, grille ou liste,
+// « Ce soir ? », collection depuis le filtre, sélection (supprimer, exporter), étiquetage par l'IA.
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { MAX_RECIPES } from "@shared/archive.ts";
+import {
+  cookAgain, DIET_FLAGS, dietConflicts, haystack, matchesTags, matchesWords, searchWords, sortRecipes, tagCounts,
+  tagKey, tagsByFrequency, totalMinutes, type CookAgainSuggestion, type DietFlag, type SortOrder,
+} from "@shared/library.ts";
+import {
+  createCollectionWithRecipes, deleteRecipes, enrichRecipe, exportRecipes, signedUrls, type LibraryRecipe,
+} from "./data.ts";
+import { readDevice, writeDevice } from "./local.ts";
+import { useSession } from "./session.tsx";
+import { useText } from "./text.ts";
+import { Loaded, minutes, Modal, Toast, useProgressive, useShared, type ToastMessage } from "./ui.tsx";
+
+const QUICK_TAGS = 12;
+const SORTS: SortOrder[] = ["RECENT", "ALPHABETICAL", "MOST_COOKED", "FASTEST"];
+
+function localDay(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Adresses signées des vignettes affichées, demandées par lots. */
+function usePhotos(paths: (string | null)[]) {
+  const { db } = useSession();
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  const missing = paths.filter((p): p is string => !!p && !(p in photos));
+  const key = [...new Set(missing)].join("|");
+  useEffect(() => {
+    if (!key) return;
+    let alive = true;
+    const wanted = key.split("|");
+    signedUrls(db, wanted).then((urls) => {
+      if (!alive) return;
+      // Chemin sans adresse : noté vide pour ne pas le redemander.
+      setPhotos((p) => ({ ...p, ...Object.fromEntries(wanted.map((w) => [w, urls[w] ?? ""])) }));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [db, key]);
+  return photos;
+}
+
+function Thumb({ url }: { url: string | undefined }) {
+  return <div className="thumb">{url ? <img src={url} alt="" loading="lazy" /> : <span aria-hidden="true">🍲</span>}</div>;
+}
+
+export function RecipeList() {
+  const { t, tn, lang } = useText();
+  const { db, user } = useSession();
+  const { library, reloadRecipes, prefs } = useShared();
+  const [params, setParams] = useSearchParams();
+  const [device, setDevice] = useState(readDevice);
+  const [query, setQuery] = useState("");
+  const [selectedTags, setSelectedTags] = useState<Set<string>>(() => {
+    const tag = params.get("tag");
+    return tag ? new Set([tagKey(tag)]) : new Set();
+  });
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [naming, setNaming] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [busy, setBusy] = useState<"delete" | "export" | null>(null);
+  const [tagging, setTagging] = useState<{ done: number; total: number } | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
+
+  // Lien « recette › étiquette » : /app/recipes?tag=… filtre sur cette étiquette.
+  useEffect(() => {
+    const tag = params.get("tag");
+    if (!tag) return;
+    setSelectedTags(new Set([tagKey(tag)]));
+    setParams({}, { replace: true });
+  }, [params, setParams]);
+
+  const settings = (patch: Partial<typeof device>) => setDevice(writeDevice(patch));
+  const all = library.status === "ready" ? library.data.recipes : [];
+  const states = library.status === "ready" ? library.data.states : [];
+  const householdDiets = prefs.diet_flags.filter((f): f is DietFlag => (DIET_FLAGS as readonly string[]).includes(f));
+
+  // Préparé une fois par changement de bibliothèque : texte de recherche et régimes contredits.
+  const prepared = useMemo(() => {
+    const haystacks = new Map(all.map((r) => [r.id, haystack(r)]));
+    const contradicted = new Map(all.map((r) => [r.id, dietConflicts(r.ingredientNames, [...DIET_FLAGS])]));
+    return { haystacks, contradicted, tags: tagCounts(all), untagged: all.filter((r) => r.tags.length === 0) };
+  }, [all]);
+
+  const householdOnly = device.householdOnly && householdDiets.length > 0;
+  const fits = (r: LibraryRecipe) =>
+    !householdOnly || !(prepared.contradicted.get(r.id) ?? []).some((f) => householdDiets.includes(f));
+  const words = searchWords(query);
+  const visible = useMemo(
+    () => sortRecipes(
+      all.filter((r) => matchesTags(r.tags, selectedTags) && matchesWords(prepared.haystacks.get(r.id) ?? "", words) && fits(r)),
+      device.sort,
+    ),
+    // deno-lint-ignore react-hooks/exhaustive-deps
+    [all, prepared, selectedTags, query, device.sort, householdOnly, householdDiets.join()],
+  );
+  const hiddenForHousehold = householdOnly ? all.filter((r) => !fits(r)).length : 0;
+  const browsing = !selecting && !query.trim() && selectedTags.size === 0;
+  const suggestions = useMemo(
+    () => browsing ? cookAgain(all, states, Date.now(), localDay()) : [],
+    [browsing, all, states],
+  );
+
+  const [shown, sentinel] = useProgressive(visible.length);
+  const rendered = visible.slice(0, shown);
+  const photos = usePhotos([
+    ...rendered.map((r) => r.thumb_path ?? r.image_path),
+    ...suggestions.map((s) => s.recipe.thumb_path ?? s.recipe.image_path),
+  ]);
+
+  const isSelected = (tag: string) => selectedTags.has(tagKey(tag));
+  const toggleTag = (tag: string) => setSelectedTags((s) => {
+    const next = new Set(s);
+    const k = tagKey(tag);
+    if (next.has(k)) next.delete(k);
+    else next.add(k);
+    return next;
+  });
+  const quickTags = [...prepared.tags].sort((a, b) => Number(isSelected(b.tag)) - Number(isSelected(a.tag))).slice(0, QUICK_TAGS);
+  const visibleIds = visible.map((r) => r.id);
+  const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
+
+  const exitSelection = () => {
+    setSelecting(false);
+    setSelected(new Set());
+  };
+  useEffect(() => {
+    if (!selecting) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !confirmDelete && exitSelection();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selecting, confirmDelete]);
+
+  const toggle = (id: string) => setSelected((s) => {
+    const next = new Set(s);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+
+  async function removeSelected() {
+    const ids = visibleIds.filter((id) => selected.has(id));
+    setBusy("delete");
+    try {
+      await deleteRecipes(db, ids);
+      setToast({ text: tn("select.deleted", ids.length) });
+      exitSelection();
+      reloadRecipes();
+    } catch {
+      setToast({ text: t("common.saveFailed") });
+    } finally {
+      setBusy(null);
+      setConfirmDelete(false);
+    }
+  }
+
+  async function exportSelected() {
+    // Dans l'ordre d'affichage, comme l'application.
+    const ids = visibleIds.filter((id) => selected.has(id));
+    if (ids.length > MAX_RECIPES) {
+      setToast({ text: t("select.exportMax", { n: MAX_RECIPES }) });
+      return;
+    }
+    setBusy("export");
+    try {
+      const file = await exportRecipes(db, ids, lang);
+      const url = URL.createObjectURL(file.blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setToast({ text: file.missingPhotos > 0 ? t("select.missingPhotos", { n: file.missingPhotos }) : t("select.exported") });
+      exitSelection();
+    } catch {
+      setToast({ text: t("select.exportFailed") });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function tagUntagged() {
+    if (tagging) return;
+    const untagged = prepared.untagged;
+    if (untagged.length === 0) return;
+    const tagLists = all.map((r) => r.tags);
+    setTagging({ done: 0, total: untagged.length });
+    for (const [index, recipe] of untagged.entries()) {
+      try {
+        const tags = await enrichRecipe(db, recipe.id, tagsByFrequency(tagLists), lang);
+        tagLists.push(tags);
+      } catch {
+        // Quota ou IA indisponible : on s'arrête, les recettes restantes gardent leur état.
+        setToast({ text: t("recipes.tagStopped") });
+        break;
+      }
+      setTagging({ done: index + 1, total: untagged.length });
+    }
+    setTagging(null);
+    reloadRecipes();
+  }
+
+  async function createFromFilter(name: string) {
+    setNaming(false);
+    try {
+      const done = await createCollectionWithRecipes(db, user.id, name, visibleIds);
+      if (!done) return;
+      setToast({
+        text: tn("recipes.fromTagsDone", done.count, { name: done.name }),
+        action: { label: t("recipes.open"), to: `/app/collections/${done.id}` },
+      });
+    } catch {
+      setToast({ text: t("common.saveFailed") });
+    }
+  }
+
+  const collectionName = prepared.tags.filter((x) => isSelected(x.tag)).map((x) => x.tag).join(" · ");
+
+  return (
+    <div className={selecting ? "library selecting" : "library"}>
+      {selecting
+        ? (
+          <div className="app-head selection-head">
+            <div>
+              <p className="muted">{selected.size === 0 ? t("select.hint") : tn("select.count", selected.size)}</p>
+              <h1>{t("recipes.title")}</h1>
+            </div>
+            <div className="btn-row">
+              <button className="btn ghost small" type="button" onClick={() => setSelected(allSelected ? new Set() : new Set(visibleIds))}>
+                {allSelected ? t("select.none") : t("select.all")}
+              </button>
+              <button className="btn ghost small" type="button" onClick={exitSelection}>{t("select.exit")}</button>
+            </div>
+          </div>
+        )
+        : (
+          <div className="app-head">
+            <div>
+              {library.status === "ready" && (
+                <p className="muted">
+                  {tn("recipes.count", all.length)}
+                  {all.length > 0 && (
+                    <>
+                      {" · "}
+                      <button className="link-btn" type="button" onClick={() => setSelecting(true)}>{t("select.start")}</button>
+                    </>
+                  )}
+                </p>
+              )}
+              <h1>{t("recipes.title")}</h1>
+            </div>
+            <div className="btn-row">
+              {all.length > 0 && (
+                <button
+                  className="btn ghost small"
+                  type="button"
+                  onClick={() => settings({ layout: device.layout === "GRID" ? "LIST" : "GRID" })}
+                >
+                  {device.layout === "GRID" ? t("recipes.layoutList") : t("recipes.layoutGrid")}
+                </button>
+              )}
+              <Link className="btn ghost small" to="/app/recipes/new">{t("recipes.new")}</Link>
+              <Link className="btn primary small" to="/app/recipes/import">{t("recipes.import")}</Link>
+            </div>
+          </div>
+        )}
+
+      <Loaded load={library} retry={reloadRecipes}>
+        {() => all.length === 0
+          ? (
+            <div className="empty-state">
+              <h2>{t("recipes.empty")}</h2>
+              <p className="muted">{t("recipes.emptyDetail")}</p>
+              <div className="btn-row">
+                <Link className="btn primary" to="/app/recipes/import">{t("recipes.importRecipe")}</Link>
+                <Link className="btn ghost" to="/app/recipes/new">{t("recipes.new")}</Link>
+              </div>
+            </div>
+          )
+          : (
+            <>
+              <div className="search-field">
+                <input
+                  className="search"
+                  type="search"
+                  placeholder={t("recipes.search")}
+                  aria-label={t("recipes.search")}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                {query && (
+                  <button className="link-btn" type="button" onClick={() => setQuery("")} aria-label={t("recipes.searchClear")}>✕</button>
+                )}
+              </div>
+
+              <div className="chips" role="group" aria-label={t("recipes.tags")}>
+                <button type="button" className={selectedTags.size === 0 ? "chip on" : "chip"} aria-pressed={selectedTags.size === 0}
+                  onClick={() => setSelectedTags(new Set())}>
+                  {t("recipes.allTags")}
+                </button>
+                {householdDiets.length > 0 && (
+                  <button type="button" className={householdOnly ? "chip on" : "chip"} aria-pressed={householdOnly}
+                    onClick={() => settings({ householdOnly: !device.householdOnly })}>
+                    {t("recipes.household")}
+                  </button>
+                )}
+                {quickTags.map(({ tag }) => (
+                  <button key={tag} type="button" className={isSelected(tag) ? "chip on" : "chip"} aria-pressed={isSelected(tag)}
+                    onClick={() => toggleTag(tag)}>
+                    {tag}
+                  </button>
+                ))}
+                <button type="button" className={device.sort !== "RECENT" ? "chip on" : "chip"} onClick={() => setFiltersOpen(true)}>
+                  ⚙ {device.sort !== "RECENT" ? t(`sort.${device.sort}`) : t("recipes.tagsAndSort")}
+                </button>
+              </div>
+
+              {hiddenForHousehold > 0 && <p className="muted small">{tn("recipes.householdHidden", hiddenForHousehold)}</p>}
+
+              {!selecting && selectedTags.size > 0 && visible.length > 0 && (
+                <div className="from-tags">
+                  <button className="link-btn" type="button" onClick={() => setNaming(true)}>
+                    ＋ {tn("recipes.fromTags", visible.length)}
+                  </button>
+                  <p className="muted small">{t("recipes.fromTagsNote")}</p>
+                </div>
+              )}
+
+              {suggestions.length > 0 && <Tonight suggestions={suggestions} photos={photos} />}
+
+              {visible.length === 0
+                ? (
+                  <div className="empty-state">
+                    <h2>{t("recipes.noMatch")}</h2>
+                    <p className="muted">{t("recipes.noMatchDetail")}</p>
+                  </div>
+                )
+                : (
+                  <ul className={device.layout === "LIST" ? "recipe-rows" : "recipe-grid"}>
+                    {rendered.map((r) => {
+                      const time = minutes(t, totalMinutes(r));
+                      const photo = photos[r.thumb_path ?? r.image_path ?? ""];
+                      const on = selected.has(r.id);
+                      const content = (
+                        <>
+                          <Thumb url={photo || undefined} />
+                          <div className="body">
+                            <strong>{r.title}</strong>
+                            <span className="muted small meta">
+                              {time && <span>⏱ {time}</span>}
+                              {r.servings !== null && <span>👥 {device.layout === "LIST" ? tn("recipes.servingsShort", r.servings) : r.servings}</span>}
+                            </span>
+                            {device.layout === "LIST" && r.tags.length > 0 && (
+                              <span className="muted small">{r.tags.slice(0, 3).join(" · ")}</span>
+                            )}
+                          </div>
+                          {selecting && <span className={on ? "check on" : "check"} aria-hidden="true">{on ? "✓" : ""}</span>}
+                        </>
+                      );
+                      return (
+                        <li key={r.id}>
+                          {selecting
+                            ? (
+                              <button type="button" className={on ? "recipe-card picked" : "recipe-card"} aria-pressed={on}
+                                onClick={() => toggle(r.id)}>
+                                {content}
+                              </button>
+                            )
+                            : <Link to={`/app/recipes/${r.id}`} className="recipe-card">{content}</Link>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              {shown < visible.length && <div ref={sentinel} className="sentinel" aria-hidden="true" />}
+            </>
+          )}
+      </Loaded>
+
+      {selecting && (
+        <div className="selection-bar">
+          <button className="btn ghost danger" type="button" disabled={selected.size === 0 || busy !== null}
+            onClick={() => setConfirmDelete(true)}>
+            {t("common.delete")}
+          </button>
+          <button className="btn primary" type="button" disabled={selected.size === 0 || busy !== null} onClick={exportSelected}>
+            {busy === "export" ? t("select.exportBusy") : t("select.export")}
+          </button>
+        </div>
+      )}
+
+      {confirmDelete && (
+        <Modal title={tn("select.deleteTitle", selected.size)} onClose={() => busy === null && setConfirmDelete(false)}>
+          <p>{t("select.deleteDetail")}</p>
+          <div className="btn-row end">
+            <button className="btn ghost" type="button" disabled={busy !== null} onClick={() => setConfirmDelete(false)}>
+              {t("common.cancel")}
+            </button>
+            <button className="btn danger-fill" type="button" disabled={busy !== null} onClick={removeSelected}>
+              {t("common.delete")}
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {naming && (
+        <NameDialog
+          initial={(collectionName.charAt(0).toUpperCase() + collectionName.slice(1)).slice(0, 60)}
+          onCancel={() => setNaming(false)}
+          onConfirm={createFromFilter}
+        />
+      )}
+
+      {filtersOpen && (
+        <Modal title={t("recipes.tagsAndSort")} onClose={() => setFiltersOpen(false)} wide>
+          {selectedTags.size > 0 && (
+            <button className="link-btn" type="button" onClick={() => setSelectedTags(new Set())}>{t("recipes.clearAll")}</button>
+          )}
+          <h3>{t("recipes.tags")}</h3>
+          {prepared.tags.length === 0
+            ? <p className="muted">{t("recipes.tagsNone")}</p>
+            : (
+              <div className="chips">
+                {prepared.tags.map(({ tag, count }) => (
+                  <button key={tag} type="button" className={isSelected(tag) ? "chip on" : "chip"} aria-pressed={isSelected(tag)}
+                    onClick={() => toggleTag(tag)}>
+                    {tag} · {count}
+                  </button>
+                ))}
+              </div>
+            )}
+          {prepared.untagged.length > 0 && device.heavyAi && (
+            <div className="untagged">
+              <span aria-hidden="true">✨</span>
+              <span>{tn("recipes.untagged", prepared.untagged.length)}</span>
+              {tagging
+                ? <span className="muted" role="status">{tagging.done}/{tagging.total}</span>
+                : <button className="btn ghost small" type="button" onClick={tagUntagged}>{t("recipes.tagAction")}</button>}
+            </div>
+          )}
+          <h3>{t("recipes.sortBy")}</h3>
+          <div className="chips">
+            {SORTS.map((s) => (
+              <button key={s} type="button" className={device.sort === s ? "chip on" : "chip"} aria-pressed={device.sort === s}
+                onClick={() => settings({ sort: s })}>
+                {t(`sort.${s}`)}
+              </button>
+            ))}
+          </div>
+          <button className="btn primary" type="button" onClick={() => setFiltersOpen(false)}>
+            {tn("recipes.show", visible.length)}
+          </button>
+        </Modal>
+      )}
+
+      <Toast message={toast} onDone={clearToast} />
+      {tagging && !filtersOpen && (
+        <p className="toast" role="status">✨ {tagging.done}/{tagging.total}</p>
+      )}
+    </div>
+  );
+}
+
+function Tonight({ suggestions, photos }: { suggestions: CookAgainSuggestion<LibraryRecipe>[]; photos: Record<string, string> }) {
+  const { t, tn } = useText();
+  const reason = (s: CookAgainSuggestion<LibraryRecipe>) => {
+    const days = s.daysSinceCooked;
+    const since = days === null ? null : days < 30 ? tn("tonight.weeks", Math.floor(days / 7)) : tn("tonight.months", Math.floor(days / 30));
+    switch (s.reason) {
+      case "NEVER_COOKED":
+        return t("tonight.never");
+      case "FAVORITE":
+        return since ? t("tonight.favoriteSince", { since }) : t("tonight.favorite");
+      default:
+        return since ?? t("tonight.already");
+    }
+  };
+  return (
+    <section className="tonight" aria-label={t("tonight.title")}>
+      <h2>{t("tonight.title")}</h2>
+      <ul>
+        {suggestions.map((s) => (
+          <li key={s.recipe.id}>
+            <Link to={`/app/recipes/${s.recipe.id}`} className="recipe-card">
+              <Thumb url={photos[s.recipe.thumb_path ?? s.recipe.image_path ?? ""] || undefined} />
+              <div className="body">
+                <strong>{s.recipe.title}</strong>
+                <span className="muted small">{reason(s)}</span>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function NameDialog({ initial, onCancel, onConfirm }: { initial: string; onCancel: () => void; onConfirm: (name: string) => void }) {
+  const { t } = useText();
+  const [name, setName] = useState(initial);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (name.trim()) onConfirm(name);
+  };
+  return (
+    <Modal title={t("recipes.newCollection")} onClose={onCancel}>
+      <form onSubmit={submit} className="stack">
+        <label>
+          {t("recipes.collectionName")}
+          <input value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
+        </label>
+        <div className="btn-row end">
+          <button className="btn ghost" type="button" onClick={onCancel}>{t("common.cancel")}</button>
+          <button className="btn primary" type="submit" disabled={!name.trim()}>{t("recipes.create")}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

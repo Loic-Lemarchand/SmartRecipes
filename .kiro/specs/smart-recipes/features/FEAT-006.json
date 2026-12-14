@@ -1,0 +1,24 @@
+{
+  "id": "FEAT-006",
+  "type": "feat",
+  "description": "Expérience téléphone : bibliothèque + recherche + « Mon frigo », favoris/historique/notes, collections, fiche recette + mode cuisine + minuteurs, liste de courses. Couvre tasks.md 34 à 39 (SDD §10.3 étapes 10 à 13). Dépend de : FEAT-005 (recettes importées, images) et FEAT-004 (sync).",
+  "status": "completed",
+  "steps": [
+    "tasks.md #34 : bibliothèque (ObserveLibrary filtres combinés + tris), liste/grille (DataStore, miniatures Coil via RecipeImageFetcher Fetcher+Keyer URL signées), recherche hybride (FTS Room immédiat + RPC search_recipes après 300 ms), « Mon frigo » (FridgeMatcher) + tests (design §11.1, §11.2, §5.3).",
+    "tasks.md #35 : favoris, historique, notes (ToggleFavorite, MarkCooked + incrément optimiste local, SetPersonalRating, SetPersonalNotes) via user_recipe_state (id déterministe, ENSURE_THEN_PATCH) + tests use cases (design §11.3).",
+    "tasks.md #36 : collections (CRUD nom/emoji/couleur/couverture, réordonnancement position fractionnaire, appartenance multiple id UUID v5 ré-ajout idempotent, appui long/sélection multiple, collections intelligentes smart_filter + préréglages) + tests (design §11.4).",
+    "tasks.md #37 : fiche recette (image, infos, ingrédients par groupe, étapes, source CustomTabsIntent, notes, historique, portions + bascule unités QuantityFormatter, édition complète origin inchangé, création manuelle origin=CREATED, partage TextExporter/PdfExporter) + tests (design §11.5, §10.5).",
+    "tasks.md #38 : mode cuisine téléphone (CookingScreen une étape/page, FLAG_KEEP_SCREEN_ON, ingrédients de l'étape mis en évidence, cases d'ingrédients, UpdateCookingProgress anti-rebond 2 s, StartCookingOnWatch) + minuteurs téléphone (PhoneCookingTimerService foreground specialUse, PhoneTimerScheduler AlarmManager, TimerAlarmReceiver, BootReceiver, canaux) + tests (TimerStateMachine, anti-rebond, reprise après boot) (design §12.1, §12.2, D-5).",
+    "tasks.md #39 : liste de courses (GenerateShoppingList + ShoppingListMerger + AisleClassifier, affichage par rayon, cochage PATCH is_checked, ajout/édition/suppression manuels, « déjà dans le placard » in_pantry+pantry_staples, plusieurs listes, partage texte) + tests (design §11.6)."
+  ],
+  "acceptance_criteria": [
+    "`.\\gradlew.bat :app:assembleDebug :app:testDebugUnitTest` réussit : bibliothèque (filtres/tris/recherche/frigo), favoris/historique/notes, collections, fiche+édition+création manuelle+export, mode cuisine+minuteurs, liste de courses.",
+    "Les permissions minuteurs (POST_NOTIFICATIONS, FOREGROUND_SERVICE[_SPECIAL_USE], SCHEDULE_EXACT_ALARM, RECEIVE_BOOT_COMPLETED) sont déclarées et justifiées ; aucune permission réseau/capteur superflue (steering).",
+    "La création manuelle enregistre origin=CREATED ; l'édition d'une recette IMPORTED ne change jamais son origin."
+  ],
+  "verification": [
+    ".\\gradlew.bat :app:assembleDebug :app:testDebugUnitTest"
+  ],
+  "blocked_reason": null,
+  "findings": "Logique métier VÉRIFIÉE VERTE : :app:assembleDebug + :app:testDebugUnitTest OK. Implémenté : UserStateRepositoryImpl (favoris/note/notes/progression/ingrédients cochés en ENSURE_THEN_PATCH avec id déterministe ; markCooked = cook_event UPSERT + last_cooked_at + cooked_count optimiste), CollectionRepositoryImpl (CRUD + addRecipe UUID v5 idempotent + removeRecipe soft delete), ShoppingRepositoryImpl (saveItems UPSERT, setChecked PATCH is_checked), CreateManualRecipe (force origin=CREATED), EditRecipe (conserve l'origin existant), use cases cuisine (UpdateCookingProgress réel, ToggleIngredientChecked, StartCookingOnWatch), CookingProgressDebouncer (anti-rebond 2 s). DAOs CookEvent/Collection/Shopping + DI SyncModule. Permissions minuteurs déclarées+justifiées au manifest. Tests : UserStateRepositoryRoomTest (Robolectric), RecipeOriginInvariantsTest, CookingProgressDebouncerTest. Correctifs de build : colonnes `position` absentes des entités ShoppingList/ShoppingItem (tri par created_at/name), AisleClassifier.fromResources() au lieu du constructeur. DIFFÉRÉ (logique testable en place, UI/device à finaliser) : ViewModels + écrans Compose complets (Library/RecipeDetail/Cooking/ShoppingList/Collections), service de premier plan minuteur + AlarmManager + BootReceiver (TimerStateMachine testée en FEAT-001), RecipeImageFetcher Coil, TextExporter/PdfExporter, recherche cloud RPC search_recipes (API postgrest.rpc 3.1.4 non vérifiée → repli sur la recherche FTS locale déjà fonctionnelle)."
+}

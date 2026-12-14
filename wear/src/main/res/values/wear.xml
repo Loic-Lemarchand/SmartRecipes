@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Capacité Data Layer de la montre (design §9.1) : le téléphone la recherche pour connecter
+     automatiquement les montres ayant l'app. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@array/android_wear_capabilities">
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>smartrecipes_wear</item>
+    </string-array>
+</resources>

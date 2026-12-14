@@ -1,0 +1,42 @@
+# Configuration detekt SmartRecipes.
+# S'appuie sur la configuration par défaut (buildUponDefaultConfig = true) ;
+# seuls les ajustements du projet figurent ici.
+
+build:
+  maxIssues: 0
+
+style:
+  MagicNumber:
+    active: false
+  ReturnCount:
+    active: false
+  LoopWithTooManyJumpStatements:
+    active: false
+
+complexity:
+  LongMethod:
+    active: false
+  CyclomaticComplexMethod:
+    active: false
+  LongParameterList:
+    active: false
+  TooManyFunctions:
+    active: false
+
+empty-blocks:
+  EmptyFunctionBlock:
+    # Les faux DAO des tests implémentent des méthodes sans effet.
+    ignoreOverridden: true
+
+exceptions:
+  TooGenericExceptionThrown:
+    # Les tests simulent des pannes avec RuntimeException.
+    excludes: ['**/test/**']
+
+naming:
+  FunctionNaming:
+    # Noms de tests en français entre backticks ; @Composable en PascalCase (convention Compose).
+    ignoreAnnotated: ['Test', 'ParameterizedTest', 'Composable']
+  MatchingDeclarationName:
+    # Un fichier d'écran Compose porte le nom de son @Composable, pas de l'objet de test tags qu'il déclare.
+    active: false

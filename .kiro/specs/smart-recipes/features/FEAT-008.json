@@ -1,0 +1,28 @@
+{
+  "id": "FEAT-008",
+  "type": "feat",
+  "description": "Wear OS complet : Edge Functions create/redeem-device-session, auth montre via téléphone (Data Layer), sync cloud + écrans de consultation, mode cuisine + minuteurs montre, Tile + complication, puis vérification d'intégration finale. Couvre tasks.md 42 à 48 (SDD §10.3 étape 15 + finalisation). Dépend de : toutes les features précédentes.",
+  "status": "pending",
+  "steps": [
+    "tasks.md #42 : Edge Functions create-device-session (code opaque 60 s, hash SHA-256 stocké, limite 3/min 10/h, Cache-Control no-store) et redeem-device-session (redeem_device_link_code + generateLink→token_hash, verify_jwt=false) + deno test (usage unique, expiration, limite, absence de secret en log) (design §6.3, §6.4, D-2).",
+    "tasks.md #43 : auth montre côté téléphone : wear.xml (capacités smartrecipes_phone/wear), AuthRequestListenerService + WatchAuthWorker + WatchAuthCoordinator + WearMessenger (/auth/request, /auth/token, /auth/logout, connexion auto via CapabilityClient), appel create-device-session, deep links smartrecipes://open et auth, écran « Appareils connectés » (liste device_sessions, Déconnecter → revoke_device_session + /auth/logout) + tests (WatchAuthWorker non connecté/429/OK, absence du code en log) (design §9.1, §9.3, §9.5, §4.6).",
+    "tasks.md #44 : auth montre côté wear : WatchAuthManager (machine à états §9.2), WatchAuthListenerService, PhoneMessenger, redeem-device-session + verifyOtp, register_device_session, session autonome + renouvellement, écrans d'attente (un par état, RemoteActivityHelper), LocalDataWiper montre + tests (transitions §9.2, 3 relances max, timeout 15 s, message non sollicité, /auth/logout, PersonalStateWriter/WatchWritePolicy) (design §9.2, §9.4, §9.5, §3.3).",
+    "tasks.md #45 : sync cloud + écrans de consultation montre : squelette wear (thème Wear M3, SwipeDismissableNavHost), accueil (reprise, favoris, récentes, collections, recherche, courses), liste de recettes, fiche compacte (ingrédients cochables), recherche vocale + liste, dépôts en lecture seule injectés par Hilt + tests Compose rond/carré (@WearPreviewDevices) + sémantique TalkBack (design §12.3, §3.3).",
+    "tasks.md #46 : mode cuisine montre (HorizontalPager + couronne rotative, FLAG_KEEP_SCREEN_ON, AmbientLifecycleObserver, UpdateCookingProgress, reprise cooking_active) + minuteurs montre (WearCookingTimerService foreground specialUse + OngoingActivity, WearTimerScheduler, WearTimerAlarmReceiver, vibrations, BootReceiver) + liste de courses montre (cochage PATCH) + tests (TimerStateMachine montre, reprise, aperçus ambiant) (design §12.2, §12.3).",
+    "tasks.md #47 : Tile (MainTileService SuspendingTileService Horologist, ProtoLayout M3, lecture Room, puces reprise/courses/favoris, LaunchAction, last_viewed_recipe_id, freshnessIntervalMillis) + complication (TimerComplicationService SHORT_TEXT/RANGED_VALUE, TimeDifferenceComplicationText), mise à jour après pull/minuteur + docs/manual-tests.md (design §12.2, §12.4).",
+    "tasks.md #48 : vérification d'intégration finale : `.\\gradlew.bat assembleDebug check` (ktlint, detekt, Konsist, tous les tests) + supabase test db + deno test tous verts ; compléter docs/manual-tests.md (scénarios Ex. 7 à 11, hors ligne, minuteurs, Tile) et vérifier les budgets de performance (démarrage <2 s, import <10 s) (design §14, §17)."
+  ],
+  "acceptance_criteria": [
+    "`deno test` passe pour create-device-session et redeem-device-session (usage unique, 60 s, limite de fréquence, aucun secret en log).",
+    "`.\\gradlew.bat :wear:assembleDebug :wear:testDebugUnitTest` réussit : auth montre (toutes les transitions §9.2), écrans de consultation (rond/carré), mode cuisine+minuteurs, Tile, complication.",
+    "`.\\gradlew.bat assembleDebug check` + `supabase test db` + `deno test` sont tous verts (vérification d'intégration finale) ; docs/manual-tests.md couvre les scénarios Ex. 7 à 11.",
+    "La Data Layer reste limitée à l'auth (3 chemins MessageClient) ; aucune donnée métier n'y transite ; le manifest wear conserve uses-feature type.watch + meta-data standalone=true."
+  ],
+  "verification": [
+    "deno test",
+    ".\\gradlew.bat :wear:assembleDebug :wear:testDebugUnitTest",
+    ".\\gradlew.bat assembleDebug check"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

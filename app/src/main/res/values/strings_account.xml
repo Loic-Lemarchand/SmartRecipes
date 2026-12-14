@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_title">Settings</string>
+    <string name="account_signed_in">Signed in</string>
+    <string name="account_default_name">Mijote account</string>
+    <string name="account_section_community">Community</string>
+    <string name="account_pseudo">Public username</string>
+    <string name="account_pseudo_none">Not chosen yet · asked when you first publish</string>
+    <string name="account_admin">Administration</string>
+    <string name="account_admin_detail">Reports, hidden recipes, dishes</string>
+    <string name="account_section_ai">Artificial intelligence</string>
+    <string name="account_ai_title">Advanced AI</string>
+    <string name="account_ai_detail">Recipe illustrations, cooking assistant, nutrition, tags. Soon part of the paid plan.</string>
+    <string name="account_ai_account_only">Accounts only: sign in to use illustrations, the assistant, nutrition and the fridge photo.</string>
+    <string name="account_section_language">Language</string>
+    <string name="account_language_system">Phone language</string>
+    <string name="account_section_devices">Devices</string>
+    <string name="account_section_sign_in">Sign-in</string>
+    <string name="account_google_link">Link a Google account</string>
+    <string name="account_google_link_detail">Then sign in with “Continue with Google”, without your password</string>
+    <string name="account_google_linking">Linking…</string>
+    <string name="account_google_linked">Google account linked</string>
+    <string name="account_google_linked_detail">“Continue with Google” opens this account</string>
+    <string name="account_google_linked_toast">Google account linked. “Continue with Google” now opens this account.</string>
+    <string name="account_google_link_already_used">This Google account is already used by another Mijote account.</string>
+    <string name="account_google_link_unavailable">Linking a Google account isn’t available yet. Try again later.</string>
+    <string name="account_google_link_failed">The Google account couldn’t be linked. Check your connection and try again.</string>
+    <string name="account_password_add">Add a password</string>
+    <string name="account_password_add_detail">To also sign in with your email address</string>
+    <string name="account_password_change">Change the password</string>
+    <string name="account_password_change_detail">Password used with your email address</string>
+    <string name="account_devices">Connected devices</string>
+    <string name="account_devices_detail">Wear OS watches linked to this account</string>
+    <string name="account_signing_out">Signing out…</string>
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_sign_out_detail">Also signs out linked watches</string>
+    <string name="account_required_title">Account needed</string>
+    <string name="account_required_sign_in">Sign in</string>
+    <string name="later">Later</string>
+    <string name="account_required_publish">Publishing to the community needs a free account, so your recipes are credited to you. Your recipes on this phone come with you.</string>
+    <string name="account_required_rate">Rating a recipe needs a free account. Your recipes on this phone come with you.</string>
+    <string name="account_required_report">Reporting a recipe needs a free account.</string>
+    <string name="account_required_review">Verifying community recipes needs a free account.</string>
+    <string name="account_required_watch">Your watch and your other devices sync through a free account. Your recipes on this phone come with you.</string>
+    <string name="guest_title">You’re using Mijote without an account</string>
+    <string name="guest_detail">Everything works on this phone. A free account adds sync with your other devices and your watch, publishing to the community, and more AI each day (20 instead of 5). Your recipes come with you.</string>
+    <string name="guest_create">Create an account</string>
+    <!-- My household: diets and allergies (2026-12-07) -->
+    <string name="account_section_household">My household</string>
+    <string name="household_diets">Diets and allergies</string>
+    <string name="household_diets_none">None: all recipes are shown</string>
+    <string name="household_diets_note">The library can hide recipes with an ingredient that doesn’t fit. This is based on the ingredients as written: with an allergy, always check the recipe.</string>
+</resources>
