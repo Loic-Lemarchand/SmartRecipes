@@ -696,7 +696,8 @@
   flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des
   étapes), en-têtes d'onglets en grand. Écrite sans compilateur (dépôt Maven de Google inaccessible depuis le
   cloud ce soir-là) : lancer `./gradlew ktlintFormat assembleDebug check`, essayer sur le téléphone, puis
-  décider de la fusion. Le site web (`web/`) n'a pas été touché.
+  décider de la fusion. Le site web (`web/`) n'a pas été touché. 2026-12-14 : compilée sur le PC (APK livré) ;
+  ajouts : connexion en dégradé, réglages avec pastilles d'icônes, planning avec pastille du jour, frigo.
 
 ## Bloc 24 — Sites web : site public, espace connecté, console d'administration (demandé le 2026-12-08)
 
