@@ -102,4 +102,6 @@
     <string name="library_headline">Qu’est-ce qu’on mijote ?</string>
     <string name="library_downloading">Récupération de vos recettes…</string>
     <string name="library_downloading_detail">Elles arrivent depuis votre compte, cela ne prend que quelques instants.</string>
+    <string name="library_all_recipes">Toutes mes recettes</string>
+    <string name="cook_again_subtitle">Des idées tirées de vos habitudes</string>
 </resources>

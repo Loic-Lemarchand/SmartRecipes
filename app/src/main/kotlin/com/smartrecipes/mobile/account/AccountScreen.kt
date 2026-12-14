@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material.icons.rounded.AlternateEmail
@@ -62,6 +63,7 @@ import com.smartrecipes.mobile.fridge.PantryPrefs
 import com.smartrecipes.mobile.pricing.PriceAdjustCard
 import com.smartrecipes.mobile.pricing.Prices
 import com.smartrecipes.mobile.safety.BlockedAuthors
+import com.smartrecipes.mobile.ui.components.Hints
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
@@ -402,6 +404,23 @@ fun AccountScreen(
 
             SectionLabel(stringResource(R.string.account_section_language))
             LanguageCard()
+            // Réaffiche les cartes d'explication masquées par « J'ai compris » (2026-12-14).
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                AccountRow(
+                    Icons.Outlined.Lightbulb,
+                    stringResource(R.string.hints_reset),
+                    stringResource(R.string.hints_reset_detail),
+                    onClick = {
+                        Hints.reset(context)
+                        Toast.makeText(context, R.string.hints_reset_done, Toast.LENGTH_SHORT).show()
+                    },
+                    showChevron = false
+                )
+            }
 
             SectionLabel(stringResource(R.string.account_section_devices))
             Surface(

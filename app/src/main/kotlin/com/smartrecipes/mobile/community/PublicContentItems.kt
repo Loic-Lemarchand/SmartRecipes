@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.MetaTile
 import com.smartrecipes.mobile.ui.components.ScreenPadding
-import com.smartrecipes.mobile.ui.components.SectionLabel
+import com.smartrecipes.mobile.ui.components.SectionHeader
 import com.smartrecipes.mobile.ui.components.formatDuration
 import com.smartrecipes.shared.domain.community.PublicContent
 import com.smartrecipes.shared.domain.community.PublicIngredient
@@ -76,7 +76,8 @@ fun LazyListScope.publicContentItems(content: PublicContent) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            SectionLabel(stringResource(R.string.detail_tab_ingredients), modifier = Modifier.padding(top = 8.dp))
+            // Titres de partie plus visibles (retour du propriétaire, 2026-12-14).
+            SectionHeader(stringResource(R.string.detail_tab_ingredients), modifier = Modifier.padding(top = 12.dp))
         }
     }
     itemsIndexed(content.ingredients) { index, ingredient ->
@@ -105,9 +106,9 @@ fun LazyListScope.publicContentItems(content: PublicContent) {
         }
     }
     item {
-        SectionLabel(
+        SectionHeader(
             stringResource(R.string.steps),
-            modifier = Modifier.padding(start = ScreenPadding, top = 20.dp, bottom = 4.dp)
+            modifier = Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 28.dp, bottom = 4.dp)
         )
     }
     itemsIndexed(content.steps) { index, step ->
@@ -116,13 +117,13 @@ fun LazyListScope.publicContentItems(content: PublicContent) {
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Box(
-                Modifier.size(30.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                Modifier.size(30.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     "${index + 1}",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

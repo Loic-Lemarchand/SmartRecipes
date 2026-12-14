@@ -195,4 +195,22 @@
     <string name="variants_of">Variants · %1$s</string>
     <string name="variants_none">No public recipe for this dish yet.</string>
     <string name="variants_related">Similar dishes</string>
+    <string name="community_hint_title">How does the Community work?</string>
+    <string name="community_hint_text">Members share their recipes here. Each one is read by other cooks before it is marked “verified”.</string>
+    <string name="community_hint_search">“Search” finds a recipe by name, ingredient or tag.</string>
+    <string name="community_hint_discover">“Discover” shows popular and new recipes.</string>
+    <string name="community_hint_verified">A “verified” recipe received enough positive reviews; the others may still contain mistakes.</string>
+    <string name="community_hint_publish">To share one of your recipes, open it and tap “Publish” on its page.</string>
+    <string name="community_section_help">Help the community</string>
+    <string name="community_section_recipes">Recipes to discover</string>
+    <string name="review_hint_title">How do I review a recipe?</string>
+    <string name="review_hint_text">Read it as if you were going to cook it. The author stays anonymous, and several positive reviews are needed for it to be verified.</string>
+    <string name="review_hint_quantities">Quantities are realistic for the number of servings.</string>
+    <string name="review_hint_steps">Steps are complete and in the right order.</string>
+    <string name="review_hint_safety">Cooking times and temperatures are safe.</string>
+    <string name="review_hint_answer">Answer “Yes” if you would cook it as it is, “No” otherwise (you will say why), “Skip” if you are not sure.</string>
+    <string name="review_section_recipe">The recipe to review</string>
+    <string name="review_section_votes">Reviews so far</string>
+    <string name="review_section_content">What it contains</string>
+    <string name="review_reject_detail">Pick one or more problems.</string>
 </resources>

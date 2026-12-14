@@ -84,4 +84,8 @@
         <item quantity="many">%d articles à acheter</item>
         <item quantity="other">%d articles à acheter</item>
     </plurals>
+    <string name="hint_got_it">J’ai compris</string>
+    <string name="hints_reset">Revoir les explications</string>
+    <string name="hints_reset_detail">Réaffiche les cartes d’aide que vous avez masquées</string>
+    <string name="hints_reset_done">Les explications sont de retour.</string>
 </resources>
