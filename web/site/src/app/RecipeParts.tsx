@@ -1,5 +1,6 @@
 // Morceaux de la fiche d'une recette (W7) : mes notes, coût estimé, photo, photo libre, IA avancée,
 // signalement d'un résultat de l'IA, Communauté. Mêmes écrans et mêmes règles que l'application.
+import { PublishButton, QuotaLine } from "./Publish.tsx";
 import { useEffect, useMemo, useState } from "react";
 import { searchExact, type FreeImage } from "@shared/freephotos.ts";
 import { type CostEstimate, type Entry, formatEuro } from "@shared/pricing.ts";
@@ -452,7 +453,12 @@ function statusDetail(p: MyPublication, { t }: T): string | null {
   return null;
 }
 
-export function CommunityCard({ ui, recipe, onRetry }: { ui: CommunityUi; recipe: Recipe; onRetry: () => void }) {
+export function CommunityCard({ ui, recipe, onRetry, onMessage }: {
+  ui: CommunityUi;
+  recipe: Recipe;
+  onRetry: () => void;
+  onMessage: (text: string) => void;
+}) {
   const text = useText();
   const { t, tn, lang } = text;
   const [variants, setVariants] = useState(false);
@@ -473,7 +479,11 @@ export function CommunityCard({ ui, recipe, onRetry }: { ui: CommunityUi; recipe
       {ui.status === "ready" && !p && (
         <>
           <p className="muted small">{t("community.explain")}</p>
-          <p className="muted small">{t("community.publishInApp")}</p>
+          <QuotaLine quota={ui.quota} />
+          <div className="btn-row">
+            <PublishButton recipeId={recipe.id} updatedAt={recipe.updated_at} quota={ui.quota} label="cm.publish"
+              onPublished={onRetry} onMessage={onMessage} />
+          </div>
         </>
       )}
       {p && (
@@ -492,7 +502,16 @@ export function CommunityCard({ ui, recipe, onRetry }: { ui: CommunityUi; recipe
               <ul className="small">{notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
             </div>
           )}
-          {(outdated || rejected) && !p.hidden && <p className="muted small">{t("community.detail.outdated")}</p>}
+          {(outdated || rejected) && !p.hidden && ui.status === "ready" && (
+            <>
+              {outdated && <p className="muted small">{t("community.detail.outdated")}</p>}
+              <QuotaLine quota={ui.quota} />
+              <div className="btn-row">
+                <PublishButton recipeId={recipe.id} updatedAt={recipe.updated_at} quota={ui.quota}
+                  label={rejected && !outdated ? "cm.publishResend" : "cm.publishUpdate"} onPublished={onRetry} onMessage={onMessage} />
+              </div>
+            </>
+          )}
         </>
       )}
       {ui.status === "ready" && (

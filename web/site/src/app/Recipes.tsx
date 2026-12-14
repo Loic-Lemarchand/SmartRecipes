@@ -21,6 +21,7 @@ import {
 } from "./detail.ts";
 import { CookingPanel } from "./Cooking.tsx";
 import { useKitchen } from "./kitchen.tsx";
+import { useFridge } from "./fridgeStore.ts";
 import { readDevice, readPriceAdjust, readUserPrices, writeUserPrice } from "./local.ts";
 import { canEncodeWebp, fromBase64, fromFile, fromSvg, fromUrl, PhotoError } from "./photos.ts";
 import {
@@ -109,6 +110,7 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
   const [have, setHave] = useState<Set<string>>(() => new Set());
   const [adding, setAdding] = useState(false);
   const [userPrices, setUserPrices] = useState(readUserPrices);
+  const fridge = useFridge();
   const [costOpen, setCostOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [freeOpen, setFreeOpen] = useState(false);
@@ -196,10 +198,12 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
     }
     setAdding(true);
     try {
-      const { list, count } = await addToShopping(db, user.id, selection, t("detail.defaultList"));
+      const skipped = fridge.skipped([selection]);
+      const { list, count } = await addToShopping(db, user.id, selection, t("detail.defaultList"), skipped);
+      const note = skipped.size > 0 ? ` ${tn("pantry.skipped", skipped.size)}` : "";
       setToast(count === 0
-        ? { text: t("detail.shoppingNothing", { list }) }
-        : { text: tn("detail.shoppingAdded", count, { list }), action: { label: t("detail.shoppingOpen"), to: "/app/list" } });
+        ? { text: t("detail.shoppingNothing", { list }) + note }
+        : { text: tn("detail.shoppingAdded", count, { list }) + note, action: { label: t("detail.shoppingOpen"), to: "/app/list" } });
     } catch {
       setToast({ text: t("common.saveFailed") });
     }
@@ -480,7 +484,7 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
       <div className="recipe-extras">
         <PersonalNotesCard state={state} onRate={(stars) => patch({ personal_rating: stars })}
           onSaveNotes={(notes) => patch({ personal_notes: notes })} />
-        <CommunityCard ui={community} recipe={r} onRetry={() => setCommunityTick((n) => n + 1)} />
+        <CommunityCard ui={community} recipe={r} onRetry={() => setCommunityTick((n) => n + 1)} onMessage={(text) => setToast({ text })} />
       </div>
 
       <div className="provenance muted small">

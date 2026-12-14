@@ -1,7 +1,9 @@
-// Collections manuelles : liste, création, renommage, suppression, contenu.
+// Collections manuelles : liste, création (vide, ou remplie avec les recettes d'une étiquette),
+// renommage, suppression, contenu, livre de recettes à imprimer ou enregistrer en PDF (W13).
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { createCollection, deleteCollection, listCollections, renameCollection, setInCollection, type Collection } from "./data.ts";
+import { hasTag, tagCounts } from "@shared/library.ts";
+import { createCollection, createCollectionWithRecipes, deleteCollection, listCollections, renameCollection, setInCollection, type Collection } from "./data.ts";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
 import { Loaded, RecipePicker, useLoad, useShared } from "./ui.tsx";
@@ -12,16 +14,24 @@ export function CollectionList() {
   const { t } = useText();
   const { db, user } = useSession();
   const [load, retry] = useLoad(() => listCollections(db), [db]);
+  const { recipes } = useShared();
   const [name, setName] = useState("");
+  const [tag, setTag] = useState("");
   const [busy, setBusy] = useState(false);
+  const tags = recipes.status === "ready" ? tagCounts(recipes.data) : [];
 
   const create = async (e: FormEvent, all: Collection[]) => {
     e.preventDefault();
     if (!name.trim()) return;
     setBusy(true);
     try {
-      await createCollection(db, user.id, name, Math.max(0, ...all.map((c) => c.position)) + 1);
+      if (tag && recipes.status === "ready") {
+        await createCollectionWithRecipes(db, user.id, name, recipes.data.filter((r) => hasTag(r.tags, tag)).map((r) => r.id));
+      } else {
+        await createCollection(db, user.id, name, Math.max(0, ...all.map((c) => c.position)) + 1);
+      }
       setName("");
+      setTag("");
       retry();
     } catch {
       window.alert(t("common.saveFailed"));
@@ -39,6 +49,15 @@ export function CollectionList() {
             <form className="inline-form" onSubmit={(e) => create(e, all)}>
               <input aria-label={t("collections.name")} placeholder={t("collections.new")} value={name} maxLength={NAME_MAX}
                 onChange={(e) => setName(e.target.value)} />
+              {tags.length > 0 && (
+                <select aria-label={t("collections.fillWith")} value={tag} onChange={(e) => {
+                  setTag(e.target.value);
+                  if (e.target.value && !name.trim()) setName(e.target.value.charAt(0).toUpperCase() + e.target.value.slice(1));
+                }}>
+                  <option value="">{t("collections.fillNone")}</option>
+                  {tags.map((c) => <option key={c.tag} value={c.tag}>{t("collections.fillTag", { tag: c.tag, n: c.count })}</option>)}
+                </select>
+              )}
               <button className="btn primary small" type="submit" disabled={busy || !name.trim()}>{t("collections.create")}</button>
             </form>
             {all.length === 0 ? <p className="notice">{t("collections.empty")}</p> : (
@@ -117,6 +136,7 @@ export function CollectionView() {
             <div className="app-head">
               <h1>{c.emoji ? `${c.emoji} ` : ""}{c.name}</h1>
               <div className="btn-row">
+                {inside.length > 0 && <Link className="btn ghost small" to={`/app/collections/${c.id}/book`}>📖 {t("book.open")}</Link>}
                 <button className="btn ghost small" type="button" onClick={() => rename(c)}>{t("common.rename")}</button>
                 <button className="btn ghost small danger" type="button" onClick={() => remove(c)}>{t("common.delete")}</button>
               </div>

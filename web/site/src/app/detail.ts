@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readUnit } from "@shared/ingredients.ts";
 import { userRecipeStateId } from "@shared/ids.ts";
-import { type ExistingItem, mergeSelections, planItems, type Selection } from "@shared/shopping.ts";
+import { type ExistingItem, mergeSelections, planItems, type Selection, type ShoppingIngredient } from "@shared/shopping.ts";
 import {
   aiRecipe, callFunction, classifyAisle, FunctionError, mainList, type Recipe, type RecipeState, STATE_COLUMNS,
 } from "./data.ts";
@@ -59,13 +59,19 @@ interface ItemRow {
   source_recipe_ids: string[];
 }
 
-/** Ajoute la sélection à LA liste (fusion des quantités) ; renvoie le nom de la liste et le nombre d'articles écrits. */
+/**
+ * Ajoute une ou plusieurs recettes à LA liste (fusion des quantités) ; renvoie le nom de la liste et
+ * le nombre d'articles écrits.
+ */
 export async function addToShopping(
   db: SupabaseClient,
   owner: string,
-  selection: Selection,
+  selection: Selection | Selection[],
   defaultListName: string,
+  /** Clés d'ingrédients déjà dans Mon frigo, à ne pas ajouter. */
+  pantry: Set<string> = new Set(),
 ): Promise<{ list: string; count: number }> {
+  const selections = Array.isArray(selection) ? selection : [selection];
   const list = await mainList(db, owner, defaultListName);
   const rows = check(
     await db.from("shopping_items")
@@ -76,7 +82,7 @@ export async function addToShopping(
     id: r.id, name: r.name, normalizedName: r.normalized_key, quantity: r.quantity === null ? null : Number(r.quantity),
     unit: readUnit(r.unit).unit, isChecked: r.is_checked, isManual: r.is_manual, sourceRecipeIds: r.source_recipe_ids ?? [],
   }));
-  const planned = planItems(existing, mergeSelections([selection], classifyAisle, existing));
+  const planned = planItems(existing, mergeSelections(selections, classifyAisle, existing, pantry));
   const stamp = now();
   let position = Date.now();
   for (const item of planned) {
@@ -94,6 +100,27 @@ export async function addToShopping(
     }
   }
   return { list: list.name, count: planned.length };
+}
+
+/** Ingrédients de plusieurs recettes (ajout depuis la liste de courses), par recette. */
+export async function recipesIngredients(db: SupabaseClient, ids: string[]): Promise<Map<string, ShoppingIngredient[]>> {
+  const out = new Map<string, ShoppingIngredient[]>();
+  for (let start = 0; start < ids.length; start += 50) {
+    const rows = check(
+      await db.from("ingredients").select("id,recipe_id,position,name,normalized_name,quantity,unit,note")
+        .in("recipe_id", ids.slice(start, start + 50)).is("deleted_at", null).order("position"),
+    ) as { id: string; recipe_id: string; name: string; normalized_name: string | null; quantity: number | null; unit: string | null; note: string | null }[];
+    for (const r of rows) {
+      const ingredient: ShoppingIngredient = {
+        id: r.id, name: r.name, normalized_name: r.normalized_name,
+        quantity: r.quantity === null ? null : Number(r.quantity), unit: readUnit(r.unit).unit, note: r.note,
+      };
+      const list = out.get(r.recipe_id);
+      if (list) list.push(ingredient);
+      else out.set(r.recipe_id, [ingredient]);
+    }
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -202,7 +229,7 @@ export async function illustrate(
 }
 
 /** Nutrition déjà estimée pour cette version de la recette (comme AiResultsCache). */
-export function cachedNutrition(recipe: Recipe): Nutrition | null {
+export function cachedNutrition(recipe: { id: string; updated_at: string }): Nutrition | null {
   try {
     const raw = localStorage.getItem(`mijote.nutrition.${recipe.id}`);
     const stored = raw ? JSON.parse(raw) as { updatedAt: string; value: Nutrition } : null;
@@ -212,7 +239,7 @@ export function cachedNutrition(recipe: Recipe): Nutrition | null {
   }
 }
 
-export function keepNutrition(recipe: Recipe, value: Nutrition) {
+export function keepNutrition(recipe: { id: string; updated_at: string }, value: Nutrition) {
   try {
     localStorage.setItem(`mijote.nutrition.${recipe.id}`, JSON.stringify({ updatedAt: recipe.updated_at, value }));
   } catch {
