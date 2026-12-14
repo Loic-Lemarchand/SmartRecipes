@@ -96,8 +96,6 @@ import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SectionLabel
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.model.ShoppingItem
-import com.smartrecipes.shared.domain.model.UnitSystem
-import com.smartrecipes.shared.domain.normalization.QuantityFormatter
 import com.smartrecipes.shared.domain.usecase.shopping.EditShoppingItem
 
 object ShoppingTestTags {
@@ -493,7 +491,9 @@ private fun ItemRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
-    val quantity = QuantityFormatter.format(item.quantity, item.unit, UnitSystem.METRIC)
+    // Quantité enregistrée, ou lue dans le nom d'un article saisi à la main (2026-12-14).
+    val label = itemLabel(item)
+    val quantity = label.quantity
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = if (item.isChecked) colors.surfaceContainerLow else colors.surfaceContainerLowest
@@ -517,7 +517,7 @@ private fun ItemRow(
             Checkbox(checked = item.isChecked, onCheckedChange = { onToggle() })
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(
-                    item.name,
+                    label.name,
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (item.isChecked) colors.onSurfaceVariant else colors.onSurface,
                     textDecoration = if (item.isChecked) TextDecoration.LineThrough else null,
