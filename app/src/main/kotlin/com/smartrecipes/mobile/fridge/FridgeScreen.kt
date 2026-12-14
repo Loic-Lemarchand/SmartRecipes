@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -54,6 +55,7 @@ import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -413,7 +415,12 @@ private fun InputField(state: FridgeUiState, viewModel: FridgeViewModel) {
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { viewModel.submitInput() }),
-        shape = RoundedCornerShape(16.dp),
+        shape = CircleShape,
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+        ),
         modifier = Modifier.fillMaxWidth()
     )
 }
@@ -527,7 +534,7 @@ private fun EditEntryDialog(
 private fun GenerateCard(state: FridgeUiState, viewModel: FridgeViewModel, prominent: Boolean) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         color = if (prominent) colors.secondaryContainer else colors.surfaceContainerLowest,
         border = if (prominent) null else BorderStroke(1.dp, colors.outlineVariant)
     ) {
@@ -574,7 +581,7 @@ private fun FridgeCard(result: FridgeResult, onOpen: () -> Unit, onAddMissing: (
     val progress = if (result.total == 0) 0f else result.match.matchedCount / result.total.toFloat()
     Surface(
         onClick = onOpen,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         color = colors.surfaceContainerLowest,
         border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
