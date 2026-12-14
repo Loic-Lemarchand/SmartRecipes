@@ -11,7 +11,7 @@ import {
   ingredientLine, makeAisleClassifier, normalizeIngredientName, readIngredient, type Aisle, type UnitSystem,
 } from "@shared/ingredients.ts";
 import { cleanTags } from "@shared/library.ts";
-import { manualEntry } from "@shared/listing.ts";
+import { applyTidy, manualEntry, TIDY_MAX_ITEMS, type TidyGroup, type TidyItem } from "@shared/listing.ts";
 import { functionErrorCode } from "@shared/premium.ts";
 
 export const classifyAisle = makeAisleClassifier(aisleDictionary);
@@ -600,6 +600,40 @@ export async function removeItems(db: SupabaseClient, ids: string[]) {
   if (ids.length === 0) return;
   const stamp = now();
   check(await db.from("shopping_items").update({ deleted_at: stamp, updated_at: stamp }).in("id", ids));
+}
+
+/** Bilan d'un rangement : doublons fusionnés, articles modifiés (TidyResult). */
+export interface TidyResult {
+  merged: number;
+  updated: number;
+}
+
+/**
+ * « Ranger avec l'IA » (TidyShoppingList) : seuls les articles à acheter issus de recettes sont
+ * envoyés à `tidy-shopping-list` (un appel du quota d'IA). Lève FunctionError si l'IA échoue :
+ * la liste reste alors telle quelle.
+ */
+export async function tidyList(db: SupabaseClient, listId: string, locale: string): Promise<TidyResult> {
+  const items = (check(
+    await db.from("shopping_items").select("id,name,normalized_key,quantity,unit,aisle,note,source_recipe_ids")
+      .eq("list_id", listId).is("deleted_at", null).eq("is_checked", false).eq("is_manual", false)
+      .order("position").limit(TIDY_MAX_ITEMS),
+  ) as TidyItem[]).map((i) => ({ ...i, quantity: i.quantity === null ? null : Number(i.quantity), source_recipe_ids: i.source_recipe_ids ?? [] }));
+  if (items.length < 2) return { merged: 0, updated: 0 };
+  const result = await callFunction<{ groups: TidyGroup[] }>(db, "tidy-shopping-list", {
+    locale: locale === "en" ? "en" : "fr",
+    items: items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unit: i.unit, aisle: i.aisle, note: i.note })),
+  });
+  const { save, remove } = applyTidy(items, result?.groups ?? []);
+  const stamp = now();
+  for (const i of save) {
+    check(await db.from("shopping_items").update({
+      name: i.name, normalized_key: i.normalized_key, quantity: i.quantity, unit: i.unit, aisle: i.aisle, note: i.note,
+      source_recipe_ids: i.source_recipe_ids, updated_at: stamp,
+    }).eq("id", i.id));
+  }
+  await removeItems(db, remove);
+  return { merged: remove.length, updated: save.length };
 }
 
 // ---------------------------------------------------------------------------------------------
