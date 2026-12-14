@@ -9,6 +9,7 @@ import type { RecipeDraft } from "@shared/bounds.ts";
 import { type ArchivedRecipe, type SharedRecipe } from "@shared/archive.ts";
 import { resolveUnit } from "@shared/ingredients.ts";
 import { detectTimer } from "@shared/kitchen.ts";
+import { analyzeLocally, parseLocally } from "@shared/localParse.ts";
 import { callFunction, FunctionError, type ParsedRecipe, saveRecipe } from "./data.ts";
 import { storePhoto } from "./detail.ts";
 import { fromFile } from "./photos.ts";
@@ -33,6 +34,39 @@ async function call(db: SupabaseClient, body: Record<string, unknown>): Promise<
 
 export function parseText(db: SupabaseClient, text: string, locale: string, knownTags: string[]): Promise<ParsedRecipe> {
   return call(db, { kind: "TEXT", text: text.trim().slice(0, TEXT_MAX), locale, known_tags: knownTags.slice(0, 200) });
+}
+
+/** Texte lu : par l'IA, ou par l'analyse locale quand l'IA n'a pas pu servir (`local`). */
+export interface TextReading {
+  recipe: ParsedRecipe;
+  local: boolean;
+}
+
+/** IA hors d'atteinte : tout brouillon local vaut mieux que rien (ImportRepositoryImpl de l'application). */
+const UNREACHABLE = new Set(["AI_UNAVAILABLE", "AI_TIMEOUT", "NETWORK", "QUOTA_EXCEEDED"]);
+
+/**
+ * Texte collé, comme l'application : l'IA d'abord ; si elle échoue, analyse locale sans IA pour ne
+ * jamais bloquer l'import. « Aucune recette » et une session refusée restent définitifs. IA
+ * injoignable : n'importe quel résultat local ; IA joignable mais réponse inutilisable : seulement
+ * une analyse locale complète. Sinon l'erreur d'origine est relancée.
+ */
+export async function readText(db: SupabaseClient, text: string, locale: string, knownTags: string[]): Promise<TextReading> {
+  try {
+    return { recipe: await parseText(db, text, locale, knownTags), local: false };
+  } catch (e) {
+    const code = e instanceof FunctionError ? e.code : "NETWORK";
+    if (code === "NO_RECIPE_FOUND" || code === "UNAUTHORIZED") throw e;
+    const source = text.trim().slice(0, TEXT_MAX);
+    const local = UNREACHABLE.has(code) || code.startsWith("HTTP_5") ? parseLocally(source) : localComplete(source);
+    if (!local) throw e;
+    return { recipe: local, local: true };
+  }
+}
+
+function localComplete(text: string): ParsedRecipe | null {
+  const analysis = analyzeLocally(text);
+  return analysis?.complete ? analysis.recipe : null;
 }
 
 export function parseImages(db: SupabaseClient, images: ImagePart[], locale: string, knownTags: string[]): Promise<ParsedRecipe> {

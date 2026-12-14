@@ -7,7 +7,7 @@ import { ArchiveError, fingerprint, readArchive, type SharedRecipe } from "@shar
 import { tagsByFrequency } from "@shared/library.ts";
 import { FunctionError, parseUrl, type ParsedRecipe } from "./data.ts";
 import {
-  imagePart, type ImagePart, MAX_IMAGES, parseImages, parsedDraft, parseText, saveDraft, saveShared, TEXT_MAX, TEXT_MIN,
+  imagePart, type ImagePart, MAX_IMAGES, parseImages, parsedDraft, readText, saveDraft, saveShared, TEXT_MAX, TEXT_MIN,
   videoFrames,
 } from "./importing.ts";
 import { fromParsed } from "./RecipeEdit.tsx";
@@ -56,11 +56,15 @@ export function RecipeImport() {
   );
 }
 
-/** Ouvre l'éditeur avec la recette lue, pour vérifier avant d'enregistrer. */
+/**
+ * Ouvre l'éditeur avec la recette lue, pour vérifier avant d'enregistrer. `localSource` : texte
+ * analysé sans IA, gardé pour « Améliorer avec l'IA ».
+ */
 function useReview() {
   const navigate = useNavigate();
   const { lang } = useText();
-  return (parsed: ParsedRecipe) => navigate("/app/recipes/new", { state: { imported: fromParsed(parsed, lang) } });
+  return (parsed: ParsedRecipe, localSource?: string) =>
+    navigate("/app/recipes/new", { state: { imported: fromParsed(parsed, lang), localSource } });
 }
 
 function useKnownTags(): string[] {
@@ -127,7 +131,8 @@ function TextImport() {
     setBusy(true);
     setError(null);
     try {
-      review(await parseText(db, text, lang, known));
+      const reading = await readText(db, text, lang, known);
+      review(reading.recipe, reading.local ? text.trim() : undefined);
     } catch (failure) {
       setError(importError(failure));
       setBusy(false);

@@ -117,6 +117,7 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.15; letter-spacing: -0.
 .steps { padding-left: 1.3rem; }
 .steps li { margin: .35rem 0; }
 .notice { background: var(--surface-2); border-radius: var(--radius-sm); padding: 1rem 1.25rem; }
+.notice.local-parse > p { margin: 0 0 .75rem; }
 
 /* Pied de page */
 footer.bottom { border-top: 1px solid var(--line); padding: 2rem 0 3rem; color: var(--muted); font-size: .9rem; }
