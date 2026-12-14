@@ -37,6 +37,7 @@ const fr = {
   "join.code": "Code d'invitation",
   "join.copy": "Copier le code",
   "join.copied": "Code copié",
+  "join.web": "Ou rejoindre depuis le site, avec votre compte Mijote",
   "join.noApp": "Vous n'avez pas encore Mijote ?",
   "join.step1": "Installez Mijote sur votre téléphone Android.",
   "join.step2": "Ouvrez Compte, puis Famille et groupes, puis « Rejoindre avec un code ».",
@@ -99,6 +100,7 @@ const en: typeof fr = {
   "join.code": "Invitation code",
   "join.copy": "Copy the code",
   "join.copied": "Code copied",
+  "join.web": "Or join from the website, with your Mijote account",
   "join.noApp": "Don't have Mijote yet?",
   "join.step1": "Install Mijote on your Android phone.",
   "join.step2": "Open Account, then Family and groups, then “Join with a code”.",
@@ -132,16 +134,27 @@ export type Key = keyof typeof fr;
 const dictionaries: Record<Lang, typeof fr> = { fr, en };
 const STORAGE_KEY = "mijote.lang";
 
+function browserLang(): Lang {
+  return navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
+}
+
 function initialLang(): Lang {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved === "fr" || saved === "en") return saved;
-  return navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
+  return browserLang();
+}
+
+/** Langue choisie sur ce navigateur, null : celle du navigateur (comme « Langue du téléphone »). */
+export function chosenLang(): Lang | null {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  return saved === "fr" || saved === "en" ? saved : null;
 }
 
 interface I18n {
   lang: Lang;
   t: (key: Key) => string;
-  setLang: (lang: Lang) => void;
+  /** null : revenir à la langue du navigateur. */
+  setLang: (lang: Lang | null) => void;
 }
 
 const I18nContext = createContext<I18n | null>(null);
@@ -154,8 +167,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       lang,
       t: (key) => dictionaries[lang][key],
       setLang: (next) => {
-        localStorage.setItem(STORAGE_KEY, next);
-        setLangState(next);
+        if (next) localStorage.setItem(STORAGE_KEY, next);
+        else localStorage.removeItem(STORAGE_KEY);
+        setLangState(next ?? browserLang());
       },
     };
   }, [lang]);

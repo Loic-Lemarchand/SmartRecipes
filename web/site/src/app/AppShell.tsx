@@ -6,13 +6,22 @@ import { AuthApiError } from "@supabase/supabase-js";
 import { siteClient, SessionProvider, useSessionState } from "./session.tsx";
 import { useText } from "./text.ts";
 import { SharedProvider, Loading } from "./ui.tsx";
-import { RecipeEdit, RecipeImport } from "./RecipeEdit.tsx";
+import { CuissonsProvider } from "./cuissons.tsx";
+import { KitchenProvider } from "./kitchen.tsx";
+import { RecipeEdit } from "./RecipeEdit.tsx";
+import { RecipeImport } from "./Import.tsx";
 import { RecipeList } from "./Library.tsx";
 import { RecipeView } from "./Recipes.tsx";
+import { SharedRecipe } from "./SharedRecipe.tsx";
+import { Fridge } from "./Fridge.tsx";
+import { Cookbook } from "./Cookbook.tsx";
 import { CollectionList, CollectionView } from "./Collections.tsx";
 import { Shopping } from "./Shopping.tsx";
 import { Planning } from "./Planning.tsx";
 import { Family } from "./Family.tsx";
+import { Community } from "./Community.tsx";
+import { PublicRecipe } from "./PublicRecipe.tsx";
+import { Review } from "./Review.tsx";
 import { Account, ACCOUNT_DELETED } from "./Account.tsx";
 import { SiteLinks } from "./links.ts";
 
@@ -35,23 +44,33 @@ function Gate() {
   return (
     <SharedProvider>
       <AppTabs />
-      <section className="wrap app-page">
-        <Routes>
-          <Route index element={<Navigate to="recipes" replace />} />
-          <Route path="recipes" element={<RecipeList />} />
-          <Route path="recipes/new" element={<RecipeEdit />} />
-          <Route path="recipes/import" element={<RecipeImport />} />
-          <Route path="recipes/:id" element={<RecipeView />} />
-          <Route path="recipes/:id/edit" element={<RecipeEdit />} />
-          <Route path="collections" element={<CollectionList />} />
-          <Route path="collections/:id" element={<CollectionView />} />
-          <Route path="list" element={<Shopping />} />
-          <Route path="plan" element={<Planning />} />
-          <Route path="family" element={<Family />} />
-          <Route path="account" element={<Account />} />
-          <Route path="*" element={<Navigate to="recipes" replace />} />
-        </Routes>
-      </section>
+      <KitchenProvider>
+        <CuissonsProvider>
+        <section className="wrap app-page">
+          <Routes>
+            <Route index element={<Navigate to="recipes" replace />} />
+            <Route path="recipes" element={<RecipeList />} />
+            <Route path="recipes/new" element={<RecipeEdit />} />
+            <Route path="recipes/import" element={<RecipeImport />} />
+            <Route path="recipes/:id" element={<RecipeView />} />
+            <Route path="recipes/:id/edit" element={<RecipeEdit />} />
+            <Route path="collections" element={<CollectionList />} />
+            <Route path="collections/:id" element={<CollectionView />} />
+            <Route path="collections/:id/book" element={<Cookbook />} />
+            <Route path="list" element={<Shopping />} />
+            <Route path="fridge" element={<Fridge />} />
+            <Route path="plan" element={<Planning />} />
+            <Route path="community" element={<Community />} />
+            <Route path="community/review" element={<Review />} />
+            <Route path="community/:id" element={<PublicRecipe />} />
+            <Route path="family" element={<Family />} />
+            <Route path="shared/:id" element={<SharedRecipe />} />
+            <Route path="account" element={<Account />} />
+            <Route path="*" element={<Navigate to="recipes" replace />} />
+          </Routes>
+        </section>
+        </CuissonsProvider>
+      </KitchenProvider>
     </SharedProvider>
   );
 }
@@ -60,7 +79,7 @@ function AppTabs() {
   const { t } = useText();
   const tabs = [
     ["recipes", t("nav.recipes")], ["collections", t("nav.collections")], ["list", t("nav.list")],
-    ["plan", t("nav.plan")], ["family", t("nav.family")], ["account", t("nav.account")],
+    ["fridge", t("nav.fridge")], ["plan", t("nav.plan")], ["community", t("nav.community")], ["family", t("nav.family")], ["account", t("nav.account")],
   ] as const;
   return (
     <nav className="tabs" aria-label="Mijote">
@@ -114,7 +133,8 @@ function SignIn({ guestRefused }: { guestRefused: boolean }) {
     setError(null);
     const { error: failure } = await db.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/app/recipes` },
+      // Revient sur la page demandée (ex. `/app/family?code=…` depuis une invitation).
+      options: { redirectTo: `${window.location.origin}${window.location.pathname}${window.location.search}` },
     });
     if (failure) setError("failed");
   };

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Offre payante « Mijote Premium » (offre-payante.md) -->
+    <string name="premium_title">Mijote Premium</string>
+    <string name="premium_subtitle">L’IA avancée, sur toutes vos recettes</string>
+    <string name="premium_feature_illustrate">Des illustrations générées pour vos recettes</string>
+    <string name="premium_feature_assistant">Un assistant en cuisine qui répond à chaque étape</string>
+    <string name="premium_feature_nutrition">La nutrition par portion et sur la semaine</string>
+    <string name="premium_feature_fridge">La photo du frigo et des recettes inventées avec ce que vous avez</string>
+    <string name="premium_feature_tags">Des étiquettes proposées pour toute votre bibliothèque</string>
+    <string name="premium_free_stays_free">Tout le reste reste gratuit : vos recettes, les imports, la liste de courses, le planning, la montre.</string>
+    <string name="premium_plan_monthly">Mensuel</string>
+    <string name="premium_plan_yearly">Annuel</string>
+    <string name="premium_per_month">%1$s / mois</string>
+    <string name="premium_per_year">%1$s / an</string>
+    <string name="premium_saving">%1$d %% d’économie</string>
+    <plurals name="premium_trial">
+        <item quantity="one">%1$d jour offert, puis</item>
+        <item quantity="other">%1$d jours offerts, puis</item>
+    </plurals>
+    <string name="premium_subscribe">S’abonner</string>
+    <string name="premium_renewal_notice">L’abonnement se renouvelle automatiquement au prix indiqué jusqu’à sa résiliation. Résiliez à tout moment dans Google Play, avant la date de renouvellement pour ne pas être débité ; l’accès reste ouvert jusqu’à la fin de la période payée. Le paiement est géré par Google Play.</string>
+    <string name="premium_manage">Gérer mon abonnement</string>
+    <string name="premium_active">Vous êtes abonné à Mijote Premium.</string>
+    <string name="premium_active_until">Accès jusqu’au %1$s.</string>
+    <string name="premium_renews_on">Renouvellement le %1$s.</string>
+    <string name="premium_loading">Chargement des offres…</string>
+    <string name="premium_unavailable">Les offres ne peuvent pas s’afficher : Google Play n’est pas disponible sur cet appareil, ou le réseau est coupé.</string>
+    <string name="premium_retry">Réessayer</string>
+    <string name="premium_granted">Merci ! L’IA avancée est active.</string>
+    <string name="premium_pending">Paiement en attente : l’IA avancée s’ouvrira dès que Google Play l’aura confirmé.</string>
+    <string name="premium_verify_later">Paiement reçu. Sa vérification par Mijote a échoué (réseau) ; elle sera refaite à la prochaine ouverture de l’application.</string>
+    <string name="premium_refused">Cet achat est rattaché à un autre compte Mijote. Connectez-vous avec ce compte pour en profiter.</string>
+    <string name="premium_store_error">Google Play n’a pas pu terminer l’achat. Rien n’a été débité.</string>
+    <string name="premium_account_needed">Créez un compte ou connectez-vous pour vous abonner : l’abonnement suit votre compte sur tous vos appareils.</string>
+    <string name="account_ai_premium_offer">Compris dans Mijote Premium. Voir l’offre</string>
+</resources>

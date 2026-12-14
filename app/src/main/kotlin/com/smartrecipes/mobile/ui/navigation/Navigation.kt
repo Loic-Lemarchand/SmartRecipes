@@ -99,6 +99,7 @@ import com.smartrecipes.mobile.kitchen.PendingRecipeOpen
 import com.smartrecipes.mobile.library.LibraryScreen
 import com.smartrecipes.mobile.planning.BatchCookingScreen
 import com.smartrecipes.mobile.planning.PlanningScreen
+import com.smartrecipes.mobile.premium.PremiumScreen
 import com.smartrecipes.mobile.shopping.ShoppingScreen
 import com.smartrecipes.shared.config.FeatureFlags
 
@@ -131,6 +132,7 @@ object Routes {
     const val COMMUNITY_REVIEW = "community/review"
     const val COMMUNITY_ADMIN = "community/admin"
     const val LEGAL = "legal/{page}"
+    const val PREMIUM = "premium"
     const val HOUSEHOLDS = "households?code={code}"
     const val GROUP = "group/{groupId}"
     const val SHARED_RECIPE = "shared/{recipeId}"
@@ -342,7 +344,15 @@ fun SmartRecipesNavHost(
                         },
                         onOpenAdmin = { navController.navigate(Routes.COMMUNITY_ADMIN) },
                         onOpenLogin = { navController.navigate(Routes.LOGIN) { launchSingleTop = true } },
-                        onOpenLegal = { page -> navController.navigate(Routes.legal(page)) }
+                        onOpenLegal = { page -> navController.navigate(Routes.legal(page)) },
+                        onOpenPremium = { navController.navigate(Routes.PREMIUM) { launchSingleTop = true } }
+                    )
+                }
+
+                composable(Routes.PREMIUM) {
+                    PremiumScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenLogin = { navController.navigate(Routes.LOGIN) { launchSingleTop = true } }
                     )
                 }
 

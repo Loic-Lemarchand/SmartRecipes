@@ -15,4 +15,12 @@ object FeatureFlags {
      * masque de nouveau sans rien supprimer (le code et le serveur restent en place).
      */
     const val COMMUNITY_IN_APP = true
+
+    /**
+     * Offre payante « Mijote Premium » (offre-payante.md) : abonnement Google Play, écran d'offre, et
+     * IA avancée réservée aux abonnés. `false` tant que l'abonnement n'existe pas dans Play Console :
+     * l'application reste entièrement gratuite (IA avancée pour tout compte connecté, comme avant).
+     * À passer à `true` en même temps que le secret `AI_ADVANCED_ACCESS=premium` de `recipe-ai`.
+     */
+    const val PREMIUM_BILLING = false
 }

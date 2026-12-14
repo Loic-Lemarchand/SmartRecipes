@@ -7,6 +7,8 @@
 
 Rédigé le 2026-11-07. Statut : ✅ fait · ⬜ à faire (par vous) · ➖ facultatif.
 
+Vue d'ensemble à jour (qui fait quoi, ce qui est faisable maintenant) : `docs/demarches.md`.
+
 Ordre conseillé : §1 → §2 → §3 → §4 → §5 → §6 → §7 → §8 → §9 → §10 (test fermé avec les amis)
 → §11 (production). §13 seulement avant le premium.
 
@@ -267,6 +269,7 @@ position.
 
 ## 12. Textes de la fiche
 
+Mis à jour le 2026-12-14 (planning, familles, site, coût des courses, PDF, vidéo ; 2 630 et 2 356 caractères).
 Vérifiés : titre ≤ 30, description courte ≤ 80, description complète ≤ 4000 caractères. Pas
 d'emoji, de majuscules en série, de « gratuit » ni de « n° 1 » dans le titre (règles Play).
 
@@ -279,17 +282,17 @@ d'emoji, de majuscules en série, de « gratuit » ni de « n° 1 » dans le tit
 **Description complète** :
 
 ```text
-Mijote rassemble toutes vos recettes au même endroit et vous accompagne jusqu'au plat, sur votre téléphone et votre montre Wear OS.
+Mijote rassemble toutes vos recettes au même endroit et vous accompagne jusqu'au plat, sur votre téléphone, votre montre Wear OS et votre ordinateur.
 
 IMPORTEZ EN UN GESTE
-• Collez un lien, un texte ou prenez une photo d'un livre : la recette est mise en forme automatiquement (ingrédients, étapes, temps).
+• Collez un lien, un texte, une vidéo de recette ou prenez une photo d'un livre : la recette est mise en forme automatiquement (ingrédients, étapes, temps).
 • Le texte des photos est lu directement sur le téléphone ; l'IA ne prend le relais que si nécessaire.
 • Vérifiez et corrigez avant d'enregistrer.
 
 RANGEZ ET RETROUVEZ
-• Collections, étiquettes, recherche par titre ou ingrédient.
+• Collections, étiquettes, recherche par titre ou ingrédient, favoris et notes personnelles.
 • Ajustez le nombre de portions.
-• Exportez vos recettes quand vous voulez.
+• Exportez vos recettes ou un livre de recettes en PDF quand vous voulez.
 
 CUISINEZ PAS À PAS
 • Mode cuisine en grand, étape par étape, écran allumé.
@@ -297,25 +300,36 @@ CUISINEZ PAS À PAS
 • Sur la montre : suivez les étapes et les minuteurs au poignet, les mains libres.
 • Assistant de cuisine pour une question en cours de route.
 
+ORGANISEZ LA SEMAINE
+• Planning des repas : proposez la semaine en un geste, ajustez les portions de chaque repas.
+• Liste de courses de la semaine, qui suit le planning, et batch cooking pour tout préparer d'avance.
+
 FAITES VOS COURSES
-• Listes de courses générées depuis vos recettes, rangées par rayon.
+• Listes de courses générées depuis vos recettes, rangées par rayon, avec un coût estimé.
 • « Mon frigo » : notez ce que vous avez et trouvez des idées de recettes avec ces ingrédients.
+
+EN FAMILLE
+• Créez une famille : recettes, liste de courses et planning partagés, à jour sur le téléphone de chacun.
+• Ou un groupe d'amis pour vous partager des recettes.
 
 PARTAGEZ AVEC LA COMMUNAUTÉ
 • Publiez vos recettes sous un pseudo, découvrez celles des autres, notez-les, créez vos variantes.
 • Chaque recette est relue par une IA puis vérifiée par des membres avant d'être visible de tous.
 
+AUSSI SUR ORDINATEUR
+• Retrouvez votre compte sur le site de Mijote : bibliothèque, éditeur, courses, planning et mode cuisine.
+
 SANS COMPTE POUR COMMENCER
-• Utilisez l'application tout de suite, sans inscription. Créez un compte (e-mail ou Google) quand vous voulez publier dans la communauté ou associer votre montre : vos recettes vous suivent.
+• Utilisez l'application tout de suite, sans inscription. Créez un compte (e-mail ou Google) quand vous voulez partager en famille, publier dans la communauté ou associer votre montre : vos recettes vous suivent.
 
 RESPECT DE VOS DONNÉES
 • Pas de publicité, pas de pistage.
-• Vos recettes privées ne sont visibles que par vous.
+• Vos recettes privées ne sont visibles que par vous et ceux avec qui vous les partagez.
 • Export et suppression de vos données à tout moment depuis l'application.
 
-Les estimations de l'IA (nutrition, allergènes, quantités, cuissons) sont indicatives : vérifiez toujours avant de cuisiner.
+Les estimations de l'IA (nutrition, allergènes, quantités, cuissons) et les prix sont indicatifs : vérifiez toujours avant de cuisiner.
 
-Photos libres fournies via Openverse (CC0 et domaine public), créditées à leurs auteurs.
+Photos libres fournies via Openverse et Wikimedia Commons, créditées à leurs auteurs.
 ```
 
 ### English
@@ -327,17 +341,17 @@ Photos libres fournies via Openverse (CC0 et domaine public), créditées à leu
 **Full description**:
 
 ```text
-Mijote keeps all your recipes in one place and guides you all the way to the plate, on your phone and your Wear OS watch.
+Mijote keeps all your recipes in one place and guides you all the way to the plate, on your phone, your Wear OS watch and your computer.
 
 IMPORT IN ONE GESTURE
-• Paste a link or a text, or take a photo of a cookbook: the recipe is formatted automatically (ingredients, steps, times).
+• Paste a link, a text or a recipe video, or take a photo of a cookbook: the recipe is formatted automatically (ingredients, steps, times).
 • Text in photos is read right on your phone; AI only steps in when needed.
 • Check and correct before saving.
 
 ORGANISE AND FIND
-• Collections, tags, search by title or ingredient.
+• Collections, tags, search by title or ingredient, favourites and personal notes.
 • Scale the number of servings.
-• Export your recipes whenever you want.
+• Export your recipes, or a PDF cookbook, whenever you want.
 
 COOK STEP BY STEP
 • Large cooking mode, one step at a time, screen kept on.
@@ -345,25 +359,36 @@ COOK STEP BY STEP
 • On the watch: follow steps and timers on your wrist, hands free.
 • Cooking assistant for a question along the way.
 
+PLAN THE WEEK
+• Meal plan: fill the week in one tap, adjust the servings of each meal.
+• A weekly shopping list that follows the plan, and batch cooking to prepare everything ahead.
+
 DO YOUR SHOPPING
-• Shopping lists built from your recipes, sorted by aisle.
+• Shopping lists built from your recipes, sorted by aisle, with an estimated cost.
 • "My fridge": note what you have and get recipe ideas with those ingredients.
+
+WITH YOUR FAMILY
+• Create a family: shared recipes, shopping list and meal plan, up to date on everyone's phone.
+• Or a group of friends to share recipes with.
 
 SHARE WITH THE COMMUNITY
 • Publish your recipes under a pseudonym, discover other members' recipes, rate them, make your own variants.
 • Every recipe is reviewed by an AI, then verified by members before everyone can see it.
 
+ALSO ON YOUR COMPUTER
+• Find your account on the Mijote website: library, editor, shopping, meal plan and cooking mode.
+
 NO ACCOUNT NEEDED TO START
-• Use the app right away, without signing up. Create an account (e-mail or Google) when you want to publish in the community or link your watch: your recipes come with you.
+• Use the app right away, without signing up. Create an account (e-mail or Google) when you want to share with your family, publish in the community or link your watch: your recipes come with you.
 
 YOUR DATA IS RESPECTED
 • No ads, no tracking.
-• Your private recipes are visible only to you.
+• Your private recipes are visible only to you and the people you share them with.
 • Export or delete your data at any time from the app.
 
-AI estimates (nutrition, allergens, quantities, cooking) are indicative: always check before cooking.
+AI estimates (nutrition, allergens, quantities, cooking) and prices are indicative: always check before cooking.
 
-Free photos provided through Openverse (CC0 and public domain), credited to their authors.
+Free photos provided through Openverse and Wikimedia Commons, credited to their authors.
 ```
 
 > Vérifier que chaque fonction citée est bien présente dans la version envoyée (rayons des
@@ -372,14 +397,19 @@ Free photos provided through Openverse (CC0 and public domain), credited to thei
 
 ## 13. Avant l'offre premium payante
 
+41 bis. ⬜ **Domiciliation d'entreprise** (ajouté le 2026-12-14) : contrat avec une société de domiciliation
+    agréée par la préfecture. Son adresse remplace celle de votre domicile partout où l'adresse devient
+    publique (registre des entreprises, mentions légales, fiche Play en statut professionnel, n° 44).
+    À faire avant la déclaration de la micro-entreprise (n° 42), qui demande l'adresse.
 42. ⬜ Statut : **micro-entreprise** (déclaration sur [autoentrepreneur.urssaf.fr](https://www.autoentrepreneur.urssaf.fr)),
     obtenir le **SIRET** ; franchise en base de TVA possible, mais pour les ventes sur Google Play
     dans l'UE, **Google collecte et reverse la TVA** au consommateur final.
 43. ⬜ Play Console → **profil marchand** (Paramètres → Profil de paiement), compte bancaire.
 44. ⬜ **Statut de professionnel DSA** : passer en « professionnel » → adresse et téléphone publics.
 45. ⬜ Intégrer **Google Play Billing** (bibliothèque Play Billing ; abonnements ou achat unique),
-    vérification des achats côté serveur.
-46. ⬜ Rédiger des **CGV** (conditions générales de vente) : prix, durée, renouvellement,
+    vérification des achats côté serveur. Commencé le 2026-12-14 (abonnement mensuel + annuel, coupé par
+    défaut) : voir `.kiro/specs/smart-recipes/offre-payante.md`, §4 pour la mise en route.
+46. ⬜ (brouillon du 2026-12-14 : `docs/brouillons/cgv-mijote-premium.md`, avec les points à trancher par le juriste et le texte « Achats » de la politique) Rédiger des **CGV** (conditions générales de vente) : prix, durée, renouvellement,
     résiliation, et **renonciation expresse au droit de rétractation** pour un contenu numérique
     fourni immédiatement (art. L221-28 du Code de la consommation : case à cocher avant l'achat
     + confirmation sur support durable).

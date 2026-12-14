@@ -301,3 +301,27 @@ Deno.test("IA avancée : politique « admins » — compte ordinaire refusé, ad
   await requireAdvancedAccess("ask", { admin: fakeAdmin(), userId: "u", guest: false }, "accounts");
   await requireAdvancedAccess("ask", { admin: fakeAdmin(), userId: "g", guest: true }, "everyone");
 });
+
+function premiumAdmin(result: { data: unknown; error: unknown }) {
+  // deno-lint-ignore no-explicit-any
+  return { rpc: (name: string) => Promise.resolve(name === "has_premium" ? result : { data: null, error: null }) } as any;
+}
+
+Deno.test("IA avancée : politique « premium » — abonné accepté, non abonné et erreur refusés", async () => {
+  await requireAdvancedAccess("ask", { admin: premiumAdmin({ data: true, error: null }), userId: "u" }, "premium");
+  const e = await assertRejects(
+    () => requireAdvancedAccess("ask", { admin: premiumAdmin({ data: false, error: null }), userId: "u" }, "premium"),
+    AppError,
+  );
+  assertEquals(e.extras.hint, "advanced_ai_premium");
+  await assertRejects(
+    () => requireAdvancedAccess("ask", { admin: premiumAdmin({ data: null, error: { message: "x" } }), userId: "u" }, "premium"),
+    AppError,
+  );
+  // Invité : refusé avant toute lecture ; fonctions de base ouvertes.
+  await assertRejects(
+    () => requireAdvancedAccess("ask", { admin: premiumAdmin({ data: true, error: null }), userId: "g", guest: true }, "premium"),
+    AppError,
+  );
+  await requireAdvancedAccess("keywords", { admin: premiumAdmin({ data: false, error: null }), userId: "u" }, "premium");
+});
