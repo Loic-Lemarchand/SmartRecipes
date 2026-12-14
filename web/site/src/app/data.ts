@@ -12,6 +12,7 @@ import {
 } from "@shared/ingredients.ts";
 import { cleanTags } from "@shared/library.ts";
 import { manualEntry } from "@shared/listing.ts";
+import { functionErrorCode } from "@shared/premium.ts";
 
 export const classifyAisle = makeAisleClassifier(aisleDictionary);
 
@@ -374,8 +375,8 @@ export async function callFunction<T>(db: SupabaseClient, name: string, body: un
   let code = "NETWORK";
   let retry: number | null = null;
   if (context && typeof context.json === "function") {
-    const payload = await context.json().catch(() => null) as { error?: string; retry_after_s?: number } | null;
-    code = payload?.error ?? `HTTP_${context.status}`;
+    const payload = await context.json().catch(() => null) as { error?: string; hint?: string; retry_after_s?: number } | null;
+    code = functionErrorCode(payload?.error, payload?.hint, context.status);
     retry = payload?.retry_after_s ?? null;
   }
   throw new FunctionError(code, retry);

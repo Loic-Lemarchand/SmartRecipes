@@ -659,8 +659,9 @@
       Edge Function `verify-purchase` (12 tests, lancés avec Node), `AI_ADVANCED_ACCESS=premium` dans `recipe-ai`
       (+1 test), application : `premium/` (Play Billing 9.2.1, écran d'offre, `AiMode` lié au droit),
       `PremiumPlansTest` (6). **Non compilé** (dl.google.com inaccessible en cloud) : `./gradlew assembleDebug check`
-      et `bash tools/db-local/run.sh` à lancer sur le PC. Reste : RTDN (Pub/Sub), état sur le site, case de
+      et `bash tools/db-local/run.sh` à lancer sur le PC. Reste : RTDN (Pub/Sub), case de
       renonciation au droit de rétractation avec les CGV. Mise en route par le propriétaire : `offre-payante.md` §4.
+  - 2026-12-14 : compilé et testé sur le PC (app : 0 échec ; Deno : 143). État sur le site fait : ligne « Mijote Premium » dans Compte (`web/shared/premium.ts`, 5 tests ; `my_premium`, cachée si la fonction n’est pas encore en production ou si l’offre est coupée et le compte sans abonnement ; abonné : renouvellement ou fin d’accès, « Gérer dans Google Play » ; en attente ; suspendu ; terminé ou pas abonné : « Ouvrir Google Play »), et message « compris dans Mijote Premium » quand `recipe-ai` refuse avec `advanced_ai_premium`. Le site ne vend rien. `PREMIUM_BILLING` du site à passer à `true` en même temps que celui de l’application.
 
 ### Attend le propriétaire
 - [ ] P1. **[propriétaire]** Vérifier sur le téléphone (APK release du 2026-12-07) : changement de compte ; prix sous chaque ingrédient et total (partiel « Au moins ≈ ») sur la fiche ; total de la liste ; réglage « Mes prix par rapport à la moyenne » ; analyse qui continue appli fermée ; « Améliorer avec l'IA » qui remplace le titre ; minuteurs, écran verrouillé, « Live Update » ; tuile et complication de la montre ; mains libres ; widget « Ce soir » ; livre PDF ; batch cooking ; limites d'IA et étiquettes « IA » ; Communauté. Déjà confirmé : la liste de courses marche (2026-12-07).
