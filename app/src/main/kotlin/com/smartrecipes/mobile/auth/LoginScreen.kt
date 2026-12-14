@@ -41,6 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -98,8 +102,25 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
-                .background(MaterialTheme.colorScheme.primary)
+                .clip(RoundedCornerShape(bottomStart = 40.dp, bottomEnd = 40.dp))
+                // Refonte 2026-12-13 : dégradé basilic (plus profond en bas) et deux cercles de lumière.
+                .background(
+                    Brush.verticalGradient(
+                        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimaryContainer)
+                    )
+                )
+                .drawBehind {
+                    drawCircle(
+                        Color.White.copy(alpha = 0.07f),
+                        radius = size.width * 0.55f,
+                        center = Offset(size.width, 0f)
+                    )
+                    drawCircle(
+                        brand.accent.copy(alpha = 0.16f),
+                        radius = size.width * 0.28f,
+                        center = Offset(size.width * 0.92f, size.height * 0.88f)
+                    )
+                }
                 .statusBarsPadding()
                 .padding(start = 28.dp, end = 28.dp, top = 72.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -155,7 +176,7 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            val fieldShape = RoundedCornerShape(14.dp)
+            val fieldShape = RoundedCornerShape(18.dp)
             val fieldColors = OutlinedTextFieldDefaults.colors(
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
