@@ -70,3 +70,57 @@ export function shoppingText(title: string, sections: [string, string[]][]): str
 export function itemLine(quantity: string, name: string, note: string | null): string {
   return [quantity, name.trim(), note?.trim() ?? ""].filter((s) => s !== "").join(" ");
 }
+
+// ---------------------------------------------------------------------------------------------
+// « Ranger avec l'IA » (TidyShoppingList.apply) : dans chaque groupe rendu par `tidy-shopping-list`,
+// le premier article est gardé et mis à jour, les autres sont supprimés. Seuls les articles à
+// acheter issus de recettes sont envoyés (les cochés et les saisis à la main restent tels quels).
+
+/** Un article de la liste rangée et les articles qu'il remplace (le premier est conservé). */
+export interface TidyGroup {
+  ids: string[];
+  name: string;
+  quantity: number | null;
+  unit: string | null;
+  aisle: Aisle;
+  note: string | null;
+}
+
+export interface TidyItem {
+  id: string;
+  name: string;
+  normalized_key: string;
+  quantity: number | null;
+  unit: string | null;
+  aisle: Aisle;
+  note: string | null;
+  source_recipe_ids: string[];
+}
+
+/** Au plus ce nombre d'articles par appel (MAX_ITEMS de la fonction). */
+export const TIDY_MAX_ITEMS = 150;
+
+/** Articles à réécrire et articles à supprimer pour appliquer les groupes. */
+export function applyTidy(items: TidyItem[], groups: TidyGroup[]): { save: TidyItem[]; remove: string[] } {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const save: TidyItem[] = [];
+  const remove: string[] = [];
+  for (const group of groups) {
+    const members = group.ids.map((id) => byId.get(id)).filter((i): i is TidyItem => i !== undefined);
+    const keep = members[0];
+    if (!keep) continue;
+    const updated: TidyItem = {
+      ...keep,
+      name: group.name,
+      normalized_key: normalizeIngredientName(group.name),
+      quantity: group.quantity,
+      unit: group.unit,
+      aisle: AISLES.includes(group.aisle) ? group.aisle : keep.aisle,
+      note: group.note,
+      source_recipe_ids: [...new Set(members.flatMap((m) => m.source_recipe_ids))],
+    };
+    if (JSON.stringify(updated) !== JSON.stringify(keep)) save.push(updated);
+    remove.push(...members.slice(1).map((m) => m.id));
+  }
+  return { save, remove };
+}

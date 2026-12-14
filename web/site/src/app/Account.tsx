@@ -10,7 +10,8 @@ import { DIET_FLAGS, type DietFlag } from "@shared/library.ts";
 import { PRICE_ADJUST } from "@shared/pricing.ts";
 import { MAX_PASSWORD } from "@shared/password.ts";
 import { chosenLang, useI18n } from "../i18n.tsx";
-import { deviceSessions, type DeviceSession, linkGoogle, myPseudo, revokeDevice, savePseudo, setPassword } from "./accountData.ts";
+import { PLAY_APP_URL, PLAY_MANAGE_URL, type PremiumStatus, premiumView } from "@shared/premium.ts";
+import { deviceSessions, type DeviceSession, linkGoogle, myPremium, myPseudo, revokeDevice, savePseudo, setPassword } from "./accountData.ts";
 import { deleteAccount, exportAll, savePreferences, type Preferences } from "./data.ts";
 import { useFridge } from "./fridgeStore.ts";
 import { readDevice, readPriceAdjust, writeDevice, writePriceAdjust } from "./local.ts";
@@ -72,6 +73,7 @@ export function Account() {
 
       <Section title={t("account.section.ai")}>
         <AiRow />
+        <PremiumRow />
       </Section>
 
       <Section title={t("account.section.language")}>
@@ -381,6 +383,60 @@ function AiRow() {
         <span className="muted small block">{t("account.aiDevice")}</span>
       </span>
     </label>
+  );
+}
+
+/**
+ * Mijote Premium (offre-payante.md) : état de l'abonnement lu sur le serveur. L'achat et la gestion
+ * passent par Google Play, depuis l'application Android ; le site ne vend rien.
+ */
+function PremiumRow() {
+  const { t, lang } = useText();
+  const { db } = useSession();
+  const [status, setStatus] = useState<PremiumStatus | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    myPremium(db).then((s) => alive && setStatus(s));
+    return () => {
+      alive = false;
+    };
+  }, [db]);
+
+  if (!status) return null;
+  const view = premiumView(status);
+  if (view.kind === "hidden") return null;
+  const day = (d: Date) => d.toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { dateStyle: "long" });
+
+  let detail: string | null = null;
+  let link: { href: string; label: string } | null = null;
+  switch (view.kind) {
+    case "active":
+      if (view.date) detail = t(view.renews ? "account.premium.renewsOn" : "account.premium.activeUntil", { date: day(view.date) });
+      if (view.manage) link = { href: PLAY_MANAGE_URL, label: t("account.premium.manage") };
+      break;
+    case "pending":
+      detail = t("account.premium.pending");
+      break;
+    case "onHold":
+      detail = t("account.premium.onHold");
+      link = { href: PLAY_MANAGE_URL, label: t("account.premium.manage") };
+      break;
+    case "offer":
+      detail = t(view.ended ? "account.premium.ended" : "account.premium.offer");
+      link = { href: PLAY_APP_URL, label: t("account.premium.getApp") };
+      break;
+  }
+
+  return (
+    <div className="account-row">
+      <div className="grow">
+        <strong>✨ {t("account.premium")}</strong>
+        {view.kind === "active" && <span className="muted small block">{t("account.premium.active")}</span>}
+        {detail && <span className="muted small block">{detail}</span>}
+      </div>
+      {link && <a className="btn ghost small" href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>}
+    </div>
   );
 }
 

@@ -4,6 +4,7 @@ import { PublishButton, QuotaLine } from "./Publish.tsx";
 import { useEffect, useMemo, useState } from "react";
 import { searchExact, type FreeImage } from "@shared/freephotos.ts";
 import { type CostEstimate, type Entry, formatEuro } from "@shared/pricing.ts";
+import { PREMIUM_REQUIRED } from "@shared/premium.ts";
 import { cleanNotes, nextRating, NOTES_MAX } from "@shared/share.ts";
 import type { Recipe, RecipeState } from "./data.ts";
 import {
@@ -354,6 +355,7 @@ export function AiToolsCard({ nutrition, enriching, onEstimate, onSuggestTags }:
 /** Message d'une erreur de `recipe-ai` (AiMessages de l'application). */
 export function aiError(code: string, t: T["t"]): string {
   if (code === "QUOTA_EXCEEDED" || code === "RATE_LIMITED") return t("ai.errorQuota");
+  if (code === PREMIUM_REQUIRED) return t("ai.errorPremium");
   if (code === "ACCOUNT_REQUIRED" || code === "HTTP_403") return t("ai.errorAccount");
   if (code === "NETWORK") return t("ai.errorNetwork");
   if (code.startsWith("AI_") || code === "HTTP_503" || code === "HTTP_502") return t("ai.errorUnavailable");

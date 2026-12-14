@@ -1,23 +1,32 @@
 // « Mon frigo » (W14), comme l'application : ce que l'on a sous la main, en puces, gardé dans le
 // compte ; les recettes de la bibliothèque classées par ingrédients manquants (sel, poivre, eau,
 // huile et sucre toujours comptés) ; les manquants s'ajoutent aux courses. Réglage « Mon frigo
-// dans les courses ». La photo du frigo et la recette inventée par l'IA restent dans l'application.
+// dans les courses ». IA avancée (réglage de l'appareil) : photo du frigo (`recipe-ai` pantry, les
+// aliments douteux sont marqués « à vérifier ») et recette inventée, qui cuit en arrière-plan.
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { fridgeSuggestions, goodMatch, withAdded } from "@shared/fridge.ts";
 import { lowerNoAccents } from "@shared/ingredients.ts";
 import { matchFridge } from "@shared/planning.ts";
 import { recipeSelection } from "@shared/shopping.ts";
+import { generatedInput, useCuissons } from "./cuissons.tsx";
+import { FunctionError, scanPantry } from "./data.ts";
 import { addToShopping, recipesIngredients } from "./detail.ts";
+import { imagePart } from "./importing.ts";
+import { readDevice } from "./local.ts";
+import { aiError } from "./RecipeParts.tsx";
 import { useFridge } from "./fridgeStore.ts";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
 import { Loading, Toast, type ToastMessage, useShared } from "./ui.tsx";
 
 const SHOWN = 30;
+const MAX_PHOTOS = 4;
+const DEFAULT_SERVINGS = 4;
+const MAX_SERVINGS = 12;
 
 export function Fridge() {
-  const { t, tn } = useText();
+  const { t, tn, lang } = useText();
   const { db, user } = useSession();
   const { recipes } = useShared();
   const fridge = useFridge();
@@ -25,6 +34,53 @@ export function Fridge() {
   const [editing, setEditing] = useState<{ entry: string; value: string } | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
+  const heavyAi = readDevice().heavyAi;
+  const cuissons = useCuissons();
+  const [scanning, setScanning] = useState(false);
+  const [uncertain, setUncertain] = useState<Set<string>>(new Set());
+  const [servings, setServings] = useState(DEFAULT_SERVINGS);
+
+  // Photo du frigo : les aliments reconnus s'ajoutent ; ceux dont l'IA doute sont à vérifier.
+  const scan = async (files: FileList | null) => {
+    const photos = Array.from(files ?? []).filter((f) => f.type.startsWith("image/")).slice(0, MAX_PHOTOS);
+    if (!photos.length) return;
+    setScanning(true);
+    try {
+      let parts;
+      try {
+        parts = await Promise.all(photos.map(imagePart));
+      } catch {
+        setToast({ text: t("import.unreadable") });
+        return;
+      }
+      const found = await scanPantry(db, parts.map((p) => p.data_base64), lang);
+      const before = new Set(fridge.items.map(lowerNoAccents));
+      const added = found.filter((f) => !before.has(lowerNoAccents(f.name.trim())));
+      await fridge.update((items) => withAdded(items, found.map((f) => f.name)));
+      const doubtful = added.filter((f) => !f.sure).map((f) => lowerNoAccents(f.name.trim()));
+      setUncertain((u) => new Set([...u, ...doubtful]));
+      setToast({
+        text: found.length === 0
+          ? t("fridge.scanNone")
+          : added.length === 0
+          ? t("fridge.scanNothingNew")
+          : doubtful.length === 0
+          ? tn("fridge.scanAdded", added.length)
+          : t("fridge.scanAddedCheck", { what: tn("fridge.scanAddedShort", added.length), n: doubtful.length }),
+      });
+    } catch (e) {
+      setToast({ text: aiError(e instanceof FunctionError ? e.code : "", t) });
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  // Recette inventée avec ce qu'il y a : elle cuit en arrière-plan et arrive dans la bibliothèque.
+  const invent = () => {
+    if (!fridge.items.length) return;
+    cuissons.start("GENERATED", generatedInput(servings, fridge.items));
+    setToast({ text: t("fridge.generating"), action: { label: t("import.startedLibrary"), to: "/app/recipes" } });
+  };
 
   const library = recipes.status === "ready" ? recipes.data : [];
   const allNames = useMemo(() => library.flatMap((r) => r.ingredientNames), [library]);
@@ -60,6 +116,11 @@ export function Fridge() {
   const rename = (entry: string, value: string) => {
     const clean = value.trim().toLowerCase();
     void save((items) => withAdded([], items.map((i) => (i === entry ? clean : i))));
+    setUncertain((u) => {
+      const next = new Set(u);
+      next.delete(lowerNoAccents(entry));
+      return next;
+    });
     setEditing(null);
   };
 
@@ -100,6 +161,18 @@ export function Fridge() {
           onChange={(e) => typed(e.target.value)} />
         <button className="btn primary small" type="submit" disabled={!input.trim()}>{t("common.add")}</button>
       </form>
+      {heavyAi && (
+        <div className="fridge-photo">
+          <label className={scanning ? "btn ghost small file-pick disabled" : "btn ghost small file-pick"}>
+            📷 {t(scanning ? "fridge.scanning" : "fridge.photo")}
+            <input type="file" accept="image/*" multiple disabled={scanning} onChange={(e) => {
+              void scan(e.target.files);
+              e.target.value = "";
+            }} />
+          </label>
+          <span className="muted small">{t("fridge.photoDetail")}</span>
+        </div>
+      )}
       {suggestions.length > 0 && (
         <div className="chips suggestions" aria-label={t("fridge.suggestions")}>
           {suggestions.map((s) => (
@@ -114,7 +187,7 @@ export function Fridge() {
       {fridge.items.length > 0 && (
         <ul className="chips fridge-items">
           {fridge.items.map((entry) => (
-            <li key={entry} className="chip">
+            <li key={entry} className={uncertain.has(lowerNoAccents(entry)) ? "chip uncertain" : "chip"}>
               {editing?.entry === entry
                 ? (
                   <form onSubmit={(e) => {
@@ -134,6 +207,8 @@ export function Fridge() {
           ))}
         </ul>
       )}
+
+      {fridge.items.some((e) => uncertain.has(lowerNoAccents(e))) && <p className="muted small">{t("fridge.uncertainHint")}</p>}
 
       <label className="check fridge-setting">
         <input type="checkbox" checked={fridge.enabled} onChange={(e) => fridge.setEnabled(e.target.checked)} />
@@ -174,6 +249,24 @@ export function Fridge() {
             ))}
           </ul>
         )}
+      {heavyAi && fridge.items.length > 0 && (
+        <div className="card fridge-invent">
+          <div>
+            <strong>{t(results.some((r) => goodMatch(r.match)) ? "fridge.inventOther" : "fridge.inventProminent")}</strong>
+            <p className="muted small">{t("fridge.inventDetail")}</p>
+          </div>
+          <div className="btn-row">
+            <span className="stepper">
+              <button className="icon" type="button" aria-label={t("fridge.fewer")} disabled={servings <= 1}
+                onClick={() => setServings((n) => Math.max(1, n - 1))}>−</button>
+              <span>{tn("fridge.people", servings)}</span>
+              <button className="icon" type="button" aria-label={t("fridge.more")} disabled={servings >= MAX_SERVINGS}
+                onClick={() => setServings((n) => Math.min(MAX_SERVINGS, n + 1))}>+</button>
+            </span>
+            <button className="btn primary small" type="button" onClick={invent}>✨ {t("fridge.invent")}</button>
+          </div>
+        </div>
+      )}
       <Toast message={toast} onDone={() => setToast(null)} />
     </>
   );
