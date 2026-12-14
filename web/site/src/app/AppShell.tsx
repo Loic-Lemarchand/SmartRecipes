@@ -66,7 +66,8 @@ function Gate() {
             <Route path="family" element={<Family />} />
             <Route path="shared/:id" element={<SharedRecipe />} />
             <Route path="account" element={<Account />} />
-            <Route path="*" element={<Navigate to="recipes" replace />} />
+            {/* Chemin absolu : « recipes » relatif ajouterait un segment à chaque redirection (boucle). */}
+            <Route path="*" element={<Navigate to="/app/recipes" replace />} />
           </Routes>
         </section>
         </CuissonsProvider>

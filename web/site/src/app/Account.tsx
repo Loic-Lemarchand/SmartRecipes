@@ -66,6 +66,14 @@ export function Account() {
       </Section>
 
       <Section title={t("account.section.household")}>
+        {/* Famille et groupes ici plutôt que sous « Appareils » (revue utilisateur 2026-12-14). */}
+        <div className="account-row">
+          <div className="grow">
+            <strong>{t("account.households")}</strong>
+            <p className="muted small">{t("account.householdsDetail")}</p>
+          </div>
+          <Link className="btn ghost small" to="/app/family">{t("account.households")}</Link>
+        </div>
         <DietsRow />
         <PantryRow />
         <PriceRow />
@@ -81,13 +89,6 @@ export function Account() {
       </Section>
 
       <Section title={t("account.section.devices")}>
-        <div className="account-row">
-          <div className="grow">
-            <strong>{t("account.households")}</strong>
-            <p className="muted small">{t("account.householdsDetail")}</p>
-          </div>
-          <Link className="btn ghost small" to="/app/family">{t("account.households")}</Link>
-        </div>
         <DevicesRow />
       </Section>
 

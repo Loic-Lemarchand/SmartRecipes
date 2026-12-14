@@ -380,9 +380,15 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
             </button>
             <button className="btn ghost small" type="button" onClick={() => setPhotoOpen(true)} disabled={!!photoBusy}>📷 {t("photo.title")}</button>
             <Link className="btn ghost small" to={`/app/recipes/${r.id}/edit`}>{t("common.edit")}</Link>
-            <button className="btn ghost small" type="button" onClick={share}>{t("detail.shareText")}</button>
-            <button className="btn ghost small" type="button" onClick={exportOne}>{t("detail.export")}</button>
-            <button className="btn ghost small danger" type="button" onClick={remove}>{t("common.delete")}</button>
+            {/* Actions rares dans un menu : sur téléphone, six boutons repoussaient les ingrédients (revue 2026-12-14). */}
+            <details className="more-menu">
+              <summary className="btn ghost small" aria-label={t("detail.more")}>⋯</summary>
+              <div className="more-menu-list" onClick={(e) => ((e.currentTarget.parentElement as HTMLDetailsElement).open = false)}>
+                <button type="button" onClick={share}>{t("detail.shareText")}</button>
+                <button type="button" onClick={exportOne}>{t("detail.export")}</button>
+                <button className="danger" type="button" onClick={remove}>{t("common.delete")}</button>
+              </div>
+            </details>
           </div>
         </div>
       </div>
@@ -396,7 +402,7 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
             {wanted && (
               <div className="stepper" role="group" aria-label={t("recipe.servings")}>
                 <button type="button" aria-label={t("recipe.less")} disabled={wanted <= 1} onClick={() => setServings(wanted - 1)}>−</button>
-                <span>{t("common.servings", { n: wanted })}</span>
+                <span>{tn("common.servings", wanted)}</span>
                 <button type="button" aria-label={t("recipe.more")} disabled={wanted >= 100} onClick={() => setServings(wanted + 1)}>+</button>
               </div>
             )}

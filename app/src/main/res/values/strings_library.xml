@@ -37,7 +37,7 @@
     <string name="bulk_publish_partial">Publishing: %1$d of %2$d</string>
     <string name="import_action">Import</string>
     <string name="library_empty">Your library is empty</string>
-    <string name="library_empty_detail">Import a recipe from text, or write your own.</string>
+    <string name="library_empty_detail">Import one from a link, a photo or some text, or write your own.</string>
     <string name="import_recipe">Import a recipe</string>
     <string name="write_recipe">Write a recipe</string>
     <string name="library_no_results">No recipes found</string>

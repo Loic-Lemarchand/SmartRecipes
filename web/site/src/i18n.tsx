@@ -7,6 +7,7 @@ export type Lang = "fr" | "en";
 const fr = {
   "nav.features": "Fonctionnalités",
   "nav.signIn": "Se connecter",
+  "nav.mySpace": "Mon espace",
   "nav.lang": "English",
   "home.kicker": "Carnet de recettes",
   "home.title": "Toutes vos recettes au même endroit. Et la semaine est prête.",
@@ -70,6 +71,7 @@ const fr = {
 const en: typeof fr = {
   "nav.features": "Features",
   "nav.signIn": "Sign in",
+  "nav.mySpace": "My space",
   "nav.lang": "Français",
   "home.kicker": "Recipe book",
   "home.title": "All your recipes in one place. And the week is ready.",

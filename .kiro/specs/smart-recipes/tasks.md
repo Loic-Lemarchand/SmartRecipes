@@ -663,6 +663,12 @@
       renonciation au droit de rétractation avec les CGV. Mise en route par le propriétaire : `offre-payante.md` §4.
   - 2026-12-14 : compilé et testé sur le PC (app : 0 échec ; Deno : 143). État sur le site fait : ligne « Mijote Premium » dans Compte (`web/shared/premium.ts`, 5 tests ; `my_premium`, cachée si la fonction n’est pas encore en production ou si l’offre est coupée et le compte sans abonnement ; abonné : renouvellement ou fin d’accès, « Gérer dans Google Play » ; en attente ; suspendu ; terminé ou pas abonné : « Ouvrir Google Play »), et message « compris dans Mijote Premium » quand `recipe-ai` refuse avec `advanced_ai_premium`. Le site ne vend rien. `PREMIUM_BILLING` du site à passer à `true` en même temps que celui de l’application.
 
+- [x] R1. **[seul, 2026-12-14]** Revue utilisateur (demandée par le propriétaire : utiliser l'app comme une vraie
+      personne et corriger sans attendre). Rapport : `docs/revue-utilisateur-2026-12-14.md` (15 corrections : boucle
+      sur une adresse inconnue du site, « Se connecter » une fois connecté, champ date géant, pluriels, menu « ⋯ »,
+      « Mise en place » au début de la cuisine, fiche sans photo moins haute dans l'app…). Branche
+      `claude/project-thread-3jpueh`. Reste : 3 critiques listées dans le rapport, essai sur le téléphone.
+
 ### Attend le propriétaire
 - [ ] P1. **[propriétaire]** Vérifier sur le téléphone (APK release du 2026-12-07) : changement de compte ; prix sous chaque ingrédient et total (partiel « Au moins ≈ ») sur la fiche ; total de la liste ; réglage « Mes prix par rapport à la moyenne » ; analyse qui continue appli fermée ; « Améliorer avec l'IA » qui remplace le titre ; minuteurs, écran verrouillé, « Live Update » ; tuile et complication de la montre ; mains libres ; widget « Ce soir » ; livre PDF ; batch cooking ; limites d'IA et étiquettes « IA » ; Communauté. Déjà confirmé : la liste de courses marche (2026-12-07).
 - [x] P2. (fait le 2026-12-07, Docker Desktop 4.102.0) **[propriétaire]** Docker Desktop : premier lancement et acceptation de ses conditions, redémarrage de session si demandé (nécessaire pour N3).

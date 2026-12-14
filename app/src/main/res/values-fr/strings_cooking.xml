@@ -24,6 +24,7 @@
     <string name="timer_resume">Reprendre</string>
     <string name="timer_start_with">Lancer le minuteur · %1$s</string>
     <string name="cooking_for_this_step">Pour cette étape</string>
+    <string name="cooking_mise_en_place">Mise en place</string>
     <string name="timer_finished">Minuteur terminé !</string>
     <string name="timer">Minuteur</string>
     <string name="timer_paused">Minuteur en pause</string>

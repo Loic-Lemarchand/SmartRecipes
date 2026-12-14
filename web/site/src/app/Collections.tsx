@@ -11,7 +11,7 @@ import { Loaded, RecipePicker, useLoad, useShared } from "./ui.tsx";
 const NAME_MAX = 60;
 
 export function CollectionList() {
-  const { t } = useText();
+  const { t, tn } = useText();
   const { db, user } = useSession();
   const [load, retry] = useLoad(() => listCollections(db), [db]);
   const { recipes } = useShared();
@@ -66,7 +66,7 @@ export function CollectionList() {
                   <li key={c.id}>
                     <Link to={`/app/collections/${c.id}`} className="tile" style={c.color ? { borderLeftColor: c.color } : undefined}>
                       <strong>{c.emoji ? `${c.emoji} ` : ""}{c.name}</strong>
-                      <span className="muted small">{t("collections.count", { n: c.recipeIds.length })}</span>
+                      <span className="muted small">{tn("recipes.count", c.recipeIds.length)}</span>
                     </Link>
                   </li>
                 ))}

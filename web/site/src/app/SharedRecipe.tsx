@@ -11,7 +11,7 @@ import { Loading, minutes, useShared } from "./ui.tsx";
 
 export function SharedRecipe() {
   const { id = "" } = useParams();
-  const { t, lang } = useText();
+  const { t, tn, lang } = useText();
   const { db, user } = useSession();
   const { prefs, reloadRecipes } = useShared();
   const navigate = useNavigate();
@@ -57,7 +57,7 @@ export function SharedRecipe() {
         <button className="btn primary small" type="button" disabled={copying} onClick={copy}>{t("shared.copy")}</button>
       </div>
       <p className="muted">
-        {[r.servings ? t("common.servings", { n: r.servings }) : null, minutes(t, total)].filter(Boolean).join(" · ")}
+        {[r.servings ? tn("common.servings", r.servings) : null, minutes(t, total)].filter(Boolean).join(" · ")}
       </p>
       {r.description && <p>{r.description}</p>}
       <div className="recipe-body">

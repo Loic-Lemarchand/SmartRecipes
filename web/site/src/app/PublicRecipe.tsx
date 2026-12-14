@@ -115,7 +115,7 @@ export function PublicRecipe() {
       </p>
       <p className="muted">
         {[
-          c.servings ? t("common.servings", { n: c.servings }) : null, minutes(t, total),
+          c.servings ? tn("common.servings", c.servings) : null, minutes(t, total),
           c.difficulty && ["EASY", "MEDIUM", "HARD"].includes(c.difficulty) ? t(`cm.difficulty.${c.difficulty as "EASY"}`) : null,
           c.cuisine,
         ].filter(Boolean).join(" · ")}
