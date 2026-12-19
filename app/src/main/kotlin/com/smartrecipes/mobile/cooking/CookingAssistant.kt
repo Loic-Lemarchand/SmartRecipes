@@ -1,218 +1,376 @@
 package com.smartrecipes.mobile.cooking
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import com.smartrecipes.mobile.R
-import com.smartrecipes.mobile.ai.AiMessages
-import com.smartrecipes.mobile.ai.AiMode
 import com.smartrecipes.mobile.safety.AiResultKind
 import com.smartrecipes.mobile.safety.ReportAiButton
 import com.smartrecipes.mobile.ui.components.AiThinking
+import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.asString
-import com.smartrecipes.shared.domain.ai.RecipeAi
-import com.smartrecipes.shared.domain.model.ImportException
+import com.smartrecipes.shared.domain.ai.AssistantAction
 import com.smartrecipes.shared.domain.model.Recipe
-import com.smartrecipes.shared.i18n.UiText
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import com.smartrecipes.shared.kitchen.TimerMath
 
 object CookingAssistantTestTags {
     const val OPEN = "assistant_open"
     const val INPUT = "assistant_input"
+    const val CHAT = "assistant_chat"
+    const val TIMER_ACTION = "assistant_timer_action"
 }
 
-/** Assistant du mode cuisine : question en cours et dernière réponse. */
-data class AssistantUi(
-    val open: Boolean = false,
-    val question: String = "",
-    val asking: Boolean = false,
-    val asked: String? = null,
-    val answer: String? = null,
-    val error: UiText? = null
-)
-
 /**
- * Assistant du mode cuisine (mode IA avancée) : une question libre sur la recette ou l'étape en
- * cours (« Je n'ai pas de beurre ? »), réponse courte et pratique de Gemini (`recipe-ai` « ask »).
+ * Entrée de l'assistant sous l'étape, en forme de champ de saisie : un toucher ouvre la
+ * conversation à la place de l'étape. « Reprendre » si des échanges existent déjà.
  */
-@HiltViewModel
-class CookingAssistantViewModel @Inject constructor(
-    aiMode: AiMode,
-    private val recipeAi: RecipeAi
-) : ViewModel() {
-
-    val heavyAi: StateFlow<Boolean> = aiMode.heavyAiTask
-
-    private val _state = MutableStateFlow(AssistantUi())
-    val state: StateFlow<AssistantUi> = _state.asStateFlow()
-
-    fun open() = _state.update { it.copy(open = true) }
-
-    fun close() = _state.update { AssistantUi() }
-
-    fun onQuestion(value: String) = _state.update { it.copy(question = value.take(MAX_QUESTION)) }
-
-    fun ask(recipe: Recipe, stepIndex: Int, question: String = _state.value.question) {
-        val text = question.trim()
-        if (text.length < 2 || _state.value.asking) return
-        _state.update { it.copy(asking = true, asked = text, question = "", answer = null, error = null) }
-        viewModelScope.launch {
-            try {
-                val answer = recipeAi.ask(recipe, text, stepIndex)
-                _state.update { it.copy(asking = false, answer = answer) }
-            } catch (e: ImportException) {
-                _state.update { it.copy(asking = false, error = AiMessages.of(e.importError)) }
-            }
+@Composable
+fun AssistantEntry(hasConversation: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onOpen,
+        shape = CircleShape,
+        color = colors.surfaceContainerHigh,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = ScreenPadding, vertical = 4.dp)
+            .testTag(CookingAssistantTestTags.OPEN)
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                stringResource(if (hasConversation) R.string.assistant_resume else R.string.assistant_prompt),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(start = 10.dp)
+            )
         }
     }
+}
 
-    companion object {
-        const val MAX_QUESTION = 500
-
-        /** Questions fréquentes proposées en un geste. */
-        val SUGGESTIONS = listOf(
-            R.string.assistant_suggest_substitute,
-            R.string.assistant_suggest_done,
-            R.string.assistant_suggest_ahead,
-            R.string.assistant_suggest_keep
+/**
+ * Conversation de l'assistant, à la place de l'étape dans le panneau de cuisine : bulles
+ * question / réponse, gestes sous chaque réponse (lancer un minuteur), saisie en bas.
+ * [onStartTimer] reçoit l'étape de la question et la durée ; le panneau revient alors à l'étape.
+ */
+@Composable
+fun AssistantChat(
+    recipe: Recipe,
+    stepIndex: Int,
+    viewModel: CookingAssistantViewModel,
+    state: AssistantUi,
+    onStartTimer: (step: Int, seconds: Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier.fillMaxWidth().testTag(CookingAssistantTestTags.CHAT)) {
+        AssistantHeader(
+            recipe = recipe,
+            stepIndex = stepIndex,
+            canClear = state.messages.isNotEmpty() && !state.asking,
+            onBack = viewModel::close,
+            onClear = viewModel::clear
+        )
+        val list = rememberLazyListState()
+        LaunchedEffect(state.messages.size, state.asking) {
+            if (state.messages.isNotEmpty()) list.animateScrollToItem(state.messages.size)
+        }
+        LazyColumn(
+            state = list,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                AssistantIntro(
+                    showSuggestions = state.messages.isEmpty(),
+                    onSuggestion = { suggestion, text ->
+                        if (suggestion.askNow) viewModel.ask(recipe, stepIndex, text) else viewModel.onQuestion(text)
+                    }
+                )
+            }
+            itemsIndexed(state.messages) { index, message ->
+                AssistantExchangeItem(
+                    message = message,
+                    onRetry = { viewModel.retry(recipe) },
+                    onAction = { actionIndex, action ->
+                        when (action) {
+                            is AssistantAction.Timer -> {
+                                viewModel.markStarted(index, actionIndex)
+                                onStartTimer(message.stepIndex, action.seconds)
+                            }
+                        }
+                    }
+                )
+            }
+        }
+        AssistantInput(
+            question = state.question,
+            asking = state.asking,
+            onQuestion = viewModel::onQuestion,
+            onSend = { viewModel.ask(recipe, stepIndex) }
         )
     }
 }
 
-/** Bloc assistant du panneau de cuisine ; rien sans le mode IA avancée. */
 @Composable
-fun CookingAssistant(
+private fun AssistantHeader(
     recipe: Recipe,
     stepIndex: Int,
-    modifier: Modifier = Modifier,
-    viewModel: CookingAssistantViewModel = hiltViewModel()
+    canClear: Boolean,
+    onBack: () -> Unit,
+    onClear: () -> Unit
 ) {
-    val heavyAi by viewModel.heavyAi.collectAsStateWithLifecycle()
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    if (!heavyAi) return
     val colors = MaterialTheme.colorScheme
-
-    Column(modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!state.open) {
-            TextButton(onClick = viewModel::open, modifier = Modifier.testTag(CookingAssistantTestTags.OPEN)) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.assistant_prompt), modifier = Modifier.padding(start = 6.dp))
-            }
-            return@Column
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.assistant_back))
         }
-        AnimatedVisibility(visible = state.asked != null) {
-            Surface(shape = RoundedCornerShape(16.dp), color = colors.secondaryContainer) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 160.dp)
-                        .verticalScroll(rememberScrollState())
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    state.asked?.let {
-                        Text(it, style = MaterialTheme.typography.labelLarge, color = colors.onSecondaryContainer)
-                    }
-                    when {
-                        state.asking -> AiThinking(
-                            listOf(
-                                stringResource(R.string.assistant_thinking_1),
-                                stringResource(R.string.assistant_thinking_2)
-                            ),
-                            size = 40.dp,
-                            showElapsed = false
-                        )
-                        state.answer != null -> Column {
-                            Text(
-                                stringResource(R.string.ai_answer_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.onSecondaryContainer
-                            )
-                            Text(
-                                state.answer.orEmpty(),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.onSecondaryContainer
-                            )
-                            ReportAiButton(
-                                AiResultKind.ANSWER,
-                                excerpt = listOfNotNull(state.asked, state.answer).joinToString(" — ")
-                            )
-                        }
-                        state.error != null -> Text(
-                            state.error?.asString().orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.error
-                        )
-                    }
-                }
-            }
-        }
-        if (state.asked == null) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CookingAssistantViewModel.SUGGESTIONS.forEach { id ->
-                    val suggestion = stringResource(id)
-                    AssistChip(onClick = { viewModel.onQuestion(suggestion) }, label = { Text(suggestion) })
-                }
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = state.question,
-                onValueChange = viewModel::onQuestion,
-                placeholder = { Text(stringResource(R.string.assistant_placeholder)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { viewModel.ask(recipe, stepIndex) }),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.weight(1f).testTag(CookingAssistantTestTags.INPUT)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.assistant_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(
+                    R.string.assistant_about_step,
+                    stepIndex + 1,
+                    recipe.steps.getOrNull(stepIndex)?.text.orEmpty()
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            IconButton(onClick = { viewModel.ask(recipe, stepIndex) }, enabled = !state.asking) {
-                Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = stringResource(R.string.assistant_send))
+        }
+        if (canClear) {
+            TextButton(onClick = onClear) { Text(stringResource(R.string.assistant_new)) }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AssistantIntro(showSuggestions: Boolean, onSuggestion: (Suggestion, String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            AiAvatar()
+            Text(
+                stringResource(R.string.assistant_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(start = 10.dp)
+            )
+        }
+        if (showSuggestions) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CookingAssistantViewModel.SUGGESTIONS.forEach { suggestion ->
+                    val text = stringResource(suggestion.text)
+                    SuggestionChip(
+                        onClick = { onSuggestion(suggestion, text) },
+                        label = { Text(text) },
+                        shape = CircleShape
+                    )
+                }
             }
-            IconButton(onClick = viewModel::close) {
-                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.assistant_close))
+        }
+    }
+}
+
+@Composable
+private fun AiAvatar() {
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = CircleShape, color = colors.primaryContainer, modifier = Modifier.size(28.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                tint = colors.onPrimaryContainer,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+/** Une question (bulle à droite) et sa réponse (à gauche), ou l'attente, ou l'erreur. */
+@Composable
+private fun AssistantExchangeItem(
+    message: AssistantMessage,
+    onRetry: () -> Unit,
+    onAction: (Int, AssistantAction) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+            Surface(
+                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp),
+                color = colors.primary,
+                modifier = Modifier.widthIn(max = 300.dp)
+            ) {
+                Text(
+                    message.question,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onPrimary,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
             }
+        }
+        Row(verticalAlignment = Alignment.Top) {
+            AiAvatar()
+            Column(Modifier.padding(start = 10.dp).weight(1f, fill = false)) {
+                when {
+                    message.pending -> AiThinking(
+                        listOf(
+                            stringResource(R.string.assistant_thinking_1),
+                            stringResource(R.string.assistant_thinking_2)
+                        ),
+                        size = 40.dp,
+                        showElapsed = false
+                    )
+                    message.error != null -> AssistantError(message.error.asString(), onRetry)
+                    else -> AssistantAnswer(message, onAction)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AssistantError(text: String, onRetry: () -> Unit) {
+    Column {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        TextButton(onClick = onRetry, contentPadding = PaddingValues(horizontal = 0.dp)) {
+            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.retry), modifier = Modifier.padding(start = 6.dp))
+        }
+    }
+}
+
+@Composable
+private fun AssistantAnswer(message: AssistantMessage, onAction: (Int, AssistantAction) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val reply = message.reply ?: return
+    Surface(
+        shape = RoundedCornerShape(topStart = 6.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp),
+        color = colors.surfaceContainerHigh
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Text(reply.answer, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+            Text(
+                stringResource(R.string.ai_answer_label),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+    }
+    reply.actions.forEachIndexed { index, action ->
+        when (action) {
+            is AssistantAction.Timer -> TimerAction(
+                action = action,
+                started = index in message.started,
+                onClick = { onAction(index, action) }
+            )
+        }
+    }
+    ReportAiButton(AiResultKind.ANSWER, excerpt = "${message.question} — ${reply.answer}")
+}
+
+/** Bouton « Cuisson des pâtes · 10:00 » ; une fois lancé, grisé « Minuteur lancé · 10:00 ». */
+@Composable
+private fun TimerAction(action: AssistantAction.Timer, started: Boolean, onClick: () -> Unit) {
+    val clock = TimerMath.formatClock(action.seconds)
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = !started,
+        shape = CircleShape,
+        modifier = Modifier.padding(top = 8.dp).testTag(CookingAssistantTestTags.TIMER_ACTION)
+    ) {
+        Icon(
+            if (started) Icons.Rounded.Check else Icons.Outlined.Timer,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+        )
+        Text(
+            if (started) {
+                stringResource(R.string.assistant_timer_started, clock)
+            } else {
+                stringResource(
+                    R.string.assistant_timer_action,
+                    action.label.ifBlank { stringResource(R.string.timer) },
+                    clock
+                )
+            },
+            modifier = Modifier.padding(start = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun AssistantInput(question: String, asking: Boolean, onQuestion: (String) -> Unit, onSend: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+            value = question,
+            onValueChange = onQuestion,
+            placeholder = { Text(stringResource(R.string.assistant_placeholder)) },
+            maxLines = 3,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { onSend() }),
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.weight(1f).testTag(CookingAssistantTestTags.INPUT)
+        )
+        FilledIconButton(
+            onClick = onSend,
+            enabled = !asking && question.trim().length >= 2,
+            modifier = Modifier.padding(start = 8.dp).size(48.dp)
+        ) {
+            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = stringResource(R.string.assistant_send))
         }
     }
 }

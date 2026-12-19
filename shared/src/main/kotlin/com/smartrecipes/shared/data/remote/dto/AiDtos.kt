@@ -19,12 +19,29 @@ data class RecipeAiRequestDto(
     @SerialName("recipe") val recipe: RecipeAiRecipeDto? = null,
     @SerialName("question") val question: String? = null,
     @SerialName("step_index") val stepIndex: Int? = null,
+    // « ask » : échanges précédents de la conversation (4 au plus).
+    @SerialName("history") val history: List<AskExchangeDto>? = null,
     @SerialName("known_tags") val knownTags: List<String>? = null,
     // « pantry » : photos du frigo (JPEG base64) ; « generate » : ingrédients disponibles et personnes.
     @SerialName("images") val images: List<String>? = null,
     @SerialName("ingredients") val ingredients: List<String>? = null,
     @SerialName("servings") val servings: Int? = null,
     @SerialName("locale") val locale: String = "fr"
+)
+
+/** Échange précédent avec l'assistant (« ask »). */
+@Serializable
+data class AskExchangeDto(
+    @SerialName("question") val question: String,
+    @SerialName("answer") val answer: String
+)
+
+/** Geste proposé par l'assistant (« ask ») ; seul `timer` est connu, les autres types sont ignorés. */
+@Serializable
+data class AskActionDto(
+    @SerialName("type") val type: String,
+    @SerialName("seconds") val seconds: Int? = null,
+    @SerialName("label") val label: String? = null
 )
 
 /** Aliment vu sur une photo du frigo ; [sure] faux s'il est mal visible. */
@@ -62,6 +79,8 @@ data class RecipeAiResponseDto(
     // Illustration de repli : dessin SVG du modèle texte (quand aucun modèle d'image n'est utilisable).
     @SerialName("svg") val svg: String? = null,
     @SerialName("answer") val answer: String? = null,
+    // « ask » : null si la fonction ne connaît pas encore les actions (ancienne version).
+    @SerialName("actions") val actions: List<AskActionDto>? = null,
     @SerialName("enrichment") val enrichment: EnrichmentDto? = null,
     @SerialName("nutrition") val nutrition: NutritionDto? = null,
     @SerialName("items") val items: List<PantryItemDto>? = null,

@@ -1,7 +1,7 @@
 // functions/recipe-ai/index.ts
 // Fonctions IA lourdes du mode IA avancée (future offre payante), par-dessus l'analyse des imports :
 // - illustrate : dessin simple façon logo pour une recette sans photo → { image: {mime, data_base64} }
-// - ask : assistant du mode cuisine → { answer }
+// - ask : assistant du mode cuisine → { answer, actions } (actions : minuteurs à lancer en un geste)
 // - enrich : étiquettes, régimes, cuisine, difficulté → { enrichment }
 // - nutrition : estimation par personne → { nutrition }
 // - keywords : requêtes anglaises de recherche de photos libres de droits → { queries }
@@ -26,6 +26,7 @@ import { generatePrompt, PANTRY_SCHEMA, type PantryItem, pantryPrompt, validateP
 import { consumeQuota, refundQuota } from "../parse-recipe/quota.ts";
 import {
   ASK_SCHEMA,
+  type AskAction,
   askPrompt,
   ENRICH_SCHEMA,
   type Enrichment,
@@ -65,7 +66,7 @@ export type RecipeAiOk =
   & (
     | { image: { mime: string; data_base64: string } }
     | { svg: string }
-    | { answer: string }
+    | { answer: string; actions: AskAction[] }
     | { enrichment: Enrichment }
     | { nutrition: Nutrition }
     | { items: PantryItem[] }
@@ -158,7 +159,7 @@ export async function handleRecipeAi(body: unknown, deps: RecipeAiDeps): Promise
       }
       case "ask": {
         const { value, trace } = await ai({ prompt: askPrompt(input), schema: ASK_SCHEMA, validate: validateAsk, tier: "light" });
-        return { action: input.action, answer: value.answer, diagnostics: trace };
+        return { action: input.action, answer: value.answer, actions: value.actions, diagnostics: trace };
       }
       case "enrich": {
         const { value, trace } = await ai({ prompt: enrichPrompt(input), schema: ENRICH_SCHEMA, validate: validateEnrich, tier: "light" });

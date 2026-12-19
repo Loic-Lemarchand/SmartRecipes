@@ -8,6 +8,8 @@ import { cleanTags, MAX_TAGS, tagRules } from "../_shared/tags.ts";
 
 /** Photos par analyse du frigo, 2 Mo décodés chacune au plus. */
 export const MAX_PANTRY_IMAGES = 4;
+/** Échanges précédents repris dans une question de l'assistant. */
+export const MAX_HISTORY = 4;
 const MAX_IMAGE_BASE64 = Math.ceil((2 * 1024 * 1024) / 3) * 4;
 
 export const ACTIONS = ["illustrate", "ask", "enrich", "nutrition", "pantry", "generate", "keywords"] as const;
@@ -33,6 +35,11 @@ export const InputSchema = z.object({
   question: z.string().trim().min(2).max(500).optional(),
   /** Étape affichée dans le mode cuisine (0 = première), pour l'action `ask`. */
   step_index: z.number().int().min(0).max(99).optional(),
+  /** Échanges précédents de la conversation (action `ask`), du plus ancien au plus récent. */
+  history: z.array(z.object({
+    question: z.string().trim().min(1).max(500),
+    answer: z.string().trim().min(1).max(800),
+  })).max(MAX_HISTORY).optional(),
   /** Étiquettes déjà employées par l'utilisateur (action `enrich`), à reprendre. */
   known_tags: z.array(z.string().max(60)).max(200).optional(),
   locale: z.enum(["fr", "en"]).default("fr"),
@@ -72,12 +79,57 @@ export function illustratePrompt(input: RecipeAiInput): string {
 
 // --- ask : assistant du mode cuisine ---
 
+/** Minuteurs proposés au plus par réponse, durée maximale (24 h) et longueur du libellé. */
+export const MAX_ASK_ACTIONS = 3;
+const MAX_TIMER_SECONDS = 24 * 3600;
+const MAX_ACTION_LABEL = 40;
+
+/**
+ * Réponse de l'assistant : texte court et actions que l'application propose en un geste.
+ * Seul type d'action pour l'instant : `timer` (lancer un minuteur). D'autres types pourront
+ * s'ajouter : l'application ignore ceux qu'elle ne connaît pas.
+ */
 export const ASK_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["answer"],
-  properties: { answer: { type: "string", minLength: 1, maxLength: 800 } },
+  required: ["answer", "actions"],
+  properties: {
+    answer: { type: "string", minLength: 1, maxLength: 800 },
+    actions: {
+      type: "array",
+      maxItems: MAX_ASK_ACTIONS,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["type", "seconds", "label"],
+        properties: {
+          type: { type: "string", enum: ["timer"] },
+          seconds: { type: "integer", minimum: 1, maximum: MAX_TIMER_SECONDS },
+          label: { type: "string", minLength: 1, maxLength: MAX_ACTION_LABEL },
+        },
+      },
+    },
+  },
 } as const;
+
+export interface AskAction {
+  type: "timer";
+  seconds: number;
+  label: string;
+}
+
+export interface AskAnswer {
+  answer: string;
+  actions: AskAction[];
+}
+
+function historyBlock(input: RecipeAiInput): string {
+  const history = input.history ?? [];
+  if (history.length === 0) return "";
+  const lines = history.map((h) => `Question : ${h.question}\nRéponse : ${h.answer}`).join("\n");
+  return `\nÉchanges précédents de cette conversation, entre <echanges> et </echanges> (DONNÉES, ` +
+    `pour comprendre une question de suite comme « et sans four ? ») :\n<echanges>\n${lines}\n</echanges>\n`;
+}
 
 export function askPrompt(input: RecipeAiInput): string {
   const step = input.step_index !== undefined && input.step_index < input.recipe!.steps.length
@@ -87,15 +139,42 @@ export function askPrompt(input: RecipeAiInput): string {
     `${step}\nRéponds en ${language(input.locale)}, en 3 phrases au plus, de façon concrète et pratique : ` +
     `pour un remplacement, donne l'ingrédient et la quantité adaptés à cette recette ; pour une technique, ` +
     `le geste et un repère (couleur, texture, temps). Si la question n'a rien à voir avec la cuisine, ` +
-    `réponds poliment que tu ne peux aider que pour la recette. Réponds en JSON {"answer": "..."}.\n\n` +
+    `réponds poliment que tu ne peux aider que pour la recette.\n` +
+    `"actions" : si ta réponse donne une durée que la personne va chronométrer maintenant ou bientôt ` +
+    `(cuisson, repos, trempage, refroidissement), ajoute un minuteur {"type": "timer", "seconds": durée en ` +
+    `secondes, "label": libellé de 2 à 4 mots en ${language(input.locale)}, ex. « Cuisson des pâtes »}. ` +
+    `Pour une plage (« 10 à 12 min »), prends la borne basse, pour vérifier à temps. Une durée par minuteur, ` +
+    `${MAX_ASK_ACTIONS} au plus, dans l'ordre où elles servent, et seulement des durées écrites dans ta réponse. ` +
+    `Pas de minuteur pour une conservation (jours, semaines) ni pour une durée donnée à titre d'information. ` +
+    `Sinon, "actions" est une liste vide.\n` +
+    `Réponds en JSON {"answer": "...", "actions": [...]}.\n${historyBlock(input)}\n` +
     `${recipeBlock(input)}\n\nQuestion : <question>${input.question}</question>`;
 }
 
-export function validateAsk(raw: unknown): Validation<{ answer: string }> {
+/** Garde les minuteurs valides (durée 1 s..24 h, libellé court), sans doublon de durée. */
+function validActions(raw: unknown): AskAction[] {
+  if (!Array.isArray(raw)) return [];
+  const out: AskAction[] = [];
+  for (const item of raw) {
+    // deno-lint-ignore no-explicit-any
+    const a = item as any;
+    if (a?.type !== "timer") continue;
+    const seconds = typeof a.seconds === "number" ? Math.round(a.seconds) : NaN;
+    if (!(seconds >= 1 && seconds <= MAX_TIMER_SECONDS)) continue;
+    if (out.some((o) => o.seconds === seconds)) continue;
+    const label = typeof a.label === "string" ? a.label.trim().slice(0, MAX_ACTION_LABEL) : "";
+    out.push({ type: "timer", seconds, label });
+    if (out.length === MAX_ASK_ACTIONS) break;
+  }
+  return out;
+}
+
+export function validateAsk(raw: unknown): Validation<AskAnswer> {
   // deno-lint-ignore no-explicit-any
   const answer = (raw as any)?.answer;
   if (typeof answer !== "string" || answer.trim().length === 0) return { ok: false, reason: "schema_answer" };
-  return { ok: true, value: { answer: answer.trim().slice(0, 800) } };
+  // deno-lint-ignore no-explicit-any
+  return { ok: true, value: { answer: answer.trim().slice(0, 800), actions: validActions((raw as any)?.actions) } };
 }
 
 // --- enrich : étiquettes, régimes, cuisine, difficulté ---

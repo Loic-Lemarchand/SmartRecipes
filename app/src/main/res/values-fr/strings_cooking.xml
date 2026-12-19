@@ -10,6 +10,14 @@
     <string name="assistant_placeholder">Je n’ai pas de beurre, que faire ?</string>
     <string name="assistant_send">Envoyer la question</string>
     <string name="assistant_close">Fermer l’assistant</string>
+    <string name="assistant_title">Demander à l’IA</string>
+    <string name="assistant_about_step">Sur l’étape %1$d · %2$s</string>
+    <string name="assistant_intro">Un ingrédient qui manque, un geste, un doute sur la cuisson : demandez. Quand une réponse donne une durée, lancez le minuteur d’un geste.</string>
+    <string name="assistant_resume">Reprendre la conversation</string>
+    <string name="assistant_new">Nouvelle conversation</string>
+    <string name="assistant_back">Revenir à l’étape</string>
+    <string name="assistant_timer_action">%1$s · %2$s</string>
+    <string name="assistant_timer_started">Minuteur lancé · %1$s</string>
     <plurals name="cooking_timers">
         <item quantity="one">%d minuteur</item>
         <item quantity="many">%d minuteurs</item>

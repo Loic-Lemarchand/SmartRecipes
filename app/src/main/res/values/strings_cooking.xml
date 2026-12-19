@@ -10,6 +10,14 @@
     <string name="assistant_placeholder">I have no butter, what can I do?</string>
     <string name="assistant_send">Send question</string>
     <string name="assistant_close">Close assistant</string>
+    <string name="assistant_title">Ask the AI</string>
+    <string name="assistant_about_step">About step %1$d · %2$s</string>
+    <string name="assistant_intro">A missing ingredient, a technique, a doubt about doneness: ask. When an answer gives a time, start the timer in one tap.</string>
+    <string name="assistant_resume">Continue the conversation</string>
+    <string name="assistant_new">New conversation</string>
+    <string name="assistant_back">Back to the step</string>
+    <string name="assistant_timer_action">%1$s · %2$s</string>
+    <string name="assistant_timer_started">Timer started · %1$s</string>
     <plurals name="cooking_timers">
         <item quantity="one">%d timer</item>
         <item quantity="other">%d timers</item>

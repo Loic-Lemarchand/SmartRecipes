@@ -669,6 +669,18 @@
       « Mise en place » au début de la cuisine, fiche sans photo moins haute dans l'app…). Branche
       `claude/project-thread-3jpueh`. Reste : 3 critiques listées dans le rapport, essai sur le téléphone.
 
+- [ ] AI1. **[seul, 2026-12-19]** Assistant du mode cuisine actionnable (demandé par le propriétaire : « l'IA me
+      donne un temps de cuisson, je dois pouvoir lancer un minuteur » ; et une meilleure intégration du chat).
+      Branche `claude/project-thread-mxy9fc` (partie de `claude/project-thread-3jpueh`). `recipe-ai` « ask » renvoie
+      `{ answer, actions }` (action `timer` : secondes + libellé, 3 au plus, borne basse d'une plage) et reçoit
+      `history` (4 échanges) pour les questions de suite ; +3 tests Deno. Application : `AssistantReply`
+      (`shared/domain/ai`), repli si la fonction en production ne renvoie pas encore `actions` (première durée de
+      la réponse, `TimerDetector`) ; la conversation remplace l'étape dans le panneau (bulles, suggestions posées
+      d'un geste, « Réessayer », « Nouvelle conversation »), bouton « Cuisson des pâtes · 10:00 » qui lance le
+      minuteur de l'étape de la question et revient à l'étape ; +6 tests. **Non compilé** en cloud (dl.google.com).
+      Reste : compilation et essai sur le PC, déploiement de `recipe-ai` (feu vert, sur la base
+      `feat/mijote-ia-locale-nano`), autres gestes à choisir par le propriétaire, même chose sur le site.
+
 ### Attend le propriétaire
 - [ ] P1. **[propriétaire]** Vérifier sur le téléphone (APK release du 2026-12-07) : changement de compte ; prix sous chaque ingrédient et total (partiel « Au moins ≈ ») sur la fiche ; total de la liste ; réglage « Mes prix par rapport à la moyenne » ; analyse qui continue appli fermée ; « Améliorer avec l'IA » qui remplace le titre ; minuteurs, écran verrouillé, « Live Update » ; tuile et complication de la montre ; mains libres ; widget « Ce soir » ; livre PDF ; batch cooking ; limites d'IA et étiquettes « IA » ; Communauté. Déjà confirmé : la liste de courses marche (2026-12-07).
 - [x] P2. (fait le 2026-12-07, Docker Desktop 4.102.0) **[propriétaire]** Docker Desktop : premier lancement et acceptation de ses conditions, redémarrage de session si demandé (nécessaire pour N3).

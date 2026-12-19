@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -72,6 +73,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.ScreenPadding
@@ -130,6 +132,11 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { controls.goTo(it) }
     }
+
+    val assistant: CookingAssistantViewModel = hiltViewModel()
+    val heavyAi by assistant.heavyAi.collectAsStateWithLifecycle()
+    val assistantState by assistant.state.collectAsStateWithLifecycle()
+    val chatOpen = heavyAi && assistantState.open && assistantState.recipeId == session.recipeId
 
     val requestTimer = rememberTimerStarter { step, seconds -> controls.startTimer(recipe, step, seconds) }
 
@@ -199,7 +206,9 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
                     modifier = Modifier.padding(horizontal = ScreenPadding)
                 )
             }
-            StepProgress(count = recipe.steps.size, current = pager.currentPage, onSelect = controls::goTo)
+            if (!chatOpen) {
+                StepProgress(count = recipe.steps.size, current = pager.currentPage, onSelect = controls::goTo)
+            }
             OtherTimers(
                 state = state,
                 currentRecipeId = session.recipeId,
@@ -207,24 +216,47 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
                 onSelect = controls::goTo,
                 onToggle = controls::toggleTimer
             )
-            HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
-                StepPage(
+            // Mode IA avancée : la conversation avec l'assistant prend la place de l'étape.
+            if (chatOpen) {
+                AssistantChat(
                     recipe = recipe,
-                    index = page,
-                    state = state,
-                    onStartTimer = { seconds -> requestTimer(page, seconds) },
-                    controls = controls
+                    stepIndex = pager.currentPage,
+                    viewModel = assistant,
+                    state = assistantState,
+                    onStartTimer = { step, seconds ->
+                        requestTimer(step, seconds)
+                        assistant.close()
+                        controls.goTo(step)
+                    },
+                    modifier = Modifier.weight(1f).imePadding()
+                )
+            } else {
+                HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
+                    StepPage(
+                        recipe = recipe,
+                        index = page,
+                        state = state,
+                        onStartTimer = { seconds -> requestTimer(page, seconds) },
+                        controls = controls
+                    )
+                }
+                if (heavyAi) {
+                    AssistantEntry(
+                        hasConversation = assistantState.recipeId == session.recipeId &&
+                            assistantState.messages.isNotEmpty(),
+                        onOpen = { assistant.open(session.recipeId) }
+                    )
+                }
+            }
+            if (!chatOpen) {
+                PanelFooter(
+                    index = pager.currentPage,
+                    count = recipe.steps.size,
+                    onPrevious = { controls.goTo(pager.currentPage - 1) },
+                    onNext = { controls.goTo(pager.currentPage + 1) },
+                    onDone = { controls.finish(cooked = true) }
                 )
             }
-            // Mode IA avancée : question libre sur l'étape affichée.
-            CookingAssistant(recipe = recipe, stepIndex = pager.currentPage)
-            PanelFooter(
-                index = pager.currentPage,
-                count = recipe.steps.size,
-                onPrevious = { controls.goTo(pager.currentPage - 1) },
-                onNext = { controls.goTo(pager.currentPage + 1) },
-                onDone = { controls.finish(cooked = true) }
-            )
         }
     }
 }
