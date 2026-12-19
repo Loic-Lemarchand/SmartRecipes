@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fiche publique d'une recette que l'on a soi-même publiée (2026-12-19) -->
+    <string name="public_add_copy">Ajouter une copie à mes recettes</string>
+    <string name="community_added_copy">Copie ajoutée à vos recettes.</string>
+</resources>

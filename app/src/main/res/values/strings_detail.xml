@@ -65,6 +65,9 @@
     <string name="detail_tab_steps">Steps · %1$d</string>
     <string name="detail_fewer_servings">Fewer servings</string>
     <string name="detail_more_servings">More servings</string>
+    <string name="detail_set_servings">How many?</string>
+    <string name="detail_base_servings_title">How many servings?</string>
+    <string name="detail_base_servings_detail">This recipe doesn\'t say how many people it serves. Set it once and the quantities can then be adjusted.</string>
     <plurals name="servings_short">
         <item quantity="one">%d serving</item>
         <item quantity="other">%d servings</item>

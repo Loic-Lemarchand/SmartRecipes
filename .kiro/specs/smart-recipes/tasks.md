@@ -687,6 +687,15 @@
       Reste : compilation et essai sur le PC, déploiement de `recipe-ai` (feu vert, sur la base
       `feat/mijote-ia-locale-nano`), gestes sur le site (`accepts` non envoyé : aucun geste pour l'instant),
       geste 6 (réponse lue à voix haute) non retenu pour l'instant.
+- [ ] C1. **[seul]** Bugs signalés le 2026-12-19 (communauté, nombre de personnes, œufs en grammes).
+  Branche `claude/project-thread-hunl41`. Causes vues dans la base de production (lecture seule) :
+  les 22 recettes publiques ont le compte de Loïc pour auteur, donc `mine = true` et la fiche publique
+  n'avait aucun bouton (ni ajouter, ni donc cuisiner) ; « Spaghetti au beurre à l'ail » et des imports
+  n'ont pas de `servings`, d'où pas de sélecteur ; des imports donnent les œufs au poids (« 200 g d'œufs »).
+  Fait : bouton « Ajouter une copie à mes recettes » sur ses propres recettes (application et site),
+  « Pour combien ? » sur la fiche d'une recette sans nombre de personnes (enregistré avec la recette),
+  œufs pesés affichés avec leur nombre « 4 œufs (200 g) » (`EggCount`, fiche, cuisine, montre, PDF).
+  **Non compilé** en cloud (dl.google.com bloqué). Reste : compilation et essai sur le PC.
 
 ### Attend le propriétaire
 - [ ] P1. **[propriétaire]** Vérifier sur le téléphone (APK release du 2026-12-07) : changement de compte ; prix sous chaque ingrédient et total (partiel « Au moins ≈ ») sur la fiche ; total de la liste ; réglage « Mes prix par rapport à la moyenne » ; analyse qui continue appli fermée ; « Améliorer avec l'IA » qui remplace le titre ; minuteurs, écran verrouillé, « Live Update » ; tuile et complication de la montre ; mains libres ; widget « Ce soir » ; livre PDF ; batch cooking ; limites d'IA et étiquettes « IA » ; Communauté. Déjà confirmé : la liste de courses marche (2026-12-07).

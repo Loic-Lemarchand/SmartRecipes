@@ -226,7 +226,11 @@ class PublicRecipeViewModel @Inject constructor(
                         recipe = it.recipe?.copy(saved = true, canRate = it.recipe.mine.not())
                     )
                 }
-                _message.value = UiText.of(R.string.community_added_can_rate)
+                // Sa propre recette publiée : copie ajoutée, mais on ne note pas la sienne.
+                val mine = _state.value.recipe?.mine == true
+                _message.value = UiText.of(
+                    if (mine) R.string.community_added_copy else R.string.community_added_can_rate
+                )
             } catch (e: CommunityException) {
                 _state.update { it.copy(saving = false) }
                 _message.value = CommunityMessages.of(e.error)
