@@ -25,7 +25,9 @@ export type ErrorCode =
   | "ACCOUNT_REQUIRED"
   | "SUSPENDED"
   | "MERGE_FAILED"
-  | "FORBIDDEN";
+  | "FORBIDDEN"
+  | "PURCHASE_INVALID"
+  | "STORE_UNAVAILABLE";
 
 const HTTP: Record<ErrorCode, number> = {
   INVALID_INPUT: 400,
@@ -51,6 +53,8 @@ const HTTP: Record<ErrorCode, number> = {
   SUSPENDED: 403,
   MERGE_FAILED: 500,
   FORBIDDEN: 403,
+  PURCHASE_INVALID: 422,
+  STORE_UNAVAILABLE: 503,
 };
 
 const RETRYABLE: Record<ErrorCode, boolean> = {
@@ -77,6 +81,8 @@ const RETRYABLE: Record<ErrorCode, boolean> = {
   SUSPENDED: false,
   MERGE_FAILED: true,
   FORBIDDEN: false,
+  PURCHASE_INVALID: false,
+  STORE_UNAVAILABLE: true,
 };
 
 const JSON_HEADERS = {

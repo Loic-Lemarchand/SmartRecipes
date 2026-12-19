@@ -94,7 +94,7 @@ class KitchenAlarms @Inject constructor(@ApplicationContext private val context:
             .setContentTitle(
                 context.getString(
                     R.string.timer_finished_title,
-                    context.getString(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber)
+                    timer.label ?: context.getString(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber)
                 )
             )
             .setContentText(timer.recipeTitle)
@@ -201,7 +201,7 @@ class KitchenTimerService : Service() {
             .setRequestPromotedOngoing(true)
         if (timer == null) return builder.setContentTitle(getString(R.string.timers)).build()
 
-        val stepLabel = getString(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber)
+        val stepLabel = timer.label ?: getString(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber)
         builder.setContentTitle("$stepLabel · ${timer.recipeTitle}")
             .setContentIntent(TimerActions.openRecipe(this, timer.recipeId))
         val others = state.timers.size - 1

@@ -91,7 +91,7 @@ fun ValidationScreen(
             )
         },
         bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
+            Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 12.dp) {
                 Column {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
@@ -170,7 +170,7 @@ fun ValidationScreen(
                 } else {
                     null
                 },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = fieldColors,
                 textStyle = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.TITLE)
@@ -179,7 +179,7 @@ fun ValidationScreen(
                 value = state.description,
                 onValueChange = { viewModel.onEvent(ValidationEvent.DescriptionChanged(it)) },
                 label = { Text(stringResource(R.string.description)) },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = fieldColors,
                 modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.DESCRIPTION)
             )
@@ -227,7 +227,7 @@ private fun IngredientLine(ingredient: Ingredient) {
     val missing = quantity.isEmpty()
     val colors = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {

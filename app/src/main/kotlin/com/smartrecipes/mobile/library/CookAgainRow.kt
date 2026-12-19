@@ -1,5 +1,6 @@
 package com.smartrecipes.mobile.library
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -26,6 +29,7 @@ import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.GlassPill
 import com.smartrecipes.mobile.ui.components.RecipeThumb
 import com.smartrecipes.mobile.ui.components.springyClickable
+import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.shared.domain.suggestion.CookAgainReason
 import com.smartrecipes.shared.domain.suggestion.CookAgainSuggestion
 
@@ -35,12 +39,30 @@ import com.smartrecipes.shared.domain.suggestion.CookAgainSuggestion
  */
 @Composable
 fun CookAgainRow(suggestions: List<CookAgainSuggestion>, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+    // Encadré teinté (retour du propriétaire, 2026-12-14) : « Ce soir ? » se détache nettement de la
+    // bibliothèque qui suit, sous son propre titre « Toutes mes recettes ».
+    val brand = SmartRecipesTheme.brand
     Column(
-        modifier.fillMaxWidth().testTag(LibraryTestTags.COOK_AGAIN),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(Brush.linearGradient(listOf(brand.glowStart, brand.glowEnd)))
+            .padding(top = 16.dp, bottom = 14.dp)
+            .testTag(LibraryTestTags.COOK_AGAIN),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(stringResource(R.string.cook_again_title), style = MaterialTheme.typography.titleLarge)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 8.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.cook_again_title), style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(R.string.cook_again_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp)
+        ) {
             items(suggestions, key = { it.recipe.id.toString() }) { suggestion ->
                 SuggestionCard(suggestion, onClick = { onOpen(suggestion.recipe.id.toString()) })
             }

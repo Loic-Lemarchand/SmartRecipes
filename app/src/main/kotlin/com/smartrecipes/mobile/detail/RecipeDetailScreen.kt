@@ -269,7 +269,8 @@ fun RecipeDetailScreen(
                 item {
                     val hasPhoto = r.imagePath != null || r.thumbPath != null
                     // Photo plus haute (refonte 2026-12-13), assombrie en haut pour les boutons posés dessus.
-                    Box(Modifier.fillMaxWidth().height(HERO_HEIGHT)) {
+                    // Sans photo, bandeau plus bas : les ingrédients restent visibles sans défiler.
+                    Box(Modifier.fillMaxWidth().height(if (hasPhoto) HERO_HEIGHT else HERO_HEIGHT_EMPTY)) {
                         RecipeThumb(
                             seed = r.id.toString(),
                             modifier = Modifier.fillMaxSize(),
@@ -864,6 +865,7 @@ private fun StepRow(number: Int, text: String, timerSeconds: Int?, onStartTimer:
 }
 
 private val HERO_HEIGHT = 340.dp
+private val HERO_HEIGHT_EMPTY = 240.dp
 
 private fun difficultyLabel(d: Difficulty): Int = when (d) {
     Difficulty.EASY -> R.string.difficulty_easy

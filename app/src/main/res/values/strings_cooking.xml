@@ -10,6 +10,36 @@
     <string name="assistant_placeholder">I have no butter, what can I do?</string>
     <string name="assistant_send">Send question</string>
     <string name="assistant_close">Close assistant</string>
+    <string name="assistant_title">Ask the AI</string>
+    <string name="assistant_about_step">About step %1$d · %2$s</string>
+    <string name="assistant_intro">A missing ingredient, a technique, a doubt about doneness: ask. When an answer gives a time, start the timer in one tap.</string>
+    <string name="assistant_resume">Continue the conversation</string>
+    <string name="assistant_new">New conversation</string>
+    <string name="assistant_back">Back to the step</string>
+    <string name="assistant_timer_action">%1$s · %2$s</string>
+    <string name="assistant_timer_started">Timer started · %1$s</string>
+    <string name="assistant_action_substitute">Replace with %1$s</string>
+    <string name="assistant_action_substituted">Recipe updated</string>
+    <string name="assistant_action_copied">Copy created: %1$s</string>
+    <string name="assistant_substitute_title">Replace an ingredient?</string>
+    <string name="assistant_substitute_text">“%1$s” becomes “%2$s”. The text of the steps stays the same.</string>
+    <string name="assistant_substitute_here">In this recipe</string>
+    <string name="assistant_substitute_copy">In a copy</string>
+    <string name="assistant_copy_title">%1$s (variant)</string>
+    <string name="assistant_action_shopping">Add to shopping list · %1$s</string>
+    <string name="assistant_action_shopping_done">Added to shopping list · %1$s</string>
+    <string name="assistant_action_step">Go to step %1$d</string>
+    <plurals name="assistant_action_servings">
+        <item quantity="one">Cook for %d person</item>
+        <item quantity="other">Cook for %d people</item>
+    </plurals>
+    <plurals name="assistant_action_servings_done">
+        <item quantity="one">Quantities for %d person</item>
+        <item quantity="other">Quantities for %d people</item>
+    </plurals>
+    <string name="assistant_action_oven">Preheat to %1$d °C · %2$s</string>
+    <string name="assistant_oven_label">Oven %1$d °C</string>
+    <string name="assistant_action_failed">That didn’t work. Try again.</string>
     <plurals name="cooking_timers">
         <item quantity="one">%d timer</item>
         <item quantity="other">%d timers</item>
@@ -23,6 +53,7 @@
     <string name="timer_resume">Resume</string>
     <string name="timer_start_with">Start timer · %1$s</string>
     <string name="cooking_for_this_step">For this step</string>
+    <string name="cooking_mise_en_place">Get everything ready</string>
     <string name="timer_finished">Timer finished!</string>
     <string name="timer">Timer</string>
     <string name="timer_paused">Timer paused</string>

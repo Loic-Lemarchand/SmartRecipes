@@ -10,8 +10,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -74,6 +74,7 @@ import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.asString
+import com.smartrecipes.mobile.ui.components.springyClickable
 
 object ImportTestTags {
     const val TEXT = "import_text"
@@ -366,7 +367,7 @@ private fun TextSourceField(text: String, onChange: (String) -> Unit) {
         onValueChange = onChange,
         label = { Text(stringResource(R.string.import_text_label)) },
         placeholder = { Text(stringResource(R.string.import_text_placeholder)) },
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = fieldColors(),
         modifier = Modifier
             .fillMaxWidth()
@@ -392,7 +393,7 @@ private fun LinkSourceField(url: String, valid: Boolean, onChange: (String) -> U
             null
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = fieldColors(),
         modifier = Modifier
             .fillMaxWidth()
@@ -407,7 +408,7 @@ private fun ClipboardBanner(link: String, onAccept: () -> Unit, onDismiss: () ->
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(colors.secondaryContainer)
             .padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 4.dp)
             .testTag(ImportTestTags.CLIPBOARD_BANNER),
@@ -445,12 +446,11 @@ private fun SourceTile(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(22.dp)
     Surface(
         modifier = modifier
-            .height(104.dp)
-            .clip(shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .height(116.dp)
+            .then(if (onClick != null) Modifier.springyClickable(shape, onClick = onClick) else Modifier.clip(shape)),
         shape = shape,
         color = if (selected) colors.primaryContainer else colors.surfaceContainerLowest,
         contentColor = when {
@@ -461,7 +461,21 @@ private fun SourceTile(
         border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant)
     ) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(26.dp))
+            // Icône dans une pastille (refonte 2026-12-13), basilic plein quand la source est choisie.
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) colors.primary else colors.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = if (selected) colors.onPrimary else colors.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
             Column {
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 Text(subtitle, style = MaterialTheme.typography.labelSmall)

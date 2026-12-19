@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material.icons.rounded.AlternateEmail
@@ -39,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -61,11 +63,13 @@ import com.smartrecipes.mobile.fridge.PantryPrefs
 import com.smartrecipes.mobile.pricing.PriceAdjustCard
 import com.smartrecipes.mobile.pricing.Prices
 import com.smartrecipes.mobile.safety.BlockedAuthors
+import com.smartrecipes.mobile.ui.components.Hints
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SecondaryButton
 import com.smartrecipes.mobile.ui.components.SectionLabel
+import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.shared.config.FeatureFlags
 import com.smartrecipes.shared.domain.ai.AiQuotaMeter
 import com.smartrecipes.shared.domain.ai.AiQuotaState
@@ -165,6 +169,9 @@ class AccountViewModel @Inject constructor(
     val wantedHeavyAi: StateFlow<Boolean> = aiMode.wantedHeavyAi
     val aiEntitled: StateFlow<Boolean> = aiMode.entitled
 
+    /** Offre payante active et pas encore abonné : la ligne « Mijote Premium » propose l'offre. */
+    val canSubscribe: StateFlow<Boolean> = aiMode.canSubscribe
+
     fun setHeavyAiTask(enabled: Boolean) = aiMode.setHeavyAiTask(enabled)
 
     /** Pseudo public de la communauté (vide : pas encore choisi). */
@@ -220,6 +227,7 @@ fun AccountScreen(
     onOpenLogin: () -> Unit,
     onOpenLegal: (LegalPage) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenPremium: () -> Unit = {},
     viewModel: AccountViewModel = hiltViewModel(),
     dataViewModel: AccountDataViewModel = hiltViewModel()
 ) {
@@ -259,22 +267,29 @@ fun AccountScreen(
         ) {
             if (guest) GuestCard(onOpenLogin)
             if (!guest) {
+                // Carte du profil sur le halo de la marque (refonte 2026-12-13).
+                val brand = SmartRecipesTheme.brand
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Brush.linearGradient(listOf(brand.glowStart, brand.glowEnd)))
+                        .padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(56.dp)
+                            .size(60.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
+                            .background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             Icons.Rounded.Person,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(28.dp)
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(30.dp)
                         )
                     }
                     Column {
@@ -294,7 +309,7 @@ fun AccountScreen(
             if (!guest) {
                 SectionLabel(stringResource(R.string.account_section_sign_in))
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
@@ -310,7 +325,7 @@ fun AccountScreen(
             if (FeatureFlags.COMMUNITY_IN_APP || isAdmin) {
                 SectionLabel(stringResource(R.string.account_section_community))
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
@@ -355,13 +370,14 @@ fun AccountScreen(
 
             SectionLabel(stringResource(R.string.account_section_ai))
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 // Invité : interrupteur grisé et explication ; l'IA avancée demande un compte.
                 val wantedAi by viewModel.wantedHeavyAi.collectAsStateWithLifecycle()
                 val entitled by viewModel.aiEntitled.collectAsStateWithLifecycle()
+                val canSubscribe by viewModel.canSubscribe.collectAsStateWithLifecycle()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -380,7 +396,11 @@ fun AccountScreen(
                         Text(stringResource(R.string.account_ai_title), style = MaterialTheme.typography.titleSmall)
                         Text(
                             stringResource(
-                                if (entitled) R.string.account_ai_detail else R.string.account_ai_account_only
+                                when {
+                                    entitled -> R.string.account_ai_detail
+                                    canSubscribe -> R.string.account_ai_premium_offer
+                                    else -> R.string.account_ai_account_only
+                                }
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -390,13 +410,40 @@ fun AccountScreen(
                     Switch(checked = wantedAi && entitled, onCheckedChange = null, enabled = entitled)
                 }
             }
+            // Offre payante (désactivée tant que FeatureFlags.PREMIUM_BILLING est faux) : comptes seulement.
+            if (FeatureFlags.PREMIUM_BILLING && !guest) {
+                val canSubscribe by viewModel.canSubscribe.collectAsStateWithLifecycle()
+                AccountRow(
+                    Icons.Rounded.AutoAwesome,
+                    stringResource(R.string.premium_title),
+                    stringResource(if (canSubscribe) R.string.account_ai_premium_offer else R.string.premium_active),
+                    onClick = onOpenPremium
+                )
+            }
 
             SectionLabel(stringResource(R.string.account_section_language))
             LanguageCard()
+            // Réaffiche les cartes d'explication masquées par « J'ai compris » (2026-12-14).
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                AccountRow(
+                    Icons.Outlined.Lightbulb,
+                    stringResource(R.string.hints_reset),
+                    stringResource(R.string.hints_reset_detail),
+                    onClick = {
+                        Hints.reset(context)
+                        Toast.makeText(context, R.string.hints_reset_done, Toast.LENGTH_SHORT).show()
+                    },
+                    showChevron = false
+                )
+            }
 
             SectionLabel(stringResource(R.string.account_section_devices))
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
@@ -491,11 +538,26 @@ internal fun AccountRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = null, tint = tint)
+            // Icône dans une pastille arrondie teintée (refonte 2026-12-13) ; rouge pour les actions sensibles.
+            val neutral = tint == MaterialTheme.colorScheme.onSurface
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (neutral) MaterialTheme.colorScheme.primaryContainer else tint.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = if (neutral) MaterialTheme.colorScheme.onPrimaryContainer else tint,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, color = tint)
                 Text(
@@ -522,7 +584,7 @@ internal fun AccountRow(
 @Composable
 private fun GuestCard(onOpenLogin: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(shape = RoundedCornerShape(18.dp), color = colors.primaryContainer) {
+    Surface(shape = RoundedCornerShape(22.dp), color = colors.primaryContainer) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 stringResource(R.string.guest_title),

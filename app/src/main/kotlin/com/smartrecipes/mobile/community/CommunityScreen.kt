@@ -1,6 +1,6 @@
 package com.smartrecipes.mobile.community
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,19 +10,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FactCheck
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,14 +42,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.AiSpinner
 import com.smartrecipes.mobile.ui.components.EmptyState
+import com.smartrecipes.mobile.ui.components.HintCard
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
+import com.smartrecipes.mobile.ui.components.SectionHeader
 import com.smartrecipes.mobile.ui.components.asString
 import com.smartrecipes.shared.domain.community.CommunityCard
 import com.smartrecipes.shared.domain.community.SearchFilters
@@ -69,20 +76,37 @@ fun CommunityScreen(
             large = true,
             modifier = Modifier.padding(top = 12.dp)
         )
+        // Explication masquable puis sélecteur pleine largeur (retour du propriétaire, 2026-12-14).
+        HintCard(
+            key = "community_intro",
+            title = stringResource(R.string.community_hint_title),
+            text = stringResource(R.string.community_hint_text),
+            points = listOf(
+                stringResource(R.string.community_hint_search),
+                stringResource(R.string.community_hint_discover),
+                stringResource(R.string.community_hint_verified),
+                stringResource(R.string.community_hint_publish)
+            ),
+            modifier = Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = 12.dp)
+        )
         Row(
             modifier = Modifier
+                .fillMaxWidth()
                 .padding(horizontal = ScreenPadding)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .padding(4.dp)
         ) {
             TabSegment(
                 stringResource(R.string.search),
-                tab == CommunityTab.SEARCH
+                tab == CommunityTab.SEARCH,
+                modifier = Modifier.weight(1f)
             ) { viewModel.selectTab(CommunityTab.SEARCH) }
-            TabSegment(stringResource(R.string.community_discover), tab == CommunityTab.DISCOVER) {
-                viewModel.selectTab(CommunityTab.DISCOVER)
-            }
+            TabSegment(
+                stringResource(R.string.community_discover),
+                tab == CommunityTab.DISCOVER,
+                modifier = Modifier.weight(1f)
+            ) { viewModel.selectTab(CommunityTab.DISCOVER) }
         }
         when (tab) {
             CommunityTab.SEARCH -> SearchPane(viewModel, onOpenRecipe)
@@ -92,19 +116,22 @@ fun CommunityScreen(
 }
 
 @Composable
-private fun TabSegment(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun TabSegment(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val container by animateColorAsState(if (selected) colors.primary else colors.surfaceContainer, label = "tab")
+    val content by animateColorAsState(if (selected) colors.onPrimary else colors.onSurfaceVariant, label = "tabText")
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = if (selected) colors.surfaceContainerLowest else colors.surfaceContainer,
-        contentColor = if (selected) colors.onSurface else colors.onSurfaceVariant,
-        shadowElevation = if (selected) 1.dp else 0.dp
+        shape = CircleShape,
+        color = container,
+        contentColor = content,
+        modifier = modifier
     ) {
         Text(
             label,
             style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
         )
     }
 }
@@ -257,7 +284,7 @@ private fun CardsSection(
             Modifier.fillMaxWidth().padding(horizontal = ScreenPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             action()
         }
         LazyRow(
@@ -286,12 +313,35 @@ private fun DiscoverPane(viewModel: CommunityViewModel, onOpenRecipe: (String) -
                     stringResource(R.string.community_newest) to feed.newest
                 ).filter { it.second.isNotEmpty() }
                 LazyColumn(
-                    contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
+                    // Deux parties bien séparées : aider (vérifier des recettes), puis découvrir.
                     val me = state.me
                     if (me != null && me.canReview && me.pendingReviews > 0) {
-                        item { ReviewInvite(me.pendingReviews, onOpenReview) }
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                SectionHeader(
+                                    stringResource(R.string.community_section_help),
+                                    modifier = Modifier.padding(horizontal = ScreenPadding)
+                                )
+                                ReviewInvite(me.pendingReviews, onOpenReview)
+                            }
+                        }
+                        if (sections.isNotEmpty()) {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    HorizontalDivider(
+                                        color = MaterialTheme.colorScheme.outlineVariant,
+                                        modifier = Modifier.padding(horizontal = ScreenPadding)
+                                    )
+                                    SectionHeader(
+                                        stringResource(R.string.community_section_recipes),
+                                        modifier = Modifier.padding(horizontal = ScreenPadding)
+                                    )
+                                }
+                            }
+                        }
                     }
                     items(sections, key = { it.first }) { (title, cards) -> CardsSection(title, cards, onOpenRecipe) }
                     if (sections.isEmpty()) {
@@ -317,9 +367,9 @@ private fun ReviewInvite(pending: Int, onOpen: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onOpen,
-        shape = RoundedCornerShape(18.dp),
-        color = colors.primaryContainer,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+        shape = RoundedCornerShape(22.dp),
+        color = colors.primary,
+        contentColor = colors.onPrimary,
         modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding)
     ) {
         Row(
@@ -327,19 +377,12 @@ private fun ReviewInvite(pending: Int, onOpen: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.AutoMirrored.Rounded.FactCheck, contentDescription = null, tint = colors.onPrimaryContainer)
+            Icon(Icons.AutoMirrored.Rounded.FactCheck, contentDescription = null, modifier = Modifier.size(28.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.review_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.onPrimaryContainer
-                )
-                Text(
-                    stringResource(R.string.review_banner, pending),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onPrimaryContainer
-                )
+                Text(stringResource(R.string.review_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.review_banner, pending), style = MaterialTheme.typography.bodySmall)
             }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
         }
     }
 }

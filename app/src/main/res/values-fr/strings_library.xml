@@ -40,7 +40,7 @@
     <string name="bulk_publish_partial">Publication : %1$d sur %2$d</string>
     <string name="import_action">Importer</string>
     <string name="library_empty">Votre bibliothèque est vide</string>
-    <string name="library_empty_detail">Importez une recette depuis un texte, ou écrivez la vôtre.</string>
+    <string name="library_empty_detail">Importez-en une depuis un lien, une photo ou un texte, ou écrivez la vôtre.</string>
     <string name="import_recipe">Importer une recette</string>
     <string name="write_recipe">Écrire une recette</string>
     <string name="library_no_results">Aucune recette trouvée</string>
@@ -55,7 +55,7 @@
     <string name="fridge_title">Mon frigo</string>
     <string name="layout_list">Afficher en liste</string>
     <string name="layout_grid">Afficher en grille</string>
-    <string name="library_search_placeholder">Recette, ingrédient, tag…</string>
+    <string name="library_search_placeholder">Recette, ingrédient, étiquette…</string>
     <string name="tags_and_sort">Étiquettes et tri</string>
     <string name="clear_all">Tout effacer</string>
     <string name="tags_none">Aucune étiquette pour l’instant. L’IA en pose à chaque recette qu’elle cuisine ; vous pouvez aussi en ajouter dans l’éditeur d’une recette.</string>
@@ -102,4 +102,6 @@
     <string name="library_headline">Qu’est-ce qu’on mijote ?</string>
     <string name="library_downloading">Récupération de vos recettes…</string>
     <string name="library_downloading_detail">Elles arrivent depuis votre compte, cela ne prend que quelques instants.</string>
+    <string name="library_all_recipes">Toutes mes recettes</string>
+    <string name="cook_again_subtitle">Des idées tirées de vos habitudes</string>
 </resources>

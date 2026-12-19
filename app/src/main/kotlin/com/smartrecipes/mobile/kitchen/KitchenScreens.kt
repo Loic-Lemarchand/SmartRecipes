@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -77,18 +78,19 @@ object KitchenTestTags {
 fun CookingCard(job: CookingJob, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val tint = tintFor(job.id.toString())
     val failed = job.status == CookingStatus.FAILED
+    // Même gabarit que les cartes de recettes de la bibliothèque (refonte 2026-12-13).
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 14.dp, bottomEnd = 14.dp),
+        color = Color.Transparent,
         modifier = modifier.testTag(KitchenTestTags.CARD)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(128.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .aspectRatio(COOKING_CARD_RATIO)
+                    .clip(RoundedCornerShape(22.dp))
                     .background(tint.background),
                 contentAlignment = Alignment.Center
             ) {
@@ -103,20 +105,27 @@ fun CookingCard(job: CookingJob, onClick: () -> Unit, modifier: Modifier = Modif
                     CookingPot(size = 92.dp)
                 }
             }
-            Text(
-                job.previewTitle().asString(),
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                stringResource(if (failed) R.string.job_failed else R.string.job_cooking_dots),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    job.previewTitle().asString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    stringResource(if (failed) R.string.job_failed else R.string.job_cooking_dots),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
+
+private const val COOKING_CARD_RATIO = 0.86f
 
 /**
  * Page d'une recette en cuisson : marmite animée, durée écoulée, aperçu de la source. Quand la

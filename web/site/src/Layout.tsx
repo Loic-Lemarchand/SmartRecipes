@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import logo from "@shared/assets/logo-tile.svg";
 import { useI18n } from "./i18n.tsx";
 
@@ -7,6 +7,11 @@ import { useI18n } from "./i18n.tsx";
 export function Layout({ children }: { children: ReactNode }) {
   const { t, lang, setLang } = useI18n();
   const legal = (page: string) => `/${lang}/${page}.html`;
+  const { pathname } = useLocation();
+  const inApp = pathname.startsWith("/app");
+  // Session de l'espace connecté déjà ouverte dans ce navigateur (même clé que session.tsx) : sans
+  // charger Supabase sur l'accueil, on propose « Mon espace » plutôt que « Se connecter ».
+  const signedIn = hasStoredSession();
   return (
     <>
       <header className="top">
@@ -16,8 +21,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <span>Mijote</span>
           </Link>
           <nav>
-            <a className="hide-sm" href="/#features">{t("nav.features")}</a>
-            <Link to="/app">{t("nav.signIn")}</Link>
+            {!inApp && <a className="hide-sm" href="/#features">{t("nav.features")}</a>}
+            {!(inApp && signedIn) && <Link to="/app">{t(signedIn ? "nav.mySpace" : "nav.signIn")}</Link>}
             <button className="linklike" type="button" onClick={() => setLang(lang === "fr" ? "en" : "fr")}>
               {t("nav.lang")}
             </button>
@@ -38,4 +43,12 @@ export function Layout({ children }: { children: ReactNode }) {
       </footer>
     </>
   );
+}
+
+function hasStoredSession(): boolean {
+  try {
+    return localStorage.getItem("mijote.site") !== null;
+  } catch {
+    return false;
+  }
 }

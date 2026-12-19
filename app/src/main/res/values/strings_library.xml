@@ -37,7 +37,7 @@
     <string name="bulk_publish_partial">Publishing: %1$d of %2$d</string>
     <string name="import_action">Import</string>
     <string name="library_empty">Your library is empty</string>
-    <string name="library_empty_detail">Import a recipe from text, or write your own.</string>
+    <string name="library_empty_detail">Import one from a link, a photo or some text, or write your own.</string>
     <string name="import_recipe">Import a recipe</string>
     <string name="write_recipe">Write a recipe</string>
     <string name="library_no_results">No recipes found</string>
@@ -93,4 +93,6 @@
     <string name="library_headline">What’s cooking today?</string>
     <string name="library_downloading">Retrieving your recipes…</string>
     <string name="library_downloading_detail">They are coming from your account. This only takes a few moments.</string>
+    <string name="library_all_recipes">All my recipes</string>
+    <string name="cook_again_subtitle">Ideas based on your habits</string>
 </resources>

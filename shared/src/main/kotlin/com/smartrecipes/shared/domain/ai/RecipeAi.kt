@@ -38,8 +38,16 @@ interface RecipeAi {
     /** Dessin simple, façon logo, pour une recette sans photo. */
     suspend fun illustrate(recipe: Recipe): GeneratedImage
 
-    /** Réponse courte de l'assistant du mode cuisine. */
-    suspend fun ask(recipe: Recipe, question: String, stepIndex: Int?): String
+    /**
+     * Réponse courte de l'assistant du mode cuisine et gestes proposés (minuteurs) ; [history] :
+     * échanges précédents de la conversation, du plus ancien au plus récent.
+     */
+    suspend fun ask(
+        recipe: Recipe,
+        question: String,
+        stepIndex: Int?,
+        history: List<AssistantExchange> = emptyList()
+    ): AssistantReply
 
     /** Étiquettes (filtres de la bibliothèque), régimes, cuisine ; [knownTags] : déjà employées, à reprendre. */
     suspend fun enrich(recipe: Recipe, knownTags: List<String> = emptyList()): RecipeEnrichment

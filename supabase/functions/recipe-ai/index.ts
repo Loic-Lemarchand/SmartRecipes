@@ -1,7 +1,7 @@
 // functions/recipe-ai/index.ts
 // Fonctions IA lourdes du mode IA avancée (future offre payante), par-dessus l'analyse des imports :
 // - illustrate : dessin simple façon logo pour une recette sans photo → { image: {mime, data_base64} }
-// - ask : assistant du mode cuisine → { answer }
+// - ask : assistant du mode cuisine → { answer, actions } (actions : minuteurs à lancer en un geste)
 // - enrich : étiquettes, régimes, cuisine, difficulté → { enrichment }
 // - nutrition : estimation par personne → { nutrition }
 // - keywords : requêtes anglaises de recherche de photos libres de droits → { queries }
@@ -21,12 +21,13 @@ import { cleanTags, withDerivedTags } from "../_shared/tags.ts";
 import { safeDietFlags, safeDietTags } from "../_shared/diet.ts";
 import { GEMINI_JSON_SCHEMA, type ParsedRecipe } from "../parse-recipe/schema.ts";
 import { validateRecipe } from "../parse-recipe/gemini.ts";
+import type { Action } from "../_shared/actions.ts";
 import { SVG_SCHEMA, svgPrompt, validateSvg } from "./svg.ts";
 import { generatePrompt, PANTRY_SCHEMA, type PantryItem, pantryPrompt, validatePantry } from "./pantry.ts";
 import { consumeQuota, refundQuota } from "../parse-recipe/quota.ts";
 import {
-  ASK_SCHEMA,
   askPrompt,
+  askSchema,
   ENRICH_SCHEMA,
   type Enrichment,
   enrichPrompt,
@@ -65,7 +66,7 @@ export type RecipeAiOk =
   & (
     | { image: { mime: string; data_base64: string } }
     | { svg: string }
-    | { answer: string }
+    | { answer: string; actions: Action[] }
     | { enrichment: Enrichment }
     | { nutrition: Nutrition }
     | { items: PantryItem[] }
@@ -90,7 +91,8 @@ async function imageAllowed(deps: RecipeAiDeps): Promise<boolean> {
  * admin ») : illustrations, assistant de cuisine, étiquettes proposées, nutrition, photo du frigo et
  * recette inventée sont vérifiés ICI, côté serveur ; l'interface ne fait que les masquer.
  * Accès selon AI_ADVANCED_ACCESS : « accounts » (défaut, comptes connectés, jamais les invités),
- * « admins » (administrateurs seulement), « everyone ». Un administrateur y a toujours droit.
+ * « admins » (administrateurs seulement), « premium » (abonnés Mijote Premium, offre-payante.md :
+ * `has_premium`, administrateurs compris), « everyone ». Un administrateur y a toujours droit.
  * Les mots-clés de photo libre restent ouverts à tous (fonction de base).
  */
 export const ADVANCED_ACTIONS: ReadonlySet<string> = new Set([
@@ -109,6 +111,12 @@ export async function requireAdvancedAccess(
 ): Promise<void> {
   if (!ADVANCED_ACTIONS.has(action) || policy === "everyone") return;
   if (deps.guest) throw new AppError("ACCOUNT_REQUIRED", { hint: "advanced_ai" });
+  if (policy === "premium") {
+    const { data, error } = await deps.admin.rpc("has_premium", { p_user: deps.userId });
+    // Erreur de lecture : refus (l'accès n'est jamais donné par défaut).
+    if (error || data !== true) throw new AppError("ACCOUNT_REQUIRED", { hint: "advanced_ai_premium" });
+    return;
+  }
   if (policy !== "admins") return;
   const { data, error } = await deps.admin.from("profiles").select("role").eq("id", deps.userId).maybeSingle();
   // Erreur de lecture : refus (l'accès n'est jamais donné par défaut).
@@ -150,8 +158,11 @@ export async function handleRecipeAi(body: unknown, deps: RecipeAiDeps): Promise
         return { action: input.action, svg: value, diagnostics: `${imageTrace}|svg:${trace}` };
       }
       case "ask": {
-        const { value, trace } = await ai({ prompt: askPrompt(input), schema: ASK_SCHEMA, validate: validateAsk, tier: "light" });
-        return { action: input.action, answer: value.answer, diagnostics: trace };
+        const { value, trace } = await ai({ prompt: askPrompt(input), schema: askSchema(input.accepts), validate: validateAsk(input.accepts, {
+          ingredientCount: input.recipe!.ingredients.length,
+          stepCount: input.recipe!.steps.length,
+        }), tier: "light" });
+        return { action: input.action, answer: value.answer, actions: value.actions, diagnostics: trace };
       }
       case "enrich": {
         const { value, trace } = await ai({ prompt: enrichPrompt(input), schema: ENRICH_SCHEMA, validate: validateEnrich, tier: "light" });

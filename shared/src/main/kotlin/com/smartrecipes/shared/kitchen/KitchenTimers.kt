@@ -15,7 +15,12 @@ data class KitchenTimer(
     val stepIndex: Int,
     val totalSeconds: Int,
     val endsAtMillis: Long?,
-    val pausedRemainingSeconds: Int?
+    val pausedRemainingSeconds: Int?,
+    /**
+     * Libellé d'un minuteur libre (proposé par l'assistant : « Cuisson des pâtes », « Four 180 °C »),
+     * affiché à la place de « Étape N ». Null : minuteur de l'étape (un seul par étape).
+     */
+    val label: String? = null
 ) {
     val running: Boolean get() = endsAtMillis != null
 
@@ -37,15 +42,18 @@ data class KitchenTimer(
 
         fun idFor(recipeId: String, stepIndex: Int) = "$recipeId:$stepIndex"
 
-        fun start(recipeId: String, title: String, stepIndex: Int, seconds: Int, now: Long) = KitchenTimer(
-            id = idFor(recipeId, stepIndex),
-            recipeId = recipeId,
-            recipeTitle = title,
-            stepIndex = stepIndex,
-            totalSeconds = seconds,
-            endsAtMillis = now + seconds * MILLIS,
-            pausedRemainingSeconds = null
-        )
+        fun start(recipeId: String, title: String, stepIndex: Int, seconds: Int, now: Long, label: String? = null) =
+            KitchenTimer(
+                // Un minuteur libre a son propre id : il s'ajoute à celui de l'étape sans le remplacer.
+                id = if (label == null) idFor(recipeId, stepIndex) else "${idFor(recipeId, stepIndex)}:$now",
+                recipeId = recipeId,
+                recipeTitle = title,
+                stepIndex = stepIndex,
+                totalSeconds = seconds,
+                endsAtMillis = now + seconds * MILLIS,
+                pausedRemainingSeconds = null,
+                label = label
+            )
     }
 }
 

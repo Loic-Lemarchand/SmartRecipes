@@ -75,7 +75,7 @@ export function dimensionKey(unit: UnitCode | null, quantity: number | null): st
   return `COUNT:${unit}`;
 }
 
-function display(dimKey: string, totalBase: number, fallback: UnitCode | null): [number | null, UnitCode | null] {
+export function display(dimKey: string, totalBase: number, fallback: UnitCode | null): [number | null, UnitCode | null] {
   if (dimKey === "MASS") return totalBase >= 1000 ? [totalBase / UNITS.KG[1], "KG"] : [totalBase, "G"];
   if (dimKey === "VOLUME") return totalBase >= 1000 ? [totalBase / UNITS.L[1], "L"] : [totalBase, "ML"];
   return [totalBase, fallback];

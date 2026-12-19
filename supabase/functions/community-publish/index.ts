@@ -14,6 +14,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { AppError, errorResponse, jsonResponse } from "../_shared/errors.ts";
+import { withSiteCors } from "../_shared/cors.ts";
 import { logInfo, logWarn, userHash } from "../_shared/log.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { supabaseAdmin } from "../_shared/supabase-admin.ts";
@@ -361,7 +362,8 @@ export function supabaseBackend(admin: SupabaseClient): PublishBackend {
 }
 
 if (import.meta.main) {
-  Deno.serve(async (req: Request) => {
+  // CORS : le site appelle aussi cette fonction (site-web.md §3 bis).
+  Deno.serve(withSiteCors(async (req: Request) => {
     const started = Date.now();
     try {
       const contentLength = Number(req.headers.get("Content-Length") ?? "0");
@@ -392,5 +394,5 @@ if (import.meta.main) {
       logWarn({ fn: "community-publish", event: "publish_error", code: "UNEXPECTED", reason });
       return errorResponse("PUBLISH_FAILED", { hint: reason });
     }
-  });
+  }));
 }

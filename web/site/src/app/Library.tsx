@@ -13,6 +13,7 @@ import {
 } from "./data.ts";
 import { readDevice, writeDevice } from "./local.ts";
 import { useSession } from "./session.tsx";
+import { CuissonList } from "./cuissons.tsx";
 import { useText } from "./text.ts";
 import { Loaded, minutes, Modal, Toast, useProgressive, useShared, type ToastMessage } from "./ui.tsx";
 
@@ -274,6 +275,8 @@ export function RecipeList() {
             </div>
           </div>
         )}
+
+      {!selecting && <CuissonList />}
 
       <Loaded load={library} retry={reloadRecipes}>
         {() => all.length === 0

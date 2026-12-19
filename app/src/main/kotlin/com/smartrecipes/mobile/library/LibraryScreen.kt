@@ -88,6 +88,7 @@ import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.RecipeThumb
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SecondaryButton
+import com.smartrecipes.mobile.ui.components.SectionHeader
 import com.smartrecipes.mobile.ui.components.formatDuration
 import com.smartrecipes.mobile.ui.components.springyClickable
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
@@ -317,6 +318,17 @@ fun LibraryScreen(
                 if (browsing && cookAgain.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         CookAgainRow(suggestions = cookAgain, onOpen = onOpenRecipe)
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        SectionHeader(
+                            stringResource(R.string.library_all_recipes),
+                            subtitle = pluralStringResource(
+                                R.plurals.recipes_count,
+                                state.totalCount,
+                                state.totalCount
+                            ),
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
                     }
                 }
                 if (state.noMatch) {
