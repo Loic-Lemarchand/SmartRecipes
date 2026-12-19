@@ -121,11 +121,14 @@ fun PublicRecipeScreen(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (recipe != null && !recipe.mine) {
+            // Aussi sur ses propres recettes publiées (signalé le 2026-12-19 : toutes les recettes publiques
+            // de Loïc étaient « à lui », donc sans aucun bouton, impossibles à ajouter ou à cuisiner).
+            if (recipe != null) {
                 Surface(color = MaterialTheme.colorScheme.surface) {
                     val copy = state.copyId
+                    val addLabel = if (recipe.mine) R.string.public_add_copy else R.string.public_add
                     PrimaryButton(
-                        text = stringResource(if (copy != null) R.string.public_open_copy else R.string.public_add),
+                        text = stringResource(if (copy != null) R.string.public_open_copy else addLabel),
                         onClick = { if (copy != null) onOpenCopy(copy) else viewModel.save() },
                         loading = state.saving,
                         icon = if (copy != null) null else Icons.Rounded.Add,
