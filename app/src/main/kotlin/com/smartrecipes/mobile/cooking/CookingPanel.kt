@@ -138,7 +138,10 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
     val assistantState by assistant.state.collectAsStateWithLifecycle()
     val chatOpen = heavyAi && assistantState.open && assistantState.recipeId == session.recipeId
 
-    val requestTimer = rememberTimerStarter { step, seconds -> controls.startTimer(recipe, step, seconds) }
+    val withNotifications = rememberNotificationGate()
+    val requestTimer: (Int, Int) -> Unit = { step, seconds ->
+        withNotifications { controls.startTimer(recipe, step, seconds) }
+    }
 
     // Mains libres : commandes à la voix, étapes lues à voix haute (micro demandé au premier usage).
     val context = LocalContext.current
@@ -223,11 +226,16 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
                     stepIndex = pager.currentPage,
                     viewModel = assistant,
                     state = assistantState,
-                    onStartTimer = { step, seconds ->
-                        requestTimer(step, seconds)
-                        assistant.close()
-                        controls.goTo(step)
-                    },
+                    gestures = KitchenGestures(
+                        startTimer = { step, seconds, label ->
+                            withNotifications { controls.startTimer(recipe, step, seconds, label) }
+                        },
+                        goToStep = { step ->
+                            assistant.close()
+                            controls.goTo(step)
+                        },
+                        setServings = controls::setServings
+                    ),
                     modifier = Modifier.weight(1f).imePadding()
                 )
             } else {
@@ -264,21 +272,31 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
 /** Démarre un minuteur, après avoir demandé une fois la permission des notifications (alarme). */
 @Composable
 internal fun rememberTimerStarter(start: (step: Int, seconds: Int) -> Unit): (Int, Int) -> Unit {
+    val gate = rememberNotificationGate()
+    return { step, seconds -> gate { start(step, seconds) } }
+}
+
+/**
+ * Lance une action qui sonne (minuteur), après avoir demandé une fois la permission des
+ * notifications ; l'action part aussi si la permission est refusée (alarme dans l'appli seulement).
+ */
+@Composable
+internal fun rememberNotificationGate(): (() -> Unit) -> Unit {
     val context = LocalContext.current
-    var pending by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        pending?.let { (step, seconds) -> start(step, seconds) }
+        pending?.invoke()
         pending = null
     }
-    return { step, seconds ->
+    return { action ->
         val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         if (needsPermission) {
-            pending = step to seconds
+            pending = action
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            start(step, seconds)
+            action()
         }
     }
 }
@@ -360,7 +378,8 @@ private fun OtherTimers(
     onSelect: (Int) -> Unit,
     onToggle: (String) -> Unit
 ) {
-    val others = state.timers.filterNot { it.recipeId == currentRecipeId && it.stepIndex == currentStep }
+    // Le minuteur de l'étape affichée a sa grande carte ; les minuteurs libres restent en pastille.
+    val others = state.timers.filterNot { it.id == KitchenTimer.idFor(currentRecipeId, currentStep) }
     if (others.isEmpty()) return
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = ScreenPadding),
@@ -399,7 +418,7 @@ fun TimerPill(
     ) {
         val content = if (finished) colors.onErrorContainer else colors.onSecondaryContainer
         Text(
-            stringResource(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber),
+            timer.label ?: stringResource(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber),
             style = MaterialTheme.typography.labelMedium,
             color = content
         )

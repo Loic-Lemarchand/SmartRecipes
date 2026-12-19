@@ -678,8 +678,15 @@
       la réponse, `TimerDetector`) ; la conversation remplace l'étape dans le panneau (bulles, suggestions posées
       d'un geste, « Réessayer », « Nouvelle conversation »), bouton « Cuisson des pâtes · 10:00 » qui lance le
       minuteur de l'étape de la question et revient à l'étape ; +6 tests. **Non compilé** en cloud (dl.google.com).
+  - 2026-12-19 (choix du propriétaire) : catalogue commun des actions `supabase/functions/_shared/actions.ts`
+      et en-tête `accepts` dans la requête (l'app annonce les types qu'elle sait afficher ; le serveur fixe et
+      vérifie le format). Contrat : `docs/contrat-ia.md`. Gestes ajoutés : remplacer un ingrédient (recette ou
+      copie), ajouter aux courses, voir l'étape N, passer à N personnes, préchauffer le four. Minuteurs libres
+      avec libellé (`KitchenTimer.label`, aussi sur la montre) : ils ne remplacent plus celui de l'étape.
+      Deno : 152 ; +9 tests Kotlin. **Non compilé** en cloud.
       Reste : compilation et essai sur le PC, déploiement de `recipe-ai` (feu vert, sur la base
-      `feat/mijote-ia-locale-nano`), autres gestes à choisir par le propriétaire, même chose sur le site.
+      `feat/mijote-ia-locale-nano`), gestes sur le site (`accepts` non envoyé : aucun geste pour l'instant),
+      geste 6 (réponse lue à voix haute) non retenu pour l'instant.
 
 ### Attend le propriétaire
 - [ ] P1. **[propriétaire]** Vérifier sur le téléphone (APK release du 2026-12-07) : changement de compte ; prix sous chaque ingrédient et total (partiel « Au moins ≈ ») sur la fiche ; total de la liste ; réglage « Mes prix par rapport à la moyenne » ; analyse qui continue appli fermée ; « Améliorer avec l'IA » qui remplace le titre ; minuteurs, écran verrouillé, « Live Update » ; tuile et complication de la montre ; mains libres ; widget « Ce soir » ; livre PDF ; batch cooking ; limites d'IA et étiquettes « IA » ; Communauté. Déjà confirmé : la liste de courses marche (2026-12-07).

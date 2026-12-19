@@ -21,6 +21,8 @@ data class RecipeAiRequestDto(
     @SerialName("step_index") val stepIndex: Int? = null,
     // « ask » : échanges précédents de la conversation (4 au plus).
     @SerialName("history") val history: List<AskExchangeDto>? = null,
+    // « ask » : types d'action que l'application sait afficher (en-tête du contrat, docs/contrat-ia.md).
+    @SerialName("accepts") val accepts: List<String>? = null,
     @SerialName("known_tags") val knownTags: List<String>? = null,
     // « pantry » : photos du frigo (JPEG base64) ; « generate » : ingrédients disponibles et personnes.
     @SerialName("images") val images: List<String>? = null,
@@ -36,12 +38,22 @@ data class AskExchangeDto(
     @SerialName("answer") val answer: String
 )
 
-/** Geste proposé par l'assistant (« ask ») ; seul `timer` est connu, les autres types sont ignorés. */
+/**
+ * Geste proposé par l'assistant (« ask »), catalogue `_shared/actions.ts` : chaque type remplit
+ * ses champs ; un type inconnu est ignoré.
+ */
 @Serializable
 data class AskActionDto(
     @SerialName("type") val type: String,
     @SerialName("seconds") val seconds: Int? = null,
-    @SerialName("label") val label: String? = null
+    @SerialName("label") val label: String? = null,
+    @SerialName("ingredient") val ingredient: Int? = null,
+    @SerialName("replacement") val replacement: String? = null,
+    @SerialName("item") val item: String? = null,
+    @SerialName("step") val step: Int? = null,
+    @SerialName("servings") val servings: Int? = null,
+    @SerialName("temperature_c") val temperatureC: Int? = null,
+    @SerialName("preheat_seconds") val preheatSeconds: Int? = null
 )
 
 /** Aliment vu sur une photo du frigo ; [sure] faux s'il est mal visible. */

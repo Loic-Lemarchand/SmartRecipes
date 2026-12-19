@@ -42,15 +42,50 @@ class AssistantReplyTest {
     }
 
     @Test
-    fun `types d'action inconnus ignores, libelle nettoye`() {
+    fun `catalogue - chaque type converti, numeros en index, inconnus et incomplets ignores`() {
         val actions = FunctionsRecipeAi.toActions(
             listOf(
-                AskActionDto("timer", 90, "  Repos  "),
-                AskActionDto("shopping", null, "beurre"),
-                AskActionDto("timer", null, "Sans durée")
+                AskActionDto("timer", seconds = 90, label = "  Repos  "),
+                AskActionDto("substitute", ingredient = 2, replacement = " 80 g d'huile "),
+                AskActionDto("shopping", item = "20 cl de crème"),
+                AskActionDto("step", step = 3),
+                AskActionDto("servings", servings = 6),
+                AskActionDto("oven", temperatureC = 180),
+                AskActionDto("teleport"),
+                AskActionDto("timer", label = "Sans durée"),
+                AskActionDto("step", step = 0),
+                AskActionDto("substitute", ingredient = 1)
             )
         )
-        assertEquals(listOf(AssistantAction.Timer(90, "Repos")), actions)
+        assertEquals(
+            listOf(
+                AssistantAction.Timer(90, "Repos"),
+                AssistantAction.Substitute(1, "80 g d'huile"),
+                AssistantAction.Shopping("20 cl de crème"),
+                AssistantAction.Step(2),
+                AssistantAction.Servings(6),
+                AssistantAction.Oven(180, 600)
+            ),
+            actions
+        )
+    }
+
+    @Test
+    fun `trois gestes au plus, tous types confondus`() {
+        val reply = AssistantReply.of(
+            "Oui.",
+            listOf(
+                AssistantAction.Step(1),
+                AssistantAction.Step(1),
+                AssistantAction.Shopping("beurre"),
+                AssistantAction.Servings(4),
+                AssistantAction.Oven(200, 600)
+            )
+        )
+        assertEquals(
+            listOf(AssistantAction.Step(1), AssistantAction.Shopping("beurre"), AssistantAction.Servings(4)),
+            reply.actions
+        )
     }
 
     @Test

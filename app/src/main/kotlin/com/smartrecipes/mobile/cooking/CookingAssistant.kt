@@ -20,11 +20,17 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -37,9 +43,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,14 +63,17 @@ import com.smartrecipes.mobile.ui.components.AiThinking
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.asString
 import com.smartrecipes.shared.domain.ai.AssistantAction
+import com.smartrecipes.shared.domain.model.Ingredient
 import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.normalization.IngredientText
+import com.smartrecipes.shared.i18n.UiText
 import com.smartrecipes.shared.kitchen.TimerMath
 
 object CookingAssistantTestTags {
     const val OPEN = "assistant_open"
     const val INPUT = "assistant_input"
     const val CHAT = "assistant_chat"
-    const val TIMER_ACTION = "assistant_timer_action"
+    const val ACTION = "assistant_action"
 }
 
 /**
@@ -94,10 +109,18 @@ fun AssistantEntry(hasConversation: Boolean, onOpen: () -> Unit, modifier: Modif
     }
 }
 
+/** Gestes que le panneau de cuisine exécute pour l'assistant (minuteurs, étape, personnes). */
+class KitchenGestures(
+    /** Minuteur libre de l'étape [step], affiché sous [label] (il ne remplace pas celui de l'étape). */
+    val startTimer: (step: Int, seconds: Int, label: String) -> Unit,
+    /** Ferme la conversation et montre l'étape. */
+    val goToStep: (Int) -> Unit,
+    val setServings: (Int) -> Unit
+)
+
 /**
  * Conversation de l'assistant, à la place de l'étape dans le panneau de cuisine : bulles
- * question / réponse, gestes sous chaque réponse (lancer un minuteur), saisie en bas.
- * [onStartTimer] reçoit l'étape de la question et la durée ; le panneau revient alors à l'étape.
+ * question / réponse, gestes sous chaque réponse (catalogue `AssistantAction`), saisie en bas.
  */
 @Composable
 fun AssistantChat(
@@ -105,9 +128,10 @@ fun AssistantChat(
     stepIndex: Int,
     viewModel: CookingAssistantViewModel,
     state: AssistantUi,
-    onStartTimer: (step: Int, seconds: Int) -> Unit,
+    gestures: KitchenGestures,
     modifier: Modifier = Modifier
 ) {
+    var substitution by remember { mutableStateOf<PendingSubstitution?>(null) }
     Column(modifier.fillMaxWidth().testTag(CookingAssistantTestTags.CHAT)) {
         AssistantHeader(
             recipe = recipe,
@@ -137,15 +161,30 @@ fun AssistantChat(
             itemsIndexed(state.messages) { index, message ->
                 AssistantExchangeItem(
                     message = message,
-                    onRetry = { viewModel.retry(recipe) },
-                    onAction = { actionIndex, action ->
-                        when (action) {
-                            is AssistantAction.Timer -> {
-                                viewModel.markStarted(index, actionIndex)
-                                onStartTimer(message.stepIndex, action.seconds)
+                    actions = {
+                        AssistantActions(
+                            recipe = recipe,
+                            message = message,
+                            onAction = { actionIndex, action, doneLabel ->
+                                when (action) {
+                                    is AssistantAction.Timer, is AssistantAction.Oven -> {
+                                        val (seconds, label) = doneLabel.timer ?: return@AssistantActions
+                                        gestures.startTimer(message.stepIndex, seconds, label)
+                                        viewModel.markDone(index, actionIndex, doneLabel.text)
+                                    }
+                                    is AssistantAction.Servings -> {
+                                        gestures.setServings(action.servings)
+                                        viewModel.markDone(index, actionIndex, doneLabel.text)
+                                    }
+                                    is AssistantAction.Step -> gestures.goToStep(action.stepIndex)
+                                    is AssistantAction.Shopping -> viewModel.addToShopping(index, actionIndex, action)
+                                    is AssistantAction.Substitute ->
+                                        substitution = PendingSubstitution(index, actionIndex, action)
+                                }
                             }
-                        }
-                    }
+                        )
+                    },
+                    onRetry = { viewModel.retry(recipe) }
                 )
             }
         }
@@ -156,7 +195,36 @@ fun AssistantChat(
             onSend = { viewModel.ask(recipe, stepIndex) }
         )
     }
+    substitution?.let { pending ->
+        val copyTitle = stringResource(R.string.assistant_copy_title, recipe.title)
+        SubstituteDialog(
+            recipe = recipe,
+            action = pending.action,
+            onChoice = { inCopy ->
+                viewModel.substitute(
+                    pending.messageIndex,
+                    pending.actionIndex,
+                    recipe,
+                    pending.action,
+                    inCopy,
+                    copyTitle
+                )
+                substitution = null
+            },
+            onDismiss = { substitution = null }
+        )
+    }
 }
+
+/** Remplacement en attente du choix « dans cette recette » / « dans une copie ». */
+private data class PendingSubstitution(
+    val messageIndex: Int,
+    val actionIndex: Int,
+    val action: AssistantAction.Substitute
+)
+
+/** Texte affiché une fois le geste fait ; [timer] : durée et libellé du minuteur à lancer. */
+private class DoneLabel(val text: UiText, val timer: Pair<Int, String>? = null)
 
 @Composable
 private fun AssistantHeader(
@@ -237,11 +305,7 @@ private fun AiAvatar() {
 
 /** Une question (bulle à droite) et sa réponse (à gauche), ou l'attente, ou l'erreur. */
 @Composable
-private fun AssistantExchangeItem(
-    message: AssistantMessage,
-    onRetry: () -> Unit,
-    onAction: (Int, AssistantAction) -> Unit
-) {
+private fun AssistantExchangeItem(message: AssistantMessage, actions: @Composable () -> Unit, onRetry: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
@@ -271,7 +335,7 @@ private fun AssistantExchangeItem(
                         showElapsed = false
                     )
                     message.error != null -> AssistantError(message.error.asString(), onRetry)
-                    else -> AssistantAnswer(message, onAction)
+                    else -> AssistantAnswer(message, actions)
                 }
             }
         }
@@ -290,7 +354,7 @@ private fun AssistantError(text: String, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun AssistantAnswer(message: AssistantMessage, onAction: (Int, AssistantAction) -> Unit) {
+private fun AssistantAnswer(message: AssistantMessage, actions: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val reply = message.reply ?: return
     Surface(
@@ -307,46 +371,146 @@ private fun AssistantAnswer(message: AssistantMessage, onAction: (Int, Assistant
             )
         }
     }
-    reply.actions.forEachIndexed { index, action ->
-        when (action) {
-            is AssistantAction.Timer -> TimerAction(
-                action = action,
-                started = index in message.started,
-                onClick = { onAction(index, action) }
-            )
-        }
+    actions()
+    message.actionError?.let {
+        Text(
+            it.asString(),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.error,
+            modifier = Modifier.padding(top = 6.dp)
+        )
     }
     ReportAiButton(AiResultKind.ANSWER, excerpt = "${message.question} — ${reply.answer}")
 }
 
-/** Bouton « Cuisson des pâtes · 10:00 » ; une fois lancé, grisé « Minuteur lancé · 10:00 ». */
+/**
+ * Boutons des gestes d'une réponse ; un geste impossible pour cette recette (étape ou ingrédient
+ * absent, recette sans nombre de personnes) n'est pas montré.
+ */
 @Composable
-private fun TimerAction(action: AssistantAction.Timer, started: Boolean, onClick: () -> Unit) {
-    val clock = TimerMath.formatClock(action.seconds)
+private fun AssistantActions(
+    recipe: Recipe,
+    message: AssistantMessage,
+    onAction: (Int, AssistantAction, DoneLabel) -> Unit
+) {
+    val reply = message.reply ?: return
+    val ingredients = recipe.ingredients.sortedBy { it.position }
+    reply.actions.forEachIndexed { index, action ->
+        val gesture = gestureFor(action, recipe, ingredients) ?: return@forEachIndexed
+        ActionButton(
+            text = gesture.text,
+            icon = gesture.icon,
+            done = message.done[index]?.asString(),
+            busy = message.busy == index,
+            onClick = { onAction(index, action, gesture.done) }
+        )
+    }
+}
+
+/** Bouton d'un geste : texte, icône et texte une fois fait. */
+private class Gesture(val text: String, val icon: ImageVector, val done: DoneLabel)
+
+@Composable
+private fun gestureFor(action: AssistantAction, recipe: Recipe, ingredients: List<Ingredient>): Gesture? =
+    when (action) {
+        is AssistantAction.Timer -> {
+            val clock = TimerMath.formatClock(action.seconds)
+            val label = action.label.ifBlank { stringResource(R.string.timer) }
+            Gesture(
+                stringResource(R.string.assistant_timer_action, label, clock),
+                Icons.Outlined.Timer,
+                DoneLabel(UiText.Res(R.string.assistant_timer_started, listOf(clock)), action.seconds to label)
+            )
+        }
+        is AssistantAction.Oven -> {
+            val clock = TimerMath.formatClock(action.preheatSeconds)
+            Gesture(
+                stringResource(R.string.assistant_action_oven, action.temperatureC, clock),
+                Icons.Outlined.LocalFireDepartment,
+                DoneLabel(
+                    UiText.Res(R.string.assistant_timer_started, listOf(clock)),
+                    action.preheatSeconds to stringResource(R.string.assistant_oven_label, action.temperatureC)
+                )
+            )
+        }
+        is AssistantAction.Step -> if (action.stepIndex in recipe.steps.indices) {
+            Gesture(
+                stringResource(R.string.assistant_action_step, action.stepIndex + 1),
+                Icons.AutoMirrored.Rounded.ArrowForward,
+                DoneLabel(UiText.Raw(""))
+            )
+        } else {
+            null
+        }
+        is AssistantAction.Servings -> if (recipe.servings != null) {
+            Gesture(
+                pluralStringResource(R.plurals.assistant_action_servings, action.servings, action.servings),
+                Icons.Outlined.Groups,
+                DoneLabel(UiText.Plural(R.plurals.assistant_action_servings_done, action.servings))
+            )
+        } else {
+            null
+        }
+        is AssistantAction.Shopping -> Gesture(
+            stringResource(R.string.assistant_action_shopping, action.item),
+            Icons.Outlined.ShoppingCart,
+            DoneLabel(UiText.Raw(""))
+        )
+        is AssistantAction.Substitute -> if (action.ingredientIndex in ingredients.indices) {
+            Gesture(
+                stringResource(R.string.assistant_action_substitute, action.replacement),
+                Icons.Outlined.SwapHoriz,
+                DoneLabel(UiText.Raw(""))
+            )
+        } else {
+            null
+        }
+    }
+
+/** Bouton « Cuisson des pâtes · 10:00 » ; une fois fait, grisé avec [done] et une coche. */
+@Composable
+private fun ActionButton(text: String, icon: ImageVector, done: String?, busy: Boolean, onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick,
-        enabled = !started,
+        enabled = done == null && !busy,
         shape = CircleShape,
-        modifier = Modifier.padding(top = 8.dp).testTag(CookingAssistantTestTags.TIMER_ACTION)
+        modifier = Modifier.padding(top = 8.dp).testTag(CookingAssistantTestTags.ACTION)
     ) {
         Icon(
-            if (started) Icons.Rounded.Check else Icons.Outlined.Timer,
+            if (done != null) Icons.Rounded.Check else icon,
             contentDescription = null,
             modifier = Modifier.size(18.dp)
         )
-        Text(
-            if (started) {
-                stringResource(R.string.assistant_timer_started, clock)
-            } else {
-                stringResource(
-                    R.string.assistant_timer_action,
-                    action.label.ifBlank { stringResource(R.string.timer) },
-                    clock
-                )
-            },
-            modifier = Modifier.padding(start = 8.dp)
-        )
+        Text(done ?: text, modifier = Modifier.padding(start = 8.dp))
     }
+}
+
+/** Choix du remplacement : dans la recette ou dans une copie (les étapes ne sont pas réécrites). */
+@Composable
+private fun SubstituteDialog(
+    recipe: Recipe,
+    action: AssistantAction.Substitute,
+    onChoice: (inCopy: Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val ingredient = recipe.ingredients.sortedBy { it.position }.getOrNull(action.ingredientIndex) ?: return
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Outlined.SwapHoriz, contentDescription = null) },
+        title = { Text(stringResource(R.string.assistant_substitute_title)) },
+        text = {
+            Text(
+                stringResource(R.string.assistant_substitute_text, IngredientText.line(ingredient), action.replacement)
+            )
+        },
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                TextButton(onClick = { onChoice(false) }) { Text(stringResource(R.string.assistant_substitute_here)) }
+                TextButton(onClick = { onChoice(true) }) { Text(stringResource(R.string.assistant_substitute_copy)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            }
+        }
+    )
 }
 
 @Composable

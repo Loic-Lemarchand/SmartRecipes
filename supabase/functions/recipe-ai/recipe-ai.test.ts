@@ -124,6 +124,7 @@ Deno.test("ask : minuteur proposé, échanges précédents dans le prompt", asyn
       recipe: RECIPE,
       question: "Et au four ?",
       step_index: 0,
+      accepts: ["timer"],
       history: [{ question: "Combien de temps à la poêle ?", answer: "8 minutes." }],
     },
     { admin: fakeAdmin(), userId: "u1", geminiHttp: http },
@@ -135,30 +136,32 @@ Deno.test("ask : minuteur proposé, échanges précédents dans le prompt", asyn
   assert(prompt.includes("<echanges>\nQuestion : Combien de temps à la poêle ?\nRéponse : 8 minutes.\n</echanges>"));
 });
 
-Deno.test("validateAsk : actions invalides, en double ou inconnues retirées ; absentes → liste vide", () => {
-  const raw = {
+Deno.test("ask sans accepts : actions retirées, consigne « liste vide »", async () => {
+  const { http, calls } = gemini([jsonAnswer({
+    answer: "Comptez 10 minutes.",
+    actions: [{ type: "timer", seconds: 600, label: "Cuisson" }],
+  })]);
+  const out = await handleRecipeAi(
+    { action: "ask", recipe: RECIPE, question: "Combien de temps ?" },
+    { admin: fakeAdmin(), userId: "u1", geminiHttp: http },
+  );
+  assert("actions" in out);
+  assertEquals(out.actions, []);
+  // deno-lint-ignore no-explicit-any
+  const prompt = String((calls[0].body.contents as any)[0].parts.at(-1).text);
+  assert(prompt.includes(`"actions" est toujours une liste vide`));
+});
+
+Deno.test("validateAsk : réponse nettoyée, actions hors accepts retirées", () => {
+  const validate = validateAsk(["timer"], { ingredientCount: 3, stepCount: 2 });
+  const out = validate({
     answer: " Laissez reposer. ",
-    actions: [
-      { type: "timer", seconds: 300, label: " Repos de la pâte " },
-      { type: "timer", seconds: 300, label: "Doublon" },
-      { type: "timer", seconds: 0, label: "Nul" },
-      { type: "timer", seconds: 90000, label: "Trop long" },
-      { type: "shopping", item: "beurre" },
-      { type: "timer", seconds: 59.6, label: "x".repeat(60) },
-      { type: "timer", seconds: 60, label: "Quatrième" },
-      { type: "timer", seconds: 120, label: "Troisième" },
-      { type: "timer", seconds: 180, label: "Au-delà de trois" },
-    ],
-  };
-  const out = validateAsk(raw);
+    actions: [{ type: "timer", seconds: 300, label: "Repos" }, { type: "step", step: 2 }],
+  });
   assert(out.ok);
   assertEquals(out.value.answer, "Laissez reposer.");
-  assertEquals(out.value.actions.map((a) => a.seconds), [300, 60, 120]);
-  assertEquals(out.value.actions[0].label, "Repos de la pâte");
-  assertEquals(out.value.actions[1].label.length, 40);
-  const none = validateAsk({ answer: "Oui." });
-  assert(none.ok);
-  assertEquals(none.value.actions, []);
+  assertEquals(out.value.actions, [{ type: "timer", seconds: 300, label: "Repos" }]);
+  assert(!validate({ actions: [] }).ok);
 });
 
 Deno.test("ask : historique limité à 4 échanges", () => {

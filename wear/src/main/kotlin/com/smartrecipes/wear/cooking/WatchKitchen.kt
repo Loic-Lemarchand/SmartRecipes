@@ -108,7 +108,7 @@ class WatchKitchenEffects @Inject constructor(
             .setContentTitle(context.getString(R.string.watch_timer_finished))
             .setContentText(
                 "${timer.recipeTitle} · " +
-                    context.getString(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber)
+                    (timer.label ?: context.getString(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber))
             )
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)

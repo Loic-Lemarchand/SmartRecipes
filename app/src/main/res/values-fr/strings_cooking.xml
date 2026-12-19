@@ -18,6 +18,30 @@
     <string name="assistant_back">Revenir à l’étape</string>
     <string name="assistant_timer_action">%1$s · %2$s</string>
     <string name="assistant_timer_started">Minuteur lancé · %1$s</string>
+    <string name="assistant_action_substitute">Remplacer par %1$s</string>
+    <string name="assistant_action_substituted">Recette modifiée</string>
+    <string name="assistant_action_copied">Copie créée : %1$s</string>
+    <string name="assistant_substitute_title">Remplacer un ingrédient ?</string>
+    <string name="assistant_substitute_text">« %1$s » devient « %2$s ». Le texte des étapes ne change pas.</string>
+    <string name="assistant_substitute_here">Dans cette recette</string>
+    <string name="assistant_substitute_copy">Dans une copie</string>
+    <string name="assistant_copy_title">%1$s (variante)</string>
+    <string name="assistant_action_shopping">Ajouter aux courses · %1$s</string>
+    <string name="assistant_action_shopping_done">Ajouté aux courses · %1$s</string>
+    <string name="assistant_action_step">Voir l’étape %1$d</string>
+    <plurals name="assistant_action_servings">
+        <item quantity="one">Passer à %d personne</item>
+        <item quantity="many">Passer à %d personnes</item>
+        <item quantity="other">Passer à %d personnes</item>
+    </plurals>
+    <plurals name="assistant_action_servings_done">
+        <item quantity="one">Quantités pour %d personne</item>
+        <item quantity="many">Quantités pour %d personnes</item>
+        <item quantity="other">Quantités pour %d personnes</item>
+    </plurals>
+    <string name="assistant_action_oven">Préchauffer à %1$d °C · %2$s</string>
+    <string name="assistant_oven_label">Four %1$d °C</string>
+    <string name="assistant_action_failed">Ça n’a pas marché. Réessayez.</string>
     <plurals name="cooking_timers">
         <item quantity="one">%d minuteur</item>
         <item quantity="many">%d minuteurs</item>

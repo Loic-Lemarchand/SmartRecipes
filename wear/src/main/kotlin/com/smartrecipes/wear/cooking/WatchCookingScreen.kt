@@ -177,7 +177,7 @@ private fun TimerCard(timer: KitchenTimer, now: Long, kitchen: KitchenEngine) {
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
-            stringResource(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber) +
+            (timer.label ?: stringResource(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber)) +
                 if (paused && !finished) stringResource(R.string.watch_paused_suffix) else "",
             style = MaterialTheme.typography.labelSmall,
             color = if (finished) colors.onErrorContainer else colors.onSurfaceVariant

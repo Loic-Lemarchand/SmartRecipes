@@ -50,6 +50,7 @@ class FunctionsRecipeAi(
                 question = question.trim(),
                 stepIndex = stepIndex,
                 history = historyDto(history),
+                accepts = AssistantAction.ACCEPTED,
                 locale = locale()
             )
         )
@@ -121,6 +122,7 @@ class FunctionsRecipeAi(
         private const val MAX_STEPS = 100
 
         private const val MAX_HISTORY = 4
+        private const val DEFAULT_PREHEAT = 600
         private const val MAX_QUESTION = 500
         private const val MAX_ANSWER = 800
 
@@ -132,11 +134,22 @@ class FunctionsRecipeAi(
                 .takeIf { it.isNotEmpty() }
 
         /** Gestes connus de l'application ; un type inconnu (version future du serveur) est ignoré. */
-        fun toActions(dtos: List<AskActionDto>): List<AssistantAction> = dtos.mapNotNull { dto ->
-            when (dto.type) {
-                "timer" -> dto.seconds?.let { AssistantAction.Timer(it, dto.label?.trim().orEmpty()) }
-                else -> null
+        fun toActions(dtos: List<AskActionDto>): List<AssistantAction> = dtos.mapNotNull(::toAction)
+
+        private fun toAction(dto: AskActionDto): AssistantAction? = when (dto.type) {
+            "timer" -> dto.seconds?.let { AssistantAction.Timer(it, dto.label?.trim().orEmpty()) }
+            "substitute" -> {
+                val index = dto.ingredient?.minus(1)?.takeIf { it >= 0 }
+                val line = dto.replacement?.trim()?.takeIf { it.isNotEmpty() }
+                if (index != null && line != null) AssistantAction.Substitute(index, line) else null
             }
+            "shopping" -> dto.item?.trim()?.takeIf { it.isNotEmpty() }?.let { AssistantAction.Shopping(it) }
+            "step" -> dto.step?.minus(1)?.takeIf { it >= 0 }?.let { AssistantAction.Step(it) }
+            "servings" -> dto.servings?.takeIf { it > 0 }?.let { AssistantAction.Servings(it) }
+            "oven" -> dto.temperatureC?.takeIf { it > 0 }?.let {
+                AssistantAction.Oven(it, dto.preheatSeconds?.takeIf { s -> s > 0 } ?: DEFAULT_PREHEAT)
+            }
+            else -> null
         }
 
         /** Recette → lignes envoyées à l'IA, aux limites du serveur. */

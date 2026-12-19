@@ -17,8 +17,9 @@ class KitchenControlsViewModel @Inject constructor(private val kitchen: CookingS
     fun minimize() = kitchen.minimize()
     fun goTo(stepIndex: Int) = kitchen.goTo(stepIndex)
     fun finish(cooked: Boolean) = kitchen.finish(cooked)
-    fun startTimer(recipe: Recipe, stepIndex: Int, seconds: Int) =
-        kitchen.startTimer(recipe.id.toString(), recipe.title, stepIndex, seconds)
+    fun startTimer(recipe: Recipe, stepIndex: Int, seconds: Int, label: String? = null) =
+        kitchen.startTimer(recipe.id.toString(), recipe.title, stepIndex, seconds, label)
+    fun setServings(servings: Int) = kitchen.setServings(servings)
     fun toggleTimer(id: String) = kitchen.toggleTimer(id)
     fun addMinute(id: String) = kitchen.addMinute(id)
     fun stopTimer(id: String) = kitchen.stopTimer(id)

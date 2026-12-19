@@ -21,13 +21,13 @@ import { cleanTags, withDerivedTags } from "../_shared/tags.ts";
 import { safeDietFlags, safeDietTags } from "../_shared/diet.ts";
 import { GEMINI_JSON_SCHEMA, type ParsedRecipe } from "../parse-recipe/schema.ts";
 import { validateRecipe } from "../parse-recipe/gemini.ts";
+import type { Action } from "../_shared/actions.ts";
 import { SVG_SCHEMA, svgPrompt, validateSvg } from "./svg.ts";
 import { generatePrompt, PANTRY_SCHEMA, type PantryItem, pantryPrompt, validatePantry } from "./pantry.ts";
 import { consumeQuota, refundQuota } from "../parse-recipe/quota.ts";
 import {
-  ASK_SCHEMA,
-  type AskAction,
   askPrompt,
+  askSchema,
   ENRICH_SCHEMA,
   type Enrichment,
   enrichPrompt,
@@ -66,7 +66,7 @@ export type RecipeAiOk =
   & (
     | { image: { mime: string; data_base64: string } }
     | { svg: string }
-    | { answer: string; actions: AskAction[] }
+    | { answer: string; actions: Action[] }
     | { enrichment: Enrichment }
     | { nutrition: Nutrition }
     | { items: PantryItem[] }
@@ -158,7 +158,10 @@ export async function handleRecipeAi(body: unknown, deps: RecipeAiDeps): Promise
         return { action: input.action, svg: value, diagnostics: `${imageTrace}|svg:${trace}` };
       }
       case "ask": {
-        const { value, trace } = await ai({ prompt: askPrompt(input), schema: ASK_SCHEMA, validate: validateAsk, tier: "light" });
+        const { value, trace } = await ai({ prompt: askPrompt(input), schema: askSchema(input.accepts), validate: validateAsk(input.accepts, {
+          ingredientCount: input.recipe!.ingredients.length,
+          stepCount: input.recipe!.steps.length,
+        }), tier: "light" });
         return { action: input.action, answer: value.answer, actions: value.actions, diagnostics: trace };
       }
       case "enrich": {
