@@ -39,8 +39,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class CommunityTab { SEARCH, DISCOVER }
-
 /** Rechercher : sans recherche ni filtre, les catégories ; sinon les résultats. */
 data class SearchUi(
     val filters: SearchFilters = SearchFilters(),
@@ -57,16 +55,16 @@ data class DiscoverUi(
     val error: UiText? = null
 )
 
-/** Onglet Communauté : Rechercher et Découvrir (community.md §4). */
+/**
+ * Onglet Communauté (community.md §4). Refonte du 2026-12-19 : un seul fil au lieu de deux onglets ;
+ * sans recherche ni filtre, la sélection (Découvrir) puis les catégories ; sinon les résultats.
+ */
 @OptIn(FlowPreview::class)
 @HiltViewModel
 class CommunityViewModel @Inject constructor(
     private val community: CommunityRepository,
     private val blocked: BlockedAuthors
 ) : ViewModel() {
-
-    private val _tab = MutableStateFlow(CommunityTab.SEARCH)
-    val tab: StateFlow<CommunityTab> = _tab.asStateFlow()
 
     private val _search = MutableStateFlow(SearchUi())
     val search: StateFlow<SearchUi> = _search.asStateFlow()
@@ -85,11 +83,7 @@ class CommunityViewModel @Inject constructor(
             .onEach { q -> updateFilters { it.copy(query = q.trim().ifEmpty { null }) } }
             .launchIn(viewModelScope)
         runSearch()
-    }
-
-    fun selectTab(tab: CommunityTab) {
-        _tab.value = tab
-        if (tab == CommunityTab.DISCOVER && _discover.value.feed == null && !_discover.value.loading) loadDiscover()
+        loadDiscover()
     }
 
     fun setQuery(text: String) {
@@ -112,7 +106,8 @@ class CommunityViewModel @Inject constructor(
     }
 
     fun refresh() {
-        if (_tab.value == CommunityTab.SEARCH) runSearch() else loadDiscover()
+        runSearch()
+        loadDiscover()
     }
 
     private fun updateFilters(change: (SearchFilters) -> SearchFilters) {
