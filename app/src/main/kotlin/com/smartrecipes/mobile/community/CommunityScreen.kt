@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
@@ -64,6 +65,7 @@ import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.AiSpinner
 import com.smartrecipes.mobile.ui.components.EmptyState
 import com.smartrecipes.mobile.ui.components.HintCard
+import com.smartrecipes.mobile.ui.components.RecipePickerSheet
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SectionHeader
@@ -112,6 +114,7 @@ fun CommunityScreen(
     onOpenRecipe: (String) -> Unit,
     onOpenReview: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenOwnRecipe: (String) -> Unit = {},
     viewModel: CommunityViewModel = hiltViewModel()
 ) {
     val search by viewModel.search.collectAsStateWithLifecycle()
@@ -120,6 +123,7 @@ fun CommunityScreen(
     val brand = SmartRecipesTheme.brand
     val open: (CommunityCard) -> Unit = { onOpenRecipe(it.variantId.toString()) }
     var sort by rememberSaveable { mutableStateOf(ResultSort.RELEVANCE) }
+    var picking by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier.fillMaxSize()) {
         // Halo doux derrière l'en-tête, comme l'accueil de la bibliothèque.
@@ -139,7 +143,7 @@ fun CommunityScreen(
                     subtitle = stringResource(R.string.community_tagline),
                     large = true,
                     modifier = Modifier.padding(top = 12.dp)
-                )
+                ) { PublishButton(onClick = { picking = true }) }
             }
             item(key = "search") {
                 SearchField(
@@ -171,6 +175,41 @@ fun CommunityScreen(
                 )
             }
         }
+    }
+    if (picking) {
+        val mine by viewModel.myRecipes.collectAsStateWithLifecycle()
+        RecipePickerSheet(
+            title = stringResource(R.string.community_publish_pick),
+            recipes = mine,
+            selected = emptySet(),
+            onToggle = { recipe ->
+                picking = false
+                onOpenOwnRecipe(recipe.id.toString())
+            },
+            onDismiss = { picking = false }
+        )
+    }
+}
+
+/** « Publier » en pilule safran : choisir une de ses recettes, dont la fiche porte la carte Communauté. */
+@Composable
+private fun PublishButton(onClick: () -> Unit) {
+    val brand = SmartRecipesTheme.brand
+    val shape = CircleShape
+    Row(
+        modifier = Modifier
+            .springyClickable(
+                shape,
+                onClick = onClick,
+                onClickLabel = stringResource(R.string.community_publish_recipe)
+            )
+            .background(brand.accent, shape)
+            .padding(start = 12.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Rounded.Add, contentDescription = null, tint = brand.onAccent, modifier = Modifier.size(18.dp))
+        Text(stringResource(R.string.publish), style = MaterialTheme.typography.labelLarge, color = brand.onAccent)
     }
 }
 
@@ -288,7 +327,6 @@ private fun Pill(
 }
 
 /** Sans recherche : aider, puis découvrir (sélections du moment), puis parcourir par catégorie. */
-@Suppress("LongParameterList")
 private fun LazyListScope.browseItems(
     discover: DiscoverUi,
     categories: List<CategoryRow>?,
@@ -398,7 +436,6 @@ private fun LazyListScope.browseItems(
  * Avec une recherche ou un filtre : le nombre de recettes et le tri, puis une grille de deux colonnes.
  * Sans résultat vérifié, on propose tout de suite de chercher aussi parmi les non vérifiées.
  */
-@Suppress("LongParameterList")
 private fun LazyListScope.resultsItems(
     search: SearchUi,
     sort: ResultSort,
@@ -556,7 +593,10 @@ private fun ReviewInvite(pending: Int, onOpen: () -> Unit, modifier: Modifier = 
                 Icon(Icons.AutoMirrored.Rounded.FactCheck, contentDescription = null, tint = brand.onAccent)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.community_review_invite_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.community_review_invite_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
                 Text(
                     pluralStringResource(R.plurals.community_review_invite, pending, pending),
                     style = MaterialTheme.typography.bodySmall

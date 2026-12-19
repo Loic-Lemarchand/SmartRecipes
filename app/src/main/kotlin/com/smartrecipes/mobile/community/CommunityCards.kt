@@ -131,10 +131,11 @@ fun CommunityTile(card: CommunityCard, onClick: () -> Unit, modifier: Modifier =
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+            val colors = MaterialTheme.colorScheme
             Text(
                 cardMeta(card),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (card.verified) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary,
+                color = if (card.verified) colors.onSurfaceVariant else colors.secondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

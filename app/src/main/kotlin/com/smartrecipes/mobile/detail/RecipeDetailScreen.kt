@@ -429,7 +429,8 @@ fun RecipeDetailScreen(
                             onPublish = community::publish,
                             onVariants = community::openVariants,
                             onRetry = community::refresh,
-                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp)
+                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp),
+                            onOpenPublic = { id -> onOpenCommunityRecipe(id.toString()) }
                         )
                     }
                 }

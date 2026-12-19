@@ -22,6 +22,8 @@ import com.smartrecipes.shared.domain.community.PublicationStatus
 import com.smartrecipes.shared.domain.community.ReportReason
 import com.smartrecipes.shared.domain.community.ReviewItem
 import com.smartrecipes.shared.domain.community.SearchFilters
+import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
@@ -29,6 +31,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
@@ -36,6 +39,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -63,8 +67,13 @@ data class DiscoverUi(
 @HiltViewModel
 class CommunityViewModel @Inject constructor(
     private val community: CommunityRepository,
-    private val blocked: BlockedAuthors
+    private val blocked: BlockedAuthors,
+    observeLibrary: ObserveLibrary
 ) : ViewModel() {
+
+    /** Mes recettes, pour « Publier une recette » depuis l'onglet (revue du 2026-12-19). */
+    val myRecipes: StateFlow<List<Recipe>> = observeLibrary()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
     private val _search = MutableStateFlow(SearchUi())
     val search: StateFlow<SearchUi> = _search.asStateFlow()
@@ -151,6 +160,7 @@ class CommunityViewModel @Inject constructor(
 
     private companion object {
         const val QUERY_DEBOUNCE_MILLIS = 350L
+        const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }
 

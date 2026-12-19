@@ -696,6 +696,18 @@
   « Pour combien ? » sur la fiche d'une recette sans nombre de personnes (enregistré avec la recette),
   œufs pesés affichés avec leur nombre « 4 œufs (200 g) » (`EggCount`, fiche, cuisine, montre, PDF).
   **Non compilé** en cloud (dl.google.com bloqué). Reste : compilation et essai sur le PC.
+- [ ] UI2. **[seul, 2026-12-19]** Refonte de l'interface de la Communauté (demandée par le propriétaire), au style
+  de UI1 (palette papier, `Polish.kt`), nourrie par la revue `/mnt/project-files/revues/revue-communaute-2026-12-19.md`.
+  Branche `claude/project-thread-8558fi` (main 629a8e7 + C1 fusionné). Fait : une seule page au lieu des onglets
+  Rechercher / Découvrir (recherche en pilule, filtres régime / 30 min / facile / ★ 4 / non vérifiées, « Pour vous »
+  en grandes cartes, sélections sans doublons, catégories), grille de résultats avec tri (pertinence, note, rapidité)
+  et « Chercher aussi parmi les non vérifiées » quand rien ne sort, bouton « Publier » (choisir une de ses recettes) ;
+  fiche publique au gabarit de la fiche privée (photo 340 dp, portions réglables, étapes en frise, note en étoiles
+  directement, une seule entrée « Autres versions de ce plat », partager le lien du site, signaler / masquer dans
+  « ⋯ ») ; « À vérifier » sans les votes déjà donnés et Oui / Non de même poids ; carte Communauté de la fiche privée
+  avec « Voir la fiche publique ». Textes d'aide rendus exacts sur « Vérifiée ». **Non compilé** en cloud.
+  Reste (hors interface ou plus gros, d'après la revue) : page auteur, « Mes publications », note proposée après
+  la cuisson (événement COOK jamais envoyé), « Cuisiner » direct depuis la fiche publique, écran de première visite.
 
 ### Attend le propriétaire
 - [ ] P1. **[propriétaire]** Vérifier sur le téléphone (APK release du 2026-12-07) : changement de compte ; prix sous chaque ingrédient et total (partiel « Au moins ≈ ») sur la fiche ; total de la liste ; réglage « Mes prix par rapport à la moyenne » ; analyse qui continue appli fermée ; « Améliorer avec l'IA » qui remplace le titre ; minuteurs, écran verrouillé, « Live Update » ; tuile et complication de la montre ; mains libres ; widget « Ce soir » ; livre PDF ; batch cooking ; limites d'IA et étiquettes « IA » ; Communauté. Déjà confirmé : la liste de courses marche (2026-12-07).

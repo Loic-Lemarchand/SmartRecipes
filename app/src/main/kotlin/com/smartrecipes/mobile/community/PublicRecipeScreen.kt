@@ -361,7 +361,12 @@ private fun AuthorRow(recipe: PublicRecipe) {
         )
         recipe.ratingAvg?.takeIf { recipe.ratingCount > 0 }?.let { average ->
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Star, contentDescription = null, tint = colors.tertiary, modifier = Modifier.size(16.dp))
+                Icon(
+                    Icons.Rounded.Star,
+                    contentDescription = null,
+                    tint = colors.tertiary,
+                    modifier = Modifier.size(16.dp)
+                )
                 Text(
                     "${ratingValue(average)} (${recipe.ratingCount})",
                     style = MaterialTheme.typography.labelLarge,
@@ -386,10 +391,15 @@ private fun RatingCard(recipe: PublicRecipe, busy: Boolean, onRate: (Int) -> Uni
         border = BorderStroke(1.dp, colors.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(if (recipe.myStars != null) R.string.public_your_rating else R.string.public_rate_it),
+                    stringResource(
+                        if (recipe.myStars != null) R.string.public_your_rating else R.string.public_rate_it
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f)
                 )
