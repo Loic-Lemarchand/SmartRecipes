@@ -422,6 +422,19 @@ class RecipeDetailViewModel @Inject constructor(
 
     // --- IA avancée ---
 
+    /**
+     * Nombre de personnes d'une recette qui n'en avait pas (import sans « pour 4 personnes ») :
+     * sans lui, le sélecteur de portions ne peut rien ajuster (signalé le 2026-12-19).
+     */
+    fun setBaseServings(servings: Int) {
+        val r = recipe.value ?: return
+        if (servings <= 0 || r.servings == servings) return
+        viewModelScope.launch {
+            val latest = recipe.value ?: r
+            recipes.save(latest.copy(servings = servings))
+        }
+    }
+
     fun estimateNutrition() {
         val r = recipe.value ?: return
         if (_nutrition.value == NutritionUi.Loading) return

@@ -21,10 +21,10 @@
     <string name="import_reading_file">Reading the file…</string>
     <string name="import_file">Recipe file</string>
     <string name="import_file_detail">From someone (.smartrecipes), a Paprika export or a CSV sheet</string>
-    <string name="import_text_too_long">Text too long: %1$d characters, %2$d max. Keep the title, ingredients and steps.</string>
-    <string name="import_hint_text">The recipe cooks in the background: the AI extracts the title, ingredients and steps, and you’re notified when it’s ready (at least %1$d characters).</string>
-    <string name="import_hint_link">The recipe cooks in the background: read from the page, or by the AI if the site doesn’t describe it. You’re notified when it’s ready.</string>
-    <string name="import_hint_images">Up to %1$d images, in recipe order: book pages, a handwritten card, successive screenshots of a website or a video. The AI reads them in the background and lets you know when the recipe is ready.</string>
+    <string name="import_text_too_long">Text too long: %1$d characters, %2$d max. Import it in several parts.</string>
+    <string name="import_hint_text">The recipe cooks in the background: the AI extracts the title, ingredients and steps, and you’re notified when it’s ready (at least %1$d characters). If the text holds several recipes, you choose which ones to import.</string>
+    <string name="import_hint_link">The recipe cooks in the background: read from the page, or by the AI if the site doesn’t describe it. You’re notified when it’s ready. If the page has several, you choose which ones to import.</string>
+    <string name="import_hint_images">Up to %1$d images, in recipe order: book pages, a handwritten card, successive screenshots of a website or a video. The AI reads them in the background and lets you know when the recipe is ready. If there are several, you choose which ones to import.</string>
     <string name="import_source_text">Paste text</string>
     <string name="import_source_text_detail">Note, message, PDF</string>
     <string name="import_source_link">Web link</string>

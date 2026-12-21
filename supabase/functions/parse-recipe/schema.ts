@@ -14,15 +14,23 @@ const ImageSchema = z.object({
   data_base64: z.string().min(16).max(Math.ceil(MAX_IMAGE_BYTES / 3) * 4).regex(/^[A-Za-z0-9+/]+=*$/),
 });
 
+/** Un livre de recettes entier ; un long texte est parcouru par morceaux (several.ts). */
+export const MAX_TEXT = 400_000;
+
 export const InputSchema = z.object({
   kind: z.enum(["TEXT", "URL", "OCR"]),
-  text: z.string().trim().min(20).max(20_000).optional(),
+  // Pas de trim : les positions renvoyées (`choices`) se rapportent au texte tel qu'il a été envoyé.
+  text: z.string().max(MAX_TEXT).refine((t) => t.trim().length >= 20).optional(),
   url: z.string().max(2048).optional(),
   /** Ancien format d'une image unique (OCR) ; [images] est préféré. */
   image: ImageSchema.optional(),
   images: z.array(ImageSchema).max(MAX_IMAGES).optional(),
   /** Étiquettes déjà employées par l'utilisateur : Gemini les reprend (filtres cohérents). */
   known_tags: z.array(z.string().max(60)).max(200).optional(),
+  /** L'application sait proposer un choix : plusieurs recettes → `choices` au lieu d'une recette. */
+  multi: z.boolean().default(false),
+  /** Recette choisie dans une source qui en contient plusieurs. */
+  only: z.string().trim().min(1).max(200).optional(),
   locale: z.enum(["fr", "en"]).default("fr"),
   unit_system: z.enum(["METRIC", "IMPERIAL"]).default("METRIC"),
 }).refine(

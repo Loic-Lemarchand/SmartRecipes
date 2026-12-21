@@ -669,6 +669,75 @@
       « Mise en place » au début de la cuisine, fiche sans photo moins haute dans l'app…). Branche
       `claude/project-thread-3jpueh`. Reste : 3 critiques listées dans le rapport, essai sur le téléphone.
 
+- [ ] AI1. **[seul, 2026-12-19]** Assistant du mode cuisine actionnable (demandé par le propriétaire : « l'IA me
+      donne un temps de cuisson, je dois pouvoir lancer un minuteur » ; et une meilleure intégration du chat).
+      Branche `claude/project-thread-mxy9fc` (partie de `claude/project-thread-3jpueh`). `recipe-ai` « ask » renvoie
+      `{ answer, actions }` (action `timer` : secondes + libellé, 3 au plus, borne basse d'une plage) et reçoit
+      `history` (4 échanges) pour les questions de suite ; +3 tests Deno. Application : `AssistantReply`
+      (`shared/domain/ai`), repli si la fonction en production ne renvoie pas encore `actions` (première durée de
+      la réponse, `TimerDetector`) ; la conversation remplace l'étape dans le panneau (bulles, suggestions posées
+      d'un geste, « Réessayer », « Nouvelle conversation »), bouton « Cuisson des pâtes · 10:00 » qui lance le
+      minuteur de l'étape de la question et revient à l'étape ; +6 tests. **Non compilé** en cloud (dl.google.com).
+  - 2026-12-19 (choix du propriétaire) : catalogue commun des actions `supabase/functions/_shared/actions.ts`
+      et en-tête `accepts` dans la requête (l'app annonce les types qu'elle sait afficher ; le serveur fixe et
+      vérifie le format). Contrat : `docs/contrat-ia.md`. Gestes ajoutés : remplacer un ingrédient (recette ou
+      copie), ajouter aux courses, voir l'étape N, passer à N personnes, préchauffer le four. Minuteurs libres
+      avec libellé (`KitchenTimer.label`, aussi sur la montre) : ils ne remplacent plus celui de l'étape.
+      Deno : 152 ; +9 tests Kotlin. **Non compilé** en cloud.
+      Reste : compilation et essai sur le PC, déploiement de `recipe-ai` (feu vert, sur la base
+      `feat/mijote-ia-locale-nano`), gestes sur le site (`accepts` non envoyé : aucun geste pour l'instant),
+      geste 6 (réponse lue à voix haute) non retenu pour l'instant.
+  - 2026-12-21 : fusionné dans main (PR 7), compilé par GitHub Actions. `recipe-ai` v16 déployée en production
+      (feu vert du propriétaire) depuis cette branche, commit c6568c9 = main + `_shared/ai.ts`, `workersai.ts`,
+      `model-guard.ts` de `feat/mijote-ia-locale-nano` ; code en ligne vérifié identique au dépôt (26 fichiers).
+      PR 10 fusionnée.
+  - 2026-12-21 (demandé par le propriétaire) : gestes sur le site (`web/shared/assistant.ts`, conversation avec
+      historique dans `Cooking.tsx`, minuteurs libres avec libellé dans `kitchen.tsx`, nombre de personnes du
+      panneau) ; remplacement d'ingrédient avec étapes réécrites par l'IA (`steps` dans l'action `substitute`,
+      application et site). Reste : déployer `recipe-ai` (feu vert) pour les étapes réécrites, essai sur téléphone.
+- [ ] C1. **[seul]** Bugs signalés le 2026-12-19 (communauté, nombre de personnes, œufs en grammes).
+  Branche `claude/project-thread-hunl41`. Causes vues dans la base de production (lecture seule) :
+  les 22 recettes publiques ont le compte de Loïc pour auteur, donc `mine = true` et la fiche publique
+  n'avait aucun bouton (ni ajouter, ni donc cuisiner) ; « Spaghetti au beurre à l'ail » et des imports
+  n'ont pas de `servings`, d'où pas de sélecteur ; des imports donnent les œufs au poids (« 200 g d'œufs »).
+  Fait : bouton « Ajouter une copie à mes recettes » sur ses propres recettes (application et site),
+  « Pour combien ? » sur la fiche d'une recette sans nombre de personnes (enregistré avec la recette),
+  œufs pesés affichés avec leur nombre « 4 œufs (200 g) » (`EggCount`, fiche, cuisine, montre, PDF).
+  **Non compilé** en cloud (dl.google.com bloqué). Reste : compilation et essai sur le PC.
+- [ ] IM1. **[seul, 2026-12-21]** Importer plusieurs recettes d'une même source (demandé par le propriétaire : « que
+  cela soit détecté et que l'app ouvre un menu […] on ne limite pas l'input »). Branche `claude/project-thread-zk3qjc`.
+  - Serveur (`parse-recipe/several.ts`) : requête `multi: true` → `choices` (titre + lien, passage du texte ou images)
+    au lieu de `recipe` ; `only` = titre de la recette choisie. Sans `multi`, réponse inchangée (anciennes versions, site).
+    Pages : plusieurs fiches schema.org ou `ItemList` sans IA ; sinon l'IA lit la page avec ses liens. Texte : 400 000
+    caractères (au lieu de 20 000), par morceaux de 60 000.
+  - Application : statut de cuisson `CHOICE`, menu (`ChoiceContent.kt`) ouvert de lui-même depuis la bibliothèque,
+    sinon fenêtre ou notification ; chaque recette cochée devient une cuisson. `RecipeTextSplitter` : texte bien présenté
+    ou message de plusieurs liens repérés sans IA. 30 photos par import (lots de 6), 12 images par vidéo ; exports
+    Paprika/CSV : même menu.
+  - Reste : **[propriétaire]** essai sur téléphone et sur le site, connecté.
+  - 2026-12-21, retour de Loïc : sur une page à trois fiches (deux sauces, un plat), seule la première, décrite en
+    JSON-LD, était importée. Corrigé côté serveur (`cards.ts`) : fiches WP Recipe Maker, Tasty et Mediavine lues sans IA ;
+    sinon, plusieurs titres « Ingrédients » font vérifier la page par l'IA. En production depuis le 2026-12-21 (v25, accord de Loïc).
+  - Site (2026-12-21, demandé par le propriétaire) : même menu (`cuissons.tsx`, `web/shared/several.ts` avec les cas
+    Kotlin) pour le lien, le texte, les photos, la vidéo et les exports Paprika/CSV ; chaque recette cochée devient une
+    cuisson. 400 000 caractères, 30 photos par lots de 6, 12 images par vidéo. Essayé sur maquette, pas connecté.
+  - 2026-12-21, Loïc : « l'IA locale importe toujours une seule recette ». Confirmé : l'analyse du téléphone fondait deux
+    recettes en une quand la seconde portait un nom de sous-préparation (« Crème brûlée », « Pâtes… », « Sauce… »), quand
+    les étapes étaient numérotées sans rubrique, ou quand la seconde n'avait pas de rubriques. Les deux premiers cas
+    ouvrent maintenant le menu sans IA ; au moindre doute, l'IA en ligne tranche (`RecipeTextSplitter`, `several.ts`).
+- [ ] UI2. **[seul, 2026-12-19]** Refonte de l'interface de la Communauté (demandée par le propriétaire), au style
+  de UI1 (palette papier, `Polish.kt`), nourrie par la revue `/mnt/project-files/revues/revue-communaute-2026-12-19.md`.
+  Branche `claude/project-thread-8558fi` (main 629a8e7 + C1 fusionné). Fait : une seule page au lieu des onglets
+  Rechercher / Découvrir (recherche en pilule, filtres régime / 30 min / facile / ★ 4 / non vérifiées, « Pour vous »
+  en grandes cartes, sélections sans doublons, catégories), grille de résultats avec tri (pertinence, note, rapidité)
+  et « Chercher aussi parmi les non vérifiées » quand rien ne sort, bouton « Publier » (choisir une de ses recettes) ;
+  fiche publique au gabarit de la fiche privée (photo 340 dp, portions réglables, étapes en frise, note en étoiles
+  directement, une seule entrée « Autres versions de ce plat », partager le lien du site, signaler / masquer dans
+  « ⋯ ») ; « À vérifier » sans les votes déjà donnés et Oui / Non de même poids ; carte Communauté de la fiche privée
+  avec « Voir la fiche publique ». Textes d'aide rendus exacts sur « Vérifiée ». **Non compilé** en cloud.
+  Reste (hors interface ou plus gros, d'après la revue) : page auteur, « Mes publications », note proposée après
+  la cuisson (événement COOK jamais envoyé), « Cuisiner » direct depuis la fiche publique, écran de première visite.
+
 ### Attend le propriétaire
 - [ ] P1. **[propriétaire]** Vérifier sur le téléphone (APK release du 2026-12-07) : changement de compte ; prix sous chaque ingrédient et total (partiel « Au moins ≈ ») sur la fiche ; total de la liste ; réglage « Mes prix par rapport à la moyenne » ; analyse qui continue appli fermée ; « Améliorer avec l'IA » qui remplace le titre ; minuteurs, écran verrouillé, « Live Update » ; tuile et complication de la montre ; mains libres ; widget « Ce soir » ; livre PDF ; batch cooking ; limites d'IA et étiquettes « IA » ; Communauté. Déjà confirmé : la liste de courses marche (2026-12-07).
 - [x] P2. (fait le 2026-12-07, Docker Desktop 4.102.0) **[propriétaire]** Docker Desktop : premier lancement et acceptation de ses conditions, redémarrage de session si demandé (nécessaire pour N3).

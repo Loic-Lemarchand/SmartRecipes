@@ -17,6 +17,7 @@ import com.smartrecipes.shared.domain.ai.AiQuotaMeter
 import com.smartrecipes.shared.domain.ai.AiQuotaState
 import com.smartrecipes.shared.domain.model.CookingSource
 import com.smartrecipes.shared.domain.model.ImportError
+import com.smartrecipes.shared.domain.model.RecipeChoice
 import com.smartrecipes.shared.domain.normalization.UrlNormalizer
 import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -73,7 +74,9 @@ data class ImportUiState(
 
     companion object {
         const val MIN_TEXT = 20
-        const val MAX_TEXT = 20_000
+
+        /** Un livre entier (limite de `parse-recipe`, et d'une ligne de la base locale). */
+        const val MAX_TEXT = 400_000
     }
 }
 
@@ -261,12 +264,31 @@ class ImportViewModel @Inject constructor(
                 if (foreign.isEmpty()) {
                     _state.update { it.copy(readingFile = false, errorMessage = RecipeFiles.message(e.problem)) }
                 } else {
-                    // Chaque recette part en cuisson ; l'analyse sur le téléphone suffit le plus souvent.
-                    foreign.forEach { kitchen.start(CookingSource.TEXT, it.toText()) }
+                    startForeign(foreign)
                     _state.update { it.copy(readingFile = false, cookingStarted = true) }
                 }
             }
         }
+    }
+
+    /**
+     * Recettes d'une autre application : menu pour choisir lesquelles importer, puis une cuisson
+     * chacune (l'analyse sur le téléphone suffit le plus souvent). Une seule recette, ou un export
+     * trop gros pour le menu : tout part en cuisson.
+     */
+    private suspend fun startForeign(recipes: List<ForeignRecipe>) {
+        val texts = recipes.map { it.toText().trim() }
+        val all = texts.joinToString(SEPARATOR)
+        if (recipes.size < 2 || all.length > ImportUiState.MAX_TEXT) {
+            texts.forEach { kitchen.start(CookingSource.TEXT, it) }
+            return
+        }
+        var start = 0
+        val choices = recipes.zip(texts) { recipe, text ->
+            RecipeChoice(recipe.title, start = start, end = start + text.length)
+                .also { start += text.length + SEPARATOR.length }
+        }
+        kitchen.offer(all, choices)
     }
 
     private suspend fun readForeign(uri: Uri): List<ForeignRecipe> = withContext(Dispatchers.IO) {
@@ -292,6 +314,7 @@ class ImportViewModel @Inject constructor(
     companion object {
         private const val KEY_CAPTURE = "pending_capture"
         private const val BUFFER = 64 * 1024
+        private const val SEPARATOR = "\n\n"
         private const val MAX_FOREIGN_BYTES = 64 * 1024 * 1024
 
         @StringRes

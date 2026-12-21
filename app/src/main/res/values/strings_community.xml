@@ -91,7 +91,6 @@
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="community_title">Community</string>
-    <string name="community_discover">Discover</string>
     <string name="community_search_placeholder">Title, ingredient, tag…</string>
     <string name="search_clear">Clear search</string>
     <string name="remove">Remove</string>
@@ -108,17 +107,11 @@
     <string name="community_popular_today">Popular today</string>
     <string name="community_this_week">This week</string>
     <string name="community_newest">New verified recipes</string>
-    <string name="community_discover_empty">Nothing to discover yet</string>
-    <string name="community_discover_empty_detail">Verified, popular and recommended recipes will appear here.</string>
     <string name="review_title">To verify</string>
-    <string name="review_banner">Help verify 3 recipes · %1$d waiting</string>
-    <string name="public_open_copy">Open my copy</string>
+    <string name="public_open_copy">In my recipes · Open</string>
     <string name="public_add">Add to my recipes</string>
     <string name="public_dish">Dish “%1$s”</string>
     <string name="public_official">Official</string>
-    <string name="public_my_rating">My rating: %1$d ★</string>
-    <string name="rate">Rate</string>
-    <string name="public_variants">Variants</string>
     <string name="report">Report</string>
     <string name="public_add_to_rate">Add it to your recipes to rate it.</string>
     <string name="public_status_rejected">Rejected</string>
@@ -154,15 +147,6 @@
     <string name="review_help">Help verify 3 recipes</string>
     <string name="review_empty">Nothing to verify</string>
     <string name="review_empty_detail">No recipe needs your review right now. Thanks for your help!</string>
-    <string name="review_dish_version">Dish “%1$s” · version %2$d</string>
-    <plurals name="review_positive">
-        <item quantity="one">%d positive review</item>
-        <item quantity="other">%d positive reviews</item>
-    </plurals>
-    <plurals name="review_negative">
-        <item quantity="one">%d negative</item>
-        <item quantity="other">%d negative</item>
-    </plurals>
     <string name="review_what_wrong">What’s wrong?</string>
     <string name="send">Send</string>
     <string name="admin_reason_copyright">copyright</string>
@@ -196,21 +180,51 @@
     <string name="variants_none">No public recipe for this dish yet.</string>
     <string name="variants_related">Similar dishes</string>
     <string name="community_hint_title">How does the Community work?</string>
-    <string name="community_hint_text">Members share their recipes here. Each one is read by other cooks before it is marked “verified”.</string>
-    <string name="community_hint_search">“Search” finds a recipe by name, ingredient or tag.</string>
-    <string name="community_hint_discover">“Discover” shows popular and new recipes.</string>
-    <string name="community_hint_verified">A “verified” recipe received enough positive reviews; the others may still contain mistakes.</string>
+    <string name="community_hint_text">Members share their recipes here. Each one is first read by AI; the “Verified” badge means it was also approved by the community or by the Mijote team.</string>
+    <string name="community_hint_search">Search at the top by name, ingredient or tag; the chips filter by diet, time or rating.</string>
+    <string name="community_hint_discover">Without a search, the page shows picks for you, trending recipes, then every category.</string>
+    <string name="community_hint_verified">Unverified recipes may still contain mistakes: the “Unverified” chip adds them to the results.</string>
     <string name="community_hint_publish">To share one of your recipes, open it and tap “Publish” on its page.</string>
-    <string name="community_section_help">Help the community</string>
-    <string name="community_section_recipes">Recipes to discover</string>
     <string name="review_hint_title">How do I review a recipe?</string>
     <string name="review_hint_text">Read it as if you were going to cook it. The author stays anonymous, and several positive reviews are needed for it to be verified.</string>
     <string name="review_hint_quantities">Quantities are realistic for the number of servings.</string>
     <string name="review_hint_steps">Steps are complete and in the right order.</string>
     <string name="review_hint_safety">Cooking times and temperatures are safe.</string>
     <string name="review_hint_answer">Answer “Yes” if you would cook it as it is, “No” otherwise (you will say why), “Skip” if you are not sure.</string>
-    <string name="review_section_recipe">The recipe to review</string>
-    <string name="review_section_votes">Reviews so far</string>
-    <string name="review_section_content">What it contains</string>
     <string name="review_reject_detail">Pick one or more problems.</string>
+    <!-- Community redesign (2026-12-19) -->
+    <string name="community_tagline">Shared by other cooks</string>
+    <string name="community_for_you_detail">Picked from your recipes</string>
+    <string name="community_browse">Browse</string>
+    <string name="community_review_invite_title">Help check recipes</string>
+    <plurals name="community_review_invite">
+        <item quantity="one">%d recipe is waiting for your opinion</item>
+        <item quantity="other">%d recipes are waiting for your opinion</item>
+    </plurals>
+    <string name="community_clear_filters">Clear all</string>
+    <string name="community_empty_search_all">Try other words or remove a filter.</string>
+    <string name="community_search_unverified_too">Also search unverified recipes</string>
+    <string name="community_diet_vegetarian">Vegetarian</string>
+    <string name="community_diet_vegan">Vegan</string>
+    <string name="community_diet_gluten_free">Gluten-free</string>
+    <string name="community_sort_relevance">Relevance</string>
+    <string name="community_sort_rating">Top rated</string>
+    <string name="community_sort_quick">Quickest</string>
+    <string name="community_version_of">A version of “%1$s”</string>
+    <string name="community_card_title">Share with the Community</string>
+    <string name="community_card_subtitle">Your recipe stays private: a copy is published.</string>
+    <string name="publish_open_public">See the public page</string>
+    <string name="public_share">Share</string>
+    <string name="public_share_text">%1$s, a recipe from the Mijote community: %2$s</string>
+    <string name="public_reported">Already reported</string>
+    <string name="public_rate_it">Rate this recipe</string>
+    <string name="public_other_versions">Other versions of this dish</string>
+    <plurals name="public_versions_count">
+        <item quantity="one">%d version of this dish</item>
+        <item quantity="other">%d versions of this dish</item>
+    </plurals>
+    <string name="public_versions_none">Only one version so far · see similar dishes</string>
+    <string name="review_no">No, needs work</string>
+    <string name="community_publish_pick">Which recipe to publish? “Publish” is at the bottom of its page.</string>
+    <string name="community_publish_recipe">Publish one of my recipes</string>
 </resources>

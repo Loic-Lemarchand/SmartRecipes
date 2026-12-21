@@ -53,7 +53,7 @@ export function PublicRecipe() {
       setCopyId(newId);
       setRecipe({ ...recipe, saved: true, can_rate: !recipe.mine });
       reloadRecipes();
-      setToast({ text: t("cm.added"), action: { label: t("cm.openCopy"), to: `/app/recipes/${newId}` } });
+      setToast({ text: t(recipe.mine ? "cm.addedCopy" : "cm.added"), action: { label: t("cm.openCopy"), to: `/app/recipes/${newId}` } });
     } catch (e) {
       setToast({ text: t(`cm.err.${failure(e)}`) });
     }
@@ -94,15 +94,14 @@ export function PublicRecipe() {
       </p>
       <div className="app-head">
         <h1>{c.title}</h1>
-        {!recipe.mine && (
-          copyId
-            ? <Link className="btn primary small" to={`/app/recipes/${copyId}`}>{t("cm.openCopy")}</Link>
-            : (
-              <button className="btn primary small" type="button" disabled={saving} onClick={add}>
-                {t(saving ? "cm.adding" : recipe.saved ? "cm.alreadySaved" : "cm.add")}
-              </button>
-            )
-        )}
+        {/* Aussi sur ses propres recettes publiées (2026-12-19) : sinon impossibles à ajouter ou à cuisiner. */}
+        {copyId
+          ? <Link className="btn primary small" to={`/app/recipes/${copyId}`}>{t("cm.openCopy")}</Link>
+          : (
+            <button className="btn primary small" type="button" disabled={saving} onClick={add}>
+              {t(saving ? "cm.adding" : recipe.mine ? "cm.addCopy" : recipe.saved ? "cm.alreadySaved" : "cm.add")}
+            </button>
+          )}
       </div>
       <p className="badges">
         {recipe.official && <span className="tag">{t("community.official")}</span>}

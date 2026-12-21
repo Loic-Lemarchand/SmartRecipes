@@ -68,6 +68,9 @@
     <string name="detail_tab_steps">Étapes · %1$d</string>
     <string name="detail_fewer_servings">Moins de personnes</string>
     <string name="detail_more_servings">Plus de personnes</string>
+    <string name="detail_set_servings">Pour combien ?</string>
+    <string name="detail_base_servings_title">Pour combien de personnes ?</string>
+    <string name="detail_base_servings_detail">Cette recette ne dit pas pour combien de personnes elle est prévue. Précisez-le une fois, ensuite les quantités s\'ajustent.</string>
     <plurals name="servings_short">
         <item quantity="one">%d pers.</item>
         <item quantity="many">%d pers.</item>

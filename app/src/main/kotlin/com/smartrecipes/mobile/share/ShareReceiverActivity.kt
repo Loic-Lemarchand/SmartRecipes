@@ -46,6 +46,7 @@ import com.smartrecipes.mobile.files.RecipeFileInbox
 import com.smartrecipes.mobile.files.RecipeFiles
 import com.smartrecipes.mobile.importing.ImageSizing
 import com.smartrecipes.mobile.importing.ImportImageStore
+import com.smartrecipes.mobile.importing.ImportUiState
 import com.smartrecipes.mobile.importing.ShareRouter
 import com.smartrecipes.mobile.importing.ShareTarget
 import com.smartrecipes.mobile.kitchen.Kitchen
@@ -181,7 +182,7 @@ class ShareReceiverActivity : ComponentActivity() {
             // Lu ici : le droit de lecture du fichier ne dure que le temps de cette activité.
             is ShareTarget.RecipeFile -> return openRecipeFile(Uri.parse(target.uri))
             is ShareTarget.Url -> kitchen.start(CookingSource.LINK, target.url)
-            is ShareTarget.Text -> kitchen.start(CookingSource.TEXT, target.text.take(MAX_TEXT))
+            is ShareTarget.Text -> kitchen.start(CookingSource.TEXT, target.text.take(ImportUiState.MAX_TEXT))
             is ShareTarget.Images -> {
                 // Les droits de lecture des images partagées ne durent que le temps de cette activité.
                 val paths = target.uris.take(ImageSizing.MAX_IMAGES).mapNotNull { images.add(Uri.parse(it)) }
@@ -217,7 +218,6 @@ class ShareReceiverActivity : ComponentActivity() {
 
     private companion object {
         const val AUTO_CLOSE_MILLIS = 2_500L
-        const val MAX_TEXT = 20_000
     }
 }
 

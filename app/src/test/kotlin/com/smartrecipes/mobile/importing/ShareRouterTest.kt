@@ -20,6 +20,12 @@ class ShareRouterTest {
     }
 
     @Test
+    fun `plusieurs liens partent en texte, pour un choix`() {
+        val t = ShareRouter.routeText("https://example.com/tarte\nhttps://example.com/flan")
+        assertTrue(t is ShareTarget.Text)
+    }
+
+    @Test
     fun `un texte long sans lien est route vers Text`() {
         val t = ShareRouter.routeText("Mélangez la farine et les oeufs puis cuire 20 minutes au four.")
         assertTrue(t is ShareTarget.Text)
@@ -31,10 +37,10 @@ class ShareRouterTest {
     }
 
     @Test
-    fun `les images sont limitees a 10`() {
-        val uris = (1..15).map { "content://img/$it" }
+    fun `les images sont limitees a 30`() {
+        val uris = (1..35).map { "content://img/$it" }
         val t = ShareRouter.routeImages(uris)
-        assertTrue(t is ShareTarget.Images && t.uris.size == 10)
+        assertTrue(t is ShareTarget.Images && t.uris.size == 30)
     }
 }
 

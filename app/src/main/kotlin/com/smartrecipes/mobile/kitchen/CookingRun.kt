@@ -5,6 +5,7 @@ import com.smartrecipes.shared.domain.model.CookingStatus
 import com.smartrecipes.shared.domain.model.ImportDraft
 import com.smartrecipes.shared.domain.model.ImportError
 import com.smartrecipes.shared.domain.model.ImportException
+import com.smartrecipes.shared.domain.model.ImportReading
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.repository.CookingJobRepository
 import java.util.UUID
@@ -26,6 +27,12 @@ sealed interface CookingOutcome {
      * [job] : la tâche telle qu'elle était avant l'analyse (ses photos, à effacer).
      */
     data class Saved(val recipe: Recipe, val imageUrl: String?, val job: CookingJob) : CookingOutcome
+
+    /**
+     * Plusieurs recettes trouvées ([count]) : la tâche attend le choix de l'utilisateur. [job] : la
+     * tâche avant l'analyse ; [readAsText] : ses photos ont été lues sur le téléphone et ne servent plus.
+     */
+    data class ToChoose(val job: CookingJob, val count: Int, val readAsText: Boolean) : CookingOutcome
 }
 
 /**
@@ -40,15 +47,17 @@ class CookingRun(
     private val save: suspend (Recipe) -> Unit,
     private val log: (String) -> Unit = {}
 ) {
-    suspend fun attempt(id: UUID, attempt: Int, cook: suspend (CookingJob) -> ImportDraft): CookingOutcome {
+    suspend fun attempt(id: UUID, attempt: Int, cook: suspend (CookingJob) -> ImportReading): CookingOutcome {
         val job = jobs.get(id) ?: return CookingOutcome.Finished
         if (job.status != CookingStatus.COOKING) return CookingOutcome.Finished
         return try {
-            val draft = cook(job)
-            val recipe = draft.recipe.copy(id = job.id)
-            save(recipe)
-            jobs.markReady(id, recipe.id, draft.analyzedLocally, draft.sourceText.takeIf { draft.analyzedLocally })
-            CookingOutcome.Saved(recipe, draft.imageUrl, job)
+            when (val reading = cook(job)) {
+                is ImportReading.One -> keep(job, reading.draft)
+                is ImportReading.Several -> {
+                    jobs.markChoice(id, reading.choices, reading.sourceText)
+                    CookingOutcome.ToChoose(job, reading.choices.size, readAsText = reading.sourceText != null)
+                }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: CookingFailure) {
@@ -64,6 +73,13 @@ class CookingRun(
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
             fail(id, UNKNOWN, e::class.simpleName)
         }
+    }
+
+    private suspend fun keep(job: CookingJob, draft: ImportDraft): CookingOutcome {
+        val recipe = draft.recipe.copy(id = job.id)
+        save(recipe)
+        jobs.markReady(job.id, recipe.id, draft.analyzedLocally, draft.sourceText.takeIf { draft.analyzedLocally })
+        return CookingOutcome.Saved(recipe, draft.imageUrl, job)
     }
 
     private suspend fun fail(id: UUID, code: String, type: String? = null): CookingOutcome {

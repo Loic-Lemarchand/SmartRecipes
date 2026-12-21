@@ -17,8 +17,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -43,12 +43,15 @@ import com.smartrecipes.mobile.auth.AccountPrompt
 import com.smartrecipes.mobile.community.CommunityBadge
 import com.smartrecipes.mobile.community.CommunityMessages
 import com.smartrecipes.mobile.community.CommunityRules
+import com.smartrecipes.mobile.community.OfficialBadge
 import com.smartrecipes.mobile.community.VerifiedBadge
 import com.smartrecipes.mobile.community.authorLabel
+import com.smartrecipes.mobile.community.ratingValue
 import com.smartrecipes.mobile.community.starsLabel
 import com.smartrecipes.mobile.photos.communityImage
 import com.smartrecipes.mobile.ui.components.AiSpinner
 import com.smartrecipes.mobile.ui.components.AiThinking
+import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.RecipeThumb
 import com.smartrecipes.mobile.ui.components.asString
 import com.smartrecipes.shared.config.FeatureFlags
@@ -64,7 +67,6 @@ import com.smartrecipes.shared.domain.repository.ProfileRepository
 import com.smartrecipes.shared.domain.usecase.recipe.ObserveRecipe
 import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.async
@@ -230,7 +232,10 @@ class RecipeCommunityViewModel @Inject constructor(
     }
 }
 
-/** Carte « Communauté » en bas de la fiche. */
+/**
+ * Carte « Communauté » en bas de la fiche (refonte du 2026-12-19) : pastille basilic, titre, état de la
+ * publication en pilule colorée ; « Publier » en bouton plein, « Voir la fiche publique » une fois publiée.
+ */
 @Composable
 fun CommunityCard(
     state: CommunityCardState,
@@ -238,23 +243,32 @@ fun CommunityCard(
     onPublish: () -> Unit,
     onVariants: () -> Unit,
     onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenPublic: (UUID) -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(24.dp),
         color = colors.surfaceContainerLowest,
         border = BorderStroke(1.dp, colors.outlineVariant),
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.Groups, contentDescription = null, tint = colors.primary)
-                Text(
-                    stringResource(R.string.community_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f)
-                )
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(colors.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Outlined.Groups, contentDescription = null, tint = colors.onPrimaryContainer)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.community_card_title), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.community_card_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
                 if (state.loading) AiSpinner(size = 18.dp)
             }
             val publication = state.publication
@@ -280,23 +294,20 @@ fun CommunityCard(
                 publication == null -> {
                     Text(
                         stringResource(R.string.publish_explain),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant
                     )
                     QuotaLine(state.quota)
-                    // Boutons empilés : côte à côte, un libellé long écrasait « Variantes » à la verticale.
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FilledTonalButton(
-                            onClick = onPublish,
-                            enabled = state.quota?.allowed != false,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(stringResource(R.string.publish))
-                        }
-                        TextButton(onClick = onVariants) { Text(stringResource(R.string.public_variants)) }
-                    }
+                    PrimaryButton(
+                        text = stringResource(R.string.publish),
+                        onClick = onPublish,
+                        enabled = state.quota?.allowed != false,
+                        icon = Icons.Rounded.Public,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TextButton(onClick = onVariants) { Text(stringResource(R.string.public_other_versions)) }
                 }
-                else -> PublishedContent(publication, state, outdated, onPublish, onVariants)
+                else -> PublishedContent(publication, state, outdated, onPublish, onVariants, onOpenPublic)
             }
         }
     }
@@ -308,59 +319,71 @@ private fun PublishedContent(
     state: CommunityCardState,
     outdated: Boolean,
     onPublish: () -> Unit,
-    onVariants: () -> Unit
+    onVariants: () -> Unit,
+    onOpenPublic: (UUID) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val rejected = publication.latestStatus == PublicationStatus.AI_REJECTED ||
         publication.latestStatus == PublicationStatus.REJECTED
-    val dot = when {
-        publication.hidden || rejected -> colors.error
-        publication.latestStatus == PublicationStatus.VERIFIED -> colors.primary
-        else -> colors.tertiary
+    val (pillBackground, pillContent) = when {
+        publication.hidden || rejected -> colors.errorContainer to colors.onErrorContainer
+        publication.latestStatus == PublicationStatus.VERIFIED -> colors.primaryContainer to colors.onPrimaryContainer
+        else -> colors.secondaryContainer to colors.onSecondaryContainer
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
-        Text(CommunityMessages.status(publication).asString(), style = MaterialTheme.typography.labelLarge)
-    }
-    CommunityMessages.statusDetail(publication)?.let {
-        Text(it.asString(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        CommunityBadge(CommunityMessages.status(publication).asString(), pillBackground, pillContent)
+        CommunityMessages.statusDetail(publication)?.let {
+            Text(it.asString(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
     }
     val rating = publication.ratingAvg?.takeIf { publication.ratingCount > 0 }
-        ?.let { " · ★ ${"%.1f".format(Locale.getDefault(), it)} (${publication.ratingCount})" }.orEmpty()
-    val variants =
-        pluralStringResource(R.plurals.community_variants, publication.variantCount, publication.variantCount)
-    Text(
-        stringResource(R.string.public_dish, publication.familyTitle) + " · $variants$rating",
-        style = MaterialTheme.typography.bodySmall,
-        color = colors.onSurfaceVariant
-    )
+        ?.let { "★ ${ratingValue(it)} (${publication.ratingCount})" }
+    val versions = publication.variantCount.takeIf { it > 1 }
+        ?.let { pluralStringResource(R.plurals.public_versions_count, it, it) }
+    listOfNotNull(rating, versions).takeIf { it.isNotEmpty() }?.let {
+        Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    }
     val notes = state.lastNotes.ifEmpty { publication.notes }
     if (notes.isNotEmpty()) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(if (rejected) colors.errorContainer else colors.surfaceContainer)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             Text(
                 stringResource(if (rejected) R.string.publish_to_fix else R.string.publish_ai_suggestions),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (rejected) colors.error else colors.onSurfaceVariant
+                style = MaterialTheme.typography.labelLarge,
+                color = if (rejected) colors.onErrorContainer else colors.onSurface
             )
             notes.forEach { note ->
-                Text("• ${note.message}", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "• ${note.message}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (rejected) colors.onErrorContainer else colors.onSurfaceVariant
+                )
             }
         }
     }
     val canResend = outdated || rejected
     if (canResend) QuotaLine(state.quota)
-    // Boutons empilés : côte à côte, « Mettre à jour la version publique » écrasait « Variantes ».
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (canResend && !publication.hidden) {
-            FilledTonalButton(
-                onClick = onPublish,
-                enabled = state.quota?.allowed != false,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(if (rejected && !outdated) R.string.publish_resend else R.string.publish_update))
+    if (canResend && !publication.hidden) {
+        PrimaryButton(
+            text = stringResource(if (rejected && !outdated) R.string.publish_resend else R.string.publish_update),
+            onClick = onPublish,
+            enabled = state.quota?.allowed != false,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+    Column {
+        if (!publication.hidden && !rejected) {
+            TextButton(onClick = { onOpenPublic(publication.variantId) }) {
+                Text(stringResource(R.string.publish_open_public))
             }
         }
-        TextButton(onClick = onVariants) { Text(stringResource(R.string.public_variants)) }
+        TextButton(onClick = onVariants) { Text(stringResource(R.string.public_other_versions)) }
     }
 }
 
@@ -393,7 +416,8 @@ fun VariantsSheet(ui: VariantsUi, onDismiss: () -> Unit, onOpen: (UUID) -> Unit 
         ) {
             val title = (ui as? VariantsUi.Ready)?.familyTitle
             Text(
-                title?.let { stringResource(R.string.variants_of, it) } ?: stringResource(R.string.public_variants),
+                title?.let { stringResource(R.string.variants_of, it) }
+                    ?: stringResource(R.string.public_other_versions),
                 style = MaterialTheme.typography.titleLarge
             )
             when (ui) {
@@ -472,13 +496,7 @@ private fun VariantRow(variant: FamilyVariant, showFamily: Boolean = false, onCl
                     .filter { it.isNotEmpty() }.joinToString(" · ")
                 Text(meta, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (variant.official) {
-                        CommunityBadge(
-                            stringResource(R.string.public_official),
-                            colors.primaryContainer,
-                            colors.onPrimaryContainer
-                        )
-                    }
+                    if (variant.official) OfficialBadge()
                     VerifiedBadge(variant.verified)
                 }
             }

@@ -9,7 +9,8 @@
 //   secours si Gemini est indisponible ou trop lent ;
 // - « deepseek » : DeepSeek d'abord, Gemini en secours ;
 // - « deepseek-offpeak » : DeepSeek hors heures pleines (tarif moitié), Gemini sinon.
-// Mammouth et DeepSeek ne sont utilisés que si leur clé est définie. Les tâches avec images vont à Gemini.
+// Mammouth et DeepSeek ne sont utilisés que si leur clé est définie. Les tâches avec images vont à Gemini,
+// puis (2026-12-13) au modèle de vision gratuit de Cloudflare si Gemini est en panne ou trop lent.
 // Dernier secours de toutes les tâches texte (2026-11-09) : Cloudflare Workers AI, offre gratuite
 // (CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_AI_TOKEN), quand tous les autres ont échoué.
 
@@ -43,16 +44,22 @@ export function routeFor(
   hasWorkersAi = workersAiAvailable(),
 ): Route[] {
   const textOnly = (task.images?.length ?? 0) === 0 && !task.imageBase64;
-  if (!textOnly) return ["gemini"];
   // Test automatique : Cloudflare seul (mesure de sa qualité).
   if (mode === "cloudflare" && hasWorkersAi) return ["cloudflare"];
   const last: Route[] = hasWorkersAi ? ["cloudflare"] : [];
+  if (!textOnly) return ["gemini", ...last];
   const deepseekFirst = hasDeepSeek &&
     (mode === "deepseek" || (mode === "deepseek-offpeak" && !deepseekPeak(at)));
-  const base: Route[] = !hasDeepSeek ? ["gemini"] : deepseekFirst ? ["deepseek", "gemini"] : ["gemini", "deepseek"];
+  const base: Route[] = !hasDeepSeek
+    ? ["gemini"]
+    : deepseekFirst
+    ? ["deepseek", "gemini"]
+    : ["gemini", "deepseek"];
   if (!hasMammouth) return [...base, ...last];
   // Mammouth en tête par défaut ; sinon juste après le fournisseur choisi (secours).
-  const ordered: Route[] = mode === "mammouth" ? ["mammouth", ...base] : [base[0], "mammouth", ...base.slice(1)];
+  const ordered: Route[] = mode === "mammouth"
+    ? ["mammouth", ...base]
+    : [base[0], "mammouth", ...base.slice(1)];
   return [...ordered, ...last];
 }
 
@@ -65,8 +72,16 @@ function worthFallback(error: unknown, route: Route): boolean {
   return ["AI_UNAVAILABLE", "AI_TIMEOUT", "AI_INVALID_RESPONSE"].includes(error.code);
 }
 
-export async function callAiJson<T>(task: JsonTask<T>, ctx: AiCallContext): Promise<JsonOutcome<T>> {
-  const routes = routeFor(task as JsonTask<unknown>, undefined, undefined, ctx.now?.() ?? new Date());
+export async function callAiJson<T>(
+  task: JsonTask<T>,
+  ctx: AiCallContext,
+): Promise<JsonOutcome<T>> {
+  const routes = routeFor(
+    task as JsonTask<unknown>,
+    undefined,
+    undefined,
+    ctx.now?.() ?? new Date(),
+  );
   let lastError: unknown;
   const traces: string[] = [];
   for (const [index, route] of routes.entries()) {
@@ -83,7 +98,11 @@ export async function callAiJson<T>(task: JsonTask<T>, ctx: AiCallContext): Prom
     } catch (e) {
       lastError = e;
       if (index === routes.length - 1 || !worthFallback(e, route)) throw e;
-      traces.push(`${route}:${e instanceof AppError ? `${e.code}(${String(e.extras.hint ?? "").slice(0, 80)})` : "error"}`);
+      traces.push(
+        `${route}:${
+          e instanceof AppError ? `${e.code}(${String(e.extras.hint ?? "").slice(0, 80)})` : "error"
+        }`,
+      );
     }
   }
   throw lastError;

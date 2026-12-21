@@ -119,6 +119,14 @@ open class KitchenEngine(
         progress.onStep(step)
     }
 
+    /** Cuisine pour [servings] personnes : quantités des étapes recalculées, gardé avec la progression. */
+    fun setServings(servings: Int) {
+        val session = _state.value.session ?: return
+        if (servings <= 0 || servings == session.servings) return
+        changeLocally { it.copy(session = session.copy(servings = servings)) }
+        progress.onStep(session.stepIndex)
+    }
+
     fun openPanel() = _state.update { it.copy(panelOpen = it.session != null) }
 
     /** Replie le panneau : la cuisine et les minuteurs continuent (mini-barre). */
@@ -181,9 +189,10 @@ open class KitchenEngine(
 
     // --- Minuteurs ---
 
-    fun startTimer(recipeId: String, title: String, stepIndex: Int, seconds: Int) {
+    /** Minuteur de l'étape, ou minuteur libre en plus de celui de l'étape si [label] est donné. */
+    fun startTimer(recipeId: String, title: String, stepIndex: Int, seconds: Int, label: String? = null) {
         if (seconds <= 0) return
-        val timer = KitchenTimer.start(recipeId, title, stepIndex, seconds, clock())
+        val timer = KitchenTimer.start(recipeId, title, stepIndex, seconds, clock(), label?.takeIf { it.isNotBlank() })
         alarmed.remove(timer.id)
         changeLocally { state ->
             state.copy(timers = state.timers.filterNot { it.id == timer.id } + timer)

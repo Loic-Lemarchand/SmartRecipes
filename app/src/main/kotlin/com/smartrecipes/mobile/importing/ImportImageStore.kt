@@ -33,7 +33,11 @@ import kotlinx.coroutines.withContext
  * longue capture d'écran (côté long ≤ 2048 px, côté court ≤ 1536 px), sans jamais agrandir.
  */
 object ImageSizing {
-    const val MAX_IMAGES = 6
+    /** Images par import ; l'IA les reçoit par lots de 6 (`ImageBatches`). */
+    const val MAX_IMAGES = 30
+
+    /** Images clés gardées d'une vidéo. */
+    const val MAX_VIDEO_IMAGES = 12
     const val MAX_LONG = 2048
     const val MAX_SHORT = 1536
     const val JPEG_QUALITY = 82
@@ -72,7 +76,7 @@ class ImportImageStore @Inject constructor(@ApplicationContext private val conte
 
     /**
      * Images clés d'une vidéo partagée ([VideoFrames]) : lues une à une, les presque identiques
-     * écartées, au plus [ImageSizing.MAX_IMAGES], réduites comme des photos. Vide si illisible.
+     * écartées, au plus [ImageSizing.MAX_VIDEO_IMAGES], réduites comme des photos. Vide si illisible.
      */
     suspend fun addVideoFrames(uri: Uri): List<String> = withContext(Dispatchers.IO) {
         runCatching { videoFrames(uri) }
@@ -100,7 +104,7 @@ class ImportImageStore @Inject constructor(@ApplicationContext private val conte
                 }
                 frame.recycle()
             }
-            val chosen = VideoFrames.spread(kept, ImageSizing.MAX_IMAGES)
+            val chosen = VideoFrames.spread(kept, ImageSizing.MAX_VIDEO_IMAGES)
             delete(kept - chosen.toSet())
             return chosen
         } finally {
@@ -150,6 +154,13 @@ class ImportImageStore @Inject constructor(@ApplicationContext private val conte
     suspend fun read(input: String): List<ByteArray>? = withContext(Dispatchers.IO) {
         val files = paths(input).map(::File)
         if (files.isEmpty() || files.any { !it.isOwned() || !it.isFile }) null else files.map { it.readBytes() }
+    }
+
+    /** Copies des images [paths], pour une autre cuisson ; celles qui ont disparu sont ignorées. */
+    suspend fun copy(paths: List<String>): List<String> = withContext(Dispatchers.IO) {
+        paths.map(::File).filter { it.isOwned() && it.isFile }.map { source ->
+            source.copyTo(File(dir, "${UUID.randomUUID()}.jpg")).absolutePath
+        }
     }
 
     /** Supprime les images listées (seulement celles de ce dossier). */

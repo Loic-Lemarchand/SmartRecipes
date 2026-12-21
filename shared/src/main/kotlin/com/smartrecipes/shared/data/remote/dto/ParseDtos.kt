@@ -14,6 +14,10 @@ data class ParseRequestDto(
     @SerialName("images") val images: List<ParseImageDto>? = null,
     // Étiquettes déjà employées par l'utilisateur : Gemini les reprend (filtres cohérents).
     @SerialName("known_tags") val knownTags: List<String>? = null,
+    // Plusieurs recettes acceptées : la réponse porte alors `choices` au lieu de `recipe`.
+    @SerialName("multi") val multi: Boolean = false,
+    // Titre de la seule recette à extraire d'une source qui en contient plusieurs.
+    @SerialName("only") val only: String? = null,
     @SerialName("locale") val locale: String = "fr",
     @SerialName("unit_system") val unitSystem: String = "METRIC"
 )
@@ -27,11 +31,22 @@ data class ParseImageDto(
 /** Réponse de succès de parse-recipe. */
 @Serializable
 data class ParseResponseDto(
-    @SerialName("recipe") val recipe: ParsedRecipeDto,
+    @SerialName("recipe") val recipe: ParsedRecipeDto? = null,
+    @SerialName("choices") val choices: List<ParsedChoiceDto> = emptyList(),
     @SerialName("extraction") val extraction: String,
     @SerialName("quota") val quota: QuotaDto? = null,
     /** Trace des essais Gemini (modèle, résultat, durée), sans contenu : diagnostic seulement. */
     @SerialName("diagnostics") val diagnostics: String? = null
+)
+
+/** Une recette parmi plusieurs dans la source (`parse-recipe/several.ts`). */
+@Serializable
+data class ParsedChoiceDto(
+    @SerialName("title") val title: String,
+    @SerialName("url") val url: String? = null,
+    @SerialName("start") val start: Int? = null,
+    @SerialName("end") val end: Int? = null,
+    @SerialName("images") val images: List<Int>? = null
 )
 
 @Serializable

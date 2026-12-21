@@ -184,4 +184,34 @@ class KitchenEngineSyncTest {
         assertNull(KitchenSnapshotCodec.decode(null))
         phone.stopTimer(snapshot.timers.single().id)
     }
+
+    @Test
+    fun `un minuteur libre s ajoute a celui de l etape et passe a la montre avec son libelle`() {
+        val phone = engine()
+        val watch = engine()
+        phone.start(recipe)
+        phone.startTimer(recipe.id.toString(), recipe.title, 0, 60)
+        now += 10
+        phone.startTimer(recipe.id.toString(), recipe.title, 0, 600, label = "Four 180 °C")
+
+        val timers = phone.state.value.timers
+        assertEquals(2, timers.size)
+        assertEquals(60, phone.state.value.timerFor(recipe.id.toString(), 0)?.totalSeconds)
+        assertEquals("Four 180 °C", timers.single { it.label != null }.label)
+
+        val decoded = KitchenSnapshotCodec.decode(KitchenSnapshotCodec.encode(phone.state.value.snapshot()))
+        assertTrue(watch.applyRemote(decoded!!))
+        assertEquals("Four 180 °C", watch.state.value.timers.single { it.label != null }.label)
+    }
+
+    @Test
+    fun `changer le nombre de personnes garde l etape`() {
+        val phone = engine()
+        phone.start(recipe, stepIndex = 1)
+        phone.setServings(6)
+        assertEquals(6, phone.state.value.session?.servings)
+        assertEquals(1, phone.state.value.session?.stepIndex)
+        phone.setServings(0)
+        assertEquals(6, phone.state.value.session?.servings)
+    }
 }

@@ -18,7 +18,7 @@ import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.photos.RecipeImageLoader
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.UnitSystem
-import com.smartrecipes.shared.domain.normalization.QuantityFormatter
+import com.smartrecipes.shared.domain.normalization.IngredientText
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -59,12 +59,7 @@ object CookbookText {
                 val ingredientGroup = ingredient.group
                 if (ingredientGroup != null && ingredientGroup != group) add(CookbookBlock.Heading(ingredientGroup))
                 group = ingredientGroup
-                val quantity = QuantityFormatter.format(
-                    ingredient.quantity,
-                    ingredient.unit,
-                    UnitSystem.METRIC,
-                    customUnit = ingredient.customUnit
-                )
+                val quantity = IngredientText.quantity(ingredient, UnitSystem.METRIC)
                 val text = listOf(quantity, ingredient.name, ingredient.note?.let { "($it)" }.orEmpty())
                     .filter { it.isNotBlank() }
                     .joinToString(" ")

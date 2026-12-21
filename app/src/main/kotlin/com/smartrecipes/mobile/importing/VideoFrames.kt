@@ -11,8 +11,8 @@ import kotlin.math.roundToLong
  */
 object VideoFrames {
 
-    /** Instants lus ; au plus [ImageSizing.MAX_IMAGES] images différentes sont gardées. */
-    const val SAMPLES = 12
+    /** Instants lus ; au plus [ImageSizing.MAX_VIDEO_IMAGES] images différentes sont gardées. */
+    const val SAMPLES = 24
     private const val START = 0.04
     private const val END = 0.96
 

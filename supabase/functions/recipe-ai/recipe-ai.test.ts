@@ -8,7 +8,7 @@ import { ADVANCED_ACTIONS, handleRecipeAi, requireAdvancedAccess } from "./index
 import { AppError } from "../_shared/errors.ts";
 import { resetModelDiscovery, resetWorkingModes } from "../_shared/gemini.ts";
 import { extractImage, IMAGE_FALLBACK_MODELS, rankImageModels, resetImageModelDiscovery } from "../_shared/gemini-image.ts";
-import { illustratePrompt, InputSchema, validateEnrich, validateKeywords } from "./tasks.ts";
+import { illustratePrompt, InputSchema, validateAsk, validateEnrich, validateKeywords } from "./tasks.ts";
 
 function fakeAdmin() {
   const calls: string[] = [];
@@ -111,6 +111,63 @@ Deno.test("ask : réponse courte, question et étape transmises", async () => {
   const prompt = String((calls[0].body.contents as any)[0].parts.at(-1).text);
   assert(prompt.includes("étape 2"));
   assert(prompt.includes("<question>Je n'ai pas de beurre ?</question>"));
+});
+
+Deno.test("ask : minuteur proposé, échanges précédents dans le prompt", async () => {
+  const { http, calls } = gemini([jsonAnswer({
+    answer: "Comptez 10 à 12 minutes à 180 °C.",
+    actions: [{ type: "timer", seconds: 600, label: "Cuisson" }],
+  })]);
+  const out = await handleRecipeAi(
+    {
+      action: "ask",
+      recipe: RECIPE,
+      question: "Et au four ?",
+      step_index: 0,
+      accepts: ["timer"],
+      history: [{ question: "Combien de temps à la poêle ?", answer: "8 minutes." }],
+    },
+    { admin: fakeAdmin(), userId: "u1", geminiHttp: http },
+  );
+  assert("actions" in out);
+  assertEquals(out.actions, [{ type: "timer", seconds: 600, label: "Cuisson" }]);
+  // deno-lint-ignore no-explicit-any
+  const prompt = String((calls[0].body.contents as any)[0].parts.at(-1).text);
+  assert(prompt.includes("<echanges>\nQuestion : Combien de temps à la poêle ?\nRéponse : 8 minutes.\n</echanges>"));
+});
+
+Deno.test("ask sans accepts : actions retirées, consigne « liste vide »", async () => {
+  const { http, calls } = gemini([jsonAnswer({
+    answer: "Comptez 10 minutes.",
+    actions: [{ type: "timer", seconds: 600, label: "Cuisson" }],
+  })]);
+  const out = await handleRecipeAi(
+    { action: "ask", recipe: RECIPE, question: "Combien de temps ?" },
+    { admin: fakeAdmin(), userId: "u1", geminiHttp: http },
+  );
+  assert("actions" in out);
+  assertEquals(out.actions, []);
+  // deno-lint-ignore no-explicit-any
+  const prompt = String((calls[0].body.contents as any)[0].parts.at(-1).text);
+  assert(prompt.includes(`"actions" est toujours une liste vide`));
+});
+
+Deno.test("validateAsk : réponse nettoyée, actions hors accepts retirées", () => {
+  const validate = validateAsk(["timer"], { ingredientCount: 3, stepCount: 2 });
+  const out = validate({
+    answer: " Laissez reposer. ",
+    actions: [{ type: "timer", seconds: 300, label: "Repos" }, { type: "step", step: 2 }],
+  });
+  assert(out.ok);
+  assertEquals(out.value.answer, "Laissez reposer.");
+  assertEquals(out.value.actions, [{ type: "timer", seconds: 300, label: "Repos" }]);
+  assert(!validate({ actions: [] }).ok);
+});
+
+Deno.test("ask : historique limité à 4 échanges", () => {
+  const history = Array.from({ length: 5 }, (_, i) => ({ question: `q${i}`, answer: `a${i}` }));
+  assert(!InputSchema.safeParse({ action: "ask", recipe: RECIPE, question: "Et ensuite ?", history }).success);
+  assert(InputSchema.safeParse({ action: "ask", recipe: RECIPE, question: "Et ensuite ?", history: history.slice(1) }).success);
 });
 
 Deno.test("ask sans question, action inconnue → INVALID_INPUT sans quota", async () => {

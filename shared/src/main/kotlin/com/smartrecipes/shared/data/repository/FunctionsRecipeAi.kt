@@ -1,8 +1,13 @@
 package com.smartrecipes.shared.data.repository
 
 import com.smartrecipes.shared.data.remote.FunctionsDataSource
+import com.smartrecipes.shared.data.remote.dto.AskActionDto
+import com.smartrecipes.shared.data.remote.dto.AskExchangeDto
 import com.smartrecipes.shared.data.remote.dto.RecipeAiRecipeDto
 import com.smartrecipes.shared.data.remote.dto.RecipeAiRequestDto
+import com.smartrecipes.shared.domain.ai.AssistantAction
+import com.smartrecipes.shared.domain.ai.AssistantExchange
+import com.smartrecipes.shared.domain.ai.AssistantReply
 import com.smartrecipes.shared.domain.ai.GeneratedImage
 import com.smartrecipes.shared.domain.ai.NutritionEstimate
 import com.smartrecipes.shared.domain.ai.PantryFinding
@@ -32,9 +37,26 @@ class FunctionsRecipeAi(
         return GeneratedImage(bytes, image.mime)
     }
 
-    override suspend fun ask(recipe: Recipe, question: String, stepIndex: Int?): String =
-        call("ask", recipe, question = question.trim(), stepIndex = stepIndex).answer
-            ?: throw ImportException(ImportError.AiInvalidResponse)
+    override suspend fun ask(
+        recipe: Recipe,
+        question: String,
+        stepIndex: Int?,
+        history: List<AssistantExchange>
+    ): AssistantReply {
+        val response = functions.recipeAi(
+            RecipeAiRequestDto(
+                action = "ask",
+                recipe = toDto(recipe),
+                question = question.trim(),
+                stepIndex = stepIndex,
+                history = historyDto(history),
+                accepts = AssistantAction.ACCEPTED,
+                locale = locale()
+            )
+        )
+        val answer = response.answer ?: throw ImportException(ImportError.AiInvalidResponse)
+        return AssistantReply.of(answer, response.actions?.let(::toActions))
+    }
 
     override suspend fun enrich(recipe: Recipe, knownTags: List<String>): RecipeEnrichment {
         val dto = call("enrich", recipe, knownTags = knownTags).enrichment
@@ -98,6 +120,42 @@ class FunctionsRecipeAi(
         private const val MAX_STEP = 2000
         private const val MAX_INGREDIENTS = 150
         private const val MAX_STEPS = 100
+
+        private const val MAX_HISTORY = 4
+        private const val DEFAULT_PREHEAT = 600
+        private const val MAX_QUESTION = 500
+        private const val MAX_ANSWER = 800
+
+        /** Derniers échanges non vides, aux limites du serveur ; null si aucun. */
+        fun historyDto(history: List<AssistantExchange>): List<AskExchangeDto>? =
+            history.filter { it.question.isNotBlank() && it.answer.isNotBlank() }
+                .takeLast(MAX_HISTORY)
+                .map { AskExchangeDto(it.question.trim().take(MAX_QUESTION), it.answer.trim().take(MAX_ANSWER)) }
+                .takeIf { it.isNotEmpty() }
+
+        /** Gestes connus de l'application ; un type inconnu (version future du serveur) est ignoré. */
+        fun toActions(dtos: List<AskActionDto>): List<AssistantAction> = dtos.mapNotNull(::toAction)
+
+        private fun toAction(dto: AskActionDto): AssistantAction? = when (dto.type) {
+            "timer" -> dto.seconds?.let { AssistantAction.Timer(it, dto.label?.trim().orEmpty()) }
+            "substitute" -> {
+                val index = dto.ingredient?.minus(1)?.takeIf { it >= 0 }
+                val line = dto.replacement?.trim()?.takeIf { it.isNotEmpty() }
+                if (index != null && line != null) AssistantAction.Substitute(index, line, rewritten(dto)) else null
+            }
+            "shopping" -> dto.item?.trim()?.takeIf { it.isNotEmpty() }?.let { AssistantAction.Shopping(it) }
+            "step" -> dto.step?.minus(1)?.takeIf { it >= 0 }?.let { AssistantAction.Step(it) }
+            "servings" -> dto.servings?.takeIf { it > 0 }?.let { AssistantAction.Servings(it) }
+            "oven" -> dto.temperatureC?.takeIf { it > 0 }?.let {
+                AssistantAction.Oven(it, dto.preheatSeconds?.takeIf { s -> s > 0 } ?: DEFAULT_PREHEAT)
+            }
+            else -> null
+        }
+
+        /** Étapes réécrites d'un remplacement, par index (0 = première) ; texte vide ignoré. */
+        private fun rewritten(dto: AskActionDto): Map<Int, String> = dto.steps.orEmpty()
+            .filter { it.step >= 1 && it.text.isNotBlank() }
+            .associate { it.step - 1 to it.text.trim() }
 
         /** Recette → lignes envoyées à l'IA, aux limites du serveur. */
         fun toDto(recipe: Recipe) = RecipeAiRecipeDto(

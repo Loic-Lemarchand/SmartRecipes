@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.Icon
@@ -46,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,6 +73,7 @@ object KitchenTestTags {
     const val CARD = "kitchen_card"
     const val POPUP = "kitchen_popup"
     const val POPUP_OPEN = "kitchen_popup_open"
+    const val CHOICE_SUBMIT = "kitchen_choice_submit"
 }
 
 /** Carte de bibliothèque d'une recette en cuisson (ou ratée), même gabarit qu'une recette. */
@@ -94,9 +97,9 @@ fun CookingCard(job: CookingJob, onClick: () -> Unit, modifier: Modifier = Modif
                     .background(tint.background),
                 contentAlignment = Alignment.Center
             ) {
-                if (failed) {
+                if (failed || job.status == CookingStatus.CHOICE) {
                     Icon(
-                        Icons.Rounded.ErrorOutline,
+                        if (failed) Icons.Rounded.ErrorOutline else Icons.Rounded.Checklist,
                         contentDescription = null,
                         tint = tint.content,
                         modifier = Modifier.size(44.dp)
@@ -116,7 +119,12 @@ fun CookingCard(job: CookingJob, onClick: () -> Unit, modifier: Modifier = Modif
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    stringResource(if (failed) R.string.job_failed else R.string.job_cooking_dots),
+                    when (job.status) {
+                        CookingStatus.FAILED -> stringResource(R.string.job_failed)
+                        CookingStatus.CHOICE ->
+                            pluralStringResource(R.plurals.job_choice_card, job.choices.size, job.choices.size)
+                        else -> stringResource(R.string.job_cooking_dots)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -157,7 +165,11 @@ fun KitchenScreen(
         topBar = {
             ScreenHeader(
                 title = stringResource(
-                    if (job?.status == CookingStatus.FAILED) R.string.job_failed else R.string.job_cooking
+                    when (job?.status) {
+                        CookingStatus.FAILED -> R.string.job_failed
+                        CookingStatus.CHOICE -> R.string.job_choice_title
+                        else -> R.string.job_cooking
+                    }
                 ),
                 onBack = onBack,
                 modifier = Modifier.statusBarsPadding().padding(top = 8.dp)
@@ -165,6 +177,15 @@ fun KitchenScreen(
         }
     ) { padding ->
         val current = job ?: return@Scaffold
+        if (current.status == CookingStatus.CHOICE) {
+            ChoiceContent(
+                current,
+                onImport = viewModel::choose,
+                onDelete = viewModel::delete,
+                modifier = Modifier.padding(padding)
+            )
+            return@Scaffold
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -282,15 +303,37 @@ fun KitchenPopup(
     onOpenRecipe: (String) -> Unit,
     onOpenKitchen: (String) -> Unit,
     modifier: Modifier = Modifier,
+    openChoices: Boolean = false,
+    shownJobId: String? = null,
     viewModel: KitchenPopupViewModel = hiltViewModel()
 ) {
-    val announcement by viewModel.announcement.collectAsStateWithLifecycle()
+    val latest by viewModel.announcement.collectAsStateWithLifecycle()
+    // Choix à faire : déjà à l'écran, ou ouvert aussitôt ; sinon annoncé comme le reste.
+    val direct = latest?.takeIf { it.choices > 0 && (openChoices || it.jobId.toString() == shownJobId) }
+    LaunchedEffect(direct?.jobId) {
+        direct?.let {
+            viewModel.dismiss(it)
+            onOpenKitchen(it.jobId.toString())
+        }
+    }
+    val announcement = latest.takeIf { direct == null }
+    KitchenPopupCard(announcement, viewModel::dismiss, onOpenRecipe, onOpenKitchen, modifier)
+}
+
+@Composable
+private fun KitchenPopupCard(
+    announcement: KitchenAnnouncement?,
+    onDismiss: (KitchenAnnouncement) -> Unit,
+    onOpenRecipe: (String) -> Unit,
+    onOpenKitchen: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
     var shown by remember { mutableStateOf<KitchenAnnouncement?>(null) }
     LaunchedEffect(announcement) {
         announcement?.let { shown = it }
         val current = announcement ?: return@LaunchedEffect
         delay(POPUP_MILLIS)
-        viewModel.dismiss(current)
+        onDismiss(current)
     }
     AnimatedVisibility(
         visible = announcement != null,
@@ -302,10 +345,10 @@ fun KitchenPopup(
         PopupCard(
             item = item,
             onOpen = {
-                viewModel.dismiss(item)
+                onDismiss(item)
                 if (item.ready) item.recipeId?.let(onOpenRecipe) else onOpenKitchen(item.jobId.toString())
             },
-            onClose = { viewModel.dismiss(item) }
+            onClose = { onDismiss(item) }
         )
     }
 }
@@ -313,10 +356,12 @@ fun KitchenPopup(
 @Composable
 private fun PopupCard(item: KitchenAnnouncement, onOpen: () -> Unit, onClose: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val toChoose = item.choices > 0
+    val good = item.ready || toChoose
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = if (item.ready) colors.primaryContainer else colors.errorContainer,
-        contentColor = if (item.ready) colors.onPrimaryContainer else colors.onErrorContainer,
+        color = if (good) colors.primaryContainer else colors.errorContainer,
+        contentColor = if (good) colors.onPrimaryContainer else colors.onErrorContainer,
         shadowElevation = 8.dp,
         modifier = Modifier
             .statusBarsPadding()
@@ -333,15 +378,27 @@ private fun PopupCard(item: KitchenAnnouncement, onOpen: () -> Unit, onClose: ()
                 Modifier.size(40.dp).clip(CircleShape).background(colors.surface.copy(alpha = 0.6f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(if (item.ready) Icons.Rounded.Check else Icons.Rounded.ErrorOutline, contentDescription = null)
+                Icon(
+                    when {
+                        toChoose -> Icons.Rounded.Checklist
+                        item.ready -> Icons.Rounded.Check
+                        else -> Icons.Rounded.ErrorOutline
+                    },
+                    contentDescription = null
+                )
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    stringResource(if (item.ready) R.string.job_ready else R.string.job_failed_long),
+                    when {
+                        toChoose -> pluralStringResource(R.plurals.job_choice_found, item.choices, item.choices)
+                        item.ready -> stringResource(R.string.job_ready)
+                        else -> stringResource(R.string.job_failed_long)
+                    },
                     style = MaterialTheme.typography.titleSmall
                 )
                 Text(
                     when {
+                        toChoose -> stringResource(R.string.job_choice_prompt)
                         !item.ready -> item.failure?.asString().orEmpty()
                         item.analyzedLocally -> stringResource(R.string.job_ready_simplified, item.title.asString())
                         else -> item.title.asString()
@@ -352,7 +409,7 @@ private fun PopupCard(item: KitchenAnnouncement, onOpen: () -> Unit, onClose: ()
                 )
             }
             TextButton(onClick = onOpen, modifier = Modifier.testTag(KitchenTestTags.POPUP_OPEN)) {
-                Text(stringResource(R.string.view))
+                Text(stringResource(if (toChoose) R.string.job_choice_action else R.string.view))
             }
             IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
                 Icon(

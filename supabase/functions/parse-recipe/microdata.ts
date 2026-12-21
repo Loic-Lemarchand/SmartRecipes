@@ -4,13 +4,21 @@
 import { parseHTML } from "linkedom";
 import type { JsonLdNode } from "./jsonld.ts";
 
-/** Lit un élément [itemtype$="schema.org/Recipe"] et renvoie ses propriétés, ou null si absent/incomplet. */
+/** Premier élément [itemtype$="schema.org/Recipe"] complet de la page, ou null. */
 export function findMicrodataRecipe(html: string): JsonLdNode | null {
+  return findMicrodataRecipes(html)[0] ?? null;
+}
+
+/** Toutes les recettes complètes décrites en microdata. */
+export function findMicrodataRecipes(html: string): JsonLdNode[] {
   const { document } = parseHTML(html);
   const doc = document as unknown as Document;
-  const root = doc.querySelector('[itemtype$="schema.org/Recipe"]');
-  if (!root) return null;
+  return [...doc.querySelectorAll('[itemtype$="schema.org/Recipe"]')]
+    .map(readRecipe)
+    .filter((n): n is JsonLdNode => n !== null);
+}
 
+function readRecipe(root: Element): JsonLdNode | null {
   const props: JsonLdNode = {};
   const multi: Record<string, string[]> = {};
   root.querySelectorAll("[itemprop]").forEach((el) => {

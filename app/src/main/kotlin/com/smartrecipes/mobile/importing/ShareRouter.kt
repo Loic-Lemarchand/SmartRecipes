@@ -1,5 +1,6 @@
 package com.smartrecipes.mobile.importing
 
+import com.smartrecipes.shared.domain.normalization.RecipeTextSplitter
 import com.smartrecipes.shared.domain.normalization.UrlNormalizer
 
 /** Cible d'import deduite d'un partage Android (design 10.1). */
@@ -23,7 +24,7 @@ sealed interface ShareTarget {
 object ShareRouter {
 
     const val MIN_TEXT = 20
-    const val MAX_IMAGES = 10
+    const val MAX_IMAGES = ImageSizing.MAX_IMAGES
 
     private val URL_REGEX = Regex("https?://\\S+")
 
@@ -31,6 +32,9 @@ object ShareRouter {
     fun routeText(shared: String?): ShareTarget {
         val text = shared?.trim().orEmpty()
         if (text.isEmpty()) return ShareTarget.Unsupported
+
+        // Plusieurs liens (message, liste de favoris) : l'import texte propose une recette par lien.
+        if (RecipeTextSplitter.links(text) != null) return ShareTarget.Text(text)
 
         // Un lien seul ou en tete est route vers l'import URL.
         val firstToken = text.substringBefore(" ").substringBefore("\n")

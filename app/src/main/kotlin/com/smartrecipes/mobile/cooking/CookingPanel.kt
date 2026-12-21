@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -72,6 +73,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ui.components.ScreenPadding
@@ -131,7 +133,15 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
         snapshotFlow { pager.settledPage }.collect { controls.goTo(it) }
     }
 
-    val requestTimer = rememberTimerStarter { step, seconds -> controls.startTimer(recipe, step, seconds) }
+    val assistant: CookingAssistantViewModel = hiltViewModel()
+    val heavyAi by assistant.heavyAi.collectAsStateWithLifecycle()
+    val assistantState by assistant.state.collectAsStateWithLifecycle()
+    val chatOpen = heavyAi && assistantState.open && assistantState.recipeId == session.recipeId
+
+    val withNotifications = rememberNotificationGate()
+    val requestTimer: (Int, Int) -> Unit = { step, seconds ->
+        withNotifications { controls.startTimer(recipe, step, seconds) }
+    }
 
     // Mains libres : commandes à la voix, étapes lues à voix haute (micro demandé au premier usage).
     val context = LocalContext.current
@@ -199,7 +209,9 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
                     modifier = Modifier.padding(horizontal = ScreenPadding)
                 )
             }
-            StepProgress(count = recipe.steps.size, current = pager.currentPage, onSelect = controls::goTo)
+            if (!chatOpen) {
+                StepProgress(count = recipe.steps.size, current = pager.currentPage, onSelect = controls::goTo)
+            }
             OtherTimers(
                 state = state,
                 currentRecipeId = session.recipeId,
@@ -207,24 +219,52 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
                 onSelect = controls::goTo,
                 onToggle = controls::toggleTimer
             )
-            HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
-                StepPage(
+            // Mode IA avancée : la conversation avec l'assistant prend la place de l'étape.
+            if (chatOpen) {
+                AssistantChat(
                     recipe = recipe,
-                    index = page,
-                    state = state,
-                    onStartTimer = { seconds -> requestTimer(page, seconds) },
-                    controls = controls
+                    stepIndex = pager.currentPage,
+                    viewModel = assistant,
+                    state = assistantState,
+                    gestures = KitchenGestures(
+                        startTimer = { step, seconds, label ->
+                            withNotifications { controls.startTimer(recipe, step, seconds, label) }
+                        },
+                        goToStep = { step ->
+                            assistant.close()
+                            controls.goTo(step)
+                        },
+                        setServings = controls::setServings
+                    ),
+                    modifier = Modifier.weight(1f).imePadding()
+                )
+            } else {
+                HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
+                    StepPage(
+                        recipe = recipe,
+                        index = page,
+                        state = state,
+                        onStartTimer = { seconds -> requestTimer(page, seconds) },
+                        controls = controls
+                    )
+                }
+                if (heavyAi) {
+                    AssistantEntry(
+                        hasConversation = assistantState.recipeId == session.recipeId &&
+                            assistantState.messages.isNotEmpty(),
+                        onOpen = { assistant.open(session.recipeId) }
+                    )
+                }
+            }
+            if (!chatOpen) {
+                PanelFooter(
+                    index = pager.currentPage,
+                    count = recipe.steps.size,
+                    onPrevious = { controls.goTo(pager.currentPage - 1) },
+                    onNext = { controls.goTo(pager.currentPage + 1) },
+                    onDone = { controls.finish(cooked = true) }
                 )
             }
-            // Mode IA avancée : question libre sur l'étape affichée.
-            CookingAssistant(recipe = recipe, stepIndex = pager.currentPage)
-            PanelFooter(
-                index = pager.currentPage,
-                count = recipe.steps.size,
-                onPrevious = { controls.goTo(pager.currentPage - 1) },
-                onNext = { controls.goTo(pager.currentPage + 1) },
-                onDone = { controls.finish(cooked = true) }
-            )
         }
     }
 }
@@ -232,21 +272,31 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
 /** Démarre un minuteur, après avoir demandé une fois la permission des notifications (alarme). */
 @Composable
 internal fun rememberTimerStarter(start: (step: Int, seconds: Int) -> Unit): (Int, Int) -> Unit {
+    val gate = rememberNotificationGate()
+    return { step, seconds -> gate { start(step, seconds) } }
+}
+
+/**
+ * Lance une action qui sonne (minuteur), après avoir demandé une fois la permission des
+ * notifications ; l'action part aussi si la permission est refusée (alarme dans l'appli seulement).
+ */
+@Composable
+internal fun rememberNotificationGate(): (() -> Unit) -> Unit {
     val context = LocalContext.current
-    var pending by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        pending?.let { (step, seconds) -> start(step, seconds) }
+        pending?.invoke()
         pending = null
     }
-    return { step, seconds ->
+    return { action ->
         val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         if (needsPermission) {
-            pending = step to seconds
+            pending = action
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            start(step, seconds)
+            action()
         }
     }
 }
@@ -328,7 +378,8 @@ private fun OtherTimers(
     onSelect: (Int) -> Unit,
     onToggle: (String) -> Unit
 ) {
-    val others = state.timers.filterNot { it.recipeId == currentRecipeId && it.stepIndex == currentStep }
+    // Le minuteur de l'étape affichée a sa grande carte ; les minuteurs libres restent en pastille.
+    val others = state.timers.filterNot { it.id == KitchenTimer.idFor(currentRecipeId, currentStep) }
     if (others.isEmpty()) return
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = ScreenPadding),
@@ -367,7 +418,7 @@ fun TimerPill(
     ) {
         val content = if (finished) colors.onErrorContainer else colors.onSecondaryContainer
         Text(
-            stringResource(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber),
+            timer.label ?: stringResource(com.smartrecipes.shared.R.string.kitchen_step, timer.stepNumber),
             style = MaterialTheme.typography.labelMedium,
             color = content
         )

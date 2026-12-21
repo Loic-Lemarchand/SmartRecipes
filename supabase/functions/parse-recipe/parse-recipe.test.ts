@@ -60,7 +60,7 @@ Deno.test("branche TEXT : recette valide consomme le quota", async () => {
     { admin, userId: "u1", geminiHttp: geminiReturning(VALID_RECIPE) },
   );
   assertEquals(out.extraction, "TEXT");
-  assertEquals(out.recipe.title, "Tarte");
+  assertEquals(out.recipe!.title, "Tarte");
   assert(admin.calls.includes("consume_ai_quota"));
   assert(!admin.calls.includes("refund_ai_quota"));
 });
@@ -107,9 +107,9 @@ Deno.test("URL JSON-LD complet → mappage déterministe sans quota", async () =
   );
   assertEquals(out.extraction, "JSON_LD");
   assertEquals(out.quota, null);
-  assertEquals(out.recipe.title, "Gâteau");
-  assertEquals(out.recipe.prep_time, 15);
-  assertEquals(out.recipe.tags, ["dessert", "gâteau", "rapide"], "étiquettes nettoyées, « rapide » déduit (15 min)");
+  assertEquals(out.recipe!.title, "Gâteau");
+  assertEquals(out.recipe!.prep_time, 15);
+  assertEquals(out.recipe!.tags, ["dessert", "gâteau", "rapide"], "étiquettes nettoyées, « rapide » déduit (15 min)");
   assertEquals(admin.calls.length, 0, "aucun quota pour un import déterministe");
 });
 
@@ -239,14 +239,14 @@ async function failure(geminiHttp: (url: string, init: RequestInit) => Promise<R
 Deno.test("modèle retiré (404) : le modèle suivant est essayé", async () => {
   const { http, calls } = scripted([googleError(404, "NOT_FOUND"), okResponse(VALID_RECIPE)]);
   const out = await handleParse(TEXT_INPUT, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
-  assertEquals(out.recipe.title, "Tarte");
+  assertEquals(out.recipe!.title, "Tarte");
   assertEquals(calls.map((c) => c.model), modelChain().slice(0, 2));
 });
 
 Deno.test("configuration stricte refusée (400) : nouvel essai sans schéma, même modèle", async () => {
   const { http, calls } = scripted([googleError(400, "INVALID_ARGUMENT"), okResponse(VALID_RECIPE)]);
   const out = await handleParse(TEXT_INPUT, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
-  assertEquals(out.recipe.title, "Tarte");
+  assertEquals(out.recipe!.title, "Tarte");
   assertEquals(calls.map((c) => [c.model, c.strict, !!c.thinking]), [
     [modelChain()[0], true, true],
     [modelChain()[0], true, false],
@@ -289,14 +289,14 @@ Deno.test("réponse imparfaite nettoyée au lieu d'être rejetée", async () => 
   };
   const { http } = scripted([okResponse(messy)]);
   const out = await handleParse(TEXT_INPUT, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
-  assertEquals(out.recipe.title, null, "titre manquant : saisi sur l'écran de validation");
-  assertEquals(out.recipe.servings, 4);
-  assertEquals(out.recipe.difficulty, null);
-  assertEquals(out.recipe.diet_flags, ["VEGETARIAN"]);
-  assertEquals(out.recipe.confidence, 0.85);
-  assertEquals(out.recipe.ingredients.map((i) => i.name), ["2 pommes", "sucre"]);
-  assertEquals(out.recipe.ingredients[1].quantity, 50);
-  assertEquals(out.recipe.steps, [{ order: 1, text: "Cuire" }, { order: 2, text: "Servir" }]);
+  assertEquals(out.recipe!.title, null, "titre manquant : saisi sur l'écran de validation");
+  assertEquals(out.recipe!.servings, 4);
+  assertEquals(out.recipe!.difficulty, null);
+  assertEquals(out.recipe!.diet_flags, ["VEGETARIAN"]);
+  assertEquals(out.recipe!.confidence, 0.85);
+  assertEquals(out.recipe!.ingredients.map((i) => i.name), ["2 pommes", "sucre"]);
+  assertEquals(out.recipe!.ingredients[1].quantity, 50);
+  assertEquals(out.recipe!.steps, [{ order: 1, text: "Cuire" }, { order: 2, text: "Servir" }]);
 });
 
 Deno.test("JSON entouré de Markdown accepté", () => {
@@ -466,8 +466,8 @@ Deno.test("OCR : images jointes avant la consigne, dans l'ordre, sans texte requ
     { admin, userId: "u1", geminiHttp: http },
   );
   assertEquals(out.extraction, "OCR");
-  assertEquals(out.recipe.title, "Tarte");
-  assertEquals(out.recipe.image_url, null, "une photo de livre n'est pas l'image de la recette");
+  assertEquals(out.recipe!.title, "Tarte");
+  assertEquals(out.recipe!.image_url, null, "une photo de livre n'est pas l'image de la recette");
   assert(admin.calls.includes("consume_ai_quota"));
   const parts = bodies[0].contents[0].parts;
   assertEquals(parts.length, 3);
@@ -544,7 +544,7 @@ Deno.test("étiquettes : nettoyage et déduction sans IA", () => {
 Deno.test("étiquettes : la recette cuite par Gemini sort avec des étiquettes propres", async () => {
   const { http } = capturing({ ...VALID_RECIPE, tags: ["Dessert", "#Tarte", "dessert"], diet_flags: ["VEGETARIAN"] });
   const out = await handleParse(TEXT_INPUT, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
-  assertEquals(out.recipe.tags, ["dessert", "tarte", "rapide", "végétarien"]);
+  assertEquals(out.recipe!.tags, ["dessert", "tarte", "rapide", "végétarien"]);
 });
 
 Deno.test("modèle retiré (404) : sauté aux appels suivants de la même instance", async () => {
