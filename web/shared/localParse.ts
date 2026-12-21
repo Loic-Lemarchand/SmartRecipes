@@ -159,13 +159,13 @@ function has(re: RegExp, s: string): boolean {
   return s.search(re) !== -1;
 }
 
-function trimEndChars(s: string, chars: string): string {
+export function trimEndChars(s: string, chars: string): string {
   let end = s.length;
   while (end > 0 && chars.includes(s[end - 1])) end--;
   return s.slice(0, end);
 }
 
-function trimChars(s: string, chars: string): string {
+export function trimChars(s: string, chars: string): string {
   let start = 0;
   while (start < s.length && chars.includes(s[start])) start++;
   return trimEndChars(s.slice(start), chars);
@@ -277,6 +277,14 @@ interface Draft {
   stepsFromHeading: boolean;
 }
 
+function emptyDraft(): Draft {
+  return {
+    title: null, servings: null, prep: null, cook: null, total: null, source: null, cuisine: null, tags: [], intro: [],
+    notes: [], ingredients: [], steps: [], sawHeading: false, section: "INTRO", group: null, stepsNumbered: false,
+    ingredientsFromHeading: false, stepsFromHeading: false,
+  };
+}
+
 type Meta = { kind: "servings"; count: number } | { kind: "time"; key: string; minutes: number } | { kind: "ignored" };
 
 /** Analyse le texte ; null si aucun ingrédient ni étape n'a pu être reconnu. */
@@ -286,11 +294,7 @@ export function parseLocally(text: string): LocalRecipe | null {
 
 /** Analyse le texte et dit si le résultat est assez complet pour se passer de l'IA. */
 export function analyzeLocally(text: string): LocalAnalysis | null {
-  const d: Draft = {
-    title: null, servings: null, prep: null, cook: null, total: null, source: null, cuisine: null, tags: [], intro: [],
-    notes: [], ingredients: [], steps: [], sawHeading: false, section: "INTRO", group: null, stepsNumbered: false,
-    ingredientsFromHeading: false, stepsFromHeading: false,
-  };
+  const d = emptyDraft();
   for (const raw of text.split(/\r\n|\n|\r/)) {
     const line = clean(raw);
     if (line !== null) readLine(d, line);
@@ -617,6 +621,26 @@ function headingOf(line: string): Section | null {
   key = removeSuffix(key, ":").trim();
   if (key.length > MAX_HEADING) return null;
   return HEADINGS.get(key) ?? null;
+}
+
+function sectionOf(line: string): Section | null {
+  const text = clean(line);
+  return text === null ? null : headingOf(text);
+}
+
+/** Rubrique « Ingrédients » ou « Préparation » : découpage en plusieurs recettes (several.ts). */
+export function isIngredientsHeading(line: string): boolean {
+  return sectionOf(line) === "INGREDIENTS";
+}
+
+export function isStepsHeading(line: string): boolean {
+  return sectionOf(line) === "STEPS";
+}
+
+/** Ligne qui n'est pas un titre : rubrique, « Pour 4 personnes », durée, pseudo, décoration. */
+export function isDetail(line: string): boolean {
+  const text = clean(line);
+  return text === null || headingOf(text) !== null || matchEntire(HANDLE, text) !== null || readMeta(text, emptyDraft());
 }
 
 function cleanTitle(title: string): string {

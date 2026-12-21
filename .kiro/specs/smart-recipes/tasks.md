@@ -714,11 +714,13 @@
     sinon fenêtre ou notification ; chaque recette cochée devient une cuisson. `RecipeTextSplitter` : texte bien présenté
     ou message de plusieurs liens repérés sans IA. 30 photos par import (lots de 6), 12 images par vidéo ; exports
     Paprika/CSV : même menu.
-  - Restes : **[propriétaire]** essai sur téléphone et fusion de la PR 12 ; **[seul]** même menu sur le site (`Import.tsx`,
-    après fusion des PR 5 et 6 qui y touchent).
+  - Reste : **[propriétaire]** essai sur téléphone et sur le site, connecté.
   - 2026-12-21, retour de Loïc : sur une page à trois fiches (deux sauces, un plat), seule la première, décrite en
     JSON-LD, était importée. Corrigé côté serveur (`cards.ts`) : fiches WP Recipe Maker, Tasty et Mediavine lues sans IA ;
     sinon, plusieurs titres « Ingrédients » font vérifier la page par l'IA. En production depuis le 2026-12-21 (v25, accord de Loïc).
+  - Site (2026-12-21, demandé par le propriétaire) : même menu (`cuissons.tsx`, `web/shared/several.ts` avec les cas
+    Kotlin) pour le lien, le texte, les photos, la vidéo et les exports Paprika/CSV ; chaque recette cochée devient une
+    cuisson. 400 000 caractères, 30 photos par lots de 6, 12 images par vidéo. Essayé sur maquette, pas connecté.
 - [ ] UI2. **[seul, 2026-12-19]** Refonte de l'interface de la Communauté (demandée par le propriétaire), au style
   de UI1 (palette papier, `Polish.kt`), nourrie par la revue `/mnt/project-files/revues/revue-communaute-2026-12-19.md`.
   Branche `claude/project-thread-8558fi` (main 629a8e7 + C1 fusionné). Fait : une seule page au lieu des onglets
