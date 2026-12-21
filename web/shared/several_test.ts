@@ -45,6 +45,33 @@ Deno.test("titres incertains : l'IA tranche", () => {
   assertEquals(splitText(untitled).kind, "unsure");
 });
 
+Deno.test("un plat dont le nom ressemble à une partie reste une recette", () => {
+  for (const title of ["Crème brûlée", "Pâtes à la carbonara", "Sauce pour katsudon"]) {
+    assertEquals(several(recipe("Tarte aux pommes") + "\n" + recipe(title)).map((c) => c.title), ["Tarte aux pommes", title]);
+    // Sans nombre de personnes, « Crème pâtissière » peut être une partie : l'IA tranche.
+    const unknown = recipe("Tarte aux pommes") + "\n" + recipe(title).replace("Pour 4 personnes\n", "");
+    assertEquals(splitText(unknown).kind, "unsure");
+  }
+});
+
+Deno.test("étapes seulement numérotées : les deux recettes sont vues", () => {
+  const numbered = (title: string) => recipe(title).replace("\nPréparation\n", "\n");
+  const text = numbered("Tarte aux pommes") + "\n" + numbered("Clafoutis");
+  assertEquals(several(text).map((c) => c.title), ["Tarte aux pommes", "Clafoutis"]);
+});
+
+Deno.test("seconde recette sans rubriques : jamais fondue dans la première", () => {
+  const bare = "Clafoutis\n200 g de cerises\n3 œufs\nMélanger le tout.\nCuire 20 minutes au four.\n";
+  assertEquals(splitText(recipe("Tarte aux pommes") + "\n" + bare).kind, "unsure");
+});
+
+Deno.test("ingrédients en deux listes avant les étapes, conseils chiffrés : une seule recette", () => {
+  const lists = "Tarte\n\nIngrédients pour la pâte :\n- 200 g de farine\n- 100 g de beurre\n\n" +
+    "Ingrédients pour la garniture :\n- 3 pommes\n- 50 g de sucre\n\nPréparation\n1. Étaler.\n2. Cuire.\n\n" +
+    "Conseils\n2 heures de repos suffisent.\nServir tiède.";
+  assertEquals(splitText(lists).kind, "single");
+});
+
 Deno.test("message fait de liens : une recette par lien, nommée par le texte voisin", () => {
   const choices = linksIn(`Tarte aux pommes : https://exemple.fr/tarte
 Le flan de mamie

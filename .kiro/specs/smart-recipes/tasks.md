@@ -721,6 +721,10 @@
   - Site (2026-12-21, demandé par le propriétaire) : même menu (`cuissons.tsx`, `web/shared/several.ts` avec les cas
     Kotlin) pour le lien, le texte, les photos, la vidéo et les exports Paprika/CSV ; chaque recette cochée devient une
     cuisson. 400 000 caractères, 30 photos par lots de 6, 12 images par vidéo. Essayé sur maquette, pas connecté.
+  - 2026-12-21, Loïc : « l'IA locale importe toujours une seule recette ». Confirmé : l'analyse du téléphone fondait deux
+    recettes en une quand la seconde portait un nom de sous-préparation (« Crème brûlée », « Pâtes… », « Sauce… »), quand
+    les étapes étaient numérotées sans rubrique, ou quand la seconde n'avait pas de rubriques. Les deux premiers cas
+    ouvrent maintenant le menu sans IA ; au moindre doute, l'IA en ligne tranche (`RecipeTextSplitter`, `several.ts`).
 - [ ] UI2. **[seul, 2026-12-19]** Refonte de l'interface de la Communauté (demandée par le propriétaire), au style
   de UI1 (palette papier, `Polish.kt`), nourrie par la revue `/mnt/project-files/revues/revue-communaute-2026-12-19.md`.
   Branche `claude/project-thread-8558fi` (main 629a8e7 + C1 fusionné). Fait : une seule page au lieu des onglets

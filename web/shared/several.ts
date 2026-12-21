@@ -2,7 +2,9 @@
 // (RecipeChoice), découpage sans IA d'un texte bien présenté ou d'un message fait de liens
 // (portage de RecipeTextSplitter.kt), et photos lues par lots puis rassemblées (ImageBatches.kt).
 import { lowerNoAccents } from "./ingredients.ts";
-import { analyzeLocally, isDetail, isIngredientsHeading, isStepsHeading, trimChars, trimEndChars } from "./localParse.ts";
+import {
+  analyzeLocally, isDetail, isIngredientLine, isIngredientsHeading, isNumbered, isStepsHeading, trimChars, trimEndChars,
+} from "./localParse.ts";
 import { jaroWinkler } from "./planning.ts";
 
 /**
@@ -57,11 +59,12 @@ const MAX_LINK_TEXT = 80;
 const MIN_LINK_LABEL = 3;
 const URLS = /https?:\/\/[^\s<>"]+/g;
 const LIST_ITEM = /^(?:[-–—•*·▪●]|\d)/u;
-const PART = new RegExp(
-  String.raw`^(?:(?:pour|for)\s+(?:la|le|les|l'|the)\b|(?:la|le|les|the)?\s*(?:pates?|garniture|sauce|creme|glacage|` +
-    "appareil|topping|finitions?|montage|assemblage|decoration|marinade|base|nappage|sirop|fond|" +
-    String.raw`accompagnement|dough|crust|filling|frosting|icing|glaze|dressing)\b)`,
-);
+const PART_NAMES = "(?:pates?|garniture|sauce|creme|glacage|appareil|topping|finitions?|montage|assemblage|" +
+  "decoration|marinade|base|nappage|sirop|fond|accompagnement|dough|crust|filling|frosting|icing|glaze|dressing)";
+/** Partie d'un plat à coup sûr : « Garniture », « La pâte », « Pour la meringue ». */
+const PART = new RegExp(String.raw`^(?:(?:pour|for)\s+(?:la|le|les|l'|the)\b.*|(?:(?:la|le|les|the)\s+)?${PART_NAMES})$`);
+/** Partie ou plat, le titre ne suffit pas : « Crème pâtissière », mais « Crème brûlée ». */
+const MAYBE_PART = new RegExp(String.raw`^(?:(?:la|le|les|the)\s+)?${PART_NAMES}\b`);
 
 /**
  * Prudent : au moindre doute, `unsure`. Un plat en plusieurs parties (« Pâte », « Garniture »…,
@@ -72,18 +75,21 @@ export function splitText(text: string): Split {
   if (linked) return { kind: "several", choices: linked };
   const lines = linesOf(text);
   const blocks = blocksOf(lines);
-  if (blocks.length < 2) return { kind: "single" };
+  if (blocks.length < 2) return { kind: restarts(lines) ? "unsure" : "single" };
   const titles = blocks.map((b) => titleOf(lines, b));
   // Toutes les parties après la première sont des sous-préparations : un seul plat.
   if (titles.slice(1).every((t) => t !== null && isPart(t.text))) return { kind: "single" };
 
   const choices: RecipeChoice[] = [];
   for (const [i, title] of titles.entries()) {
-    if (title === null || isPart(title.text)) return { kind: "unsure" };
+    if (title === null) return { kind: "unsure" };
     const end = titles[i + 1]?.start ?? text.length;
     const analysis = analyzeLocally(text.slice(title.start, end));
-    if (!analysis?.complete || !analysis.recipe.title) return { kind: "unsure" };
-    choices.push({ title: analysis.recipe.title, start: title.start, end });
+    const name = analysis?.complete ? analysis.recipe.title : null;
+    if (!name) return { kind: "unsure" };
+    // « Crème brûlée, pour 4 personnes » est un plat ; sans nombre de personnes, l'IA tranche.
+    if (isPart(name) || (MAYBE_PART.test(plain(name)) && analysis!.recipe.servings === null)) return { kind: "unsure" };
+    choices.push({ title: name, start: title.start, end });
   }
   const distinct = new Set(choices.map((c) => c.title.toLowerCase())).size === choices.length;
   return distinct ? { kind: "several", choices } : { kind: "unsure" };
@@ -123,13 +129,32 @@ function linesOf(text: string): Line[] {
   });
 }
 
-/** Une nouvelle recette commence à une rubrique d'ingrédients qui suit des étapes. */
+/**
+ * Des ingrédients reprennent après les étapes, sans rubrique : une autre recette commence sans
+ * doute, que l'analyse locale prendrait pour la suite de la première (signalé le 2026-12-21).
+ */
+function restarts(lines: Line[]): boolean {
+  const heading = lines.findIndex((l) => isIngredientsHeading(l.text));
+  const steps = heading < 0 ? -1 : lines.findIndex((l, i) => i > heading && opensSteps(l.text));
+  if (steps < 0) return false;
+  const rest = lines.slice(steps + 1).filter((l) => l.text).map((l) => isIngredientLine(l.text));
+  return rest.some((is, i) => is && rest[i + 1]);
+}
+
+function opensSteps(line: string): boolean {
+  return isStepsHeading(line) || isNumbered(line);
+}
+
+/**
+ * Une nouvelle recette commence à une rubrique d'ingrédients qui suit des étapes, qu'elles soient
+ * sous leur rubrique ou seulement numérotées.
+ */
 function blocksOf(lines: Line[]): { from: number; heading: number }[] {
   const blocks: { from: number; heading: number }[] = [];
   let from = 0;
   let stepsSeen = true;
   lines.forEach((line, i) => {
-    if (isStepsHeading(line.text)) {
+    if (opensSteps(line.text)) {
       if (blocks.length === 0) return;
       stepsSeen = true;
       from = i + 1;
@@ -157,7 +182,11 @@ function looksLikeTitle(line: string): boolean {
 }
 
 function isPart(title: string): boolean {
-  return PART.test(lowerNoAccents(title).replace(/’/g, "'"));
+  return PART.test(plain(title));
+}
+
+function plain(title: string): string {
+  return lowerNoAccents(title).replace(/’/g, "'").trim();
 }
 
 const TRACKING = new Set(["fbclid", "gclid", "igsh", "igshid", "si", "ref"]);

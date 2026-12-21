@@ -56,6 +56,40 @@ class RecipeTextSplitterTest {
     }
 
     @Test
+    fun `un plat dont le nom ressemble a une partie - reste une recette`() {
+        listOf("Crème brûlée", "Pâtes à la carbonara", "Sauce pour katsudon").forEach { title ->
+            val text = recipe("Tarte aux pommes") + "\n" + recipe(title)
+            val choices = (RecipeTextSplitter.split(text) as Result.Several).choices
+            assertEquals(listOf("Tarte aux pommes", title), choices.map { it.title })
+            // Sans nombre de personnes, « Crème pâtissière » peut être une partie : l'IA tranche.
+            val unknown = recipe("Tarte aux pommes") + "\n" + recipe(title).replace("Pour 4 personnes\n", "")
+            assertEquals(Result.Unsure, RecipeTextSplitter.split(unknown), title)
+        }
+    }
+
+    @Test
+    fun `etapes seulement numerotees - les deux recettes sont vues`() {
+        fun numbered(title: String) = recipe(title).replace("\nPréparation\n", "\n")
+        val text = numbered("Tarte aux pommes") + "\n" + numbered("Clafoutis")
+        val choices = (RecipeTextSplitter.split(text) as Result.Several).choices
+        assertEquals(listOf("Tarte aux pommes", "Clafoutis"), choices.map { it.title })
+    }
+
+    @Test
+    fun `seconde recette sans rubriques - jamais fondue dans la premiere`() {
+        val bare = "Clafoutis\n200 g de cerises\n3 œufs\nMélanger le tout.\nCuire 20 minutes au four.\n"
+        assertEquals(Result.Unsure, RecipeTextSplitter.split(recipe("Tarte aux pommes") + "\n" + bare))
+    }
+
+    @Test
+    fun `ingredients en deux listes avant les etapes, conseils chiffres - une seule recette`() {
+        val lists = "Tarte\n\nIngrédients pour la pâte :\n- 200 g de farine\n- 100 g de beurre\n\n" +
+            "Ingrédients pour la garniture :\n- 3 pommes\n- 50 g de sucre\n\nPréparation\n1. Étaler.\n2. Cuire.\n\n" +
+            "Conseils\n2 heures de repos suffisent.\nServir tiède."
+        assertEquals(Result.Single, RecipeTextSplitter.split(lists))
+    }
+
+    @Test
     fun `message fait de liens - une recette par lien, nommee par le texte voisin`() {
         val text = """
             Tarte aux pommes : https://exemple.fr/tarte

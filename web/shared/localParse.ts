@@ -637,6 +637,18 @@ export function isStepsHeading(line: string): boolean {
   return sectionOf(line) === "STEPS";
 }
 
+/** Étape numérotée (« 1. », « Étape 2 »). */
+export function isNumbered(line: string): boolean {
+  const text = clean(line);
+  return text !== null && has(NUMBERED, text);
+}
+
+/** Ligne « 200 g de farine », avec ou sans puce ; ni une étape numérotée, ni une phrase. */
+export function isIngredientLine(line: string): boolean {
+  const item = clean(line)?.replace(BULLET, "").trim() ?? "";
+  return !isNumbered(line) && LEADING_DIGIT.test(item) && !".!".includes(item.at(-1)!) && looksLikeIngredient(item);
+}
+
 /** Ligne qui n'est pas un titre : rubrique, « Pour 4 personnes », durée, pseudo, décoration. */
 export function isDetail(line: string): boolean {
   const text = clean(line);
