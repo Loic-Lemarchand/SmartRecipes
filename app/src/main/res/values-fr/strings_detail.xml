@@ -18,19 +18,33 @@
     <string name="photo_free">Photo libre de droits</string>
     <string name="photo_free_detail">Photo du plat trouvée sur internet · CC0, domaine public</string>
     <string name="photo_remove">Retirer la photo</string>
-    <string name="ai_tools_title">IA avancée</string>
     <string name="ai_nutrition">Nutrition</string>
     <string name="ai_tags">Étiquettes</string>
-    <plurals name="ai_nutrition_per_person">
-        <item quantity="one">Par personne (estimation pour %d pers.)</item>
-        <item quantity="many">Par personne (estimation pour %d pers.)</item>
-        <item quantity="other">Par personne (estimation pour %d pers.)</item>
-    </plurals>
+    <!-- Nutrition sous les ingrédients et étiquettes repliées (2026-12-21) -->
+    <string name="ai_nutrition_estimate">Estimer la nutrition</string>
+    <string name="ai_nutrition_estimate_detail">Calories, protéines, glucides et lipides par personne</string>
+    <string name="ai_nutrition_loading">L’IA calcule les apports…</string>
     <string name="ai_kcal">kcal</string>
-    <string name="ai_grams">%d g</string>
-    <string name="ai_protein">protéines</string>
-    <string name="ai_carbs">glucides</string>
-    <string name="ai_fat">lipides</string>
+    <string name="ai_nutrition_per">par personne</string>
+    <string name="ai_nutrition_share">%1$d g · %2$d %%</string>
+    <string name="ai_nutrition_fiber">Fibres : %1$d g</string>
+    <string name="ai_nutrition_rough">Peu précise : des quantités manquent ou sont approximatives.</string>
+    <plurals name="ai_nutrition_basis">
+        <item quantity="one">Estimation de l’IA pour %d pers., à titre indicatif</item>
+        <item quantity="many">Estimation de l’IA pour %d pers., à titre indicatif</item>
+        <item quantity="other">Estimation de l’IA pour %d pers., à titre indicatif</item>
+    </plurals>
+    <string name="detail_kcal">%1$d kcal par pers.</string>
+    <string name="tags_suggest">Proposer des étiquettes</string>
+    <string name="tags_complete">Compléter</string>
+    <string name="tags_searching">L’IA cherche…</string>
+    <string name="tags_more">+%1$d</string>
+    <plurals name="tags_more_detail">
+        <item quantity="one">Afficher %d étiquette de plus</item>
+        <item quantity="many">Afficher %d étiquettes de plus</item>
+        <item quantity="other">Afficher %d étiquettes de plus</item>
+    </plurals>
+    <string name="tags_less">Réduire</string>
     <string name="free_title">Photo libre de droits</string>
     <string name="free_subtitle">Le plat sur Wikipédia d’abord, puis des photos CC0 ou du domaine public · via Wikimedia Commons et Openverse</string>
     <string name="free_failed">Recherche impossible. Vérifiez votre connexion.</string>

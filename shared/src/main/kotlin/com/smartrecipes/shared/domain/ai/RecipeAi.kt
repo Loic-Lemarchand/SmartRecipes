@@ -3,6 +3,7 @@ package com.smartrecipes.shared.domain.ai
 import com.smartrecipes.shared.domain.model.DietFlag
 import com.smartrecipes.shared.domain.model.Difficulty
 import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.normalization.TagVocabulary
 
 /** Étiquettes, régimes, cuisine et difficulté proposés par l'IA pour une recette. */
 data class RecipeEnrichment(
@@ -69,8 +70,22 @@ interface RecipeAi {
  * celles existantes, régimes ajoutés, cuisine et difficulté seulement si absentes.
  */
 fun Recipe.withEnrichment(enrichment: RecipeEnrichment): Recipe = copy(
-    tags = com.smartrecipes.shared.domain.normalization.TagVocabulary.clean(tags + enrichment.tags),
+    tags = TagVocabulary.clean(tags + enrichment.tags),
     dietFlags = dietFlags + enrichment.dietFlags,
     cuisine = cuisine ?: enrichment.cuisine,
     difficulty = difficulty ?: enrichment.difficulty
 )
+
+/**
+ * Retire d'une recette ce qu'une proposition de l'IA y a ajouté (« Annuler ») : [before] et [after],
+ * la recette avant et après l'ajout. Ce qui a été modifié depuis est gardé.
+ */
+fun Recipe.withoutEnrichment(before: Recipe, after: Recipe): Recipe {
+    val added = after.tags.filterNot { TagVocabulary.has(before.tags, it) }
+    return copy(
+        tags = tags.filterNot { TagVocabulary.has(added, it) },
+        dietFlags = dietFlags - (after.dietFlags - before.dietFlags),
+        cuisine = if (cuisine == after.cuisine) before.cuisine else cuisine,
+        difficulty = if (difficulty == after.difficulty) before.difficulty else difficulty
+    )
+}

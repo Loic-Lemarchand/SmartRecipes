@@ -65,6 +65,13 @@ interface RecipeDao {
     )
     suspend fun stepsOf(recipeId: String): List<StepEntity>
 
+    /** Ingrédients et étapes de toutes les recettes, pour lire la bibliothèque en trois requêtes. */
+    @Query("SELECT * FROM ingredients WHERE deleted_at IS NULL")
+    suspend fun allIngredients(): List<IngredientEntity>
+
+    @Query("SELECT * FROM steps WHERE deleted_at IS NULL")
+    suspend fun allSteps(): List<StepEntity>
+
     /** Suppression physique d'une recette et de ses enfants (merge d'un tombstone, §7.1). */
     @Query("DELETE FROM recipes WHERE id = :id")
     suspend fun deleteRecipe(id: String)

@@ -204,6 +204,42 @@ export function safeFlags(flags: DietFlag[], ingredients: string[]): DietFlag[] 
   return flags.filter((f) => !contradicts(f, ingredients));
 }
 
+export interface TagChip {
+  text: string;
+  diet: boolean;
+}
+
+/** Puces de la fiche (RecipeTags.kt) : régimes non contredits puis étiquettes, sans doublon. */
+export function tagChips(tags: string[], diets: DietFlag[], ingredients: string[], dietName: (f: DietFlag) => string): TagChip[] {
+  const known = new Set(tags.map(tagKey));
+  return [
+    ...safeFlags(diets, ingredients).map(dietName).filter((x) => !known.has(tagKey(x))).map((text) => ({ text, diet: true })),
+    ...tags.map((text) => ({ text, diet: false })),
+  ];
+}
+
+/** Puces visibles quand la liste est repliée : une seule puce de trop ne se cache pas derrière « +1 ». */
+export const collapsedCount = (total: number): number => (total <= 6 ? total : 5);
+
+export interface Tagging {
+  tags: string[];
+  diet_flags: string[];
+  cuisine: string | null;
+  difficulty: string | null;
+}
+
+/** « Annuler » : retire ce que l'IA a ajouté entre `before` et `after`, garde ce qui a changé depuis. */
+export function withoutEnrichment(latest: Tagging, before: Tagging, after: Tagging): Tagging {
+  const old = new Set(before.tags.map(tagKey));
+  const added = new Set(after.tags.map(tagKey).filter((k) => !old.has(k)));
+  return {
+    tags: latest.tags.filter((x) => !added.has(tagKey(x))),
+    diet_flags: latest.diet_flags.filter((f) => before.diet_flags.includes(f) || !after.diet_flags.includes(f)),
+    cuisine: latest.cuisine === after.cuisine ? before.cuisine : latest.cuisine,
+    difficulty: latest.difficulty === after.difficulty ? before.difficulty : latest.difficulty,
+  };
+}
+
 /** Régimes du foyer que la recette ne respecte pas (vide : elle convient). */
 export function dietConflicts(ingredientNames: string[], household: DietFlag[]): DietFlag[] {
   return household.filter((f) => contradicts(f, ingredientNames));

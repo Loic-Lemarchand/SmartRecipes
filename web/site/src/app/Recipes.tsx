@@ -7,13 +7,13 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import priceFile from "../../../../shared/src/main/resources/ingredient_prices_fr.json";
 import type { FreeImage } from "@shared/freephotos.ts";
 import { formatQuantity, readIngredient, readUnit } from "@shared/ingredients.ts";
-import { cleanTags, DIET_FLAGS, dietConflicts, safeFlags, tagsByFrequency, type DietFlag } from "@shared/library.ts";
+import { DIET_FLAGS, dietConflicts, tagChips, tagKey, tagsByFrequency, type DietFlag } from "@shared/library.ts";
 import { CostEstimator, formatEuro, PriceCatalog, type PriceFile } from "@shared/pricing.ts";
 import { recipeSelection } from "@shared/shopping.ts";
 import { recipeText } from "@shared/share.ts";
 import {
   addPlanEntry, deleteRecipe, enrichRecipe, exportRecipes, familyId, FunctionError, getRecipe, listCollections,
-  setInCollection, signedUrls, type Collection, type Ingredient, type Recipe, type RecipeState,
+  setInCollection, signedUrls, type Collection, type Ingredient, type Recipe, type RecipeState, type TagsChange, undoEnrichment,
 } from "./data.ts";
 import {
   addToShopping, cachedNutrition, estimateNutrition, getRecipeState, illustrate, keepNutrition, myPublication,
@@ -25,7 +25,7 @@ import { useFridge } from "./fridgeStore.ts";
 import { readDevice, readPriceAdjust, readUserPrices, writeUserPrice } from "./local.ts";
 import { canEncodeWebp, fromBase64, fromFile, fromSvg, fromUrl, PhotoError } from "./photos.ts";
 import {
-  aiError, AiToolsCard, CommunityCard, type CommunityUi, CostDialog, costLine, creditText, FreeImageDialog,
+  aiError, NutritionCard, RecipeTags, CommunityCard, type CommunityUi, CostDialog, costLine, creditText, FreeImageDialog,
   type NutritionUi, PersonalNotesCard, PhotoDialog, ReportAiButton,
 } from "./RecipeParts.tsx";
 import { useSession } from "./session.tsx";
@@ -158,7 +158,6 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
   const credit: ImageCredit | null = readCredit(r.image_credit);
   const hasPhoto = !!(r.image_path || r.thumb_path);
   const names = r.ingredients.map((i) => i.name);
-  const diets = safeFlags(r.diet_flags.filter((f): f is DietFlag => (DIET_FLAGS as readonly string[]).includes(f)), names);
   const householdDiets = prefs.diet_flags.filter((f): f is DietFlag => (DIET_FLAGS as readonly string[]).includes(f));
   const conflicts = dietConflicts(names, householdDiets);
   const invented = /invented|inventée/i.test(r.source_name ?? "");
@@ -166,7 +165,8 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
     ["recipe.prep", r.prep_time], ["recipe.cook", r.cook_time],
     ["recipe.total", r.prep_time === null && r.cook_time === null ? r.total_time : null],
   ] as const;
-  const origin = [r.source_name, r.cooked_count > 0 ? tn("detail.cooked", r.cooked_count) : null].filter(Boolean).join(" · ");
+  const origin = [r.source_name, r.cooked_count > 0 ? tn("detail.cooked", r.cooked_count) : null,
+    nutrition.status === "ready" ? t("detail.kcal", { n: nutrition.value.kcal }) : null].filter(Boolean).join(" · ");
 
   // --- État personnel ---
   const patch = async (columns: Partial<Pick<RecipeState, "is_favorite" | "personal_rating" | "personal_notes">>) => {
@@ -269,15 +269,29 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
       setNutrition({ status: "failed", message: aiError(e instanceof FunctionError ? e.code : "other", t) });
     }
   };
+  const chipsOf = (x: { tags: string[]; diet_flags: string[] }) =>
+    tagChips(x.tags, x.diet_flags.filter((f): f is DietFlag => (DIET_FLAGS as readonly string[]).includes(f)), names, (d) => t(`diet.${d}`));
+  const undoTags = async (change: TagsChange) => {
+    setToast(null);
+    try {
+      await undoEnrichment(db, r.id, change);
+      reloadRecipes();
+      reload();
+    } catch {
+      setToast({ text: t("common.saveFailed") });
+    }
+  };
   const suggestTags = async () => {
     if (enriching) return;
     setEnriching(true);
     try {
       const known = tagsByFrequency(library.status === "ready" ? library.data.map((x) => x.tags) : []);
-      const before = new Set(cleanTags(r.tags));
-      const tags = await enrichRecipe(db, r.id, known, lang);
-      const added = tags.filter((x) => !before.has(x)).length;
-      setToast({ text: added === 0 ? t("ai.tagsNone") : tn("ai.tagsAdded", added) });
+      const change = await enrichRecipe(db, r.id, known, lang);
+      const before = new Set(change ? chipsOf(change.before).map((c) => tagKey(c.text)) : []);
+      const added = change ? chipsOf(change.after).filter((c) => !before.has(tagKey(c.text))).length : 0;
+      setToast(change && added > 0
+        ? { text: tn("ai.tagsAdded", added), action: { label: t("plan.undo"), run: () => undoTags(change) } }
+        : { text: t("ai.tagsNone") });
       reloadRecipes();
       reload();
     } catch (e) {
@@ -359,8 +373,7 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
         <div>
           {origin && <p className="muted small">{origin}</p>}
           <h1>{r.title}</h1>
-          {r.tags.length > 0 && <p className="chips">{r.tags.slice(0, 12).map((x) => <span key={x} className="chip">{x}</span>)}</p>}
-          {diets.length > 0 && <p className="chips">{diets.map((d) => <span key={d} className="chip diet">{t(`diet.${d}`)}</span>)}</p>}
+          <RecipeTags chips={chipsOf(r)} suggesting={enriching} onSuggest={heavyAi ? suggestTags : undefined} />
           {conflicts.length > 0 && (
             <p className="notice small">{t("detail.notForHousehold", { diets: conflicts.map((d) => t(`diet.${d}`)).join(", ") })}</p>
           )}
@@ -392,8 +405,6 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
           </div>
         </div>
       </div>
-
-      {heavyAi && <AiToolsCard nutrition={nutrition} enriching={enriching} onEstimate={estimate} onSuggestTags={suggestTags} />}
 
       <div className="recipe-body">
         <section>
@@ -443,6 +454,7 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
                   <span className="muted small"> · {t("price.coverage", { done: cost.estimated, all: cost.considered })}</span>
                 </p>
               )}
+              <NutritionCard nutrition={nutrition} onEstimate={heavyAi ? estimate : undefined} />
             </div>
           )}
         </section>

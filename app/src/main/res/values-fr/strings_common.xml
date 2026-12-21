@@ -39,5 +39,4 @@
     <!-- Contenus produits par l'IA, signalés comme tels (AI Act, 2026-12-07) -->
     <string name="ai_import_label">Recette mise en forme automatiquement (avec l’IA) : vérifiez les quantités et les cuissons.</string>
     <string name="ai_answer_label">Réponse de l’IA, à vérifier</string>
-    <string name="ai_nutrition_label">Estimation de l’IA, à titre indicatif</string>
 </resources>

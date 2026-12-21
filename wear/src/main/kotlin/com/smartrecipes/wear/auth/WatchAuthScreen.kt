@@ -1,32 +1,25 @@
 package com.smartrecipes.wear.auth
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.CircularProgressIndicator
-import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.Text
+import com.smartrecipes.shared.i18n.UiText
 import com.smartrecipes.shared.wearauth.WatchAuthManager.WatchAuthState
 import com.smartrecipes.wear.R
+import com.smartrecipes.wear.ui.RowButton
+import com.smartrecipes.wear.ui.WatchList
+import com.smartrecipes.wear.ui.header
+import com.smartrecipes.wear.ui.note
 import kotlinx.coroutines.delay
-
-/** Texte principal commun à tous les écrans d'attente (design §9.2, Ex. 7.3). */
-// Texte principal : R.string.watch_auth_main.
 
 /** Contenu propre à chaque état non connecté (design §9.2, tableau des messages). */
 private data class WaitingContent(
@@ -76,57 +69,42 @@ fun WatchAuthScreen(
         }
     }
 
-    val listState = rememberTransformingLazyColumnState()
-    ScreenScaffold(scrollState = listState) { padding ->
-        TransformingLazyColumn(
-            state = listState,
-            contentPadding = padding,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            item {
-                Text(
-                    text = stringResource(R.string.watch_auth_main),
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().semantics { heading() }
+    WatchList {
+        header(UiText.of(R.string.watch_auth_main), key = "title")
+        if (content.showProgress) item(key = "progress") { CircularProgressIndicator() }
+        content.message?.let { note(UiText.of(it)) }
+        if (content.canRetry) {
+            item(key = "retry") {
+                RowButton(
+                    label = if (secondsLeft > 0) {
+                        stringResource(R.string.watch_retry_in, secondsLeft)
+                    } else {
+                        stringResource(R.string.watch_retry)
+                    },
+                    onClick = onRetry,
+                    icon = Icons.Rounded.Refresh,
+                    primary = true,
+                    enabled = secondsLeft == 0
                 )
             }
-            if (content.showProgress) item { CircularProgressIndicator() }
-            content.message?.let { message ->
-                item {
-                    Text(
-                        text = stringResource(message),
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+        }
+        if (content.showPlayStore) {
+            item(key = "store") {
+                RowButton(
+                    label = stringResource(R.string.watch_auth_open_play_store),
+                    onClick = onOpenPlayStore,
+                    icon = Icons.Rounded.Download,
+                    primary = true
+                )
             }
-            item {
-                Button(onClick = onOpenOnPhone, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.watch_auth_open_phone))
-                }
-            }
-            if (content.showPlayStore) {
-                item {
-                    Button(onClick = onOpenPlayStore, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.watch_auth_open_play_store))
-                    }
-                }
-            }
-            if (content.canRetry) {
-                item {
-                    Button(onClick = onRetry, enabled = secondsLeft == 0, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            if (secondsLeft > 0) {
-                                stringResource(R.string.watch_retry_in, secondsLeft)
-                            } else {
-                                stringResource(R.string.watch_retry)
-                            }
-                        )
-                    }
-                }
-            }
+        }
+        item(key = "phone") {
+            RowButton(
+                label = stringResource(R.string.watch_auth_open_phone),
+                onClick = onOpenOnPhone,
+                icon = Icons.Rounded.PhoneAndroid,
+                primary = !content.canRetry && !content.showPlayStore
+            )
         }
     }
 }

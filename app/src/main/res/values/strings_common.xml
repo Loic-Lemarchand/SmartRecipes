@@ -38,5 +38,4 @@
     <!-- AI-made content, labelled as such (AI Act, 2026-12-07) -->
     <string name="ai_import_label">Recipe formatted automatically (with AI): check quantities and cooking times.</string>
     <string name="ai_answer_label">AI answer, please check</string>
-    <string name="ai_nutrition_label">AI estimate, for guidance only</string>
 </resources>
