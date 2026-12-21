@@ -178,7 +178,8 @@ export function Modal({ title, onClose, children, wide = false }: {
 
 export interface ToastMessage {
   text: string;
-  action?: { label: string; to: string };
+  /** Lien (`to`) ou geste (`run`, par exemple « Annuler »). */
+  action?: { label: string; to: string } | { label: string; run: () => void };
 }
 
 /** Message en bas de l'écran, effacé après quelques secondes (snackbar de l'application). */
@@ -192,7 +193,9 @@ export function Toast({ message, onDone }: { message: ToastMessage | null; onDon
   return (
     <div className="toast" role="status">
       <span>{message.text}</span>
-      {message.action && <Link className="toast-action" to={message.action.to}>{message.action.label}</Link>}
+      {message.action && ("to" in message.action
+        ? <Link className="toast-action" to={message.action.to}>{message.action.label}</Link>
+        : <button className="link-btn toast-action" type="button" onClick={message.action.run}>{message.action.label}</button>)}
     </div>
   );
 }

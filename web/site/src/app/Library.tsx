@@ -198,7 +198,7 @@ export function RecipeList() {
     setTagging({ done: 0, total: untagged.length });
     for (const [index, recipe] of untagged.entries()) {
       try {
-        const tags = await enrichRecipe(db, recipe.id, tagsByFrequency(tagLists), lang);
+        const tags = (await enrichRecipe(db, recipe.id, tagsByFrequency(tagLists), lang))?.after.tags ?? [];
         tagLists.push(tags);
       } catch {
         // Quota ou IA indisponible : on s'arrête, les recettes restantes gardent leur état.

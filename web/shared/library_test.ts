@@ -1,8 +1,8 @@
 // Mêmes cas que DietRulesTest, CookAgainTest, IngredientDisplayTest et les tests de la bibliothèque.
 import { deepStrictEqual, strictEqual as assertEquals } from "node:assert";
 import {
-  cleanTags, contradicts, cookAgain, fold, haystack, matchesTags, matchesWords, normalizeTag, safeFlags,
-  searchWords, sortRecipes, tagKey, tagsByFrequency, totalMinutes, type CookAgainRecipe, type RecipeState,
+  cleanTags, collapsedCount, contradicts, cookAgain, fold, haystack, matchesTags, matchesWords, normalizeTag, safeFlags,
+  searchWords, sortRecipes, tagChips, tagKey, tagsByFrequency, totalMinutes, withoutEnrichment, type CookAgainRecipe, type RecipeState,
 } from "./library.ts";
 import { ingredientLine, readIngredient } from "./ingredients.ts";
 
@@ -121,4 +121,20 @@ Deno.test("ce soir : même jour même ordre, recette vide ignorée", () => {
   deepStrictEqual(cookAgain(list, states, NOW, TODAY), cookAgain(list, states, NOW + 3_600_000, TODAY));
   const empty = { ...recipe("Vide", 1), hasContent: false };
   assertEquals(cookAgain([empty], [state(empty, 30)], NOW, TODAY).length, 0);
+});
+
+Deno.test("fiche : puces des étiquettes et des régimes, repliées", () => {
+  const name = (f: string) => (f === "VEGETARIAN" ? "Végétarien" : f);
+  const farine = ["250 g de farine de blé"];
+  deepStrictEqual(tagChips(["végétarien"], ["VEGETARIAN", "GLUTEN_FREE"], farine, name), [{ text: "végétarien", diet: false }]);
+  deepStrictEqual(tagChips([], ["VEGETARIAN"], farine, name), [{ text: "Végétarien", diet: true }]);
+  deepStrictEqual([3, 6, 7].map(collapsedCount), [3, 6, 5]);
+});
+
+Deno.test("fiche : annuler retire les ajouts de l'IA et garde le reste", () => {
+  const before = { tags: ["Dessert"], diet_flags: [], cuisine: null, difficulty: "EASY" };
+  const after = { tags: ["dessert", "goûter"], diet_flags: ["VEGETARIAN"], cuisine: "française", difficulty: "EASY" };
+  deepStrictEqual(withoutEnrichment({ ...after, tags: [...after.tags, "mamie"] }, before, after), {
+    tags: ["dessert", "mamie"], diet_flags: [], cuisine: null, difficulty: "EASY",
+  });
 });

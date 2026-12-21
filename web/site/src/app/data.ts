@@ -10,7 +10,7 @@ import { collectionRecipeId } from "@shared/ids.ts";
 import {
   ingredientLine, makeAisleClassifier, normalizeIngredientName, readIngredient, type Aisle, type UnitSystem,
 } from "@shared/ingredients.ts";
-import { cleanTags } from "@shared/library.ts";
+import { cleanTags, type Tagging, withoutEnrichment } from "@shared/library.ts";
 import { applyTidy, manualEntry, TIDY_MAX_ITEMS, type TidyGroup, type TidyItem } from "@shared/listing.ts";
 import { functionErrorCode } from "@shared/premium.ts";
 
@@ -303,13 +303,19 @@ export interface Enrichment {
   difficulty: string | null;
 }
 
+/** Étiquettes et repères avant et après l'ajout par l'IA, pour l'annoncer et pouvoir l'annuler. */
+export interface TagsChange {
+  before: Tagging;
+  after: Tagging;
+}
+
 /**
  * Étiquettes proposées par l'IA (`recipe-ai`, action « enrich », IA avancée), ajoutées sans rien
  * perdre : étiquettes et régimes ajoutés, cuisine et difficulté seulement si absentes.
  */
-export async function enrichRecipe(db: SupabaseClient, id: string, knownTags: string[], locale: string): Promise<string[]> {
+export async function enrichRecipe(db: SupabaseClient, id: string, knownTags: string[], locale: string): Promise<TagsChange | null> {
   const recipe = await getRecipe(db, id);
-  if (!recipe) return [];
+  if (!recipe) return null;
   const result = await callFunction<{ enrichment: Enrichment }>(db, "recipe-ai", {
     action: "enrich",
     recipe: aiRecipe(recipe),
@@ -322,16 +328,24 @@ export async function enrichRecipe(db: SupabaseClient, id: string, knownTags: st
   const latest = check(
     await db.from("recipes").select("tags,diet_flags,cuisine,difficulty").eq("id", id).is("deleted_at", null).maybeSingle(),
   ) as Enrichment | null;
-  if (!latest) return [];
-  const tags = cleanTags([...latest.tags, ...e.tags]);
-  check(await db.from("recipes").update({
-    tags,
+  if (!latest) return null;
+  const after: Tagging = {
+    tags: cleanTags([...latest.tags, ...e.tags]),
     diet_flags: [...new Set([...latest.diet_flags, ...e.diet_flags])],
     cuisine: latest.cuisine ?? e.cuisine,
     difficulty: latest.difficulty ?? e.difficulty,
-    updated_at: now(),
-  }).eq("id", id));
-  return tags;
+  };
+  check(await db.from("recipes").update({ ...after, updated_at: now() }).eq("id", id));
+  return { before: latest, after };
+}
+
+/** « Annuler » après `enrichRecipe` ; la recette est relue pour garder ce qui a été modifié depuis. */
+export async function undoEnrichment(db: SupabaseClient, id: string, change: TagsChange): Promise<void> {
+  const latest = check(
+    await db.from("recipes").select("tags,diet_flags,cuisine,difficulty").eq("id", id).is("deleted_at", null).maybeSingle(),
+  ) as Tagging | null;
+  if (!latest) return;
+  check(await db.from("recipes").update({ ...withoutEnrichment(latest, change.before, change.after), updated_at: now() }).eq("id", id));
 }
 
 /** Recette → lignes envoyées à l'IA, aux limites du serveur (FunctionsRecipeAi.toDto). */

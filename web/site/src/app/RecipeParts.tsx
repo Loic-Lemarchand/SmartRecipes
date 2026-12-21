@@ -2,8 +2,11 @@
 // signalement d'un résultat de l'IA, Communauté. Mêmes écrans et mêmes règles que l'application.
 import { PublishButton, QuotaLine } from "./Publish.tsx";
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { searchExact, type FreeImage } from "@shared/freephotos.ts";
 import { type CostEstimate, type Entry, formatEuro } from "@shared/pricing.ts";
+import { collapsedCount, type TagChip } from "@shared/library.ts";
+import { weekNutrition } from "@shared/planning.ts";
 import { PREMIUM_REQUIRED } from "@shared/premium.ts";
 import { cleanNotes, nextRating, NOTES_MAX } from "@shared/share.ts";
 import type { Recipe, RecipeState } from "./data.ts";
@@ -315,39 +318,95 @@ export function creditText(credit: ImageCredit, t: T["t"]): string {
 
 export type NutritionUi = { status: "idle" } | { status: "loading" } | { status: "ready"; value: Nutrition } | { status: "failed"; message: string };
 
-export function AiToolsCard({ nutrition, enriching, onEstimate, onSuggestTags }: {
-  nutrition: NutritionUi;
-  enriching: boolean;
-  onEstimate: () => void;
-  onSuggestTags: () => void;
+/** Étiquettes repliées après quelques puces, proposition de l'IA à la suite (RecipeTags.kt). */
+export function RecipeTags({ chips, suggesting, onSuggest }: {
+  chips: TagChip[];
+  suggesting: boolean;
+  /** Absent sans l'IA avancée. */
+  onSuggest?: () => void;
 }) {
-  const { t } = useText();
+  const { t, tn } = useText();
+  const [expanded, setExpanded] = useState(false);
+  if (chips.length === 0 && !onSuggest) return null;
+  const collapsed = collapsedCount(chips.length);
+  const hidden = chips.length - collapsed;
   return (
-    <section className="card ai-card">
-      <h2>✨ {t("ai.title")}</h2>
-      <div className="btn-row">
-        <button className="btn ghost small" type="button" disabled={nutrition.status === "loading"} onClick={onEstimate}>
-          {nutrition.status === "loading" ? t("common.loading") : t("ai.nutrition")}
+    <div className="chips recipe-tags">
+      {chips.slice(0, expanded ? chips.length : collapsed).map((c) => c.diet
+        ? <span key={`d:${c.text}`} className="chip diet">{c.text}</span>
+        : <Link key={c.text} className="chip" to={`/app/recipes?tag=${encodeURIComponent(c.text)}`}>{c.text}</Link>)}
+      {hidden > 0 && (
+        <button className="chip more" type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+          aria-label={expanded ? undefined : tn("tags.moreDetail", hidden)}>
+          {expanded ? t("tags.less") : `+${hidden}`}
         </button>
-        <button className="btn ghost small" type="button" disabled={enriching} onClick={onSuggestTags}>
-          {enriching ? t("common.loading") : t("ai.tags")}
+      )}
+      {onSuggest && (suggesting || expanded || chips.length < 3) && (
+        <button className="chip suggest" type="button" disabled={suggesting} onClick={onSuggest}>
+          ✨ {t(suggesting ? "tags.searching" : chips.length === 0 ? "tags.suggest" : "tags.complete")}
         </button>
-      </div>
-      {nutrition.status === "failed" && <p className="notice small">{nutrition.message}</p>}
-      {nutrition.status === "ready" && (
-        <div className="nutrition">
-          <p className="muted small">{t("ai.perPerson", { n: nutrition.value.servings })}</p>
-          <dl className="facts">
-            <div><dt>{t("ai.kcal")}</dt><dd>{nutrition.value.kcal}</dd></div>
-            <div><dt>{t("ai.protein")}</dt><dd>{nutrition.value.protein_g} g</dd></div>
-            <div><dt>{t("ai.carbs")}</dt><dd>{nutrition.value.carbs_g} g</dd></div>
-            <div><dt>{t("ai.fat")}</dt><dd>{nutrition.value.fat_g} g</dd></div>
-            <div><dt>{t("ai.fiber")}</dt><dd>{nutrition.value.fiber_g} g</dd></div>
-          </dl>
-          {nutrition.value.note && <p className="muted small">{nutrition.value.note}</p>}
-          <p className="muted small">{t("ai.nutritionLabel")}</p>
+      )}
+    </div>
+  );
+}
+
+/** Nutrition par personne, sous les ingrédients et leur prix (NutritionCard.kt). */
+export function NutritionCard({ nutrition, onEstimate }: {
+  nutrition: NutritionUi;
+  /** Absent sans l'IA avancée : seule une estimation déjà faite est montrée. */
+  onEstimate?: () => void;
+}) {
+  const { t, tn } = useText();
+  if (nutrition.status !== "ready") {
+    if (!onEstimate) return null;
+    if (nutrition.status === "failed") {
+      return (
+        <section className="card nutrition">
+          <p className="danger-text">{nutrition.message}</p>
+          <button className="link-btn" type="button" onClick={onEstimate}>{t("common.retry")}</button>
+        </section>
+      );
+    }
+    const loading = nutrition.status === "loading";
+    return (
+      <button className="card nutrition estimate" type="button" disabled={loading} onClick={onEstimate}>
+        <span>
+          <strong>{t(loading ? "ai.nutritionLoading" : "ai.nutritionEstimate")}</strong>
+          <span className="muted small">{t("ai.nutritionEstimateDetail")}</span>
+        </span>
+        <span aria-hidden="true">✨</span>
+      </button>
+    );
+  }
+  const n = nutrition.value;
+  const shares = weekNutrition([n])!;
+  const macros = [
+    { key: "protein", label: t("nutrition.protein"), grams: n.protein_g, pct: shares.proteinPct },
+    { key: "carbs", label: t("nutrition.carbs"), grams: n.carbs_g, pct: shares.carbsPct },
+    { key: "fat", label: t("nutrition.fat"), grams: n.fat_g, pct: shares.fatPct },
+  ];
+  // La remarque de l'IA dit déjà ce qui est incertain : le texte général ne sert qu'à défaut.
+  const doubt = n.note ?? (n.confidence < 0.5 ? t("ai.nutritionRough") : null);
+  return (
+    <section className="card nutrition">
+      <h3>{t("ai.nutrition")}</h3>
+      <p className="kcal"><strong>{n.kcal}</strong> {t("ai.kcal")} {t("ai.perPerson")}</p>
+      {macros.some((m) => m.pct > 0) && (
+        <div className="energy" aria-hidden="true">
+          {macros.filter((m) => m.pct > 0).map((m) => <span key={m.key} className={m.key} style={{ flexGrow: m.pct }} />)}
         </div>
       )}
+      <dl className="macros">
+        {macros.map((m) => (
+          <div key={m.key}>
+            <dt><span className={`dot ${m.key}`} aria-hidden="true" />{m.label}</dt>
+            <dd>{m.grams} g · {m.pct} %</dd>
+          </div>
+        ))}
+      </dl>
+      {n.fiber_g > 0 && <p className="small">{t("ai.fiber", { n: n.fiber_g })}</p>}
+      {doubt && <p className="small">{doubt}</p>}
+      <p className="small">{tn("ai.nutritionBasis", n.servings)}</p>
     </section>
   );
 }
