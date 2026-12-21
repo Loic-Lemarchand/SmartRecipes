@@ -64,6 +64,13 @@ Android phone app + Wear OS watch app for recipes, on Supabase. Read this first 
 
 ## In a cloud session
 
+**APK without the PC** (2026-12-21): `.github/workflows/apk.yml` builds debug + localRelease (`.cloud` suffix,
+shared key `tools/ci/debug.keystore`) on every push to `main`, on any push whose commit message contains `[apk]`,
+or via "Run workflow". APKs land in a GitHub pre-release `apk-<branch>-<sha>` (readable with `gh api .../releases`;
+the Actions API is blocked from the cloud proxy). Uses the public prod URL + anon key by default (owner agreed 2026-12-21); repo secrets of the same name override.
+dl.google.com is blocked in cloud sessions, so local builds there fail.
+
+
 No emulator, no Docker (so no local Supabase, no pgTAP), no Supabase CLI login, no `local.properties`.
 The environment has `SUPABASE_URL` and `SUPABASE_ANON_KEY`: build with
 `ORG_GRADLE_PROJECT_SUPABASE_URL="$SUPABASE_URL" ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" bash ./gradlew …`
