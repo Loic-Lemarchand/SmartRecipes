@@ -26,13 +26,22 @@ import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUp
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 import com.google.common.util.concurrent.ListenableFuture
+import com.smartrecipes.shared.kitchen.KitchenDataLayerBridge
 import com.smartrecipes.shared.kitchen.KitchenGlance
 import com.smartrecipes.shared.kitchen.TimerMath
 import com.smartrecipes.wear.MainActivity
 import com.smartrecipes.wear.R
+import com.smartrecipes.wear.WatchRoutes
+import com.smartrecipes.wear.ui.RecipeListKind
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.Instant
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Textes communs à la tuile et à la complication. */
 private fun Context.stepLabel(glance: KitchenGlance): String = if (glance.stepCount > 0) {
@@ -62,6 +71,16 @@ private fun Context.timerLine(glance: KitchenGlance, now: Long): String? {
     }
 }
 
+/**
+ * Application relancée par le système pour dessiner la tuile ou la complication : la cuisine en
+ * cours n'est pas encore relue de la Data Layer, et la tuile disait à tort que rien ne cuisait.
+ */
+private suspend fun WatchKitchen.restoreIfIdle(bridge: KitchenDataLayerBridge) {
+    if (state.value.revision == 0L) withTimeoutOrNull(RESTORE_MILLIS) { bridge.refresh() }
+}
+
+private const val RESTORE_MILLIS = 3_000L
+
 /** Demande à la tuile et à la complication de se redessiner (cuisine ou minuteurs changés). */
 object CookingGlanceUpdates {
     fun request(context: Context) {
@@ -76,23 +95,41 @@ object CookingGlanceUpdates {
 
 /**
  * Tuile « Cuisine en cours » (2026-12-07, tâche 47) : recette, étape et minuteur le plus urgent,
- * lancés sur le téléphone ou la montre. Toucher la tuile ouvre l'application.
+ * lancés sur le téléphone ou la montre. Toucher la tuile ouvre le mode cuisine ; rien ne cuit :
+ * raccourcis vers les recettes et les courses.
  */
 @AndroidEntryPoint
 class CookingTileService : TileService() {
 
     @Inject lateinit var kitchen: WatchKitchen
 
-    override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
+    @Inject lateinit var bridge: KitchenDataLayerBridge
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> =
+        CallbackToFutureAdapter.getFuture { completer ->
+            scope.launch {
+                kitchen.restoreIfIdle(bridge)
+                runCatching { completer.set(tile()) }.onFailure(completer::setException)
+            }
+            "tile"
+        }
+
+    private fun tile(): TileBuilders.Tile {
         val now = System.currentTimeMillis()
         val glance = KitchenGlance.of(kitchen.state.value, now)
-        val tile = TileBuilders.Tile.Builder()
+        return TileBuilders.Tile.Builder()
             .setResourcesVersion(RESOURCES_VERSION)
             // Minuteur qui tourne : le temps restant est rafraîchi chaque minute.
             .setFreshnessIntervalMillis(if (glance?.timerEndsAtMillis != null) REFRESH_MILLIS else 0L)
             .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout(glance, now)))
             .build()
-        return done(tile)
     }
 
     override fun onTileResourcesRequest(
@@ -103,14 +140,16 @@ class CookingTileService : TileService() {
     private fun layout(glance: KitchenGlance?, now: Long): LayoutElementBuilders.LayoutElement {
         val column = LayoutElementBuilders.Column.Builder()
             .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-            .setModifiers(openOnClick())
         if (glance == null) {
-            column.addContent(text(getString(R.string.watch_tile_name), SMALL, SOFT))
-                .addContent(text(getString(R.string.watch_tile_idle), TITLE, INK, bold = true, maxLines = 2))
+            // Rien ne cuit : la tuile sert de raccourci vers les recettes et les courses.
+            column.addContent(text(getString(R.string.watch_tile_idle), SMALL, SOFT))
                 .addContent(space())
-                .addContent(text(getString(R.string.watch_tile_open), SMALL, SOFT))
+                .addContent(button(R.string.watch_my_recipes, WatchRoutes.list(RecipeListKind.ALL), ACCENT, DARK))
+                .addContent(space())
+                .addContent(button(R.string.watch_shopping, WatchRoutes.SHOPPING, SURFACE, INK))
         } else {
-            column.addContent(text(stepLabel(glance), SMALL, SOFT))
+            column.setModifiers(ModifiersBuilders.Modifiers.Builder().setClickable(open(WatchRoutes.COOKING)).build())
+                .addContent(text(stepLabel(glance), SMALL, SOFT))
                 .addContent(text(glance.title, TITLE, INK, bold = true, maxLines = 2))
             timerLine(glance, now)?.let { column.addContent(space()).addContent(text(it, BIG, ACCENT, bold = true)) }
         }
@@ -140,17 +179,39 @@ class CookingTileService : TileService() {
 
     private fun space() = LayoutElementBuilders.Spacer.Builder().setHeight(DimensionBuilders.dp(SPACE)).build()
 
-    private fun openOnClick() = ModifiersBuilders.Modifiers.Builder()
-        .setClickable(
-            ModifiersBuilders.Clickable.Builder()
-                .setId("open")
-                .setOnClick(
-                    ActionBuilders.LaunchAction.Builder()
-                        .setAndroidActivity(
-                            ActionBuilders.AndroidActivity.Builder()
-                                .setPackageName(packageName)
-                                .setClassName(MainActivity::class.java.name)
+    /** Bouton pilule de la tuile inactive. */
+    private fun button(label: Int, route: String, background: Int, color: Int) = LayoutElementBuilders.Box.Builder()
+        .setWidth(DimensionBuilders.dp(BUTTON_WIDTH))
+        .setHeight(DimensionBuilders.dp(BUTTON_HEIGHT))
+        .setModifiers(
+            ModifiersBuilders.Modifiers.Builder()
+                .setClickable(open(route))
+                .setBackground(
+                    ModifiersBuilders.Background.Builder()
+                        .setColor(ColorBuilders.argb(background))
+                        .setCorner(
+                            ModifiersBuilders.Corner.Builder()
+                                .setRadius(DimensionBuilders.dp(BUTTON_HEIGHT / 2))
                                 .build()
+                        )
+                        .build()
+                )
+                .build()
+        )
+        .addContent(text(getString(label), LABEL, color, bold = true))
+        .build()
+
+    private fun open(route: String) = ModifiersBuilders.Clickable.Builder()
+        .setId(route)
+        .setOnClick(
+            ActionBuilders.LaunchAction.Builder()
+                .setAndroidActivity(
+                    ActionBuilders.AndroidActivity.Builder()
+                        .setPackageName(packageName)
+                        .setClassName(MainActivity::class.java.name)
+                        .addKeyToExtraMapping(
+                            MainActivity.EXTRA_ROUTE,
+                            ActionBuilders.AndroidStringExtra.Builder().setValue(route).build()
                         )
                         .build()
                 )
@@ -170,9 +231,14 @@ class CookingTileService : TileService() {
         const val TITLE = 16f
         const val BIG = 22f
         const val SPACE = 6f
-        const val INK = 0xFFF6EBDC.toInt()
-        const val SOFT = 0xFFC4AD9B.toInt()
-        const val ACCENT = 0xFFF2B544.toInt()
+        const val LABEL = 15f
+        const val BUTTON_WIDTH = 140f
+        const val BUTTON_HEIGHT = 48f
+        const val DARK = 0xFF2B1C04.toInt()
+        const val SURFACE = 0xFF312E29.toInt()
+        const val INK = 0xFFF1EDE6.toInt()
+        const val SOFT = 0xFFC2BBAE.toInt()
+        const val ACCENT = 0xFFE8A33D.toInt()
     }
 }
 
@@ -185,8 +251,11 @@ class TimerComplicationService : SuspendingComplicationDataSourceService() {
 
     @Inject lateinit var kitchen: WatchKitchen
 
+    @Inject lateinit var bridge: KitchenDataLayerBridge
+
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         if (request.complicationType != ComplicationType.SHORT_TEXT) return null
+        kitchen.restoreIfIdle(bridge)
         val glance = KitchenGlance.of(kitchen.state.value, System.currentTimeMillis())
             ?: return NoDataComplicationData()
         val endsAt = glance.timerEndsAtMillis

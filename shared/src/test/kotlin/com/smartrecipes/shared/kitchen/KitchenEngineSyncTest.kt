@@ -214,4 +214,61 @@ class KitchenEngineSyncTest {
         phone.setServings(0)
         assertEquals(6, phone.state.value.session?.servings)
     }
+
+    // --- Moteur sans décompte affiché (montre, 2026-12-21) ---
+
+    private fun watchEngine() =
+        KitchenEngine(UpdateCookingProgress(repo), MarkCooked(repo), effects, { now }, scope, displayTicks = false)
+
+    @Test
+    fun `sans decompte affiche, l etat ne bouge qu a l echeance et sonne une seule fois`() {
+        val watch = watchEngine()
+        watch.startTimer("r", "Crêpes", 0, seconds = 60)
+        val before = watch.state.value
+        now += 30_000
+        scope.testScheduler.advanceTimeBy(30_000)
+        scope.testScheduler.runCurrent()
+        assertEquals(before, watch.state.value)
+        verify(exactly = 0) { effects.ring(any()) }
+
+        now += 30_000
+        scope.testScheduler.advanceTimeBy(30_001)
+        scope.testScheduler.runCurrent()
+        // L'alarme système arrive en plus de l'attente du moteur : pas de seconde sonnerie.
+        watch.checkTimers()
+        verify(exactly = 1) { effects.ring(any()) }
+        assertNull(watch.nextDeadlineMillis())
+    }
+
+    @Test
+    fun `une minute de plus fait taire l alarme et sonne a la nouvelle fin`() {
+        val watch = watchEngine()
+        watch.startTimer("r", "Crêpes", 0, seconds = 10)
+        val id = KitchenTimer.idFor("r", 0)
+        now += 10_000
+        watch.checkTimers()
+        watch.addMinute(id)
+        verify { effects.cancelAlarm(id) }
+
+        now += 60_000
+        watch.checkTimers()
+        verify(exactly = 2) { effects.ring(any()) }
+    }
+
+    @Test
+    fun `un minuteur prolonge sur l autre appareil fait taire l alarme ici`() {
+        val phone = engine()
+        val watch = watchEngine()
+        phone.startTimer("r", "Crêpes", 0, seconds = 10)
+        watch.applyRemote(phone.state.value.snapshot())
+        now += 10_000
+        watch.checkTimers()
+        now += 1_000
+        phone.addMinute(KitchenTimer.idFor("r", 0))
+        assertTrue(watch.applyRemote(phone.state.value.snapshot()))
+
+        assertFalse(watch.state.value.timers.single().finished(now))
+        val deadline = watch.nextDeadlineMillis()
+        assertEquals(now + 60_000, deadline)
+    }
 }
