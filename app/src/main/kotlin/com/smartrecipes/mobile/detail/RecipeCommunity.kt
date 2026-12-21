@@ -43,8 +43,8 @@ import com.smartrecipes.mobile.auth.AccountPrompt
 import com.smartrecipes.mobile.community.CommunityBadge
 import com.smartrecipes.mobile.community.CommunityMessages
 import com.smartrecipes.mobile.community.CommunityRules
-import com.smartrecipes.mobile.community.VerifiedBadge
 import com.smartrecipes.mobile.community.OfficialBadge
+import com.smartrecipes.mobile.community.VerifiedBadge
 import com.smartrecipes.mobile.community.authorLabel
 import com.smartrecipes.mobile.community.ratingValue
 import com.smartrecipes.mobile.community.starsLabel
