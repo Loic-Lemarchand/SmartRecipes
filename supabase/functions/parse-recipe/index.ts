@@ -12,10 +12,11 @@ import { InputSchema, ParsedRecipe, type ParseInput } from "./schema.ts";
 import { callGemini, type GeminiHttp, type GeminiOutcome } from "./gemini.ts";
 import { callAiJson } from "../_shared/ai.ts";
 import { cleanTags, knownTags, TAGS_SCHEMA, tagPrompt, withDerivedTags } from "../_shared/tags.ts";
-import { fetchPage, type PageHttp } from "./fetch-page.ts";
-import { extractOpenGraph } from "./opengraph.ts";
+import { type FetchedPage, fetchPage, type PageHttp } from "./fetch-page.ts";
+import { extractOpenGraph, type OpenGraph } from "./opengraph.ts";
 import { completeRecipes, type JsonLdNode, jsonLdNodes } from "./jsonld.ts";
 import { findMicrodataRecipes } from "./microdata.ts";
+import { findCardRecipes, ingredientHeadings, withCards } from "./cards.ts";
 import { mapDeterministic } from "./extract.ts";
 import { consumeQuota, isSocialDomain, refundQuota, type QuotaState } from "./quota.ts";
 import { isYouTube, youtubeContent } from "./youtube.ts";
@@ -82,64 +83,34 @@ export async function handleParse(input: unknown, deps: ParseDeps): Promise<Pars
       { recipes: completeRecipes(nodes), extraction: "JSON_LD" as const },
       { recipes: findMicrodataRecipes(page.html), extraction: "MICRODATA" as const },
     ];
+    if (several || inp.only) {
+      // Souvent, seule la première fiche de la page est décrite en JSON-LD : les autres sont lues à part.
+      const first = structured.find((s) => s.recipes.length > 0) ?? structured[0];
+      first.recipes = withCards(withCards(first.recipes, structured[1].recipes), findCardRecipes(page.html));
+    }
     for (const { recipes, extraction } of structured) {
       if (several && recipes.length > 1) {
         return { recipe: null, choices: recipes.map((r) => ({ title: nameOf(r) })), extraction, quota: null };
       }
       const node = inp.only ? recipes.find((r) => sameTitle(nameOf(r), inp.only!)) : recipes[0];
       if (!node) continue;
+      if (several && ingredientHeadings(page.html) > 1) {
+        // Une seule fiche décrite, mais plusieurs listes d'ingrédients : l'IA vérifie. Si elle échoue
+        // (quota épuisé, panne), la fiche décrite reste importée comme avant.
+        try {
+          const read = await readPage(page, og, [], inp, deps);
+          const onPage = read.choices?.every((c) => !c.url);
+          if (onPage || (read.recipe && !sameTitle(read.recipe.title ?? "", nameOf(node)))) return read;
+        } catch (e) {
+          if (!(e instanceof AppError)) throw e;
+        }
+      }
       // La photo de la page n'est pas forcément celle de la recette choisie.
       const cover = inp.only ? { ...og, image: null } : og;
       const recipe = applyOgFallbacks(mapDeterministic(node, cover, page.finalUrl, htmlLang(page.html)), cover, page.finalUrl, "URL");
       return { recipe: await tagDeterministic(recipe, inp, deps), extraction, quota: null };
     }
-    if (several) {
-      const listed = listedLinks(nodes, page.finalUrl);
-      if (listed.length > 0) return { recipe: null, choices: listed, extraction: "JSON_LD", quota: null };
-    }
-
-    const host = hostOf(page.finalUrl);
-    let content: string;
-    let links: string[] = [];
-    // YouTube : description complète et transcription plutôt que la légende coupée (2026-12-07).
-    const video = isYouTube(host) ? await youtubeContent(page.html, inp.locale, deps.pageHttp ?? fetch) : null;
-    if (video) {
-      content = video;
-    } else if (isSocialDomain(host)) {
-      const caption = og.description ?? "";
-      if (caption.length < 40) throw new AppError("SOURCE_INACCESSIBLE", { hint: "SCREENSHOT" });
-      content = `${og.title ?? ""}\n${caption}`;
-    } else if (several) {
-      ({ text: content, links } = readableWithLinks(page.html, page.finalUrl));
-    } else {
-      content = readableText(page.html);
-    }
-    content = focus(content, inp.only);
-
-    const quota = await consumeQuota(deps.admin, deps.userId, deps.guest);
-    const outcome = await runGeminiWithRefund(deps, {
-      locale: inp.locale,
-      knownTags: knownTags(inp.known_tags),
-      several,
-      only: inp.only,
-      parts: { kind: "URL", url: page.finalUrl, ogImage: og.image ?? undefined, ogSiteName: og.siteName ?? undefined, content },
-    }, links);
-    if (outcome.several) {
-      return {
-        recipe: null,
-        choices: choicesOf(outcome.several, links),
-        extraction: "READABILITY",
-        quota,
-        diagnostics: outcome.trace,
-      };
-    }
-    const cover = inp.only ? { ...og, image: null } : og;
-    return {
-      recipe: finalizeTags(applyOgFallbacks(outcome.recipe, cover, page.finalUrl, "URL"), inp.locale),
-      extraction: "READABILITY",
-      quota,
-      diagnostics: outcome.trace,
-    };
+    return await readPage(page, og, nodes, inp, deps);
   }
 
   // Branches TEXT / OCR (photos, captures d'écran, texte reconnu) : quota puis Gemini.
@@ -176,6 +147,64 @@ export async function handleParse(input: unknown, deps: ParseDeps): Promise<Pars
   const read = images.length > 0 ? { ...outcome.recipe, image_url: null, source_url: null } : outcome.recipe;
   const recipe = finalizeTags(read, inp.locale);
   return { recipe, extraction, quota, diagnostics: outcome.trace };
+}
+
+/** Page sans fiche exploitable : liste de liens décrite par schema.org, sinon lecture par l'IA (quota). */
+async function readPage(
+  page: FetchedPage,
+  og: OpenGraph,
+  nodes: JsonLdNode[],
+  inp: ParseInput,
+  deps: ParseDeps,
+): Promise<ParseOk> {
+  const several = inp.multi && !inp.only;
+  if (several) {
+    const listed = listedLinks(nodes, page.finalUrl);
+    if (listed.length > 0) return { recipe: null, choices: listed, extraction: "JSON_LD", quota: null };
+  }
+
+  const host = hostOf(page.finalUrl);
+  let content: string;
+  let links: string[] = [];
+  // YouTube : description complète et transcription plutôt que la légende coupée (2026-12-07).
+  const video = isYouTube(host) ? await youtubeContent(page.html, inp.locale, deps.pageHttp ?? fetch) : null;
+  if (video) {
+    content = video;
+  } else if (isSocialDomain(host)) {
+    const caption = og.description ?? "";
+    if (caption.length < 40) throw new AppError("SOURCE_INACCESSIBLE", { hint: "SCREENSHOT" });
+    content = `${og.title ?? ""}\n${caption}`;
+  } else if (several) {
+    ({ text: content, links } = readableWithLinks(page.html, page.finalUrl));
+  } else {
+    content = readableText(page.html);
+  }
+  content = focus(content, inp.only);
+
+  const quota = await consumeQuota(deps.admin, deps.userId, deps.guest);
+  const outcome = await runGeminiWithRefund(deps, {
+    locale: inp.locale,
+    knownTags: knownTags(inp.known_tags),
+    several,
+    only: inp.only,
+    parts: { kind: "URL", url: page.finalUrl, ogImage: og.image ?? undefined, ogSiteName: og.siteName ?? undefined, content },
+  }, links);
+  if (outcome.several) {
+    return {
+      recipe: null,
+      choices: choicesOf(outcome.several, links),
+      extraction: "READABILITY",
+      quota,
+      diagnostics: outcome.trace,
+    };
+  }
+  const cover = inp.only ? { ...og, image: null } : og;
+  return {
+    recipe: finalizeTags(applyOgFallbacks(outcome.recipe, cover, page.finalUrl, "URL"), inp.locale),
+    extraction: "READABILITY",
+    quota,
+    diagnostics: outcome.trace,
+  };
 }
 
 const nameOf = (node: JsonLdNode): string => String(node.name).replace(/\s+/g, " ").trim().slice(0, 200);
