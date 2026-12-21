@@ -62,7 +62,7 @@ class DetailScreenshotTest {
                             enriching = suggesting,
                             onSuggestTags = {}
                         )
-                        NutritionCard(nutrition, onEstimate = {}, modifier = Modifier.padding(horizontal = ScreenPadding))
+                        NutritionCard(nutrition, onEstimate = {}, Modifier.padding(horizontal = ScreenPadding))
                     }
                 }
             }
