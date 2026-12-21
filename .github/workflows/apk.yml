@@ -40,7 +40,15 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_SUPABASE_URL: https://exemple.supabase.co
           ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY: test
-        run: bash ./gradlew :shared:testDebugUnitTest :app:testDebugUnitTest :shared:ktlintCheck :app:ktlintCheck :shared:detekt :app:detekt --continue
+        run: bash ./gradlew :shared:testDebugUnitTest :app:testDebugUnitTest :wear:testDebugUnitTest :shared:ktlintCheck :app:ktlintCheck :wear:ktlintCheck :shared:detekt :app:detekt :wear:detekt --continue
+
+      # Écrans de la montre dessinés par WatchScreenshotTest (Robolectric), à relire avec les APK.
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: ecrans-montre
+          path: wear/build/screenshots
+          if-no-files-found: ignore
 
   apk:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[apk]')
@@ -71,11 +79,19 @@ jobs:
           mkdir -p ~/.android
           cp tools/ci/debug.keystore ~/.android/debug.keystore
 
+      # Écrans de la montre (WatchScreenshotTest), joints à la pré-version ; un échec ne bloque pas les APK.
+      - name: Dessiner les écrans de la montre
+        continue-on-error: true
+        env:
+          ORG_GRADLE_PROJECT_SUPABASE_URL: https://exemple.supabase.co
+          ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY: test
+        run: bash ./gradlew :wear:testDebugUnitTest --tests '*WatchScreenshotTest*'
+
       - name: Construire debug + localRelease
         env:
           ORG_GRADLE_PROJECT_SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL || 'https://gddlqvgzoyixfzxctmyq.supabase.co' }}
           ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdkZGxxdmd6b3lpeGZ6eGN0bXlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzNTIyOTYsImV4cCI6MjEwNzkyODI5Nn0.RriWFQVyr7YLgfk6jmm8uDt77GQrxrX4XvZHvT9H58g' }}
-        run: bash ./gradlew :app:assembleDebug :app:assembleLocalRelease -Papp.idSuffix=.cloud --stacktrace
+        run: bash ./gradlew :app:assembleDebug :app:assembleLocalRelease :wear:assembleDebug :wear:assembleLocalRelease -Papp.idSuffix=.cloud --stacktrace
 
       - name: Renommer les APK
         id: apk
@@ -85,19 +101,25 @@ jobs:
           mkdir -p out
           cp app/build/outputs/apk/debug/app-debug.apk "out/mijote-${slug}-${sha}-debug.apk"
           cp app/build/outputs/apk/localRelease/app-localRelease.apk "out/mijote-${slug}-${sha}-localRelease.apk"
+          # Montre : même identifiant et même clé que le téléphone (sinon la Data Layer ne les relie pas).
+          cp wear/build/outputs/apk/debug/wear-debug.apk "out/mijote-montre-${slug}-${sha}-debug.apk"
+          cp wear/build/outputs/apk/localRelease/wear-localRelease.apk "out/mijote-montre-${slug}-${sha}-localRelease.apk"
+          if [ -d wear/build/screenshots ]; then
+            (cd wear/build/screenshots && zip -qr "$GITHUB_WORKSPACE/out/ecrans-montre-${sha}.zip" .)
+          fi
           echo "tag=apk-${slug}-${sha}" >> "$GITHUB_OUTPUT"
           ls -l out
 
       - uses: actions/upload-artifact@v5
         with:
           name: ${{ steps.apk.outputs.tag }}
-          path: out/*.apk
+          path: out/*
 
       - name: Publier en pré-version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ steps.apk.outputs.tag }}" out/*.apk \
+          gh release create "${{ steps.apk.outputs.tag }}" out/* \
             --target "${GITHUB_SHA}" --prerelease \
             --title "APK de test ${GITHUB_REF_NAME} ($(git rev-parse --short HEAD))" \
             --notes "Build CI de ${GITHUB_REF_NAME} @ ${GITHUB_SHA}. Mijote (cloud), à installer à côté de la version du PC."

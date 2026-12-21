@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -16,17 +15,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -45,19 +42,14 @@ import com.smartrecipes.wear.auth.WatchAuthScreen
 import com.smartrecipes.wear.auth.WatchAuthViewModel
 import com.smartrecipes.wear.auth.WatchCodeRedeemer
 import com.smartrecipes.wear.cooking.WatchCookingNotifier
-import com.smartrecipes.wear.cooking.WatchCookingScreen
 import com.smartrecipes.wear.sync.WatchSync
-import com.smartrecipes.wear.ui.HomeScreen
 import com.smartrecipes.wear.ui.RecipeListKind
-import com.smartrecipes.wear.ui.RecipeListScreen
-import com.smartrecipes.wear.ui.RecipeScreen
-import com.smartrecipes.wear.ui.ShoppingScreen
-import com.smartrecipes.wear.ui.WatchViewModel
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -95,8 +87,23 @@ class MainActivity : ComponentActivity() {
     /** Vrai une fois les dépendances prêtes : avant, rien ne doit y toucher sur le thread principal. */
     private val ready = MutableStateFlow(false)
 
-    /** Incrémenté à chaque ouverture depuis la notification « Cuisine en cours ». */
-    private val openCookingRequests = MutableStateFlow(0)
+    /** Page demandée par la notification « Cuisine en cours », la fin d'un minuteur ou la tuile. */
+    private val openRequests = MutableStateFlow(OpenRequest())
+
+    /** Avance à chaque geste (doigt, couronne) ou poignet relevé : l'écran reste allumé un moment de plus. */
+    private val interactions = MutableStateFlow(0)
+
+    private val ambient = MutableStateFlow(false)
+    private val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback {
+        override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
+            ambient.value = true
+        }
+
+        override fun onExitAmbient() {
+            ambient.value = false
+            interactions.update { it + 1 }
+        }
+    }
 
     private val authViewModel: WatchAuthViewModel by viewModels {
         viewModelFactory {
@@ -120,6 +127,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Bibliothèque absente hors d'une vraie montre (tests) : l'observateur planterait.
+        if (packageManager.systemSharedLibraryNames?.contains(WEARABLE_LIBRARY) == true) {
+            lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
+        }
         setContent {
             val isReady by ready.collectAsStateWithLifecycle()
             SmartRecipesWearTheme {
@@ -128,19 +139,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        handleOpenCooking(intent)
+        if (savedInstanceState == null) handleOpenRequest(intent)
         lifecycleScope.launch { prepare() }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleOpenCooking(intent)
+        handleOpenRequest(intent)
     }
 
-    private fun handleOpenCooking(intent: Intent?) {
-        if (intent?.getBooleanExtra(WatchCookingNotifier.EXTRA_OPEN_COOKING, false) == true) {
-            openCookingRequests.value += 1
-        }
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        interactions.update { it + 1 }
+    }
+
+    /** Activité exportée : seules les pages prévues sont acceptées. */
+    private fun handleOpenRequest(intent: Intent?) {
+        val route = intent?.getStringExtra(EXTRA_ROUTE)?.takeIf { it in OPENABLE_ROUTES } ?: return
+        openRequests.update { OpenRequest(route, it.count + 1) }
     }
 
     private suspend fun prepare() {
@@ -179,11 +195,12 @@ class MainActivity : ComponentActivity() {
         if (state is WatchAuthState.SignedIn) {
             LaunchedEffect(Unit) {
                 sessionRedeemerLazy.get().retryPendingRegistration(WatchCodeRedeemer.deviceName())
-                watchSync.syncNow()
+                watchSync.onForeground()
                 askNotificationPermission()
             }
-            val openCooking by openCookingRequests.collectAsStateWithLifecycle()
-            WatchNavigation(openCooking)
+            val request by openRequests.collectAsStateWithLifecycle()
+            val isAmbient by ambient.collectAsStateWithLifecycle()
+            WatchNavigation(request, isAmbient, interactions)
         } else {
             WatchAuthScreen(
                 state = state,
@@ -244,8 +261,17 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, getString(R.string.watch_phone_unreachable), Toast.LENGTH_SHORT).show()
     }
 
-    private companion object {
-        const val OPEN_ON_PHONE_URI = "smartrecipes://open?from=wear"
+    companion object {
+        /** Page à ouvrir ([WatchRoutes]), donnée par une notification ou la tuile. */
+        const val EXTRA_ROUTE = "route"
+        private const val OPEN_ON_PHONE_URI = "smartrecipes://open?from=wear"
+        private const val WEARABLE_LIBRARY = "com.google.android.wearable"
+        private val OPENABLE_ROUTES = setOf(
+            WatchRoutes.COOKING,
+            WatchRoutes.TIMERS,
+            WatchRoutes.SHOPPING,
+            WatchRoutes.list(RecipeListKind.ALL)
+        )
     }
 }
 
@@ -253,82 +279,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun StartupScreen() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("Mijote", style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-/** Pages de la montre (design §12.3) ; le balayage vers la droite revient à la précédente. */
-private sealed interface WatchPage {
-    data object Home : WatchPage
-    data class Recipes(val kind: RecipeListKind) : WatchPage
-    data class RecipeCard(val id: String) : WatchPage
-    data object Cooking : WatchPage
-    data object Shopping : WatchPage
-}
-
-@Composable
-private fun WatchNavigation(openCookingRequest: Int, viewModel: WatchViewModel = hiltViewModel()) {
-    val library by viewModel.library.collectAsStateWithLifecycle()
-    val kitchen by viewModel.kitchenState.collectAsStateWithLifecycle()
-    val shopping by viewModel.shoppingItems.collectAsStateWithLifecycle()
-    val stack = remember { mutableStateListOf<WatchPage>(WatchPage.Home) }
-    fun open(page: WatchPage) {
-        if (stack.last() != page) stack.add(page)
-    }
-    fun back() {
-        if (stack.size > 1) stack.removeAt(stack.lastIndex)
-    }
-    BackHandler(enabled = stack.size > 1) { back() }
-
-    // Recette lancée sur le téléphone : la montre ouvre aussitôt le mode cuisine.
-    val cookingId = kitchen.session?.recipeId
-    // Également à chaque toucher de la notification « Cuisine en cours », même revenu en arrière depuis.
-    LaunchedEffect(cookingId, openCookingRequest) {
-        when {
-            cookingId != null -> open(WatchPage.Cooking)
-            // Cuisine terminée sur le téléphone : retour à la page précédente.
-            stack.last() == WatchPage.Cooking && kitchen.timers.isEmpty() -> back()
-        }
-    }
-
-    when (val page = stack.last()) {
-        WatchPage.Home -> HomeScreen(
-            library = library,
-            kitchen = kitchen,
-            onOpenCooking = { open(WatchPage.Cooking) },
-            onResume = { resume ->
-                viewModel.startCooking(resume.recipe, resume.step, resume.servings)
-                open(WatchPage.Cooking)
-            },
-            onOpenList = { open(WatchPage.Recipes(it)) },
-            onOpenShopping = { open(WatchPage.Shopping) }
-        )
-        is WatchPage.Recipes -> RecipeListScreen(page.kind, library) { open(WatchPage.RecipeCard(it.id.toString())) }
-        is WatchPage.RecipeCard -> {
-            val recipe = library.recipe(page.id)
-            if (recipe == null) {
-                LaunchedEffect(library.loaded) { if (library.loaded) back() }
-            } else {
-                val cookingThis = kitchen.session?.recipeId == page.id
-                RecipeScreen(
-                    recipe = recipe,
-                    state = library.states[recipe.id],
-                    cookingThis = cookingThis,
-                    onCook = {
-                        if (!cookingThis) viewModel.startCooking(recipe)
-                        open(WatchPage.Cooking)
-                    },
-                    onToggleFavorite = { viewModel.toggleFavorite(recipe) },
-                    onToggleIngredient = { viewModel.toggleIngredient(recipe, it) }
-                )
-            }
-        }
-        WatchPage.Cooking -> WatchCookingScreen(
-            state = kitchen,
-            recipe = kitchen.session?.recipeId?.let(library::recipe),
-            kitchen = viewModel.kitchen,
-            onFinished = { back() }
-        )
-        WatchPage.Shopping -> ShoppingScreen(shopping, viewModel::toggleShoppingItem)
+        Text("Mijote", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
     }
 }

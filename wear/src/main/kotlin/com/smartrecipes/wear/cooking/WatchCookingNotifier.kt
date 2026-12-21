@@ -9,10 +9,13 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.wear.ongoing.OngoingActivity
+import androidx.wear.ongoing.Status
 import com.smartrecipes.shared.data.local.dao.RecipeDao
 import com.smartrecipes.shared.kitchen.CookingSession
 import com.smartrecipes.wear.MainActivity
 import com.smartrecipes.wear.R
+import com.smartrecipes.wear.WatchRoutes
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -81,26 +84,31 @@ class WatchCookingNotifier @Inject constructor(
             session.stepIndex + 1,
             session.stepCount
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher)
+        val builder = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_mijote)
             .setContentTitle(session.title)
             .setContentText(step)
             .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(step, stepText).joinToString("\n")))
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setOngoing(true)
             .setContentIntent(open)
             .addAction(0, context.getString(R.string.watch_open), open)
             .setOnlyAlertOnce(!newRecipe)
             .apply { if (newRecipe) setFullScreenIntent(open, true) }
+        // Activité en cours : une icône sur le cadran ramène à l'étape d'un toucher.
+        OngoingActivity.Builder(context, NOTIFICATION_ID, builder)
+            .setStaticIcon(R.drawable.ic_stat_mijote)
+            .setTouchIntent(open)
+            .setStatus(Status.Builder().addTemplate(step).build())
             .build()
+            .apply(context)
         // Nouvelle recette : la notification est recréée pour alerter à nouveau.
         if (newRecipe) notifications.cancel(NOTIFICATION_ID)
-        notifications.notify(NOTIFICATION_ID, notification)
+        notifications.notify(NOTIFICATION_ID, builder.build())
     }
 
     companion object {
-        const val EXTRA_OPEN_COOKING = "open_cooking"
-
         /**
          * MainActivity au premier plan : la notification devient inutile. Global plutôt qu'injecté,
          * pour que l'activité n'ait pas à construire le moteur de cuisine sur le thread principal.
@@ -124,7 +132,7 @@ class WatchCookingNotifier @Inject constructor(
             1,
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(EXTRA_OPEN_COOKING, true),
+                .putExtra(MainActivity.EXTRA_ROUTE, WatchRoutes.COOKING),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
     }

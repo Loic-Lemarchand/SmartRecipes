@@ -5,6 +5,7 @@ import com.smartrecipes.shared.domain.usecase.cooking.MarkCooked
 import com.smartrecipes.shared.domain.usecase.cooking.UpdateCookingProgress
 import com.smartrecipes.shared.logging.AppLogger
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -81,19 +82,24 @@ interface KitchenEffects {
  * déléguée à [KitchenEffects]. L'étape est enregistrée (anti-rebond 2 s) dans `user_recipe_state`
  * pour être reprise plus tard, y compris sur un autre appareil. Le téléphone et la montre
  * s'échangent l'état complet en direct via [applyRemote] / [KitchenState.snapshot].
+ *
+ * [displayTicks] : vrai, [KitchenState.now] avance deux fois par seconde (écrans du téléphone) ; faux
+ * (montre, 2026-12-21), le moteur dort jusqu'à la prochaine fin de minuteur et chaque décompte
+ * affiché a sa propre horloge : ni écran entier redessiné, ni processeur réveillé pour rien.
  */
 open class KitchenEngine(
     private val updateCookingProgress: UpdateCookingProgress,
     private val markCooked: MarkCooked,
     private val effects: KitchenEffects,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val displayTicks: Boolean = true
 ) {
     private val _state = MutableStateFlow(KitchenState(now = clock()))
     val state: StateFlow<KitchenState> = _state.asStateFlow()
 
     private var ticker: Job? = null
-    private val alarmed = mutableSetOf<String>()
+    private val alarmed: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val progress = CookingProgressDebouncer(scope) { step -> persist(step) }
 
     // --- Session ---
@@ -203,7 +209,8 @@ open class KitchenEngine(
     fun toggleTimer(id: String) = updateTimer(id) { TimerMath.toggle(it, clock()) }
 
     fun addMinute(id: String) {
-        alarmed.remove(id)
+        // Alarme en cours : une minute de plus la fait taire, elle sonnera à la nouvelle échéance.
+        if (alarmed.remove(id)) effects.cancelAlarm(id)
         updateTimer(id) { TimerMath.addMinute(it, clock()) }
     }
 
@@ -235,6 +242,10 @@ open class KitchenEngine(
             alarmed.remove(it.id)
             effects.cancelAlarm(it.id)
         }
+        // Minuteur prolongé sur l'autre appareil : l'alarme se tait ici et resonnera à la nouvelle fin.
+        snapshot.timers.filter { !it.finished(now) }.forEach { timer ->
+            if (alarmed.remove(timer.id)) effects.cancelAlarm(timer.id)
+        }
         // Fin déjà signalée ailleurs depuis plus d'une minute : pas de nouvelle alarme ici.
         snapshot.timers
             .filter { t -> t.endsAtMillis?.let { now - it > LATE_ALARM_MILLIS } == true }
@@ -263,6 +274,8 @@ open class KitchenEngine(
     /** Démarre ou arrête le décompte et le service selon qu'il reste des minuteurs. */
     private fun onTimersChanged() {
         val hasTimers = _state.value.timers.isNotEmpty()
+        // Sans décompte affiché, l'attente vise la prochaine échéance : à recalculer.
+        if (!displayTicks) ticker?.cancel()
         if (hasTimers && ticker?.isActive != true) ticker = scope.launch { tick() }
         if (hasTimers) {
             runCatching { effects.onTimersActive() }
@@ -272,14 +285,23 @@ open class KitchenEngine(
 
     private suspend fun tick() {
         while (_state.value.timers.isNotEmpty()) {
-            val now = clock()
-            _state.update { it.copy(now = now) }
-            _state.value.timers.filter { it.finished(now) && it.id !in alarmed }.forEach { timer ->
-                alarmed += timer.id
-                effects.ring(timer)
-            }
-            delay(TICK_MILLIS)
+            checkTimers()
+            val wait = if (displayTicks) TICK_MILLIS else nextDeadlineMillis()?.let { it - clock() } ?: return
+            delay(wait.coerceAtLeast(1))
         }
+    }
+
+    /** Fin du prochain minuteur qui n'a pas encore sonné ; null s'il n'y en a pas. */
+    fun nextDeadlineMillis(): Long? {
+        val now = clock()
+        return _state.value.timers.filter { !it.finished(now) }.mapNotNull { it.endsAtMillis }.minOrNull()
+    }
+
+    /** Met l'heure à jour et fait sonner, une seule fois, chaque minuteur arrivé à sa fin. */
+    fun checkTimers() {
+        val now = clock()
+        _state.update { it.copy(now = now) }
+        _state.value.timers.filter { it.finished(now) && alarmed.add(it.id) }.forEach(effects::ring)
     }
 
     private companion object {
