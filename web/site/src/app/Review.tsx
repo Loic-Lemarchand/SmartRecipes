@@ -94,7 +94,7 @@ export function Review() {
         {item.image_path && <img className="public-photo" src={publicImageUrl(db, item.image_path)} alt="" />}
         <h2>{c.title}</h2>
         <p className="muted small">
-          {[c.servings ? t("common.servings", { n: c.servings }) : null, minutes(t, total),
+          {[c.servings ? tn("common.servings", c.servings) : null, minutes(t, total),
             t("cm.reviewVotes", { yes: item.approve_count, no: item.reject_count })].filter(Boolean).join(" · ")}
         </p>
         {c.description && <p>{c.description}</p>}

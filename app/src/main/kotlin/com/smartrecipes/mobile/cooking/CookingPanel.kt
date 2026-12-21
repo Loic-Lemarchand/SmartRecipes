@@ -441,11 +441,17 @@ private fun StepPage(
         // Corrigé le 2026-11-08 : ingrédients trouvés malgré pluriels, accents, « l'ail », « la crème »
         // (StepIngredients), et toujours avec leur quantité, ajustée aux portions choisies : le texte
         // d'origine d'un import IA ne contient souvent que le nom.
-        val stepIngredients = remember(recipe, index) { StepIngredients.inStep(step.text, recipe.ingredients) }
+        val found = remember(recipe, index) { StepIngredients.inStep(step.text, recipe.ingredients) }
+        // Revue utilisateur 2026-12-14 : à la première étape, si aucun nom n'est cité (« Couper la viande »
+        // pour « veau (épaule) »), toute la liste en « Mise en place » plutôt que rien.
+        val miseEnPlace = index == 0 && found.isEmpty()
+        val stepIngredients = if (miseEnPlace) recipe.ingredients else found
         val servings = state.session?.takeIf { it.recipeId == recipe.id.toString() }?.servings
         if (stepIngredients.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionLabel(stringResource(R.string.cooking_for_this_step))
+                SectionLabel(
+                    stringResource(if (miseEnPlace) R.string.cooking_mise_en_place else R.string.cooking_for_this_step)
+                )
                 stepIngredients.forEach { ingredient ->
                     Text(
                         IngredientText.line(ingredient, recipeServings = recipe.servings, requestedServings = servings),

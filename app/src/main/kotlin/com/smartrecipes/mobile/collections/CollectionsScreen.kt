@@ -1,6 +1,7 @@
 package com.smartrecipes.mobile.collections
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +52,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -62,6 +66,8 @@ import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.RecipeThumb
 import com.smartrecipes.mobile.ui.components.ScreenHeader
 import com.smartrecipes.mobile.ui.components.ScreenPadding
+import com.smartrecipes.mobile.ui.components.pressScale
+import com.smartrecipes.mobile.ui.components.scaledBy
 import com.smartrecipes.mobile.ui.components.tintFor
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.usecase.collection.CreateCollection
@@ -138,12 +144,13 @@ fun CollectionsScreen(
                                     R.string.collections_count_zero,
                                     R.plurals.collections_count
                                 ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
                             )
                             Text(
                                 stringResource(R.string.collections_title),
-                                style = MaterialTheme.typography.headlineLarge
+                                style = MaterialTheme.typography.displaySmall,
+                                modifier = Modifier.semantics { heading() }
                             )
                         }
                         CircleIconButton(
@@ -176,12 +183,14 @@ fun CollectionsScreen(
 @Composable
 private fun CollectionCard(summary: CollectionSummary, onClick: () -> Unit) {
     val tint = tintFor(summary.collection.id.toString())
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(24.dp),
         color = tint.background,
         contentColor = tint.content,
-        modifier = Modifier.fillMaxWidth().height(148.dp)
+        interactionSource = interaction,
+        modifier = Modifier.fillMaxWidth().height(172.dp).scaledBy(pressScale(interaction))
     ) {
         if (summary.covers.isEmpty()) {
             // Aucune recette avec photo : teinte de la collection et icône sobre.

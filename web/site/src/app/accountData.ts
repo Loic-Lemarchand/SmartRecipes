@@ -4,6 +4,20 @@
 import { AuthApiError, type SupabaseClient } from "@supabase/supabase-js";
 import { passwordProblem } from "@shared/password.ts";
 import { type PasswordError, passwordSaveError, pseudoError, type PseudoError } from "@shared/account.ts";
+import { parseMyPremium, type PremiumStatus } from "@shared/premium.ts";
+
+/**
+ * Abonnement Mijote Premium du compte (`my_premium`, offre-payante.md). `null` si le serveur ne
+ * répond pas (fonction pas encore en production, réseau) : la ligne reste alors cachée.
+ */
+export async function myPremium(db: SupabaseClient): Promise<PremiumStatus | null> {
+  try {
+    const { data, error } = await db.rpc("my_premium");
+    return error ? null : parseMyPremium(data);
+  } catch {
+    return null;
+  }
+}
 
 export async function myPseudo(db: SupabaseClient, me: string): Promise<string> {
   const { data, error } = await db.from("profiles").select("pseudo").eq("id", me).maybeSingle();

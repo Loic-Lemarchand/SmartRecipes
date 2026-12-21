@@ -96,6 +96,14 @@ object SyncWiringModule {
         pushRunner: PushRunner,
         dao: PendingWriteDao,
         currentUser: CurrentUserProvider,
-        status: SyncStatusStore
-    ): SyncCoordinator = SyncCoordinator(engine, pushRunner, dao, currentUser, status)
+        status: SyncStatusStore,
+        cursors: SyncCursorStore
+    ): SyncCoordinator = SyncCoordinator(
+        engine,
+        pushRunner,
+        dao,
+        currentUser,
+        status,
+        isFirstDownload = { cursors.get(SyncTable.RECIPES).syncedAtMillis == 0L }
+    )
 }

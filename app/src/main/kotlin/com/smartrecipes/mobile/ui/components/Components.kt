@@ -3,6 +3,8 @@ package com.smartrecipes.mobile.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,7 +46,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.smartrecipes.mobile.R
@@ -59,23 +65,30 @@ import kotlin.math.absoluteValue
 /** Marge horizontale commune des écrans. */
 val ScreenPadding = 20.dp
 
-/** Bouton rond de 44 dp (cible tactile) avec une seule icône. */
+/**
+ * Bouton rond de 44 dp (cible tactile) avec une seule icône. Sans bordure ([bordered] faux), il est
+ * posé sur une photo : fond « verre » de la marque et légère ombre, pour rester lisible (2026-12-13).
+ */
 @Composable
 fun CircleIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
-    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    containerColor: Color? = null,
+    contentColor: Color? = null,
     bordered: Boolean = true
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val brand = SmartRecipesTheme.brand
     Surface(
         onClick = onClick,
-        modifier = modifier.size(44.dp),
+        modifier = modifier.size(44.dp).scaledBy(pressScale(interaction)),
+        interactionSource = interaction,
         shape = CircleShape,
-        color = containerColor,
-        contentColor = contentColor,
+        color = containerColor ?: if (bordered) MaterialTheme.colorScheme.surfaceContainerLowest else brand.glass,
+        contentColor = contentColor ?: if (bordered) MaterialTheme.colorScheme.onSurface else brand.onGlass,
+        shadowElevation = if (bordered) 0.dp else 4.dp,
         border = if (bordered) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -109,12 +122,18 @@ fun ScreenHeader(
             )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            // Grand en-tête d'onglet (refonte 2026-12-13) : sur-titre basilic, titre en grand, comme l'accueil.
             subtitle?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    it,
+                    style = if (large) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodySmall,
+                    color = if (large) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Text(
                 title,
-                style = if (large) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineSmall
+                style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() }
             )
         }
         actions()
@@ -180,18 +199,33 @@ fun rememberRecipeImage(path: String?): ImageBitmap? {
     return image
 }
 
-/** Petite tuile « libellé / valeur » (temps, difficulté, portions). */
+/** Petite tuile « libellé / valeur » (temps, difficulté, portions), avec une icône facultative. */
 @Composable
-fun MetaTile(label: String, value: String, modifier: Modifier = Modifier) {
+fun MetaTile(label: String, value: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleSmall)
+        icon?.let {
+            Icon(
+                it,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 4.dp).size(18.dp)
+            )
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(value, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -216,11 +250,13 @@ fun PrimaryButton(
     loading: Boolean = false,
     icon: ImageVector? = null
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
-        modifier = modifier.height(56.dp),
-        shape = RoundedCornerShape(18.dp),
+        modifier = modifier.height(56.dp).scaledBy(pressScale(interaction)),
+        shape = CircleShape,
+        interactionSource = interaction,
         contentPadding = PaddingValues(horizontal = 20.dp)
     ) {
         when {
@@ -239,11 +275,13 @@ fun PrimaryButton(
 /** Bouton secondaire assorti à [PrimaryButton]. */
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val interaction = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(56.dp),
-        shape = RoundedCornerShape(18.dp),
+        modifier = modifier.height(56.dp).scaledBy(pressScale(interaction)),
+        shape = CircleShape,
+        interactionSource = interaction,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
         contentPadding = PaddingValues(horizontal = 20.dp)
@@ -266,21 +304,31 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Pastille entourée d'un halo à deux teintes de marque (refonte 2026-12-13).
+        val brand = SmartRecipesTheme.brand
         Box(
             modifier = Modifier
-                .size(96.dp)
+                .size(136.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .background(Brush.linearGradient(listOf(brand.glowStart, brand.glowEnd))),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(44.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(88.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(40.dp)
+                )
+            }
         }
-        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Text(
             message,
             style = MaterialTheme.typography.bodyMedium,

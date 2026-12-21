@@ -95,7 +95,7 @@ fun RecipeEditorScreen(
         )
     }
 
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(18.dp)
     val colors = OutlinedTextFieldDefaults.colors(
         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,

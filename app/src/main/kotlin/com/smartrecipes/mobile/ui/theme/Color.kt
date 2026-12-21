@@ -8,6 +8,8 @@ import androidx.compose.ui.graphics.Color
 
 // Palette « Basil & Saffron » : basilic pour les actions, safran pour l'accent chaud (import,
 // minuteurs), tomate pour les favoris et les erreurs. Contrastes texte ≥ 4,5:1.
+// Refonte de l'interface (2026-12-13) : fonds « papier » crème et gris chauds (encre 1C1B17) au lieu
+// des gris verdâtres, pour une ambiance de cuisine plus chaleureuse ; mêmes teintes de marque.
 
 internal val LightColors = lightColorScheme(
     primary = Color(0xFF2E6B47),
@@ -26,19 +28,19 @@ internal val LightColors = lightColorScheme(
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFF6D9CF),
     onErrorContainer = Color(0xFF5C1A0B),
-    background = Color(0xFFFBFBF8),
-    onBackground = Color(0xFF17201A),
-    surface = Color(0xFFFBFBF8),
-    onSurface = Color(0xFF17201A),
-    surfaceVariant = Color(0xFFF1F2EC),
-    onSurfaceVariant = Color(0xFF5B655E),
-    outline = Color(0xFFB9C0B7),
-    outlineVariant = Color(0xFFE2E5DE),
+    background = Color(0xFFFAF7F2),
+    onBackground = Color(0xFF1C1B17),
+    surface = Color(0xFFFAF7F2),
+    onSurface = Color(0xFF1C1B17),
+    surfaceVariant = Color(0xFFF0ECE4),
+    onSurfaceVariant = Color(0xFF615C52),
+    outline = Color(0xFFBDB6A8),
+    outlineVariant = Color(0xFFE6E0D5),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF6F7F2),
-    surfaceContainer = Color(0xFFF1F2EC),
-    surfaceContainerHigh = Color(0xFFECEDE7),
-    surfaceContainerHighest = Color(0xFFE6E8E1)
+    surfaceContainerLow = Color(0xFFF6F2EB),
+    surfaceContainer = Color(0xFFF0ECE4),
+    surfaceContainerHigh = Color(0xFFEAE5DC),
+    surfaceContainerHighest = Color(0xFFE4DED3)
 )
 
 internal val DarkColors = darkColorScheme(
@@ -58,19 +60,19 @@ internal val DarkColors = darkColorScheme(
     onError = Color(0xFF3A0F04),
     errorContainer = Color(0xFF5C1A0B),
     onErrorContainer = Color(0xFFF6D9CF),
-    background = Color(0xFF111613),
-    onBackground = Color(0xFFEEF2EC),
-    surface = Color(0xFF111613),
-    onSurface = Color(0xFFEEF2EC),
-    surfaceVariant = Color(0xFF222B25),
-    onSurfaceVariant = Color(0xFFA3AEA6),
-    outline = Color(0xFF46514A),
-    outlineVariant = Color(0xFF2E3831),
-    surfaceContainerLowest = Color(0xFF0C100D),
-    surfaceContainerLow = Color(0xFF161C18),
-    surfaceContainer = Color(0xFF1A211C),
-    surfaceContainerHigh = Color(0xFF222B25),
-    surfaceContainerHighest = Color(0xFF2A332D)
+    background = Color(0xFF13120F),
+    onBackground = Color(0xFFF1EDE6),
+    surface = Color(0xFF13120F),
+    onSurface = Color(0xFFF1EDE6),
+    surfaceVariant = Color(0xFF26241F),
+    onSurfaceVariant = Color(0xFFB3AC9F),
+    outline = Color(0xFF4C4841),
+    outlineVariant = Color(0xFF302D28),
+    surfaceContainerLowest = Color(0xFF0E0D0B),
+    surfaceContainerLow = Color(0xFF1A1915),
+    surfaceContainer = Color(0xFF201E1A),
+    surfaceContainerHigh = Color(0xFF282621),
+    surfaceContainerHighest = Color(0xFF312E29)
 )
 
 /** Fond teinté d'une vignette de recette sans photo, et la couleur de son pictogramme. */
@@ -84,7 +86,13 @@ data class BrandColors(
     val accent: Color,
     val onAccent: Color,
     /** Vignettes sans photo : tomate, basilic, safran, avoine. */
-    val tints: List<Tint>
+    val tints: List<Tint>,
+    /** Pastilles posées sur une photo (durée d'une carte, boutons de la fiche) : fond et texte. */
+    val glass: Color,
+    val onGlass: Color,
+    /** Halo de l'en-tête d'accueil : deux teintes très douces fondues l'une dans l'autre. */
+    val glowStart: Color,
+    val glowEnd: Color
 )
 
 internal val LightBrand = BrandColors(
@@ -95,7 +103,11 @@ internal val LightBrand = BrandColors(
         Tint(Color(0xFFDCEBDF), Color(0xFF2E6B47)),
         Tint(Color(0xFFF7E6C6), Color(0xFF8A5A12)),
         Tint(Color(0xFFE9E1D3), Color(0xFF6B5636))
-    )
+    ),
+    glass = Color(0xEBFFFFFF),
+    onGlass = Color(0xFF1C1B17),
+    glowStart = Color(0xFFE3EFE4),
+    glowEnd = Color(0xFFF9EBD2)
 )
 
 internal val DarkBrand = BrandColors(
@@ -106,7 +118,11 @@ internal val DarkBrand = BrandColors(
         Tint(Color(0xFF1F3A2A), Color(0xFFA7DDB9)),
         Tint(Color(0xFF3A2D14), Color(0xFFF2CB8A)),
         Tint(Color(0xFF302A21), Color(0xFFD9C7A8))
-    )
+    ),
+    glass = Color(0xD91C1B17),
+    onGlass = Color(0xFFF1EDE6),
+    glowStart = Color(0xFF1B2A20),
+    glowEnd = Color(0xFF2E2414)
 )
 
 val LocalBrandColors = staticCompositionLocalOf { LightBrand }

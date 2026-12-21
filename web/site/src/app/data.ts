@@ -11,7 +11,8 @@ import {
   ingredientLine, makeAisleClassifier, normalizeIngredientName, readIngredient, type Aisle, type UnitSystem,
 } from "@shared/ingredients.ts";
 import { cleanTags } from "@shared/library.ts";
-import { manualEntry } from "@shared/listing.ts";
+import { applyTidy, manualEntry, TIDY_MAX_ITEMS, type TidyGroup, type TidyItem } from "@shared/listing.ts";
+import { functionErrorCode } from "@shared/premium.ts";
 
 export const classifyAisle = makeAisleClassifier(aisleDictionary);
 
@@ -374,11 +375,35 @@ export async function callFunction<T>(db: SupabaseClient, name: string, body: un
   let code = "NETWORK";
   let retry: number | null = null;
   if (context && typeof context.json === "function") {
-    const payload = await context.json().catch(() => null) as { error?: string; retry_after_s?: number } | null;
-    code = payload?.error ?? `HTTP_${context.status}`;
+    const payload = await context.json().catch(() => null) as { error?: string; hint?: string; retry_after_s?: number } | null;
+    code = functionErrorCode(payload?.error, payload?.hint, context.status);
     retry = payload?.retry_after_s ?? null;
   }
   throw new FunctionError(code, retry);
+}
+
+/** Aliment repéré sur une photo du frigo ; `sure` faux : mal visible ou deviné, à vérifier. */
+export interface PantryItem {
+  name: string;
+  sure: boolean;
+}
+
+/** Photo du frigo (IA avancée, `recipe-ai` pantry) : 4 images JPEG au plus. */
+export async function scanPantry(db: SupabaseClient, images: string[], locale: string): Promise<PantryItem[]> {
+  const result = await callFunction<{ items?: PantryItem[] }>(db, "recipe-ai", {
+    action: "pantry", images: images.slice(0, 4), locale: locale === "en" ? "en" : "fr",
+  });
+  return (result?.items ?? []).filter((i) => typeof i?.name === "string" && i.name.trim() !== "");
+}
+
+/** Recette inventée avec ce qu'il y a (IA avancée, `recipe-ai` generate). */
+export async function generateRecipe(db: SupabaseClient, ingredients: string[], servings: number, locale: string): Promise<ParsedRecipe> {
+  const result = await callFunction<{ recipe?: ParsedRecipe }>(db, "recipe-ai", {
+    action: "generate", ingredients: ingredients.slice(0, 80).map((i) => i.slice(0, 80)), servings,
+    locale: locale === "en" ? "en" : "fr",
+  });
+  if (!result?.recipe) throw new FunctionError("NO_RECIPE_FOUND");
+  return result.recipe;
 }
 
 /** Import depuis une adresse web (Edge Function `parse-recipe`, mêmes quotas que l'application). */
@@ -599,6 +624,40 @@ export async function removeItems(db: SupabaseClient, ids: string[]) {
   if (ids.length === 0) return;
   const stamp = now();
   check(await db.from("shopping_items").update({ deleted_at: stamp, updated_at: stamp }).in("id", ids));
+}
+
+/** Bilan d'un rangement : doublons fusionnés, articles modifiés (TidyResult). */
+export interface TidyResult {
+  merged: number;
+  updated: number;
+}
+
+/**
+ * « Ranger avec l'IA » (TidyShoppingList) : seuls les articles à acheter issus de recettes sont
+ * envoyés à `tidy-shopping-list` (un appel du quota d'IA). Lève FunctionError si l'IA échoue :
+ * la liste reste alors telle quelle.
+ */
+export async function tidyList(db: SupabaseClient, listId: string, locale: string): Promise<TidyResult> {
+  const items = (check(
+    await db.from("shopping_items").select("id,name,normalized_key,quantity,unit,aisle,note,source_recipe_ids")
+      .eq("list_id", listId).is("deleted_at", null).eq("is_checked", false).eq("is_manual", false)
+      .order("position").limit(TIDY_MAX_ITEMS),
+  ) as TidyItem[]).map((i) => ({ ...i, quantity: i.quantity === null ? null : Number(i.quantity), source_recipe_ids: i.source_recipe_ids ?? [] }));
+  if (items.length < 2) return { merged: 0, updated: 0 };
+  const result = await callFunction<{ groups: TidyGroup[] }>(db, "tidy-shopping-list", {
+    locale: locale === "en" ? "en" : "fr",
+    items: items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unit: i.unit, aisle: i.aisle, note: i.note })),
+  });
+  const { save, remove } = applyTidy(items, result?.groups ?? []);
+  const stamp = now();
+  for (const i of save) {
+    check(await db.from("shopping_items").update({
+      name: i.name, normalized_key: i.normalized_key, quantity: i.quantity, unit: i.unit, aisle: i.aisle, note: i.note,
+      source_recipe_ids: i.source_recipe_ids, updated_at: stamp,
+    }).eq("id", i.id));
+  }
+  await removeItems(db, remove);
+  return { merged: remove.length, updated: save.length };
 }
 
 // ---------------------------------------------------------------------------------------------

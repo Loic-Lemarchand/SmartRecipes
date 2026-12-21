@@ -101,7 +101,10 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, onFinished }: {
   const seconds = stepSeconds(step);
   const timer = kitchen.timerFor(recipe.id, index);
   const others = kitchen.timers.filter((x) => !(x.recipeId === recipe.id && x.stepIndex === index));
-  const stepIngredients = ingredientsInStep(step.text, recipe.ingredients);
+  const found = ingredientsInStep(step.text, recipe.ingredients);
+  // À la première étape, si aucun nom n'est cité, toute la liste en « Mise en place » plutôt que rien.
+  const miseEnPlace = index === 0 && found.length === 0;
+  const stepIngredients = miseEnPlace ? recipe.ingredients : found;
   const isLast = index === count - 1;
   const notice = message ?? kitchen.notice;
 
@@ -166,7 +169,7 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, onFinished }: {
             )}
           {stepIngredients.length > 0 && (
             <div className="cooking-ingredients">
-              <h3>{t("cook.forThisStep")}</h3>
+              <h3>{t(miseEnPlace ? "cook.miseEnPlace" : "cook.forThisStep")}</h3>
               <ul>
                 {stepIngredients.map((i) => <li key={i.id}>{line(i)}</li>)}
               </ul>
