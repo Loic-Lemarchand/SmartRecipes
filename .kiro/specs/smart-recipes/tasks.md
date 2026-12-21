@@ -779,6 +779,14 @@
   (droit d'auteur) ; pistes : photos libres CC BY/BY-SA créditées, autorisation écrite de L'Académie du Goût
   pour ses photos, images IA. Reste : relire et publier le lot depuis la console.
 - [ ] P13. **[propriétaire]** Recherche web automatique `--web` (Gemini) : vérifier les conditions de « Grounding with Google Search » (conservation des résultats) avant tout usage ; le propriétaire préfère pour l'instant passer par un chat (P3).
+- [ ] UI3. **[seul, 2026-12-21]** Étiquettes et nutrition de la fiche recette (« la partie de l'IA avancée […] va être à
+  revoir »), branche `claude/project-thread-ufe20m`. La carte « IA avancée », qui repoussait les ingrédients, disparaît.
+  Étiquettes : sous le titre, repliées après 5 puces (« +4 »), régimes montrés s'ils ne sont pas contredits, puce
+  « Proposer des étiquettes » / « Compléter » à la suite, ajout annulable (`RecipeTags.kt`). Nutrition : sous les
+  ingrédients et le prix, calories, répartition de l'énergie, fibres et remarque (`NutritionCard.kt`), calories
+  rappelées au-dessus du titre. L'estimation suit les ingrédients et les portions, plus la date de modification
+  (ajouter une étiquette ou une photo la perdait et la faisait repayer). Même refonte sur le site. Écrans dessinés
+  par `DetailScreenshotTest`, joints aux APK de la CI (`ecrans-telephone-….zip`).
 - [ ] UI1. **[propriétaire]** Refonte de l'interface du téléphone (demandée le 2026-12-13, branche
   `claude/project-thread-iyx4h6`, non fusionnée) : palette « papier » chaude, boutons pilule, barre d'onglets
   flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des

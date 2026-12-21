@@ -18,18 +18,31 @@
     <string name="photo_free">Copyright-free photo</string>
     <string name="photo_free_detail">Photo of the dish found online · CC0, public domain</string>
     <string name="photo_remove">Remove photo</string>
-    <string name="ai_tools_title">Advanced AI</string>
     <string name="ai_nutrition">Nutrition</string>
     <string name="ai_tags">Tags</string>
-    <plurals name="ai_nutrition_per_person">
-        <item quantity="one">Per person (estimate for %d serving)</item>
-        <item quantity="other">Per person (estimate for %d servings)</item>
-    </plurals>
+    <!-- Nutrition sous les ingrédients et étiquettes repliées (2026-12-21) -->
+    <string name="ai_nutrition_estimate">Estimate nutrition</string>
+    <string name="ai_nutrition_estimate_detail">Calories, protein, carbs and fat per person</string>
+    <string name="ai_nutrition_loading">The AI is working it out…</string>
     <string name="ai_kcal">kcal</string>
-    <string name="ai_grams">%d g</string>
-    <string name="ai_protein">protein</string>
-    <string name="ai_carbs">carbs</string>
-    <string name="ai_fat">fat</string>
+    <string name="ai_nutrition_per">per person</string>
+    <string name="ai_nutrition_share">%1$d g · %2$d%%</string>
+    <string name="ai_nutrition_fiber">Fibre: %1$d g</string>
+    <string name="ai_nutrition_rough">Rough estimate: some quantities are missing or vague.</string>
+    <plurals name="ai_nutrition_basis">
+        <item quantity="one">AI estimate for %d person, for guidance only</item>
+        <item quantity="other">AI estimate for %d people, for guidance only</item>
+    </plurals>
+    <string name="detail_kcal">%1$d kcal per person</string>
+    <string name="tags_suggest">Suggest tags</string>
+    <string name="tags_complete">Add more</string>
+    <string name="tags_searching">The AI is looking…</string>
+    <string name="tags_more">+%1$d</string>
+    <plurals name="tags_more_detail">
+        <item quantity="one">Show %d more tag</item>
+        <item quantity="other">Show %d more tags</item>
+    </plurals>
+    <string name="tags_less">Show less</string>
     <string name="free_title">Copyright-free photo</string>
     <string name="free_subtitle">The dish on Wikipedia first, then CC0 or public-domain photos · via Wikimedia Commons and Openverse</string>
     <string name="free_failed">Search failed. Check your connection.</string>
