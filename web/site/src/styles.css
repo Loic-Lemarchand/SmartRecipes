@@ -479,8 +479,15 @@ body:has(.kitchen-bar) .app-page { padding-bottom: 5rem; }
 body:has(.kitchen-bar) .toast { bottom: 5rem; }
 .cooking-ask { align-self: flex-start; }
 .assistant { display: flex; flex-direction: column; gap: .6rem; }
-.assistant-answer { background: var(--primary-soft); border-radius: 16px; padding: .8rem 1rem; max-height: 14rem; overflow-y: auto; }
+.assistant-thread { display: flex; flex-direction: column; gap: .6rem; max-height: 22rem; overflow-y: auto; }
+.assistant-exchange { display: flex; flex-direction: column; gap: .35rem; }
+.assistant-question { align-self: flex-end; max-width: 85%; margin: 0; background: var(--surface-2); border-radius: 16px 16px 4px 16px; padding: .5rem .8rem; }
+.assistant-answer { align-self: flex-start; max-width: 95%; background: var(--primary-soft); border-radius: 16px 16px 16px 4px; padding: .8rem 1rem; }
 .assistant-answer p { margin: .2rem 0; }
+.assistant-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 .2rem !important; }
+.chip.action { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
+.chip.action:disabled { opacity: .6; }
+.chip.done { background: none; border-style: dashed; }
 .assistant-form { display: flex; gap: .4rem; align-items: center; }
 .assistant-form input { flex: 1; min-width: 0; }
 .assistant .chips { margin: 0; }

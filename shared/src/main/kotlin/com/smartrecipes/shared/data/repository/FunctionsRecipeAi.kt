@@ -141,7 +141,7 @@ class FunctionsRecipeAi(
             "substitute" -> {
                 val index = dto.ingredient?.minus(1)?.takeIf { it >= 0 }
                 val line = dto.replacement?.trim()?.takeIf { it.isNotEmpty() }
-                if (index != null && line != null) AssistantAction.Substitute(index, line) else null
+                if (index != null && line != null) AssistantAction.Substitute(index, line, rewritten(dto)) else null
             }
             "shopping" -> dto.item?.trim()?.takeIf { it.isNotEmpty() }?.let { AssistantAction.Shopping(it) }
             "step" -> dto.step?.minus(1)?.takeIf { it >= 0 }?.let { AssistantAction.Step(it) }
@@ -151,6 +151,11 @@ class FunctionsRecipeAi(
             }
             else -> null
         }
+
+        /** Étapes réécrites d'un remplacement, par index (0 = première) ; texte vide ignoré. */
+        private fun rewritten(dto: AskActionDto): Map<Int, String> = dto.steps.orEmpty()
+            .filter { it.step >= 1 && it.text.isNotBlank() }
+            .associate { it.step - 1 to it.text.trim() }
 
         /** Recette → lignes envoyées à l'IA, aux limites du serveur. */
         fun toDto(recipe: Recipe) = RecipeAiRecipeDto(
