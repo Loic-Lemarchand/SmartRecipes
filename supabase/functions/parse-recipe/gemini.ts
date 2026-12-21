@@ -8,6 +8,7 @@ import { type AiCallContext, callAiJson } from "../_shared/ai.ts";
 import { GEMINI_JSON_SCHEMA, ParsedRecipe, ParsedRecipeSchema } from "./schema.ts";
 import { systemPrompt, userMessage, type UserMessageParts } from "./prompt.ts";
 import { sanitizeRecipe } from "./sanitize.ts";
+import { type FoundRecipe, onlyRule, readFound, SEVERAL_RULES, withFound } from "./several.ts";
 import { safeDietFlags, safeDietTags } from "../_shared/diet.ts";
 
 export * from "../_shared/gemini.ts";
@@ -17,6 +18,10 @@ export interface GeminiParams {
   /** Étiquettes déjà employées par l'utilisateur (cohérence des filtres). */
   knownTags?: string[];
   parts: UserMessageParts;
+  /** Plusieurs recettes acceptées : la liste des recettes repérées est demandée ([GeminiOutcome.found]). */
+  several?: boolean;
+  /** Titre de la seule recette à extraire d'une source qui en contient plusieurs. */
+  only?: string;
   /** Photos ou captures d'écran de la recette, dans l'ordre. */
   images?: InlineImage[];
 }
@@ -29,6 +34,8 @@ const IMAGE_BUDGET_MS = 50_000;
 /** Recette et trace des essais (« d:… » modèles découverts, puis « modèle:résultat@ms »). */
 export interface GeminiOutcome {
   recipe: ParsedRecipe;
+  /** Recettes repérées ; vide sans [GeminiParams.several]. */
+  found: FoundRecipe[];
   trace: string;
 }
 
@@ -52,16 +59,21 @@ export async function callGemini(
   http: GeminiHttp = fetch,
   ctx: Omit<AiCallContext, "geminiHttp"> = { fn: "parse-recipe", action: "parse" },
 ): Promise<GeminiOutcome> {
+  const several = !!params.several && !params.only;
+  const extraRules = params.only ? onlyRule(params.only) : several ? SEVERAL_RULES : "";
   const { value, trace } = await callAiJson(
     {
-      prompt: `${systemPrompt(params.locale, params.knownTags)}\n\n${userMessage(params.parts)}`,
-      schema: GEMINI_JSON_SCHEMA,
-      validate: validateRecipe,
+      prompt: `${systemPrompt(params.locale, params.knownTags, extraRules)}\n\n${userMessage(params.parts)}`,
+      schema: several ? withFound(GEMINI_JSON_SCHEMA) : GEMINI_JSON_SCHEMA,
+      validate: (raw: unknown): Validation<{ recipe: ParsedRecipe; found: FoundRecipe[] }> => {
+        const recipe = validateRecipe(raw);
+        return recipe.ok ? { ok: true, value: { recipe: recipe.value, found: several ? readFound(raw) : [] } } : recipe;
+      },
       ...(params.images?.length
         ? { images: params.images, attemptTimeoutMs: IMAGE_ATTEMPT_TIMEOUT_MS, budgetMs: IMAGE_BUDGET_MS }
         : {}),
     },
     { ...ctx, geminiHttp: http },
   );
-  return { recipe: value, trace };
+  return { ...value, trace };
 }

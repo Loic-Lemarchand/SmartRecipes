@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
@@ -297,12 +297,7 @@ private fun FilterRow(filters: SearchFilters, viewModel: CommunityViewModel) {
 
 /** Filtre en pilule, plein en basilic quand il est actif (même dessin que la bibliothèque). */
 @Composable
-private fun Pill(
-    label: String,
-    selected: Boolean,
-    trailing: (@Composable () -> Unit)? = null,
-    onClick: () -> Unit
-) {
+private fun Pill(label: String, selected: Boolean, trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     FilterChip(
         selected = selected,

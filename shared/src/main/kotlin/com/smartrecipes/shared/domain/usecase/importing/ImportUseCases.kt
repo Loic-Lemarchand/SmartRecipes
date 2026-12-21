@@ -1,6 +1,7 @@
 package com.smartrecipes.shared.domain.usecase.importing
 
 import com.smartrecipes.shared.domain.model.ImportDraft
+import com.smartrecipes.shared.domain.model.ImportReading
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.normalization.TagVocabulary
 import com.smartrecipes.shared.domain.repository.ImportRepository
@@ -31,7 +32,7 @@ fun Recipe.withAiReading(ai: Recipe): Recipe = copy(
 
 /** Lance l'import d'une recette depuis un texte collé (design §10.1, §10.2). */
 class StartTextImport(private val repository: ImportRepository) {
-    suspend operator fun invoke(text: String): ImportDraft = repository.parseText(text)
+    suspend operator fun invoke(text: String, only: String? = null): ImportReading = repository.parseText(text, only)
 }
 
 /**
@@ -39,7 +40,8 @@ class StartTextImport(private val repository: ImportRepository) {
  * null si elle n'est pas assez complète.
  */
 class StartLocalTextImport(private val repository: ImportRepository) {
-    suspend operator fun invoke(text: String): ImportDraft? = repository.parseTextLocally(text)
+    suspend operator fun invoke(text: String, only: String? = null): ImportReading? =
+        repository.parseTextLocally(text, only)
 }
 
 /** « Améliorer avec l'IA » : relit par l'IA le texte d'une recette analysée sur l'appareil. */
@@ -49,12 +51,13 @@ class ReanalyzeWithAi(private val repository: ImportRepository) {
 
 /** Lance l'import d'une recette depuis une URL (design §10.1, §10.2). */
 class StartUrlImport(private val repository: ImportRepository) {
-    suspend operator fun invoke(url: String): ImportDraft = repository.parseUrl(url)
+    suspend operator fun invoke(url: String, only: String? = null): ImportReading = repository.parseUrl(url, only)
 }
 
 /** Lance l'import d'une recette depuis des photos ou captures d'écran JPEG (design §10.1). */
 class StartImageImport(private val repository: ImportRepository) {
-    suspend operator fun invoke(jpegs: List<ByteArray>): ImportDraft = repository.parseImages(jpegs)
+    suspend operator fun invoke(jpegs: List<ByteArray>, only: String? = null): ImportReading =
+        repository.parseImages(jpegs, only)
 }
 
 /** Recette inventée avec les ingrédients disponibles (« Mon frigo »), mode IA avancée. */

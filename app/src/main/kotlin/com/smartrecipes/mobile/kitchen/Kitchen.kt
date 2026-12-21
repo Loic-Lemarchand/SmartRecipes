@@ -32,10 +32,12 @@ import com.smartrecipes.mobile.photos.PhotoResult
 import com.smartrecipes.mobile.photos.RecipePhotos
 import com.smartrecipes.shared.domain.model.CookingJob
 import com.smartrecipes.shared.domain.model.CookingSource
+import com.smartrecipes.shared.domain.model.CookingStatus
 import com.smartrecipes.shared.domain.model.GeneratedRecipeInput
-import com.smartrecipes.shared.domain.model.ImportDraft
 import com.smartrecipes.shared.domain.model.ImportError
 import com.smartrecipes.shared.domain.model.ImportException
+import com.smartrecipes.shared.domain.model.ImportReading
+import com.smartrecipes.shared.domain.model.RecipeChoice
 import com.smartrecipes.shared.domain.normalization.LocalRecipeTextParser
 import com.smartrecipes.shared.domain.repository.CookingJobRepository
 import com.smartrecipes.shared.domain.usecase.importing.SaveImportedRecipe
@@ -58,9 +60,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Titre provisoire d'une recette en cuisson : titre lu localement, sinon première ligne ou domaine. */
-fun CookingJob.previewTitle(): UiText = when (source) {
+fun CookingJob.previewTitle(): UiText = only?.let(UiText::Raw) ?: when (source) {
     CookingSource.LINK -> runCatching { URI(input.trim()).host?.removePrefix("www.") }.getOrNull()
         ?.let(UiText::Raw) ?: UiText.of(R.string.job_web_recipe)
     CookingSource.TEXT -> (
@@ -104,6 +108,18 @@ class PendingRecipeOpen @Inject constructor() {
     private val _recipeId = MutableStateFlow<String?>(null)
     val recipeId: StateFlow<String?> = _recipeId.asStateFlow()
 
+    /** Cuisson dont il faut choisir les recettes (notification « plusieurs recettes trouvées »). */
+    private val _jobId = MutableStateFlow<String?>(null)
+    val jobId: StateFlow<String?> = _jobId.asStateFlow()
+
+    fun requestJob(id: String) {
+        _jobId.value = id
+    }
+
+    fun consumeJob() {
+        _jobId.value = null
+    }
+
     fun request(id: String) {
         _recipeId.value = id
     }
@@ -120,10 +136,44 @@ class Kitchen @Inject constructor(
     private val jobs: CookingJobRepository,
     private val images: ImportImageStore
 ) {
-    suspend fun start(source: CookingSource, input: String): CookingJob {
-        val job = jobs.create(source, input)
+    private val choosing = Mutex()
+
+    /** [only] : seule recette à garder si la source en contient plusieurs. */
+    suspend fun start(source: CookingSource, input: String, only: String? = null): CookingJob {
+        val job = jobs.create(source, input, only)
         enqueue(job.id)
         return job
+    }
+
+    /** Recettes déjà repérées dans [text] (export d'une autre application) : menu, sans analyse. */
+    suspend fun offer(text: String, choices: List<RecipeChoice>) =
+        jobs.markChoice(jobs.create(CookingSource.TEXT, text).id, choices)
+
+    /**
+     * Recettes cochées dans le menu ([selected] : leurs numéros) : une cuisson chacune, puis la
+     * cuisson d'origine disparaît. Sans effet si le choix a déjà été fait.
+     */
+    suspend fun choose(id: UUID, selected: Set<Int>) = choosing.withLock {
+        val job = jobs.get(id)?.takeIf { it.status == CookingStatus.CHOICE } ?: return@withLock
+        // Créées dans l'ordre inverse : la bibliothèque montre la plus récente en premier.
+        job.choices.filterIndexed { i, _ -> i in selected }.asReversed().forEach { startChoice(job, it) }
+        discard(id)
+    }
+
+    private suspend fun startChoice(job: CookingJob, choice: RecipeChoice) {
+        val url = choice.url
+        val passage = choice.passage(job.input).takeIf { job.source == CookingSource.TEXT }
+        when {
+            url != null -> start(CookingSource.LINK, url)
+            passage != null -> start(CookingSource.TEXT, passage, choice.title)
+            job.source == CookingSource.IMAGES -> {
+                // Des copies : chaque cuisson efface ses images quand elle est finie.
+                val all = ImportImageStore.paths(job.input)
+                val wanted = choice.images?.mapNotNull(all::getOrNull)?.ifEmpty { null } ?: all
+                start(CookingSource.IMAGES, images.copy(wanted).joinToString("\n"), choice.title)
+            }
+            else -> start(job.source, job.input, choice.title)
+        }
     }
 
     suspend fun retry(id: UUID) {
@@ -192,6 +242,13 @@ class CookRecipeWorker @AssistedInject constructor(
         val saved = when (val outcome = run.attempt(id, runAttemptCount, ::cook)) {
             CookingOutcome.Finished -> return Result.success()
             CookingOutcome.Retry -> return Result.retry()
+            is CookingOutcome.ToChoose -> {
+                if (outcome.readAsText && outcome.job.source == CookingSource.IMAGES) images.delete(outcome.job.input)
+                quietly("cook_notify_failed") {
+                    if (!visibility.foreground.value) notifyChoice(id.toString(), outcome.count)
+                }
+                return Result.success()
+            }
             is CookingOutcome.Saved -> outcome
         }
         // Recette enregistrée : les images ne servent plus (gardées en cas d'échec, pour relancer).
@@ -216,7 +273,9 @@ class CookRecipeWorker @AssistedInject constructor(
      * pauvre ; les photos ne partaient jamais à l'IA. Un brouillon analysé localement passe
      * maintenant après la lecture des photos par l'IA, et ne sert que si celle-ci échoue aussi.
      */
-    private suspend fun cookImages(jpegs: List<ByteArray>): ImportDraft {
+    private suspend fun cookImages(jpegs: List<ByteArray>, only: String?): ImportReading {
+        // Recette choisie parmi plusieurs lues par l'IA sur ces photos : même lecture.
+        if (only != null) return startImageImport(jpegs, only)
         val text = ocr.recipeText(jpegs) ?: return startImageImport(jpegs)
         localFirst(text)?.let { return it }
         val fromText = try {
@@ -226,7 +285,8 @@ class CookRecipeWorker @AssistedInject constructor(
             null
         }
         // IA injoignable : la lecture des photos échouerait de même (double attente) ; brouillon local.
-        if (fromText != null && (!fromText.analyzedLocally || fromText.aiUnreachable)) return fromText
+        val poor = (fromText as? ImportReading.One)?.draft?.let { it.analyzedLocally && !it.aiUnreachable } ?: false
+        if (fromText != null && !poor) return fromText
         AppLogger.info("ocr_text_not_enough local=${fromText != null}")
         return try {
             startImageImport(jpegs)
@@ -241,17 +301,17 @@ class CookRecipeWorker @AssistedInject constructor(
      * « Améliorer avec l'IA ». Seulement si l'analyse est complète, sinon l'IA comme avant. Le mode
      * IA avancée (futur premium) passe directement par l'IA.
      */
-    private suspend fun localFirst(text: String): ImportDraft? {
+    private suspend fun localFirst(text: String, only: String? = null): ImportReading? {
         if (aiMode.heavyAiNow()) return null
-        return startLocalTextImport(text)?.also { AppLogger.info("import_local_first") }
+        return startLocalTextImport(text, only)?.also { AppLogger.info("import_local_first") }
     }
 
-    private suspend fun cook(job: CookingJob) = when (job.source) {
-        CookingSource.TEXT -> localFirst(job.input) ?: startTextImport(job.input)
-        CookingSource.LINK -> startUrlImport(job.input.trim())
-        CookingSource.IMAGES -> cookImages(images.read(job.input) ?: throw CookingFailure(IMAGES_MISSING))
+    private suspend fun cook(job: CookingJob): ImportReading = when (job.source) {
+        CookingSource.TEXT -> localFirst(job.input, job.only) ?: startTextImport(job.input, job.only)
+        CookingSource.LINK -> startUrlImport(job.input.trim(), job.only)
+        CookingSource.IMAGES -> cookImages(images.read(job.input) ?: throw CookingFailure(IMAGES_MISSING), job.only)
         CookingSource.GENERATED -> GeneratedRecipeInput.decode(job.input).let { (servings, ingredients) ->
-            startGeneratedRecipe(ingredients, servings)
+            ImportReading.One(startGeneratedRecipe(ingredients, servings))
         }
     }
 
@@ -314,8 +374,23 @@ class CookRecipeWorker @AssistedInject constructor(
         photos.freePhoto(recipeId)
     }
 
+    private fun notifyReady(recipeId: String, title: String) = notifyUser(
+        key = recipeId,
+        extra = EXTRA_RECIPE_ID,
+        title = applicationContext.getString(R.string.notif_ready),
+        text = title.ifBlank { applicationContext.getString(R.string.public_imported) }
+    )
+
+    private fun notifyChoice(jobId: String, count: Int) = notifyUser(
+        key = jobId,
+        extra = EXTRA_JOB_ID,
+        title = applicationContext.resources.getQuantityString(R.plurals.job_choice_found, count, count),
+        text = applicationContext.getString(R.string.job_choice_prompt)
+    )
+
+    /** Notification qui ouvre l'application sur [key] (fiche ou cuisson, selon [extra]). */
     @SuppressLint("MissingPermission") // POST_NOTIFICATIONS vérifiée ci-dessous avant tout envoi
-    private fun notifyReady(recipeId: String, title: String) {
+    private fun notifyUser(key: String, extra: String, title: String, text: String) {
         val context = applicationContext
         val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
@@ -330,25 +405,26 @@ class CookRecipeWorker @AssistedInject constructor(
         )
         val open = PendingIntent.getActivity(
             context,
-            recipeId.hashCode(),
+            key.hashCode(),
             Intent(context, MainActivity::class.java)
-                .putExtra(EXTRA_RECIPE_ID, recipeId)
+                .putExtra(extra, key)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle(context.getString(R.string.notif_ready))
-            .setContentText(title.ifBlank { context.getString(R.string.public_imported) })
+            .setContentTitle(title)
+            .setContentText(text)
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
-        NotificationManagerCompat.from(context).notify(recipeId.hashCode(), notification)
+        NotificationManagerCompat.from(context).notify(key.hashCode(), notification)
     }
 
     companion object {
         const val CHANNEL_ID = "imports"
         const val EXTRA_RECIPE_ID = "open_recipe_id"
+        const val EXTRA_JOB_ID = "open_job_id"
         private const val PROGRESS_CHANNEL_ID = "imports_progress"
         private const val PROGRESS_NOTIFICATION_ID = 9_201
     }

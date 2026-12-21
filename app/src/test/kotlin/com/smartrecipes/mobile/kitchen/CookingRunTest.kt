@@ -6,8 +6,10 @@ import com.smartrecipes.shared.domain.model.CookingStatus
 import com.smartrecipes.shared.domain.model.ImportDraft
 import com.smartrecipes.shared.domain.model.ImportError
 import com.smartrecipes.shared.domain.model.ImportException
+import com.smartrecipes.shared.domain.model.ImportReading
 import com.smartrecipes.shared.domain.model.Origin
 import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.model.RecipeChoice
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.model.Visibility
 import com.smartrecipes.shared.domain.repository.CookingJobRepository
@@ -48,7 +50,7 @@ class CookingRunTest {
         override fun observeAll(): Flow<List<CookingJob>> = all.map { it.values.toList() }
         override fun observe(id: UUID): Flow<CookingJob?> = all.map { it[id] }
         override suspend fun get(id: UUID): CookingJob? = all.value[id]
-        override suspend fun create(source: CookingSource, input: String): CookingJob =
+        override suspend fun create(source: CookingSource, input: String, only: String?): CookingJob =
             job(UUID.randomUUID(), CookingStatus.COOKING).also(::put)
         override suspend fun markReady(id: UUID, recipeId: RecipeId, analyzedLocally: Boolean, sourceText: String?) =
             update(id) { job ->
@@ -64,6 +66,14 @@ class CookingRunTest {
             all.map { jobs -> jobs.values.firstOrNull { it.recipeId == recipeId && it.analyzedLocally } }
         override suspend fun clearLocalAnalysis(recipeId: RecipeId) {
             all.value.values.filter { it.recipeId == recipeId }.forEach { put(it.copy(errorCode = null)) }
+        }
+        override suspend fun markChoice(id: UUID, choices: List<RecipeChoice>, sourceText: String?) = update(id) {
+            it.copy(
+                status = CookingStatus.CHOICE,
+                choices = choices,
+                source = if (sourceText != null) CookingSource.TEXT else it.source,
+                input = sourceText ?: it.input
+            )
         }
         override suspend fun markFailed(id: UUID, code: String) =
             update(id) { it.copy(status = CookingStatus.FAILED, errorCode = code) }
@@ -89,6 +99,8 @@ class CookingRunTest {
         imageUrl = "https://exemple.fr/photo.jpg"
     )
 
+    private fun one() = ImportReading.One(draft())
+
     private val jobs = FakeJobs()
     private val saved = mutableListOf<Recipe>()
     private val run = CookingRun(jobs, save = { saved += it })
@@ -97,7 +109,7 @@ class CookingRunTest {
     @Test
     fun `recette enregistree sous l'identifiant de la tache, tache prete`() = runTest {
         jobs.put(job(id, CookingStatus.COOKING))
-        val outcome = run.attempt(id, 0) { draft() }
+        val outcome = run.attempt(id, 0) { one() }
         assertTrue(outcome is CookingOutcome.Saved)
         assertEquals(id, saved.single().id)
         assertEquals(CookingStatus.READY, jobs.get(id)?.status)
@@ -109,7 +121,9 @@ class CookingRunTest {
     fun `analyse locale de photos - texte garde pour l'IA, photos d'origine rendues pour effacement`() = runTest {
         val photos = job(id, CookingStatus.COOKING).copy(source = CookingSource.IMAGES, input = "a.jpg\nb.jpg")
         jobs.put(photos)
-        val outcome = run.attempt(id, 0) { draft().copy(analyzedLocally = true, sourceText = "Tarte\nIngrédients…") }
+        val outcome = run.attempt(id, 0) {
+            ImportReading.One(draft().copy(analyzedLocally = true, sourceText = "Tarte\nIngrédients…"))
+        }
 
         val ready = jobs.get(id)!!
         assertTrue(ready.analyzedLocally)
@@ -122,9 +136,9 @@ class CookingRunTest {
     @Test
     fun `tache relancee apres coup - rien n'est refait, pas de doublon`() = runTest {
         jobs.put(job(id, CookingStatus.COOKING))
-        run.attempt(id, 0) { draft() }
+        run.attempt(id, 0) { one() }
         // Le système relance la tâche (interrompue pendant la photo) : déjà prête.
-        val again = run.attempt(id, 1) { draft() }
+        val again = run.attempt(id, 1) { one() }
         assertEquals(CookingOutcome.Finished, again)
         assertEquals(1, saved.size)
         assertEquals(CookingStatus.READY, jobs.get(id)?.status)
@@ -133,9 +147,9 @@ class CookingRunTest {
     @Test
     fun `nouvelle analyse de la meme tache - meme recette ecrasee`() = runTest {
         jobs.put(job(id, CookingStatus.COOKING))
-        run.attempt(id, 0) { draft() }
+        run.attempt(id, 0) { one() }
         jobs.restart(id)
-        run.attempt(id, 0) { draft() }
+        run.attempt(id, 0) { one() }
         assertEquals(2, saved.size)
         assertEquals(setOf(id), saved.map { it.id }.toSet())
     }
@@ -143,7 +157,7 @@ class CookingRunTest {
     @Test
     fun `coupure reseau - nouvelle tentative, puis ratee au dernier essai`() = runTest {
         jobs.put(job(id, CookingStatus.COOKING))
-        val network: suspend (CookingJob) -> ImportDraft = { throw ImportException(ImportError.Network) }
+        val network: suspend (CookingJob) -> ImportReading = { throw ImportException(ImportError.Network) }
         assertEquals(CookingOutcome.Retry, run.attempt(id, 0, network))
         assertEquals(CookingStatus.COOKING, jobs.get(id)?.status)
         assertEquals(CookingOutcome.Finished, run.attempt(id, CookingRun.MAX_ATTEMPTS - 1, network))
@@ -165,8 +179,23 @@ class CookingRunTest {
     }
 
     @Test
+    fun `plusieurs recettes - rien d'enregistre, la tache attend le choix`() = runTest {
+        jobs.put(job(id, CookingStatus.COOKING).copy(source = CookingSource.IMAGES, input = "a.jpg"))
+        val choices = listOf(RecipeChoice("Tarte", start = 0, end = 5), RecipeChoice("Flan", start = 6, end = 10))
+        val outcome = run.attempt(id, 0) { ImportReading.Several(choices, sourceText = "Tarte\nFlan") }
+
+        assertTrue(outcome is CookingOutcome.ToChoose && outcome.count == 2 && outcome.readAsText)
+        assertTrue(saved.isEmpty())
+        val waiting = jobs.get(id)!!
+        assertEquals(CookingStatus.CHOICE, waiting.status)
+        assertEquals(listOf("Tarte", "Flan"), waiting.choices.map { it.passage(waiting.input) })
+        // Relance du système pendant l'attente : le choix n'est pas perdu.
+        assertEquals(CookingOutcome.Finished, run.attempt(id, 1) { one() })
+    }
+
+    @Test
     fun `tache supprimee - rien a faire`() = runTest {
-        assertEquals(CookingOutcome.Finished, run.attempt(id, 0) { draft() })
+        assertEquals(CookingOutcome.Finished, run.attempt(id, 0) { one() })
         assertTrue(saved.isEmpty())
     }
 }

@@ -5,6 +5,7 @@ import com.smartrecipes.shared.data.local.entity.ImportJobEntity
 import com.smartrecipes.shared.domain.model.CookingJob
 import com.smartrecipes.shared.domain.model.CookingSource
 import com.smartrecipes.shared.domain.model.CookingStatus
+import com.smartrecipes.shared.domain.model.RecipeChoice
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.repository.CookingJobRepository
 import java.time.Instant
@@ -25,13 +26,13 @@ class RoomCookingJobRepository(
 
     override suspend fun get(id: UUID): CookingJob? = dao.find(id.toString())?.toDomain()
 
-    override suspend fun create(source: CookingSource, input: String): CookingJob {
+    override suspend fun create(source: CookingSource, input: String, only: String?): CookingJob {
         val at = now()
         val entity = ImportJobEntity(
             id = UUID.randomUUID().toString(),
             sourceType = source.name,
             status = CookingStatus.COOKING.name,
-            inputRef = input,
+            inputRef = CookingInputCodec.encode(input, CookingInputCodec.Details(only = only)),
             errorCode = null,
             resultRecipeId = null,
             createdAt = at,
@@ -56,6 +57,20 @@ class RoomCookingJobRepository(
                 inputRef = sourceText,
                 errorCode = code,
                 resultRecipeId = recipeId.toString(),
+                updatedAt = now()
+            )
+        )
+    }
+
+    override suspend fun markChoice(id: UUID, choices: List<RecipeChoice>, sourceText: String?) {
+        val job = dao.find(id.toString()) ?: return
+        val input = sourceText ?: CookingInputCodec.decode(job.inputRef.orEmpty()).first
+        dao.upsert(
+            job.copy(
+                sourceType = if (sourceText != null) CookingSource.TEXT.name else job.sourceType,
+                status = CookingStatus.CHOICE.name,
+                inputRef = CookingInputCodec.encode(input, CookingInputCodec.Details(choices = choices)),
+                errorCode = null,
                 updatedAt = now()
             )
         )
@@ -86,15 +101,18 @@ class RoomCookingJobRepository(
     private fun ImportJobEntity.toDomain(): CookingJob? {
         val source = runCatching { CookingSource.valueOf(sourceType) }.getOrNull() ?: return null
         val state = runCatching { CookingStatus.valueOf(status) }.getOrNull() ?: return null
+        val (input, details) = CookingInputCodec.decode(inputRef.orEmpty())
         return CookingJob(
             id = UUID.fromString(id),
             source = source,
-            input = inputRef.orEmpty(),
+            input = input,
             status = state,
             errorCode = errorCode,
             recipeId = resultRecipeId?.let(UUID::fromString),
             createdAt = Instant.ofEpochMilli(createdAt),
-            updatedAt = Instant.ofEpochMilli(updatedAt)
+            updatedAt = Instant.ofEpochMilli(updatedAt),
+            only = details.only,
+            choices = details.choices
         )
     }
 }

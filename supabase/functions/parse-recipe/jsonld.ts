@@ -21,8 +21,23 @@ function isComplete(node: JsonLdNode): boolean {
     !!instructions && (!Array.isArray(instructions) || instructions.length > 0);
 }
 
-/** Parcourt les nœuds JSON-LD (y compris @graph et tableaux) et renvoie le premier Recipe complet. */
+/** Premier Recipe complet de la page, ou null. */
 export function findJsonLdRecipe(html: string): JsonLdNode | null {
+  return completeRecipes(jsonLdNodes(html))[0] ?? null;
+}
+
+/** Tous les Recipe complets, sans doublon de titre (une page peut répéter le même bloc). */
+export function completeRecipes(nodes: JsonLdNode[]): JsonLdNode[] {
+  const seen = new Set<string>();
+  return nodes.filter((n) => {
+    if (!typeContainsRecipe(n) || !isComplete(n)) return false;
+    const name = String(n.name).trim().toLowerCase();
+    return !seen.has(name) && !!seen.add(name);
+  });
+}
+
+/** Tous les nœuds JSON-LD de la page (@graph, listes et contenus imbriqués compris). */
+export function jsonLdNodes(html: string): JsonLdNode[] {
   const { document } = parseHTML(html);
   const doc = document as unknown as Document;
   const scripts = doc.querySelectorAll('script[type="application/ld+json"]');
@@ -40,8 +55,10 @@ export function findJsonLdRecipe(html: string): JsonLdNode | null {
     collect(parsed, candidates);
   });
 
-  return candidates.find((n) => typeContainsRecipe(n) && isComplete(n)) ?? null;
+  return candidates;
 }
+
+const NESTED = ["@graph", "mainEntity", "hasPart", "itemListElement", "item"];
 
 function collect(value: unknown, out: JsonLdNode[]): void {
   if (Array.isArray(value)) {
@@ -51,6 +68,7 @@ function collect(value: unknown, out: JsonLdNode[]): void {
   if (value && typeof value === "object") {
     const node = value as JsonLdNode;
     out.push(node);
-    if (node["@graph"]) collect(node["@graph"], out);
+    if (typeContainsRecipe(node)) return;
+    for (const key of NESTED) if (node[key]) collect(node[key], out);
   }
 }

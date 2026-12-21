@@ -2,6 +2,7 @@ package com.smartrecipes.shared.domain.repository
 
 import com.smartrecipes.shared.domain.model.CookEvent
 import com.smartrecipes.shared.domain.model.ImportDraft
+import com.smartrecipes.shared.domain.model.ImportReading
 import com.smartrecipes.shared.domain.model.Profile
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.RecipeCollection
@@ -98,8 +99,19 @@ interface CookingJobRepository {
     suspend fun get(id: java.util.UUID): com.smartrecipes.shared.domain.model.CookingJob?
     suspend fun create(
         source: com.smartrecipes.shared.domain.model.CookingSource,
-        input: String
+        input: String,
+        only: String? = null
     ): com.smartrecipes.shared.domain.model.CookingJob
+
+    /**
+     * Plusieurs recettes trouvées : l'utilisateur doit choisir. [sourceText] : texte lu sur les
+     * photos, auquel se rapportent les choix ; il remplace alors l'entrée.
+     */
+    suspend fun markChoice(
+        id: java.util.UUID,
+        choices: List<com.smartrecipes.shared.domain.model.RecipeChoice>,
+        sourceText: String? = null
+    )
 
     /**
      * Recette enregistrée. [sourceText] : texte analysé sur l'appareil (analyse locale), gardé dans
@@ -119,21 +131,25 @@ interface CookingJobRepository {
 }
 
 interface ImportRepository {
-    /** Texte collé : analyse par l'IA, analyse locale en repli si l'IA échoue. */
-    suspend fun parseText(text: String): ImportDraft
+    /**
+     * Texte collé : analyse par l'IA, analyse locale en repli si l'IA échoue. Ici et ci-dessous,
+     * [only] : titre de la seule recette à garder (choisie parmi plusieurs) ; null : la source est
+     * lue en entier et peut donner plusieurs recettes à proposer.
+     */
+    suspend fun parseText(text: String, only: String? = null): ImportReading
 
     /**
      * Premier essai des imports gratuits (2026-11-09) : analyse sur l'appareil seulement, sans IA
      * ni quota ; null si le résultat n'est pas assez complet (l'IA prend alors le relais).
      */
-    suspend fun parseTextLocally(text: String): ImportDraft?
+    suspend fun parseTextLocally(text: String, only: String? = null): ImportReading?
 
     /** « Améliorer avec l'IA » : analyse par l'IA seulement, sans repli local (l'erreur remonte). */
     suspend fun parseTextWithAi(text: String): ImportDraft
-    suspend fun parseUrl(url: String): ImportDraft
+    suspend fun parseUrl(url: String, only: String? = null): ImportReading
 
     /** Photos ou captures d'écran (JPEG), dans l'ordre : lues par l'IA (design §10.1). */
-    suspend fun parseImages(jpegs: List<ByteArray>): ImportDraft
+    suspend fun parseImages(jpegs: List<ByteArray>, only: String? = null): ImportReading
 
     /** Recette inventée par l'IA avec les ingrédients disponibles (« Mon frigo »), mode IA avancée. */
     suspend fun generateFromIngredients(ingredients: List<String>, servings: Int): ImportDraft
