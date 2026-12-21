@@ -103,9 +103,6 @@
     <string name="community_starting">The community is just getting started</string>
     <string name="community_starting_detail">No verified recipes yet. Publish one of your recipes from its page, or turn on “Unverified”.</string>
     <string name="see_all">See all</string>
-    <string name="community_for_you">For you</string>
-    <string name="community_popular_today">Popular today</string>
-    <string name="community_this_week">This week</string>
     <string name="community_newest">New verified recipes</string>
     <string name="review_title">To verify</string>
     <string name="public_open_copy">In my recipes · Open</string>
@@ -182,7 +179,7 @@
     <string name="community_hint_title">How does the Community work?</string>
     <string name="community_hint_text">Members share their recipes here. Each one is first read by AI; the “Verified” badge means it was also approved by the community or by the Mijote team.</string>
     <string name="community_hint_search">Search at the top by name, ingredient or tag; the chips filter by diet, time or rating.</string>
-    <string name="community_hint_discover">Without a search, the page shows picks for you, trending recipes, then every category.</string>
+    <string name="community_hint_discover">Without a search, the page shows featured recipes, moods, a random pick, the theme of the week, the podium and every category.</string>
     <string name="community_hint_verified">Unverified recipes may still contain mistakes: the “Unverified” chip adds them to the results.</string>
     <string name="community_hint_publish">To share one of your recipes, open it and tap “Publish” on its page.</string>
     <string name="review_hint_title">How do I review a recipe?</string>
@@ -194,8 +191,6 @@
     <string name="review_reject_detail">Pick one or more problems.</string>
     <!-- Community redesign (2026-12-19) -->
     <string name="community_tagline">Shared by other cooks</string>
-    <string name="community_for_you_detail">Picked from your recipes</string>
-    <string name="community_browse">Browse</string>
     <string name="community_review_invite_title">Help check recipes</string>
     <plurals name="community_review_invite">
         <item quantity="one">%d recipe is waiting for your opinion</item>
@@ -227,4 +222,28 @@
     <string name="review_no">No, needs work</string>
     <string name="community_publish_pick">Which recipe to publish? “Publish” is at the bottom of its page.</string>
     <string name="community_publish_recipe">Publish one of my recipes</string>
+    <!-- Community home reinvented (2026-12-21) -->
+    <string name="community_featured">Featured</string>
+    <string name="community_mood_title">In the mood for…</string>
+    <string name="mood_quick">Quick</string>
+    <string name="mood_pasta">Pasta</string>
+    <string name="mood_veggie">Veggie</string>
+    <string name="mood_chicken">Chicken</string>
+    <string name="mood_fish">Fish</string>
+    <string name="mood_asian">Asian</string>
+    <string name="mood_cheese">Cheese</string>
+    <string name="mood_aperitif">Nibbles</string>
+    <string name="mood_breakfast">Brunch</string>
+    <string name="mood_dessert">Dessert</string>
+    <string name="mood_chocolate">Chocolate</string>
+    <string name="surprise_title">No idea?</string>
+    <string name="surprise_detail">Let the dice pick your next recipe.</string>
+    <string name="surprise_roll">Surprise me</string>
+    <string name="surprise_again">Roll again</string>
+    <string name="community_weekly_theme">Theme of the week</string>
+    <string name="community_podium">The podium</string>
+    <string name="community_podium_detail">Most cooked and saved right now</string>
+    <string name="community_all_categories">All categories</string>
+    <string name="community_share_title">Got a signature dish?</string>
+    <string name="community_share_detail">Share it: your recipe stays private, a copy is published.</string>
 </resources>
