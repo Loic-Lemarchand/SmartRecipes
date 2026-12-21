@@ -32,4 +32,26 @@
     <string name="job_failed_long">La cuisson a raté</string>
     <string name="job_ready_simplified">%1$s · analyse simplifiée, vérifiez-la</string>
     <string name="view">Voir</string>
+    <!-- Plusieurs recettes dans une source : menu de choix (2026-12-21) -->
+    <string name="job_choice_title">Choisir les recettes</string>
+    <string name="job_choice_prompt">Choisissez celles à importer.</string>
+    <string name="job_choice_action">Choisir</string>
+    <string name="job_choice_all">Tout sélectionner</string>
+    <string name="job_choice_none">Ne rien importer</string>
+    <string name="job_choice_submit_empty">Importer</string>
+    <plurals name="job_choice_found">
+        <item quantity="one">%1$d recette trouvée</item>
+        <item quantity="many">%1$d recettes trouvées</item>
+        <item quantity="other">%1$d recettes trouvées</item>
+    </plurals>
+    <plurals name="job_choice_card">
+        <item quantity="one">%1$d recette à choisir</item>
+        <item quantity="many">%1$d recettes à choisir</item>
+        <item quantity="other">%1$d recettes à choisir</item>
+    </plurals>
+    <plurals name="job_choice_submit">
+        <item quantity="one">Importer %1$d recette</item>
+        <item quantity="many">Importer %1$d recettes</item>
+        <item quantity="other">Importer %1$d recettes</item>
+    </plurals>
 </resources>

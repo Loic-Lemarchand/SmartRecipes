@@ -228,6 +228,19 @@ fun SmartRecipesNavHost(
         }
     }
 
+    // Plusieurs recettes trouvées dans une source : menu de choix, sans l'empiler deux fois.
+    val openKitchen: (String) -> Unit = { id ->
+        val shown = currentRoute == Routes.KITCHEN && backStackEntry?.arguments?.getString("jobId") == id
+        if (!shown) navController.navigate(Routes.kitchen(id))
+    }
+    val pendingJob = pendingRecipeOpen?.jobId?.collectAsStateWithLifecycle()?.value
+    LaunchedEffect(pendingJob, isSignedIn) {
+        if (pendingJob != null && isSignedIn) {
+            openKitchen(pendingJob)
+            pendingRecipeOpen?.consumeJob()
+        }
+    }
+
     // Fichier de recettes ouvert ou partagé depuis une autre application : son aperçu.
     val recipeFileRequested = recipeFileInbox?.openRequested?.collectAsStateWithLifecycle()?.value == true
     LaunchedEffect(recipeFileRequested, isSignedIn) {
@@ -525,7 +538,10 @@ fun SmartRecipesNavHost(
             if (isSignedIn) {
                 KitchenPopup(
                     onOpenRecipe = { id -> navController.navigate(Routes.detail(id)) },
-                    onOpenKitchen = { id -> navController.navigate(Routes.kitchen(id)) },
+                    onOpenKitchen = openKitchen,
+                    // Depuis la bibliothèque, le menu de choix s'ouvre de lui-même ; ailleurs, une fenêtre le propose.
+                    openChoices = currentRoute == Routes.LIBRARY,
+                    shownJobId = backStackEntry?.arguments?.getString("jobId"),
                     modifier = Modifier.align(Alignment.TopCenter)
                 )
             }

@@ -13,9 +13,10 @@ enum class CookingSource { TEXT, LINK, IMAGES, GENERATED }
 
 /**
  * État d'une cuisson : [COOKING] l'IA analyse ; [READY] recette enregistrée, pas encore annoncée ;
- * [SEEN] annoncée à l'utilisateur ; [FAILED] aucune recette n'a pu être tirée de la source.
+ * [SEEN] annoncée à l'utilisateur ; [FAILED] aucune recette n'a pu être tirée de la source ;
+ * [CHOICE] la source contient plusieurs recettes, l'utilisateur doit choisir lesquelles importer.
  */
-enum class CookingStatus { COOKING, READY, SEEN, FAILED }
+enum class CookingStatus { COOKING, READY, SEEN, FAILED, CHOICE }
 
 /**
  * Import analysé en arrière-plan (design §10.1, §10.2) : la recette apparaît « en cuisson »
@@ -30,7 +31,11 @@ data class CookingJob(
     val errorCode: String?,
     val recipeId: RecipeId?,
     val createdAt: Instant,
-    val updatedAt: Instant
+    val updatedAt: Instant,
+    /** Seule recette à garder d'une source qui en contient plusieurs (choisie dans le menu). */
+    val only: String? = null,
+    /** Recettes à proposer ([CookingStatus.CHOICE]). */
+    val choices: List<RecipeChoice> = emptyList()
 ) {
     val analyzedLocally: Boolean get() = errorCode == LOCAL_ANALYSIS
 

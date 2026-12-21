@@ -700,6 +700,18 @@
   « Pour combien ? » sur la fiche d'une recette sans nombre de personnes (enregistré avec la recette),
   œufs pesés affichés avec leur nombre « 4 œufs (200 g) » (`EggCount`, fiche, cuisine, montre, PDF).
   **Non compilé** en cloud (dl.google.com bloqué). Reste : compilation et essai sur le PC.
+- [ ] IM1. **[seul, 2026-12-21]** Importer plusieurs recettes d'une même source (demandé par le propriétaire : « que
+  cela soit détecté et que l'app ouvre un menu […] on ne limite pas l'input »). Branche `claude/project-thread-zk3qjc`.
+  - Serveur (`parse-recipe/several.ts`) : requête `multi: true` → `choices` (titre + lien, passage du texte ou images)
+    au lieu de `recipe` ; `only` = titre de la recette choisie. Sans `multi`, réponse inchangée (anciennes versions, site).
+    Pages : plusieurs fiches schema.org ou `ItemList` sans IA ; sinon l'IA lit la page avec ses liens. Texte : 400 000
+    caractères (au lieu de 20 000), par morceaux de 60 000.
+  - Application : statut de cuisson `CHOICE`, menu (`ChoiceContent.kt`) ouvert de lui-même depuis la bibliothèque,
+    sinon fenêtre ou notification ; chaque recette cochée devient une cuisson. `RecipeTextSplitter` : texte bien présenté
+    ou message de plusieurs liens repérés sans IA. 30 photos par import (lots de 6), 12 images par vidéo ; exports
+    Paprika/CSV : même menu.
+  - Restes : **[propriétaire]** accord pour déployer `parse-recipe` ; **[seul]** même menu sur le site (`Import.tsx`,
+    après fusion des PR 5 et 6 qui y touchent).
 - [ ] UI2. **[seul, 2026-12-19]** Refonte de l'interface de la Communauté (demandée par le propriétaire), au style
   de UI1 (palette papier, `Polish.kt`), nourrie par la revue `/mnt/project-files/revues/revue-communaute-2026-12-19.md`.
   Branche `claude/project-thread-8558fi` (main 629a8e7 + C1 fusionné). Fait : une seule page au lieu des onglets

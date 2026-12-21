@@ -102,6 +102,8 @@ class MainActivity : ComponentActivity() {
     private fun handleDeepLink(intent: Intent?) {
         // Notification « recette prête » : ouvrir la fiche.
         intent?.getStringExtra(CookRecipeWorker.EXTRA_RECIPE_ID)?.let { pendingRecipeOpen.request(it) }
+        // Notification « plusieurs recettes trouvées » : ouvrir le menu de choix.
+        intent?.getStringExtra(CookRecipeWorker.EXTRA_JOB_ID)?.let { pendingRecipeOpen.requestJob(it) }
         val data = intent?.data ?: return
         // Lien d'invitation (S28) : `smartrecipes://join?code=ABCD2345`.
         if (data.scheme == DEEP_LINK_SCHEME && data.host == HOST_JOIN) {

@@ -15,7 +15,7 @@ const YOUTUBE_HOSTS = [
   "music.youtube.com",
 ];
 const TIMEOUT_MS = 4_000;
-const MAX_TRANSCRIPT = 12_000;
+const MAX_TRANSCRIPT = 50_000;
 const MAX_DESCRIPTION = 5_000;
 
 export function isYouTube(host: string): boolean {

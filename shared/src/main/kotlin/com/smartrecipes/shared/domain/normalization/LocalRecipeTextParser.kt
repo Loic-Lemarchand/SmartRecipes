@@ -258,6 +258,16 @@ object LocalRecipeTextParser {
         return Analysis(recipe, isComplete(d, recipe))
     }
 
+    /** Rubrique « Ingrédients » ou « Préparation », et ligne « Pour 4 personnes » : [RecipeTextSplitter]. */
+    internal fun isIngredientsHeading(line: String): Boolean = sectionOf(line) == Section.INGREDIENTS
+
+    internal fun isStepsHeading(line: String): Boolean = sectionOf(line) == Section.STEPS
+
+    internal fun isDetail(line: String): Boolean =
+        clean(line)?.let { sectionOf(line) != null || HANDLE.matches(it) || readMeta(it, Draft()) } ?: true
+
+    private fun sectionOf(line: String): Section? = clean(line)?.let(::headingOf)
+
     /**
      * Assez structuré pour se passer de l'IA : un titre court, des ingrédients sous leur rubrique
      * (la moitié au moins avec une quantité), des étapes sous leur rubrique ou numérotées, et rien

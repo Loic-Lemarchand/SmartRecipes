@@ -261,7 +261,7 @@ class LibraryViewModel @Inject constructor(
                 heavyAi = heavy,
                 tagging = progress,
                 loading = false,
-                cooking = jobs.filter { it.status == CookingStatus.COOKING || it.status == CookingStatus.FAILED },
+                cooking = jobs.filter { it.status in LISTED_JOBS },
                 householdDiets = diets,
                 householdOnly = s.householdOnly && diets.isNotEmpty(),
                 hiddenForHousehold = lib.recipes.count { !fits(it) },
@@ -353,6 +353,9 @@ class LibraryViewModel @Inject constructor(
     }
 
     companion object {
+        /** Cuissons montrées en tête : en cours, ratées, ou en attente d'un choix. */
+        private val LISTED_JOBS = setOf(CookingStatus.COOKING, CookingStatus.FAILED, CookingStatus.CHOICE)
+
         /** Durée affichée : temps total, sinon préparation + cuisson. */
         fun totalMinutes(recipe: Recipe): Int? = recipe.totalTimeMin
             ?: listOfNotNull(recipe.prepTimeMin, recipe.cookTimeMin).takeIf { it.isNotEmpty() }?.sum()

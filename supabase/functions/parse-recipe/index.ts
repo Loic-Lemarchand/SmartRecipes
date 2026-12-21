@@ -14,11 +14,28 @@ import { callAiJson } from "../_shared/ai.ts";
 import { cleanTags, knownTags, TAGS_SCHEMA, tagPrompt, withDerivedTags } from "../_shared/tags.ts";
 import { fetchPage, type PageHttp } from "./fetch-page.ts";
 import { extractOpenGraph } from "./opengraph.ts";
-import { findJsonLdRecipe } from "./jsonld.ts";
-import { findMicrodataRecipe } from "./microdata.ts";
+import { completeRecipes, type JsonLdNode, jsonLdNodes } from "./jsonld.ts";
+import { findMicrodataRecipes } from "./microdata.ts";
 import { mapDeterministic } from "./extract.ts";
 import { consumeQuota, isSocialDomain, refundQuota, type QuotaState } from "./quota.ts";
 import { isYouTube, youtubeContent } from "./youtube.ts";
+import {
+  choicesOf,
+  chunks,
+  focus,
+  LIST_SCHEMA,
+  listedLinks,
+  listPrompt,
+  MAX_CONTENT,
+  readableWithLinks,
+  readFound,
+  type FoundRecipe,
+  type RecipeChoice,
+  sameTitle,
+  segments,
+  severalFound,
+  validateFound,
+} from "./several.ts";
 
 // 6 images de 2 Mo au plus, en base64 (+33 %), plus le reste du corps.
 const MAX_BODY_BYTES = 17 * 1024 * 1024;
@@ -37,7 +54,10 @@ export interface ParseDeps {
 }
 
 export interface ParseOk {
-  recipe: ParsedRecipe;
+  /** Null quand la source contient plusieurs recettes ([choices], requêtes `multi` seulement). */
+  recipe: ParsedRecipe | null;
+  /** Recettes à proposer dans un menu ; chacune se demande ensuite à part (several.ts). */
+  choices?: RecipeChoice[];
   extraction: Extraction;
   quota: QuotaState | null;
   /** Trace des essais Gemini (modèle, résultat, durée), sans contenu. */
@@ -49,25 +69,38 @@ export async function handleParse(input: unknown, deps: ParseDeps): Promise<Pars
   const parsed = InputSchema.safeParse(input);
   if (!parsed.success) throw new AppError("INVALID_INPUT");
   const inp = parsed.data;
+  // Une recette déjà choisie (`only`) n'ouvre jamais un nouveau menu.
+  const several = inp.multi && !inp.only;
 
   // Branche URL : extraction structurée prioritaire, sans quota si déterministe (D-9).
   if (inp.kind === "URL") {
     const page = await fetchPage(inp.url!, deps.pageHttp);
     const og = extractOpenGraph(page.html, page.finalUrl);
 
-    const jsonld = findJsonLdRecipe(page.html);
-    if (jsonld) {
-      const recipe = applyOgFallbacks(mapDeterministic(jsonld, og, page.finalUrl, htmlLang(page.html)), og, page.finalUrl, "URL");
-      return { recipe: await tagDeterministic(recipe, inp, deps), extraction: "JSON_LD", quota: null };
+    const nodes = jsonLdNodes(page.html);
+    const structured = [
+      { recipes: completeRecipes(nodes), extraction: "JSON_LD" as const },
+      { recipes: findMicrodataRecipes(page.html), extraction: "MICRODATA" as const },
+    ];
+    for (const { recipes, extraction } of structured) {
+      if (several && recipes.length > 1) {
+        return { recipe: null, choices: recipes.map((r) => ({ title: nameOf(r) })), extraction, quota: null };
+      }
+      const node = inp.only ? recipes.find((r) => sameTitle(nameOf(r), inp.only!)) : recipes[0];
+      if (!node) continue;
+      // La photo de la page n'est pas forcément celle de la recette choisie.
+      const cover = inp.only ? { ...og, image: null } : og;
+      const recipe = applyOgFallbacks(mapDeterministic(node, cover, page.finalUrl, htmlLang(page.html)), cover, page.finalUrl, "URL");
+      return { recipe: await tagDeterministic(recipe, inp, deps), extraction, quota: null };
     }
-    const micro = findMicrodataRecipe(page.html);
-    if (micro) {
-      const recipe = applyOgFallbacks(mapDeterministic(micro, og, page.finalUrl, htmlLang(page.html)), og, page.finalUrl, "URL");
-      return { recipe: await tagDeterministic(recipe, inp, deps), extraction: "MICRODATA", quota: null };
+    if (several) {
+      const listed = listedLinks(nodes, page.finalUrl);
+      if (listed.length > 0) return { recipe: null, choices: listed, extraction: "JSON_LD", quota: null };
     }
 
     const host = hostOf(page.finalUrl);
     let content: string;
+    let links: string[] = [];
     // YouTube : description complète et transcription plutôt que la légende coupée (2026-12-07).
     const video = isYouTube(host) ? await youtubeContent(page.html, inp.locale, deps.pageHttp ?? fetch) : null;
     if (video) {
@@ -76,18 +109,33 @@ export async function handleParse(input: unknown, deps: ParseDeps): Promise<Pars
       const caption = og.description ?? "";
       if (caption.length < 40) throw new AppError("SOURCE_INACCESSIBLE", { hint: "SCREENSHOT" });
       content = `${og.title ?? ""}\n${caption}`;
+    } else if (several) {
+      ({ text: content, links } = readableWithLinks(page.html, page.finalUrl));
     } else {
       content = readableText(page.html);
     }
+    content = focus(content, inp.only);
 
     const quota = await consumeQuota(deps.admin, deps.userId, deps.guest);
     const outcome = await runGeminiWithRefund(deps, {
       locale: inp.locale,
       knownTags: knownTags(inp.known_tags),
+      several,
+      only: inp.only,
       parts: { kind: "URL", url: page.finalUrl, ogImage: og.image ?? undefined, ogSiteName: og.siteName ?? undefined, content },
-    });
+    }, links);
+    if (outcome.several) {
+      return {
+        recipe: null,
+        choices: choicesOf(outcome.several, links),
+        extraction: "READABILITY",
+        quota,
+        diagnostics: outcome.trace,
+      };
+    }
+    const cover = inp.only ? { ...og, image: null } : og;
     return {
-      recipe: finalizeTags(applyOgFallbacks(outcome.recipe, og, page.finalUrl, "URL"), inp.locale),
+      recipe: finalizeTags(applyOgFallbacks(outcome.recipe, cover, page.finalUrl, "URL"), inp.locale),
       extraction: "READABILITY",
       quota,
       diagnostics: outcome.trace,
@@ -99,15 +147,55 @@ export async function handleParse(input: unknown, deps: ParseDeps): Promise<Pars
     ? [...(inp.image ? [inp.image] : []), ...(inp.images ?? [])].map((i) => ({ mime: i.mime, data: i.data_base64 }))
     : [];
   const quota = await consumeQuota(deps.admin, deps.userId, deps.guest);
+  const extraction = inp.kind === "OCR" ? "OCR" : "TEXT";
+  const text = inp.text ?? "";
+
+  // Long texte (livre, carnet) : les recettes sont d'abord repérées, morceau par morceau.
+  let passage = { content: focus(text, inp.only), only: inp.only };
+  if (several && images.length === 0 && text.length > MAX_CONTENT) {
+    const choices = await listRecipes(text, deps);
+    if (choices.length > 1) return { recipe: null, choices, extraction, quota };
+    const { title, start, end } = choices[0];
+    passage = { content: focus(start === undefined ? text : text.slice(start, end), title), only: title };
+  }
+
   const outcome = await runGeminiWithRefund(deps, {
     locale: inp.locale,
     knownTags: knownTags(inp.known_tags),
-    parts: { kind: inp.kind, content: inp.text ?? "", imageCount: images.length },
+    several,
+    only: passage.only,
+    parts: { kind: inp.kind, content: passage.content, imageCount: images.length },
     images,
   });
+  if (outcome.several) {
+    const choices = images.length > 0
+      ? choicesOf(outcome.several, [], images.length)
+      : segments(text, outcome.several);
+    return { recipe: null, choices, extraction, quota, diagnostics: outcome.trace };
+  }
   const read = images.length > 0 ? { ...outcome.recipe, image_url: null, source_url: null } : outcome.recipe;
   const recipe = finalizeTags(read, inp.locale);
-  return { recipe, extraction: inp.kind === "OCR" ? "OCR" : "TEXT", quota, diagnostics: outcome.trace };
+  return { recipe, extraction, quota, diagnostics: outcome.trace };
+}
+
+const nameOf = (node: JsonLdNode): string => String(node.name).replace(/\s+/g, " ").trim().slice(0, 200);
+
+/** Recettes d'un long texte (au moins une), repérées par morceaux lus en parallèle ; un seul quota. */
+async function listRecipes(text: string, deps: ParseDeps): Promise<RecipeChoice[]> {
+  try {
+    const lists = await Promise.all(chunks(text).map((chunk) =>
+      callAiJson(
+        { tier: "light", prompt: listPrompt(chunk), schema: LIST_SCHEMA, validate: validateFound },
+        { admin: deps.admin, userId: deps.userId, fn: "parse-recipe", action: "list", geminiHttp: deps.geminiHttp },
+      )
+    ));
+    const found = readFound(lists.flatMap((l) => l.value));
+    if (found.length === 0) throw new AppError("NO_RECIPE_FOUND");
+    return segments(text, found);
+  } catch (e) {
+    await refundQuota(deps.admin, deps.userId);
+    throw e;
+  }
 }
 
 /** Étiquettes nettoyées, complétées de « rapide » et des régimes certains (filtres fiables). */
@@ -149,7 +237,8 @@ async function tagDeterministic(recipe: ParsedRecipe, inp: ParseInput, deps: Par
 async function runGeminiWithRefund(
   deps: ParseDeps,
   params: Parameters<typeof callGemini>[0],
-): Promise<GeminiOutcome> {
+  links: string[] = [],
+): Promise<GeminiOutcome & { several: FoundRecipe[] | null }> {
   let outcome: GeminiOutcome;
   try {
     outcome = await callGemini(params, deps.geminiHttp, {
@@ -165,11 +254,13 @@ async function runGeminiWithRefund(
   // Au moins 1 ingrédient ou étape, sinon pas de recette (quota remboursé). Un titre manquant
   // n'est pas bloquant : l'utilisateur le saisit sur l'écran de validation.
   const recipe = outcome.recipe;
-  if (recipe.ingredients.length === 0 && recipe.steps.length === 0) {
+  const empty = recipe.ingredients.length === 0 && recipe.steps.length === 0;
+  const several = severalFound(outcome.found, links, !empty);
+  if (empty && !several) {
     await refundQuota(deps.admin, deps.userId);
     throw new AppError("NO_RECIPE_FOUND", { hint: outcome.trace.slice(0, 160) });
   }
-  return outcome;
+  return { ...outcome, several };
 }
 
 /** Replis Open Graph + normalisations finales (design §6.2). */
@@ -197,14 +288,13 @@ function htmlLang(html: string): string | null {
 }
 
 function readableText(html: string): string {
-  // Nettoyage minimal : retire scripts/styles/balises, tronque à 15 000 caractères.
-  const stripped = html
+  // Nettoyage minimal : retire scripts/styles/balises ; l'appelant borne la longueur (focus).
+  return html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return stripped.slice(0, 15_000);
 }
 
 // --- Transport Deno (ignoré par les tests qui importent handleParse) ---

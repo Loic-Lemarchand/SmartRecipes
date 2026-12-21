@@ -22,10 +22,10 @@
     <string name="import_reading_file">Lecture du fichier…</string>
     <string name="import_file">Fichier de recettes</string>
     <string name="import_file_detail">Reçu d’un proche (.smartrecipes), export Paprika ou tableur CSV</string>
-    <string name="import_text_too_long">Texte trop long : %1$d caractères, %2$d au maximum. Gardez le titre, les ingrédients et les étapes.</string>
-    <string name="import_hint_text">La recette cuit en arrière-plan : l’IA en tire le titre, les ingrédients et les étapes, et vous êtes prévenu quand elle est prête (au moins %1$d caractères).</string>
-    <string name="import_hint_link">La recette cuit en arrière-plan : lue sur la page, ou par l’IA si le site ne la décrit pas. Vous êtes prévenu quand elle est prête.</string>
-    <string name="import_hint_images">Jusqu’à %1$d images, dans l’ordre de la recette : pages d’un livre, fiche manuscrite, captures successives d’un site ou d’une vidéo. L’IA les lit en arrière-plan et vous prévient quand la recette est prête.</string>
+    <string name="import_text_too_long">Texte trop long : %1$d caractères, %2$d au maximum. Importez-le en plusieurs fois.</string>
+    <string name="import_hint_text">La recette cuit en arrière-plan : l’IA en tire le titre, les ingrédients et les étapes, et vous êtes prévenu quand elle est prête (au moins %1$d caractères). Si le texte contient plusieurs recettes, vous choisirez lesquelles importer.</string>
+    <string name="import_hint_link">La recette cuit en arrière-plan : lue sur la page, ou par l’IA si le site ne la décrit pas. Vous êtes prévenu quand elle est prête. Si la page en présente plusieurs, vous choisirez lesquelles importer.</string>
+    <string name="import_hint_images">Jusqu’à %1$d images, dans l’ordre de la recette : pages d’un livre, fiche manuscrite, captures successives d’un site ou d’une vidéo. L’IA les lit en arrière-plan et vous prévient quand la recette est prête. S’il y en a plusieurs, vous choisirez lesquelles importer.</string>
     <string name="import_source_text">Coller un texte</string>
     <string name="import_source_text_detail">Note, message, PDF</string>
     <string name="import_source_link">Lien web</string>
