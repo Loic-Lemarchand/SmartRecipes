@@ -607,10 +607,12 @@ private fun TabItem(tab: Tab, selected: Boolean, onClick: () -> Unit, modifier: 
         label = "tabLabelColor"
     )
     Column(
+        // Coins du toucher plus serrés et libellé en retrait : avec 20 dp, les coins arrondis rognaient
+        // les bords d'un libellé qui remplit la largeur (« Communauté », signalé le 2026-12-21).
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(14.dp))
             .selectable(selected = selected, onClick = onClick, role = Role.Tab)
-            .padding(vertical = 2.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {

@@ -3,13 +3,11 @@ package com.smartrecipes.mobile.community
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -143,52 +140,6 @@ fun CommunityTile(card: CommunityCard, onClick: () -> Unit, modifier: Modifier =
     }
 }
 
-/** Grande carte « à la une » : la photo entière, titre et auteur posés dessus sur un dégradé sombre. */
-@Composable
-fun CommunityHeroCard(card: CommunityCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .width(HERO_WIDTH)
-            .height(HERO_HEIGHT)
-            .springyClickable(HERO_SHAPE, onClick = onClick)
-    ) {
-        RecipeThumb(
-            seed = card.familyId.toString(),
-            imagePath = communityImage(card.imagePath ?: card.thumbPath),
-            iconSize = 64.dp,
-            cornerRadius = 26.dp,
-            modifier = Modifier.fillMaxSize()
-        )
-        BottomScrim()
-        Row(
-            Modifier.align(Alignment.TopStart).padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            if (card.official) OfficialBadge()
-            if (card.variantCount > 1) GlassPill(variantsLabel(card.variantCount))
-        }
-        Column(
-            Modifier.align(Alignment.BottomStart).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            PhotoPills(card)
-            Text(
-                card.title,
-                style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                authorLabel(card.authorPseudo),
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.85f),
-                maxLines = 1
-            )
-        }
-    }
-}
-
 /** Note et durée en pastilles « verre », rien quand la recette n'a ni l'une ni l'autre. */
 @Composable
 private fun PhotoPills(card: CommunityCard, modifier: Modifier = Modifier) {
@@ -209,25 +160,9 @@ private fun cardMeta(card: CommunityCard): String = listOf(
 ).filter { it.isNotEmpty() }.joinToString(" · ")
 
 @Composable
-private fun BoxScope.BottomScrim() {
-    Box(
-        Modifier
-            .align(Alignment.BottomCenter)
-            .fillMaxWidth()
-            .height(HERO_HEIGHT * SCRIM_PART)
-            .clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.66f))))
-    )
-}
-
-@Composable
 fun variantsLabel(count: Int): String =
     if (count > 1) pluralStringResource(R.plurals.community_variants, count, count) else ""
 
 private val TILE_WIDTH: Dp = 164.dp
 private const val TILE_RATIO = 0.86f
 private val TILE_SHAPE = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 14.dp, bottomEnd = 14.dp)
-private val HERO_WIDTH: Dp = 300.dp
-private val HERO_HEIGHT: Dp = 228.dp
-private val HERO_SHAPE = RoundedCornerShape(26.dp)
-private const val SCRIM_PART = 0.7f

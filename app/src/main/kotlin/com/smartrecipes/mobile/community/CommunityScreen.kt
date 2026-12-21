@@ -161,6 +161,7 @@ fun CommunityScreen(
                     onOpen = open,
                     onOpenReview = onOpenReview,
                     onTag = viewModel::setTag,
+                    onPublish = { picking = true },
                     onRetry = viewModel::refresh
                 )
             } else {
@@ -321,7 +322,11 @@ private fun Pill(label: String, selected: Boolean, trailing: (@Composable () -> 
     )
 }
 
-/** Sans recherche : aider, puis découvrir (sélections du moment), puis parcourir par catégorie. */
+/**
+ * Sans recherche (réinventée le 2026-12-21) : des rubriques de magazine plutôt que des rangées identiques.
+ * À la une en grand, « Envie de… », le hasard, le thème de la semaine, le podium, les nouveautés, les
+ * catégories en mosaïque, et pour finir l'invitation à publier. Une recette n'apparaît qu'une fois en haut.
+ */
 private fun LazyListScope.browseItems(
     discover: DiscoverUi,
     categories: List<CategoryRow>?,
@@ -329,22 +334,9 @@ private fun LazyListScope.browseItems(
     onOpen: (CommunityCard) -> Unit,
     onOpenReview: () -> Unit,
     onTag: (String) -> Unit,
+    onPublish: () -> Unit,
     onRetry: () -> Unit
 ) {
-    item(key = "hint") {
-        HintCard(
-            key = "community_intro",
-            title = stringResource(R.string.community_hint_title),
-            text = stringResource(R.string.community_hint_text),
-            points = listOf(
-                stringResource(R.string.community_hint_search),
-                stringResource(R.string.community_hint_discover),
-                stringResource(R.string.community_hint_verified),
-                stringResource(R.string.community_hint_publish)
-            ),
-            modifier = Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 12.dp)
-        )
-    }
     val me = discover.me
     if (me != null && me.canReview && me.pendingReviews > 0) {
         item(key = "review") {
@@ -356,63 +348,62 @@ private fun LazyListScope.browseItems(
         }
     }
     val feed = discover.feed
-    if (feed != null && feed.forYou.isNotEmpty()) {
-        item(key = "for_you") {
-            Section(stringResource(R.string.community_for_you), stringResource(R.string.community_for_you_detail)) {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = ScreenPadding),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    items(feed.forYou, key = { it.familyId.toString() }) { card ->
-                        CommunityHeroCard(card, onClick = { onOpen(card) })
-                    }
-                }
-            }
+    val filled = categories.orEmpty().filter { it.cards.isNotEmpty() }
+    val featured = featuredCards(
+        listOfNotNull(feed?.forYou, feed?.popularToday, feed?.popularWeek, feed?.newest) +
+            filled.map { it.cards }
+    )
+    if (featured.isNotEmpty()) {
+        item(key = "featured") {
+            Column(Modifier.padding(top = 20.dp)) { FeaturedPager(featured, onOpen) }
         }
     }
-    if (!categories.isNullOrEmpty()) {
-        item(key = "category_chips") {
-            Section(stringResource(R.string.community_browse)) {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = ScreenPadding),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(categories, key = { "chip_${it.key}" }) { row ->
-                        Pill(row.label, selected = false, onClick = { onTag(row.tag) })
-                    }
-                }
-            }
+    val tags = filled.map { it.tag }.toSet()
+    val moods = MOODS.filter { it.tag in tags }
+    if (moods.isNotEmpty()) {
+        item(key = "moods") {
+            Section(stringResource(R.string.community_mood_title)) { MoodStrip(moods, onTag) }
         }
     }
-    if (feed != null) {
-        // Une recette déjà montrée plus haut n'est pas répétée dans les sélections suivantes.
-        val shown = feed.forYou.map { it.familyId }.toMutableSet()
-        listOf(
-            "today" to (R.string.community_popular_today to feed.popularToday),
-            "week" to (R.string.community_this_week to feed.popularWeek),
-            "newest" to (R.string.community_newest to feed.newest)
-        ).forEach { (key, pick) ->
-            val cards = pick.second.filter { shown.add(it.familyId) }
-            if (cards.isNotEmpty()) {
-                item(key = "pick_$key") {
-                    Section(stringResource(pick.first)) { TileRow(cards, onOpen) }
-                }
-            }
+    val pool = (feed?.let { it.forYou + it.popularToday + it.popularWeek + it.newest }.orEmpty() +
+        filled.flatMap { it.cards }).distinctBy { it.familyId }
+    if (pool.size > 1) {
+        item(key = "surprise") {
+            SurpriseCard(pool, onOpen, Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 28.dp))
         }
     }
-    categories?.forEach { row ->
-        item(key = "category_${row.key}") {
-            Section(
-                title = row.label,
-                action = { TextButton(onClick = { onTag(row.tag) }) { Text(stringResource(R.string.see_all)) } }
-            ) { TileRow(row.cards, onOpen) }
+    weeklyTheme(filled)?.let { theme ->
+        item(key = "theme") {
+            Column(Modifier.padding(top = 28.dp)) { WeeklyThemeSection(theme, onOpen, onTag) }
+        }
+    }
+    val shown = featured.map { it.familyId }.toMutableSet()
+    val podium = feed?.let { (it.popularWeek + it.popularToday).distinctBy { c -> c.familyId } }.orEmpty().take(PODIUM)
+    if (podium.size == PODIUM) {
+        item(key = "podium") {
+            Section(stringResource(R.string.community_podium), stringResource(R.string.community_podium_detail)) {
+                TopRanking(podium, onOpen)
+            }
+        }
+        shown += podium.map { it.familyId }
+    }
+    val newest = feed?.newest.orEmpty().filter { it.familyId !in shown }
+    if (newest.isNotEmpty()) {
+        item(key = "newest") {
+            Section(stringResource(R.string.community_newest)) { TileRow(newest, onOpen) }
+        }
+    }
+    if (filled.isNotEmpty()) {
+        item(key = "categories_head") {
+            Section(stringResource(R.string.community_all_categories)) {}
+        }
+        items(filled.chunked(CATEGORY_COLUMNS), key = { "categories_${it.first().key}" }) { row ->
+            Column(Modifier.padding(bottom = 12.dp)) { CategoryTilesRow(row, onTag) }
         }
     }
     val loading = discover.loading || (categories == null && categoriesError == null)
     val error = discover.error ?: categoriesError
-    val nothing = feed?.let {
-        it.forYou.isEmpty() && it.popularToday.isEmpty() && it.popularWeek.isEmpty() && it.newest.isEmpty()
-    } != false && categories.isNullOrEmpty()
+    val nothing = pool.isEmpty()
     when {
         loading && nothing -> item(key = "loading") { LoadingRow() }
         error != null && nothing -> item(key = "error") { ErrorState(error, onRetry) }
@@ -425,7 +416,26 @@ private fun LazyListScope.browseItems(
             )
         }
     }
+    item(key = "share") {
+        ShareInvite(onPublish, Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 28.dp))
+    }
+    item(key = "hint") {
+        HintCard(
+            key = "community_intro",
+            title = stringResource(R.string.community_hint_title),
+            text = stringResource(R.string.community_hint_text),
+            points = listOf(
+                stringResource(R.string.community_hint_search),
+                stringResource(R.string.community_hint_discover),
+                stringResource(R.string.community_hint_verified),
+                stringResource(R.string.community_hint_publish)
+            ),
+            modifier = Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 16.dp)
+        )
+    }
 }
+
+private const val PODIUM = 3
 
 /**
  * Avec une recherche ou un filtre : le nombre de recettes et le tri, puis une grille de deux colonnes.
