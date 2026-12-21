@@ -5,21 +5,18 @@
         <item quantity="one">%d serving</item>
         <item quantity="other">%d servings</item>
     </plurals>
-    <string name="watch_cooking_now">Cooking: %1$s</string>
-    <string name="watch_resume">Resume: %1$s</string>
     <string name="watch_timers_running">Running timers</string>
     <string name="watch_my_recipes">My recipes</string>
     <string name="watch_favorites">Favourites</string>
     <string name="watch_recent">Recently cooked</string>
-    <string name="watch_recent_short">Recent</string>
     <string name="watch_shopping">Shopping list</string>
     <string name="watch_syncing_recipes">Syncing recipes…</string>
     <string name="watch_no_favorites">No favourites</string>
     <string name="watch_no_recipes">No recipes</string>
     <string name="watch_continue_cooking">Continue cooking</string>
     <string name="watch_cook">Cook</string>
-    <string name="watch_favorite_remove">★ Remove from favourites</string>
-    <string name="watch_favorite_add">☆ Add to favourites</string>
+    <string name="watch_favorite_remove">Remove from favourites</string>
+    <string name="watch_favorite_add">Add to favourites</string>
     <string name="watch_ingredients">Ingredients</string>
     <string name="watch_steps">Steps</string>
     <string name="watch_loading">Loading…</string>
@@ -38,13 +35,8 @@
     <string name="watch_retry_in">Retry (%1$d s)</string>
     <string name="watch_retry">Retry</string>
     <string name="watch_syncing_recipe">Syncing the recipe…</string>
-    <string name="watch_timer">Timer</string>
-    <string name="watch_previous">Prev.</string>
-    <string name="watch_next">Next</string>
-    <string name="watch_finish">Finish: it’s ready!</string>
+    <string name="watch_finish">It’s ready!</string>
     <string name="watch_stop_cooking">Stop cooking</string>
-    <string name="watch_nothing_cooking">Nothing is cooking</string>
-    <string name="watch_paused_suffix">" · paused"</string>
     <string name="watch_timer_done">Done!</string>
     <string name="watch_pause">Pause</string>
     <string name="watch_resume_timer">Resume</string>
@@ -63,11 +55,44 @@
     <!-- Tile and complication (2026-12-07, task 47) -->
     <string name="watch_tile_name">Cooking now</string>
     <string name="watch_tile_idle">Nothing cooking</string>
-    <string name="watch_tile_open">Tap to open Mijote</string>
     <string name="watch_tile_minutes">%1$d min</string>
     <string name="watch_tile_seconds">%1$d s</string>
     <string name="watch_tile_paused">Paused · %1$s</string>
     <string name="watch_tile_done">Done!</string>
     <string name="watch_tile_description">The recipe being cooked, the step and the timer</string>
     <string name="watch_complication_name">Mijote timer</string>
+    <!-- Refonte de la montre (2026-12-21) -->
+    <string name="watch_aisle_produce">Fruit &amp; vegetables</string>
+    <string name="watch_aisle_meat_fish">Meat &amp; fish</string>
+    <string name="watch_aisle_dairy">Dairy</string>
+    <string name="watch_aisle_bakery">Bakery</string>
+    <string name="watch_aisle_grocery">Grocery</string>
+    <string name="watch_aisle_spices">Spices &amp; condiments</string>
+    <string name="watch_aisle_frozen">Frozen</string>
+    <string name="watch_aisle_drinks">Drinks</string>
+    <string name="watch_aisle_household">Household</string>
+    <string name="watch_aisle_other">Other</string>
+    <string name="watch_cooking_label">Cooking · %1$s</string>
+    <string name="watch_resume_label">Resume · %1$s</string>
+    <string name="watch_collections">Collections</string>
+    <string name="watch_collection_empty">Empty collection</string>
+    <string name="watch_search">Search</string>
+    <string name="watch_search_label">Dish or ingredient</string>
+    <string name="watch_search_none">No recipe for “%1$s”</string>
+    <string name="watch_search_clear">Show all</string>
+    <string name="watch_left_to_buy_none">All done</string>
+    <string name="watch_in_cart">In the cart</string>
+    <string name="watch_servings_less">One serving less</string>
+    <string name="watch_servings_more">One serving more</string>
+    <string name="watch_next_step">Next</string>
+    <string name="watch_ends_at">Ends at %1$s</string>
+    <string name="watch_paused">Paused</string>
+    <string name="watch_timers">Timers</string>
+    <string name="watch_no_timers">No timers</string>
+    <string name="watch_start_timer">Start %1$s</string>
+    <string name="watch_timer_status">Timer</string>
+    <plurals name="watch_left_to_buy">
+        <item quantity="one">%d item left</item>
+        <item quantity="other">%d items left</item>
+    </plurals>
 </resources>

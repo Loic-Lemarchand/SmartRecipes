@@ -27,6 +27,13 @@ android {
         targetSdk = 36
         versionCode = providers.gradleProperty("app.versionCode").get().toInt() + 1
         versionName = providers.gradleProperty("app.versionName").get()
+        // Même suffixe que l'app téléphone pour les builds du cloud (-Papp.idSuffix=.cloud) : la Data
+        // Layer ne relie que deux applications au même identifiant, signées avec la même clé.
+        manifestPlaceholders["appLabel"] = "@string/app_name"
+        providers.gradleProperty("app.idSuffix").orNull?.takeIf { it.isNotBlank() }?.let { suffix ->
+            applicationIdSuffix = suffix
+            manifestPlaceholders["appLabel"] = "Mijote (cloud)"
+        }
     }
 
     signingConfigs {
@@ -106,6 +113,10 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.wear.compose.material3)
     implementation(libs.androidx.wear.compose.foundation)
+    implementation(libs.androidx.wear.compose.navigation)
+    implementation(libs.androidx.wear)
+    implementation(libs.androidx.wear.ongoing)
+    implementation(libs.androidx.wear.input)
     // Icônes des minuteurs (pause, +1 min, arrêt) ; déjà utilisé par l'app téléphone.
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.play.services.wearable)

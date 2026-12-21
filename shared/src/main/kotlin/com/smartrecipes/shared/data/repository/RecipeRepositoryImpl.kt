@@ -41,14 +41,12 @@ class RecipeRepositoryImpl(
         RecipeMappers.toDomain(entity, ingredients, steps)
     }
 
+    /** Trois requêtes en tout (2026-12-21), au lieu de deux par recette à chaque changement. */
     override fun observeAll(): Flow<List<Recipe>> = recipeDao.observeAll().map { entities ->
-        entities.map { e ->
-            RecipeMappers.toDomain(
-                e,
-                recipeDao.ingredientsOf(e.id),
-                recipeDao.stepsOf(e.id)
-            )
-        }
+        if (entities.isEmpty()) return@map emptyList()
+        val ingredients = recipeDao.allIngredients().groupBy { it.recipeId }
+        val steps = recipeDao.allSteps().groupBy { it.recipeId }
+        entities.map { RecipeMappers.toDomain(it, ingredients[it.id].orEmpty(), steps[it.id].orEmpty()) }
     }
 
     /**

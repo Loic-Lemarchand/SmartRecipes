@@ -645,8 +645,26 @@
 - [x] N17. (fait le 2026-12-09 : `docs/manual-tests.md`, 37 essais en 7 parties, budgets compris ; les mesures restent à faire sur le téléphone) **[seul]** (audit N1, tâche 48) `docs/manual-tests.md` : liste de contrôle avant publication (téléphone,
       montre, hors ligne, invité, Google, foyer, suppression de compte) et budgets à mesurer (démarrage < 2 s,
       import < 10 s).
-- [ ] N18. **[seul, à vérifier sur la montre]** (audit N1, tâches 45 et 46) Montre : recherche vocale, collections,
-      mode ambiant, étapes à la couronne, `OngoingActivity` des minuteurs.
+- [x] N18. (codé le 2026-12-21 avec W18, à vérifier sur la montre) (audit N1, tâches 45 et 46) Montre : recherche
+      vocale, collections, mode ambiant, `OngoingActivity` des minuteurs. Les étapes se tournent d'un balayage ;
+      la couronne fait défiler le texte de l'étape.
+- [ ] W18. **[codé le 2026-12-21, à vérifier sur la montre]** Refonte et optimisation de l'application Wear OS
+      (demandé le 2026-12-21).
+      Files: `wear/.../{WatchNavigation,MainActivity,WearTheme}.kt`, `wear/.../ui/*`, `wear/.../cooking/*`,
+      `shared/.../kitchen/KitchenEngine.kt`, `RecipeDao`, `RecipeRepositoryImpl`, `.github/workflows/apk.yml`
+      - Écrans : accueil (recette en cours et minuteur d'abord, icônes), recherche (voix, clavier), collections,
+        fiche (nombre de personnes, toucher une étape = cuisiner à partir de là), cuisine en pages avec bouton de
+        bord « Suivante », page des minuteurs, alerte plein écran à la fin d'un minuteur, courses par rayon, tuile
+        avec raccourcis quand rien ne cuit. Navigation `SwipeDismissableNavHost`.
+      - Fluidité : bibliothèque lue en 3 requêtes au lieu de 2 par recette (téléphone aussi), listes calculées hors
+        du thread principal, plus de redessin de tout l'écran deux fois par seconde pendant un minuteur, une seule
+        synchronisation au lancement.
+      - Batterie : écran allumé 2 min après le dernier geste (au lieu de toute la recette, Ex. 35.6 adapté), puis
+        mode ambiant avec l'étape ; le moteur dort jusqu'à la prochaine fin de minuteur.
+      - Fiabilité : alarme système à l'échéance (écran éteint, la sonnerie pouvait arriver en retard) ; « +1 min »
+        arrête la vibration, aussi depuis l'autre appareil ; tuile et complication relisent la cuisine en cours
+        quand l'application a été fermée par le système.
+      Tests : `KitchenEngineSyncTest` (+3), `WatchLibraryTest`, `WatchScreenshotTest` (captures dans la pré-version).
 - [ ] N19. **[seul]** (audit N1, tâche 25) Ses propres recettes en direct d'un appareil à l'autre (Realtime, comme
       le foyer en N10) et sync périodique de la montre. Peu utile avant publication.
 - [ ] N20. **[seul]** (audit N1) Petits restes : alarme exacte d'un minuteur si le processus est tué (et retirer

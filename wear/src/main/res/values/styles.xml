@@ -1,3 +1,5 @@
 <resources>
-    <style name="Theme.SmartRecipes.Wear" parent="android:style/Theme.DeviceDefault" />
+    <style name="Theme.SmartRecipes.Wear" parent="android:style/Theme.DeviceDefault">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
 </resources>

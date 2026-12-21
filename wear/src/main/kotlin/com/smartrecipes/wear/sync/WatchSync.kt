@@ -15,6 +15,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Synchronisation autonome de la montre (design §9.4, §12.3) : elle parle directement à Supabase,
@@ -28,6 +30,7 @@ class WatchSync @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val started = AtomicBoolean(false)
+    private val foreground = Mutex()
 
     @OptIn(FlowPreview::class)
     fun start() {
@@ -42,14 +45,18 @@ class WatchSync @Inject constructor(
         }
     }
 
-    /** Ouverture ou retour au premier plan. */
+    /**
+     * Connexion, ouverture ou retour au premier plan. Les demandes se suivent sans se chevaucher : au
+     * lancement il en arrive deux, la seconde ne refait rien si la première vient de réussir.
+     */
     fun onForeground() {
-        val last = coordinator.get().lastSuccessAtMillis
-        if (last == null || System.currentTimeMillis() - last > MIN_INTERVAL_MS) scope.launch { syncNow() }
-    }
-
-    suspend fun syncNow() {
-        guarded("watch_sync_failed") { coordinator.get().sync() }
+        scope.launch {
+            foreground.withLock {
+                val last = coordinator.get().lastSuccessAtMillis
+                if (last != null && System.currentTimeMillis() - last <= MIN_INTERVAL_MS) return@withLock
+                guarded("watch_sync_failed") { coordinator.get().sync() }
+            }
+        }
     }
 
     private suspend inline fun guarded(code: String, block: () -> Unit) {
