@@ -79,3 +79,4 @@ jobs:
             --target "${GITHUB_SHA}" --prerelease \
             --title "APK de test ${GITHUB_REF_NAME} ($(git rev-parse --short HEAD))" \
             --notes "Build CI de ${GITHUB_REF_NAME} @ ${GITHUB_SHA}. Mijote (cloud), à installer à côté de la version du PC."
+          echo "APK publiés : ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${{ steps.apk.outputs.tag }}" >> "$GITHUB_STEP_SUMMARY"
