@@ -37,7 +37,7 @@ class RecipeSubstitutionTest {
     @Test
     fun `l ingredient vise est remplace, analyse, a la meme place`() {
         val beurre = recipe.ingredients.first { it.name == "beurre" }
-        val changed = RecipeSubstitution.apply(recipe, 1, "80 g d'huile neutre", now)!!
+        val changed = RecipeSubstitution.apply(recipe, 1, "80 g d'huile neutre", now = now)!!
         val replaced = changed.ingredients.single { it.id == beurre.id }
         assertEquals(80.0, replaced.quantity)
         assertEquals("80 g d'huile neutre", replaced.originalText)
@@ -49,13 +49,13 @@ class RecipeSubstitutionTest {
 
     @Test
     fun `index absent ou texte vide - rien`() {
-        assertNull(RecipeSubstitution.apply(recipe, 5, "huile", now))
-        assertNull(RecipeSubstitution.apply(recipe, 0, "  ", now))
+        assertNull(RecipeSubstitution.apply(recipe, 5, "huile", now = now))
+        assertNull(RecipeSubstitution.apply(recipe, 0, "  ", now = now))
     }
 
     @Test
     fun `copie - ids neufs, titre donne, sans photo, jamais cuisinee`() {
-        val copy = RecipeSubstitution.copy(recipe, 0, "farine de riz", "Gâteau (variante)", now)!!
+        val copy = RecipeSubstitution.copy(recipe, 0, "farine de riz", "Gâteau (variante)", now = now)!!
         assertNotEquals(recipe.id, copy.id)
         assertEquals("Gâteau (variante)", copy.title)
         assertNull(copy.imagePath)
@@ -69,5 +69,21 @@ class RecipeSubstitutionTest {
         )
         assertNotEquals(recipe.steps.single().id, copy.steps.single().id)
         assertEquals("farine de riz", copy.ingredients.minBy { it.position }.originalText)
+    }
+
+    @Test
+    fun `etapes reecrites par l IA - texte remplace, index inconnu ou vide ignore`() {
+        val twoSteps = recipe.copy(
+            steps = listOf(
+                Step(UUID.randomUUID(), 1, "Verser le beurre fondu", null),
+                Step(UUID.randomUUID(), 0, "Fondre le beurre", null)
+            )
+        )
+        val rewrites = mapOf(0 to " Chauffer l'huile ", 1 to "  ", 7 to "hors recette")
+        val changed = RecipeSubstitution.apply(twoSteps, 1, "80 g d'huile neutre", rewrites, now)!!
+        assertEquals("Chauffer l'huile", changed.steps.single { it.position == 0 }.text)
+        assertEquals("Verser le beurre fondu", changed.steps.single { it.position == 1 }.text)
+        val copy = RecipeSubstitution.copy(twoSteps, 1, "80 g d'huile neutre", "Variante", rewrites, now)!!
+        assertEquals("Chauffer l'huile", copy.steps.single { it.position == 0 }.text)
     }
 }

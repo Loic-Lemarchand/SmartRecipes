@@ -53,7 +53,15 @@ data class AskActionDto(
     @SerialName("step") val step: Int? = null,
     @SerialName("servings") val servings: Int? = null,
     @SerialName("temperature_c") val temperatureC: Int? = null,
-    @SerialName("preheat_seconds") val preheatSeconds: Int? = null
+    @SerialName("preheat_seconds") val preheatSeconds: Int? = null,
+    @SerialName("steps") val steps: List<AskStepDto>? = null
+)
+
+/** Étape n° [step] (1 = première) réécrite après un remplacement d'ingrédient. */
+@Serializable
+data class AskStepDto(
+    @SerialName("step") val step: Int,
+    @SerialName("text") val text: String
 )
 
 /** Aliment vu sur une photo du frigo ; [sure] faux s'il est mal visible. */

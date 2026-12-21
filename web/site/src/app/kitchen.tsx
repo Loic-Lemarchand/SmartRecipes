@@ -8,7 +8,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  addMinute, finished, formatClock, type KitchenTimer, mostUrgent, remainingSeconds, running, startTimer, toggleTimer,
+  addMinute, finished, formatClock, isStepTimer, type KitchenTimer, mostUrgent, remainingSeconds, running, startFreeTimer,
+  startTimer, toggleTimer,
 } from "@shared/kitchen.ts";
 import { markCooked, patchRecipeState } from "./detail.ts";
 import { useSession } from "./session.tsx";
@@ -37,7 +38,10 @@ export interface Kitchen {
   minimize: () => void;
   /** Fin de la cuisine ; `cooked` : « Terminer la recette » (compteur), sinon « Arrêter ». */
   finish: (cooked: boolean) => Promise<void>;
-  startTimer: (recipeId: string, title: string, step: number, seconds: number) => void;
+  /** [label] : minuteur libre (assistant), en plus de celui de l'étape ; sans : celui de l'étape. */
+  startTimer: (recipeId: string, title: string, step: number, seconds: number, label?: string) => void;
+  /** Cuisiner pour [servings] personnes (quantités du panneau recalculées). */
+  setServings: (servings: number) => void;
   toggleTimer: (id: string) => void;
   addMinute: (id: string) => void;
   stopTimer: (id: string) => void;
@@ -152,7 +156,7 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
       const id = `${x.id}@${x.endsAt}`;
       if (notified.current.has(id)) continue;
       notified.current.add(id);
-      notify(t("timer.notifTitle", { title: x.recipeTitle }), t("timer.notifBody", { n: x.stepIndex + 1 }), x.id);
+      notify(t("timer.notifTitle", { title: x.recipeTitle }), isStepTimer(x) ? t("timer.notifBody", { n: x.stepIndex + 1 }) : x.label ?? "", x.id);
     }
   });
   useEffect(() => {
@@ -232,6 +236,13 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
         update((s) => ({ ...s, session }));
         writeProgress(session, null);
       },
+      setServings(servings) {
+        const current = stored.session;
+        if (!current || current.servings === servings) return;
+        const session = { ...current, servings };
+        update((s) => ({ ...s, session }));
+        writeProgress(session, null);
+      },
       open: () => setPanelOpen(true),
       minimize: () => setPanelOpen(false),
       async finish(cooked) {
@@ -249,12 +260,14 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
           }).catch(() => {});
         }
       },
-      startTimer(recipeId, title, step, seconds) {
+      startTimer(recipeId, title, step, seconds, label) {
         unlockAudio();
         if (typeof Notification !== "undefined" && Notification.permission === "default") {
           void Notification.requestPermission().then((p) => p === "denied" && setNotice(t("timer.notifDenied")));
         }
-        const timer = startTimer(recipeId, title, step, seconds, Date.now());
+        const timer = label === undefined
+          ? startTimer(recipeId, title, step, seconds, Date.now())
+          : startFreeTimer(recipeId, title, step, seconds, label.trim() || t("timer.free"), Date.now());
         update((s) => ({ ...s, timers: [...s.timers.filter((x) => x.id !== timer.id), timer] }));
         setNow(Date.now());
       },
@@ -264,7 +277,8 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
       },
       addMinute: (id) => changeTimer(id, (x) => addMinute(x, Date.now())),
       stopTimer: (id) => changeTimer(id, () => null),
-      timerFor: (recipeId, step) => stored.timers.find((x) => x.recipeId === recipeId && x.stepIndex === step) ?? null,
+      timerFor: (recipeId, step) =>
+        stored.timers.find((x) => x.recipeId === recipeId && x.stepIndex === step && isStepTimer(x)) ?? null,
       notice,
       clearNotice: () => setNotice(null),
     };
@@ -287,7 +301,7 @@ export function TimerPill({ timer, now, onClick, onToggle }: {
   return (
     <span className={done ? "timer-pill done" : "timer-pill"}>
       <button type="button" className="timer-pill-main" onClick={onClick} disabled={!onClick}>
-        <span>{t("cook.step", { n: timer.stepIndex + 1 })}</span>
+        <span>{isStepTimer(timer) ? t("cook.step", { n: timer.stepIndex + 1 }) : timer.label}</span>
         <strong>{done ? t("timer.done") : formatClock(remainingSeconds(timer, now))}</strong>
       </button>
       {!done && (
@@ -323,7 +337,7 @@ function KitchenBar() {
           {ringing.map((x) => (
             <span key={x.id} className="timer-pill done">
               <button type="button" className="timer-pill-main" onClick={() => goTo(x.recipeId)}>
-                <span>{x.recipeTitle} · {t("cook.step", { n: x.stepIndex + 1 })}</span>
+                <span>{x.recipeTitle} · {isStepTimer(x) ? t("cook.step", { n: x.stepIndex + 1 }) : x.label}</span>
                 <strong>{t("timer.done")}</strong>
               </button>
               <button type="button" className="timer-pill-toggle" onClick={() => kitchen.addMinute(x.id)}>{t("timer.addMinute")}</button>

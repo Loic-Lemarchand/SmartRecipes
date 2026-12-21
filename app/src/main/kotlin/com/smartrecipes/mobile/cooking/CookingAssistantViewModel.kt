@@ -142,13 +142,19 @@ class CookingAssistantViewModel @Inject constructor(
     ) = runAction(messageIndex, actionIndex) {
         if (inCopy) {
             val owner = currentUser.currentUserId() ?: error("pas de compte")
-            val copy = RecipeSubstitution.copy(recipe, action.ingredientIndex, action.replacement, copyTitle)
+            val copy = RecipeSubstitution.copy(
+                recipe,
+                action.ingredientIndex,
+                action.replacement,
+                copyTitle,
+                action.steps
+            )
                 ?: error("ingrédient introuvable")
             // Copie à soi, même d'une recette partagée par la famille.
             createRecipe(copy.copy(ownerId = owner))
             UiText.Res(R.string.assistant_action_copied, listOf(copyTitle))
         } else {
-            val changed = RecipeSubstitution.apply(recipe, action.ingredientIndex, action.replacement)
+            val changed = RecipeSubstitution.apply(recipe, action.ingredientIndex, action.replacement, action.steps)
                 ?: error("ingrédient introuvable")
             editRecipe(changed, recipe.origin)
             UiText.Res(R.string.assistant_action_substituted)

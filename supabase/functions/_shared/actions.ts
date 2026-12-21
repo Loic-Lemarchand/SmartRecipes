@@ -22,6 +22,8 @@ const MAX_LABEL = 40;
 const MAX_LINE = 120;
 const MAX_TIMER_SECONDS = 24 * 3600;
 const MAX_SERVINGS = 100;
+const MAX_STEP_TEXT = 1000;
+const MAX_REWRITTEN_STEPS = 10;
 const OVEN_MIN_C = 50;
 const OVEN_MAX_C = 300;
 const MAX_PREHEAT_SECONDS = 3600;
@@ -33,11 +35,21 @@ export interface TimerAction {
   label: string;
 }
 
-/** `substitute` : remplacer l'ingrédient n° [ingredient] (1 = premier) par la ligne [replacement]. */
+/** Étape n° [step] (1 = première) réécrite après un remplacement d'ingrédient. */
+export interface RewrittenStep {
+  step: number;
+  text: string;
+}
+
+/**
+ * `substitute` : remplacer l'ingrédient n° [ingredient] (1 = premier) par la ligne [replacement] ;
+ * [steps] : texte complet réécrit des étapes qui nommaient l'ingrédient remplacé (les autres ne changent pas).
+ */
 export interface SubstituteAction {
   type: "substitute";
   ingredient: number;
   replacement: string;
+  steps: RewrittenStep[];
 }
 
 /** `shopping` : ajouter [item] (« 20 cl de crème fraîche ») à la liste de courses. */
@@ -95,6 +107,21 @@ const int = (v: unknown, min: number, max: number): number | null => {
 const text = (v: unknown, max: number): string =>
   typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
 
+/** Étapes réécrites valides : numéro existant, texte non vide, une fois chacune, dans l'ordre. */
+function rewrittenSteps(raw: unknown, ctx: ActionContext): RewrittenStep[] {
+  if (!Array.isArray(raw)) return [];
+  const byStep = new Map<number, string>();
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null) continue;
+    const step = int((item as Record<string, unknown>).step, 1, ctx.stepCount);
+    const value = text((item as Record<string, unknown>).text, MAX_STEP_TEXT);
+    if (step === null || value.length < 2 || byStep.has(step)) continue;
+    byStep.set(step, value);
+    if (byStep.size === MAX_REWRITTEN_STEPS) break;
+  }
+  return [...byStep].sort((x, y) => x[0] - y[0]).map(([step, value]) => ({ step, text: value }));
+}
+
 const SPECS: Record<ActionType, ActionSpec> = {
   timer: {
     properties: {
@@ -116,17 +143,32 @@ const SPECS: Record<ActionType, ActionSpec> = {
     properties: {
       ingredient: { type: "integer", minimum: 1 },
       replacement: { type: "string", minLength: 2, maxLength: MAX_LINE },
+      steps: {
+        type: "array",
+        maxItems: MAX_REWRITTEN_STEPS,
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["step", "text"],
+          properties: {
+            step: { type: "integer", minimum: 1 },
+            text: { type: "string", minLength: 2, maxLength: MAX_STEP_TEXT },
+          },
+        },
+      },
     },
     rule: (lang) =>
       `"substitute" — tu conseilles de remplacer un ingrédient de la recette : {"type": "substitute", ` +
       `"ingredient": son numéro dans la liste des ingrédients (1 = premier), "replacement": la ligne complète ` +
-      `du remplaçant en ${lang}, quantité adaptée à cette recette, ex. « 80 g d'huile neutre »}.`,
+      `du remplaçant en ${lang}, quantité adaptée à cette recette, ex. « 80 g d'huile neutre », "steps": pour ` +
+      `chaque étape qui nomme ou utilise l'ingrédient remplacé, {"step": son numéro, "text": le texte COMPLET de ` +
+      `l'étape réécrit avec le remplaçant (accords, article, geste ou cuisson adaptés), le reste inchangé} ; ` +
+      `liste vide si aucune étape ne le nomme}.`,
     validate: (a, ctx) => {
       const ingredient = int(a.ingredient, 1, ctx.ingredientCount);
       const replacement = text(a.replacement, MAX_LINE);
-      return ingredient === null || replacement.length < 2
-        ? null
-        : { type: "substitute", ingredient, replacement };
+      if (ingredient === null || replacement.length < 2) return null;
+      return { type: "substitute", ingredient, replacement, steps: rewrittenSteps(a.steps, ctx) };
     },
   },
   shopping: {

@@ -1,6 +1,7 @@
 package com.smartrecipes.shared.domain.ai
 
 import com.smartrecipes.shared.data.remote.dto.AskActionDto
+import com.smartrecipes.shared.data.remote.dto.AskStepDto
 import com.smartrecipes.shared.data.repository.FunctionsRecipeAi
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -46,7 +47,12 @@ class AssistantReplyTest {
         val actions = FunctionsRecipeAi.toActions(
             listOf(
                 AskActionDto("timer", seconds = 90, label = "  Repos  "),
-                AskActionDto("substitute", ingredient = 2, replacement = " 80 g d'huile "),
+                AskActionDto(
+                    "substitute",
+                    ingredient = 2,
+                    replacement = " 80 g d'huile ",
+                    steps = listOf(AskStepDto(3, " Chauffer l'huile "), AskStepDto(0, "hors recette"))
+                ),
                 AskActionDto("shopping", item = "20 cl de crème"),
                 AskActionDto("step", step = 3),
                 AskActionDto("servings", servings = 6),
@@ -60,7 +66,7 @@ class AssistantReplyTest {
         assertEquals(
             listOf(
                 AssistantAction.Timer(90, "Repos"),
-                AssistantAction.Substitute(1, "80 g d'huile"),
+                AssistantAction.Substitute(1, "80 g d'huile", mapOf(2 to "Chauffer l'huile")),
                 AssistantAction.Shopping("20 cl de crème"),
                 AssistantAction.Step(2),
                 AssistantAction.Servings(6),

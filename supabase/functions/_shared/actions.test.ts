@@ -36,7 +36,7 @@ Deno.test("validation : chaque type nettoyé, numéros hors recette refusés", (
     { type: "step", step: 6 },
   ];
   assertEquals(validateActions(raw, ACTION_TYPES, CTX), [
-    { type: "substitute", ingredient: 2, replacement: "80 g d'huile neutre" },
+    { type: "substitute", ingredient: 2, replacement: "80 g d'huile neutre", steps: [] },
     { type: "shopping", item: "20 cl de crème fraîche" },
   ]);
   assertEquals(
@@ -70,4 +70,29 @@ Deno.test("validation : doublons, types non acceptés, 3 au plus", () => {
   assertEquals(out.map((a) => a.type === "timer" && a.seconds), [300, 60, 120]);
   assertEquals(out[1].type === "timer" && out[1].label.length, 40);
   assertEquals(validateActions("rien", ["timer"], CTX), []);
+});
+
+Deno.test("substitute : étapes réécrites valides, triées, une fois chacune", () => {
+  const raw = [{
+    type: "substitute",
+    ingredient: 1,
+    replacement: "80 g d'huile neutre",
+    steps: [
+      { step: 3, text: "Versez  l'huile sur la farine." },
+      { step: 1, text: "Faites chauffer l'huile." },
+      { step: 3, text: "Doublon" },
+      { step: 6, text: "Hors recette" },
+      { step: 2, text: " " },
+      "pas un objet",
+    ],
+  }];
+  assertEquals(validateActions(raw, ["substitute"], CTX), [{
+    type: "substitute",
+    ingredient: 1,
+    replacement: "80 g d'huile neutre",
+    steps: [{ step: 1, text: "Faites chauffer l'huile." }, { step: 3, text: "Versez l'huile sur la farine." }],
+  }]);
+  // deno-lint-ignore no-explicit-any
+  const schema = actionsSchema(["substitute"]) as any;
+  assertEquals(schema.items.required, ["type", "ingredient", "replacement", "steps"]);
 });
