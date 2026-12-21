@@ -406,13 +406,6 @@ export async function generateRecipe(db: SupabaseClient, ingredients: string[], 
   return result.recipe;
 }
 
-/** Import depuis une adresse web (Edge Function `parse-recipe`, mêmes quotas que l'application). */
-export async function parseUrl(db: SupabaseClient, url: string, locale: string): Promise<ParsedRecipe> {
-  const result = await callFunction<{ recipe: ParsedRecipe }>(db, "parse-recipe", { kind: "URL", url, locale });
-  if (!result?.recipe) throw new FunctionError("NO_RECIPE_FOUND");
-  return result.recipe;
-}
-
 export async function deleteAccount(db: SupabaseClient): Promise<void> {
   await callFunction(db, "delete-account", {});
 }

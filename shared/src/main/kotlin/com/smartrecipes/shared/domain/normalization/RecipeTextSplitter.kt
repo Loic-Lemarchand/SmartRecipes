@@ -27,27 +27,34 @@ object RecipeTextSplitter {
     private const val MIN_LINK_LABEL = 3
     private val URL = Regex("https?://[^\\s<>\"]+")
     private val LIST_ITEM = Regex("^(?:[-–—•*·▪●]|\\d)")
-    private val PART = Regex(
-        "^(?:(?:pour|for)\\s+(?:la|le|les|l'|the)\\b|(?:la|le|les|the)?\\s*(?:pates?|garniture|sauce|creme|glacage|" +
-            "appareil|topping|finitions?|montage|assemblage|decoration|marinade|base|nappage|sirop|fond|" +
-            "accompagnement|dough|crust|filling|frosting|icing|glaze|dressing)\\b).*"
-    )
+    private const val PART_NAMES = "(?:pates?|garniture|sauce|creme|glacage|appareil|topping|finitions?|montage|" +
+        "assemblage|decoration|marinade|base|nappage|sirop|fond|accompagnement|dough|crust|filling|frosting|icing|" +
+        "glaze|dressing)"
+
+    /** Partie d'un plat à coup sûr : « Garniture », « La pâte », « Pour la meringue ». */
+    private val PART = Regex("^(?:(?:pour|for)\\s+(?:la|le|les|l'|the)\\b.*|(?:(?:la|le|les|the)\\s+)?$PART_NAMES)$")
+
+    /** Partie ou plat, le titre ne suffit pas : « Crème pâtissière », mais « Crème brûlée ». */
+    private val MAYBE_PART = Regex("^(?:(?:la|le|les|the)\\s+)?$PART_NAMES\\b.*")
 
     fun split(text: String): Result {
         links(text)?.let { return Result.Several(it) }
         val lines = linesOf(text)
         val blocks = blocksOf(lines)
-        if (blocks.size < 2) return Result.Single
+        if (blocks.size < 2) return if (restarts(lines)) Result.Unsure else Result.Single
         val titles = blocks.map { titleOf(lines, it) }
         // Toutes les parties après la première sont des sous-préparations : un seul plat.
         if (titles.drop(1).all { it != null && isPart(lines[it].text) }) return Result.Single
-        if (titles.any { it == null || isPart(lines[it].text) }) return Result.Unsure
+        if (titles.any { it == null }) return Result.Unsure
 
         val starts = titles.filterNotNull().map { lines[it].start }
         val choices = starts.mapIndexed { i, start ->
             val end = starts.getOrNull(i + 1) ?: text.length
             val analysis = LocalRecipeTextParser.analyze(text.substring(start, end))
-            val title = analysis?.takeIf { it.complete }?.recipe?.title ?: return Result.Unsure
+            val recipe = analysis?.takeIf { it.complete }?.recipe
+            val title = recipe?.title ?: return Result.Unsure
+            // « Crème brûlée, pour 4 personnes » est un plat ; sans nombre de personnes, l'IA tranche.
+            if (isPart(title) || (MAYBE_PART.matches(plain(title)) && recipe.servings == null)) return Result.Unsure
             RecipeChoice(title = title, start = start, end = end)
         }
         return if (choices.distinctBy { it.title.lowercase() }.size == choices.size) {
@@ -86,14 +93,31 @@ object RecipeTextSplitter {
         return text.split('\n').map { raw -> Line(start, raw.trim()).also { start += raw.length + 1 } }
     }
 
-    /** Une nouvelle recette commence à une rubrique d'ingrédients qui suit des étapes. */
+    /**
+     * Des ingrédients reprennent après les étapes, sans rubrique : une autre recette commence sans
+     * doute, que l'analyse locale prendrait pour la suite de la première (signalé le 2026-12-21).
+     */
+    private fun restarts(lines: List<Line>): Boolean {
+        val steps = lines.indexOfFirst { LocalRecipeTextParser.isIngredientsHeading(it.text) }.takeIf { it >= 0 }
+            ?.let { from -> (from + 1 until lines.size).firstOrNull { opensSteps(lines[it].text) } } ?: return false
+        return lines.drop(steps + 1).filter { it.text.isNotEmpty() }
+            .zipWithNext().any { (a, b) -> listOf(a, b).all { LocalRecipeTextParser.isIngredientLine(it.text) } }
+    }
+
+    private fun opensSteps(line: String): Boolean =
+        LocalRecipeTextParser.isStepsHeading(line) || LocalRecipeTextParser.isNumbered(line)
+
+    /**
+     * Une nouvelle recette commence à une rubrique d'ingrédients qui suit des étapes, qu'elles soient
+     * sous leur rubrique ou seulement numérotées.
+     */
     private fun blocksOf(lines: List<Line>): List<Block> {
         val blocks = mutableListOf<Block>()
         var from = 0
         var stepsSeen = true
         lines.forEachIndexed { i, line ->
             when {
-                LocalRecipeTextParser.isStepsHeading(line.text) -> if (blocks.isNotEmpty()) {
+                opensSteps(line.text) -> if (blocks.isNotEmpty()) {
                     stepsSeen = true
                     from = i + 1
                 }
@@ -117,8 +141,9 @@ object RecipeTextSplitter {
         line.last() !in ".!?;,:" && line.any { it.isLetter() } && !LIST_ITEM.containsMatchIn(line) &&
         !LocalRecipeTextParser.isDetail(line)
 
-    private fun isPart(title: String): Boolean =
-        PART.matches(TextNormalization.lowerNoAccents(title).replace('’', '\''))
+    private fun isPart(title: String): Boolean = PART.matches(plain(title))
+
+    private fun plain(title: String): String = TextNormalization.lowerNoAccents(title).replace('’', '\'').trim()
 
     /** « exemple.fr · tarte aux pommes », faute de titre à côté du lien. */
     private fun nameOf(url: String): String {

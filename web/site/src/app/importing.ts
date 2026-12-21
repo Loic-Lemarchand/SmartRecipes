@@ -3,7 +3,8 @@
 // extraites dans le navigateur) et fichier `.smartrecipes`. Les analyses passent par
 // `parse-recipe` (mêmes quotas que l'application) ; rien n'est enregistré sans vérification, sauf
 // « une recette par photo » et le fichier, qui enregistrent directement (comme les recettes « en
-// cuisson » et la réception d'un fichier dans l'application).
+// cuisson » et la réception d'un fichier dans l'application). Une source peut contenir plusieurs
+// recettes : elles sont alors proposées dans un menu (IM1), et chacune devient une cuisson.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { RecipeDraft } from "@shared/bounds.ts";
 import { type ArchivedRecipe, type SharedRecipe } from "@shared/archive.ts";
@@ -11,36 +12,66 @@ import { resolveUnit } from "@shared/ingredients.ts";
 import { detectTimer } from "@shared/kitchen.ts";
 import { analyzeLocally, parseLocally } from "@shared/localParse.ts";
 import { parseQuantity } from "@shared/quantity.ts";
+import { BATCH_SIZE, type BatchPart, linksIn, mergeBatches, type RecipeChoice, splitText } from "@shared/several.ts";
 import { callFunction, FunctionError, type ParsedRecipe, saveRecipe } from "./data.ts";
 import { storePhoto } from "./detail.ts";
 import { fromFile } from "./photos.ts";
 
-/** Comme parse-recipe : 6 images au plus, 2 Mo chacune. */
-export const MAX_IMAGES = 6;
+/** Comme l'application : 30 photos, envoyées par lots de 6 (parse-recipe), 2 Mo chacune. */
+export const MAX_IMAGES = 30;
+export const VIDEO_FRAMES = 12;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const IMAGE_SIDE = 1600;
 export const TEXT_MIN = 20;
-export const TEXT_MAX = 20_000;
+/** Un livre entier (limite de parse-recipe). */
+export const TEXT_MAX = 400_000;
 
 export interface ImagePart {
   mime: "image/jpeg";
   data_base64: string;
 }
 
-async function call(db: SupabaseClient, body: Record<string, unknown>): Promise<ParsedRecipe> {
-  const result = await callFunction<{ recipe: ParsedRecipe }>(db, "parse-recipe", body);
+interface Answer {
+  recipe: ParsedRecipe | null;
+  choices?: RecipeChoice[];
+}
+
+/**
+ * Source lue : une recette (`local` : par l'analyse sans IA), ou plusieurs parmi lesquelles choisir.
+ * Les passages des choix se rapportent au texte tel que le rend `sentText`.
+ */
+export type Reading =
+  | { kind: "one"; recipe: ParsedRecipe; local: boolean }
+  | { kind: "several"; choices: RecipeChoice[] };
+
+/** `only` : titre de la recette choisie dans une source qui en contient plusieurs. */
+async function call(db: SupabaseClient, body: Record<string, unknown>, only?: string): Promise<Answer> {
+  const result = await callFunction<Answer>(db, "parse-recipe", { ...body, multi: true, only: only?.trim().slice(0, 200) || undefined });
+  if (!result?.recipe && !result?.choices?.length) throw new FunctionError("NO_RECIPE_FOUND");
+  return result;
+}
+
+function reading({ recipe, choices }: Answer): Reading {
+  return recipe ? { kind: "one", recipe, local: false } : { kind: "several", choices: choices ?? [] };
+}
+
+/** Texte tel qu'il est envoyé et gardé. */
+export function sentText(text: string): string {
+  return text.trim().slice(0, TEXT_MAX);
+}
+
+/** Import depuis une adresse web (Edge Function `parse-recipe`, mêmes quotas que l'application). */
+export async function readUrl(db: SupabaseClient, url: string, locale: string, only?: string): Promise<Reading> {
+  return reading(await call(db, { kind: "URL", url, locale }, only));
+}
+
+/** Texte lu par l'IA, une seule recette (« Améliorer avec l'IA »). */
+export async function parseText(db: SupabaseClient, text: string, locale: string, knownTags: string[]): Promise<ParsedRecipe> {
+  const result = await callFunction<{ recipe: ParsedRecipe | null }>(db, "parse-recipe", {
+    kind: "TEXT", text: sentText(text), locale, known_tags: knownTags.slice(0, 200),
+  });
   if (!result?.recipe) throw new FunctionError("NO_RECIPE_FOUND");
   return result.recipe;
-}
-
-export function parseText(db: SupabaseClient, text: string, locale: string, knownTags: string[]): Promise<ParsedRecipe> {
-  return call(db, { kind: "TEXT", text: text.trim().slice(0, TEXT_MAX), locale, known_tags: knownTags.slice(0, 200) });
-}
-
-/** Texte lu : par l'IA, ou par l'analyse locale quand l'IA n'a pas pu servir (`local`). */
-export interface TextReading {
-  recipe: ParsedRecipe;
-  local: boolean;
 }
 
 /** IA hors d'atteinte : tout brouillon local vaut mieux que rien (ImportRepositoryImpl de l'application). */
@@ -50,18 +81,30 @@ const UNREACHABLE = new Set(["AI_UNAVAILABLE", "AI_TIMEOUT", "NETWORK", "QUOTA_E
  * Texte collé, comme l'application : l'IA d'abord ; si elle échoue, analyse locale sans IA pour ne
  * jamais bloquer l'import. « Aucune recette » et une session refusée restent définitifs. IA
  * injoignable : n'importe quel résultat local ; IA joignable mais réponse inutilisable : seulement
- * une analyse locale complète. Sinon l'erreur d'origine est relancée.
+ * une analyse locale complète, jamais plusieurs recettes mélangées en une seule. Sinon l'erreur
+ * d'origine est relancée. Un message fait de plusieurs liens n'a pas besoin de l'IA.
  */
-export async function readText(db: SupabaseClient, text: string, locale: string, knownTags: string[]): Promise<TextReading> {
+export async function readText(
+  db: SupabaseClient,
+  text: string,
+  locale: string,
+  knownTags: string[],
+  only?: string,
+): Promise<Reading> {
+  const source = sentText(text);
+  const links = only ? null : linksIn(source);
+  if (links) return { kind: "several", choices: links };
   try {
-    return { recipe: await parseText(db, text, locale, knownTags), local: false };
+    return reading(await call(db, { kind: "TEXT", text: source, locale, known_tags: knownTags.slice(0, 200) }, only));
   } catch (e) {
     const code = e instanceof FunctionError ? e.code : "NETWORK";
     if (code === "NO_RECIPE_FOUND" || code === "UNAUTHORIZED") throw e;
-    const source = text.trim().slice(0, TEXT_MAX);
+    const split = splitText(source);
+    if (split.kind === "several" && !only) return { kind: "several", choices: split.choices };
+    if (split.kind !== "single") throw e;
     const local = UNREACHABLE.has(code) || code.startsWith("HTTP_5") ? parseLocally(source) : localComplete(source);
     if (!local) throw e;
-    return { recipe: local, local: true };
+    return { kind: "one", recipe: local, local: true };
   }
 }
 
@@ -79,8 +122,30 @@ export function importError(e: unknown): ImportError {
   return "other";
 }
 
-export function parseImages(db: SupabaseClient, images: ImagePart[], locale: string, knownTags: string[]): Promise<ParsedRecipe> {
-  return call(db, { kind: "OCR", images: images.slice(0, MAX_IMAGES), locale, known_tags: knownTags.slice(0, 200) });
+/** Photos lues par lots ; une recette à cheval sur deux lots reste une seule recette (mergeBatches). */
+export async function readImages(
+  db: SupabaseClient,
+  images: ImagePart[],
+  locale: string,
+  knownTags: string[],
+  only?: string,
+): Promise<Reading> {
+  const all = images.slice(0, MAX_IMAGES);
+  const parts: BatchPart<ParsedRecipe>[] = [];
+  for (let first = 0; first < all.length; first += BATCH_SIZE) {
+    const batch = all.slice(first, first + BATCH_SIZE);
+    try {
+      const answer = await call(db, { kind: "OCR", images: batch, locale, known_tags: knownTags.slice(0, 200) }, only);
+      parts.push({ images: batch.map((_, i) => first + i), recipe: answer.recipe, choices: answer.choices ?? [] });
+    } catch (e) {
+      // Un lot sans recette (photo du plat, page de garde) n'empêche pas de lire les autres.
+      const skip = e instanceof FunctionError && e.code === "NO_RECIPE_FOUND" && all.length > BATCH_SIZE;
+      if (!skip) throw e;
+    }
+  }
+  const merged = mergeBatches(parts, only !== undefined);
+  if (!merged.recipe && !merged.choices.length) throw new FunctionError("NO_RECIPE_FOUND");
+  return reading(merged);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -123,7 +188,7 @@ export async function imagePart(file: Blob): Promise<ImagePart> {
 }
 
 /** Vidéo → quelques images réparties sur sa durée (VideoFrames de l'application). */
-export async function videoFrames(file: Blob, count = MAX_IMAGES): Promise<ImagePart[]> {
+export async function videoFrames(file: Blob, count = VIDEO_FRAMES): Promise<ImagePart[]> {
   const url = URL.createObjectURL(file);
   const video = document.createElement("video");
   video.muted = true;
