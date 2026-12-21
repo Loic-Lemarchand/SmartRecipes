@@ -53,8 +53,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -194,6 +196,23 @@ fun RecipeDetailScreen(
             fileActions.consumeMessage()
         }
     }
+    val tagsAdded by viewModel.tagsAdded.collectAsStateWithLifecycle()
+    LaunchedEffect(tagsAdded) {
+        val change = tagsAdded ?: return@LaunchedEffect
+        val res = context.resources
+        val count = change.shownCount { res.getString(dietLabel(it)) }
+        val result = if (count == 0) {
+            snackbar.showSnackbar(res.getString(R.string.ai_tags_none))
+        } else {
+            snackbar.showSnackbar(
+                res.getQuantityString(R.plurals.ai_tags_added, count, count),
+                actionLabel = res.getString(R.string.planning_undo),
+                duration = SnackbarDuration.Long
+            )
+        }
+        if (result == SnackbarResult.ActionPerformed) viewModel.undoTags(change)
+        viewModel.consumeTagsAdded()
+    }
     var photoSheet by remember { mutableStateOf(false) }
     var collectionsSheet by rememberSaveable { mutableStateOf(false) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), viewModel::onCaptureResult)
@@ -292,7 +311,16 @@ fun RecipeDetailScreen(
                         }
                     }
                 }
-                item { Summary(r, modifier = Modifier.offset(y = (-28).dp), onTag = tagActions::open) }
+                item {
+                    Summary(
+                        r,
+                        modifier = Modifier.offset(y = (-28).dp),
+                        kcal = (nutrition as? NutritionUi.Ready)?.estimate?.kcal,
+                        onTag = tagActions::open,
+                        enriching = enriching,
+                        onSuggestTags = if (heavyAi) viewModel::suggestTags else null
+                    )
+                }
                 if (analyzedLocally) {
                     item {
                         LocalAnalysisCard(
@@ -301,17 +329,6 @@ fun RecipeDetailScreen(
                             modifier = Modifier.offset(
                                 y = (-20).dp
                             ).padding(horizontal = ScreenPadding, vertical = 4.dp)
-                        )
-                    }
-                }
-                if (heavyAi) {
-                    item {
-                        AiToolsCard(
-                            nutrition = nutrition,
-                            enriching = enriching,
-                            onEstimate = viewModel::estimateNutrition,
-                            onSuggestTags = viewModel::suggestTags,
-                            modifier = Modifier.offset(y = (-20).dp).padding(horizontal = ScreenPadding)
                         )
                     }
                 }
@@ -381,6 +398,14 @@ fun RecipeDetailScreen(
                                 modifier = Modifier.padding(horizontal = ScreenPadding)
                             )
                         }
+                    }
+                    item {
+                        NutritionCard(
+                            nutrition = nutrition,
+                            // Estimer demande l'IA avancée ; une estimation déjà faite reste visible sans elle.
+                            onEstimate = if (heavyAi) viewModel::estimateNutrition else null,
+                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp)
+                        )
                     }
                 }
                 val emptyList = if (tab == DetailTab.INGREDIENTS) r.ingredients.isEmpty() else r.steps.isEmpty()
@@ -603,7 +628,14 @@ private fun CookingActions(
 }
 
 @Composable
-private fun Summary(r: Recipe, modifier: Modifier = Modifier, onTag: (String) -> Unit = {}) {
+internal fun Summary(
+    r: Recipe,
+    modifier: Modifier = Modifier,
+    kcal: Int? = null,
+    onTag: (String) -> Unit = {},
+    enriching: Boolean = false,
+    onSuggestTags: (() -> Unit)? = null
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -614,7 +646,8 @@ private fun Summary(r: Recipe, modifier: Modifier = Modifier, onTag: (String) ->
     ) {
         val origin = listOfNotNull(
             r.sourceName,
-            r.cookedCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.detail_cooked_times, it, it) }
+            r.cookedCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.detail_cooked_times, it, it) },
+            kcal?.let { stringResource(R.string.detail_kcal, it) }
         ).joinToString(" · ")
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (origin.isNotEmpty()) {
@@ -625,7 +658,13 @@ private fun Summary(r: Recipe, modifier: Modifier = Modifier, onTag: (String) ->
                 )
             }
             Text(r.title, style = MaterialTheme.typography.headlineLarge)
-            TagsRow(r, modifier = Modifier.padding(top = 4.dp), onTag = onTag)
+            RecipeTags(
+                r,
+                onTag = onTag,
+                suggesting = enriching,
+                onSuggest = onSuggestTags,
+                modifier = Modifier.padding(top = 4.dp)
+            )
         }
         val tiles = listOfNotNull(
             r.prepTimeMin?.let {

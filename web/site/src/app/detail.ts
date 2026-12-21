@@ -229,20 +229,39 @@ export async function illustrate(
   throw new FunctionError("AI_NO_RESULT");
 }
 
-/** Nutrition déjà estimée pour cette version de la recette (comme AiResultsCache). */
-export function cachedNutrition(recipe: { id: string; updated_at: string }): Nutrition | null {
+type CachedRecipe = { id: string; updated_at: string } | Recipe;
+
+/** Ce dont dépend la nutrition par personne : ingrédients et nombre de personnes (null : liste sans ingrédients). */
+function nutritionBasis(recipe: CachedRecipe): string | null {
+  if (!("ingredients" in recipe && "steps" in recipe)) return null;
+  const { servings, ingredients } = aiRecipe(recipe);
+  return JSON.stringify([servings ?? 0, ...ingredients]);
+}
+
+/**
+ * Nutrition déjà estimée (comme AiResultsCache) : valable tant que les ingrédients et les portions ne
+ * changent pas. Le planning, qui n'a pas les ingrédients, se fie à la date de modification, remise à
+ * jour ici quand seule une étiquette ou une photo a changé.
+ */
+export function cachedNutrition(recipe: CachedRecipe): Nutrition | null {
   try {
     const raw = localStorage.getItem(`mijote.nutrition.${recipe.id}`);
-    const stored = raw ? JSON.parse(raw) as { updatedAt: string; value: Nutrition } : null;
-    return stored && stored.updatedAt === recipe.updated_at ? stored.value : null;
+    const stored = raw ? JSON.parse(raw) as { updatedAt: string; basis?: string | null; value: Nutrition } : null;
+    if (!stored) return null;
+    const sameDate = stored.updatedAt === recipe.updated_at;
+    const basis = nutritionBasis(recipe);
+    if (!basis || !stored.basis) return sameDate ? stored.value : null;
+    if (stored.basis !== basis) return null;
+    if (!sameDate) keepNutrition(recipe, stored.value);
+    return stored.value;
   } catch {
     return null;
   }
 }
 
-export function keepNutrition(recipe: { id: string; updated_at: string }, value: Nutrition) {
+export function keepNutrition(recipe: CachedRecipe, value: Nutrition) {
   try {
-    localStorage.setItem(`mijote.nutrition.${recipe.id}`, JSON.stringify({ updatedAt: recipe.updated_at, value }));
+    localStorage.setItem(`mijote.nutrition.${recipe.id}`, JSON.stringify({ updatedAt: recipe.updated_at, basis: nutritionBasis(recipe), value }));
   } catch {
     // Stockage refusé : l'estimation vaut pour cette visite.
   }

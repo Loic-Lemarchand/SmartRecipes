@@ -21,9 +21,11 @@ import com.smartrecipes.mobile.pricing.Prices
 import com.smartrecipes.shared.domain.ai.NutritionEstimate
 import com.smartrecipes.shared.domain.ai.RecipeAi
 import com.smartrecipes.shared.domain.ai.withEnrichment
+import com.smartrecipes.shared.domain.ai.withoutEnrichment
 import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.domain.model.IngredientId
 import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.normalization.IngredientText
 import com.smartrecipes.shared.domain.normalization.TagVocabulary
 import com.smartrecipes.shared.domain.pricing.CostEstimate
 import com.smartrecipes.shared.domain.pricing.LineCost
@@ -60,9 +62,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * Résultats IA déjà calculés pour une version d'une recette (id + date de modification). Gardés
- * aussi sur l'appareil (2026-12-07) : la nutrition de la semaine réutilise les estimations sans
- * repayer l'IA ; une recette modifiée depuis est estimée de nouveau.
+ * Résultats IA déjà calculés pour une recette. Gardés aussi sur l'appareil (2026-12-07) : la
+ * nutrition de la semaine réutilise les estimations sans repayer l'IA. Une estimation vaut tant que
+ * les ingrédients et le nombre de personnes ne changent pas ([nutritionBasis]) : ajouter une
+ * étiquette, une photo ou une note ne la perd plus (2026-12-21).
  */
 @Singleton
 class AiResultsCache @Inject constructor(@ApplicationContext context: Context) {
@@ -80,6 +83,7 @@ class AiResultsCache @Inject constructor(@ApplicationContext context: Context) {
         nutrition[key(recipe)] = estimate
         val value = StoredNutrition(
             updatedAt = recipe.updatedAt.toEpochMilli(),
+            basis = nutritionBasis(recipe),
             servings = estimate.servings,
             kcal = estimate.kcal,
             proteinG = estimate.proteinG,
@@ -96,16 +100,19 @@ class AiResultsCache @Inject constructor(@ApplicationContext context: Context) {
     private fun stored(recipe: Recipe): NutritionEstimate? {
         val raw = prefs.getString("n:${recipe.id}", null) ?: return null
         val s = runCatching { json.decodeFromString(StoredNutrition.serializer(), raw) }.getOrNull() ?: return null
-        if (s.updatedAt != recipe.updatedAt.toEpochMilli()) return null
+        // Estimation gardée avant le 2026-12-21 : sans base, elle suit la date de modification.
+        val valid = s.basis?.let { it == nutritionBasis(recipe) } ?: (s.updatedAt == recipe.updatedAt.toEpochMilli())
+        if (!valid) return null
         return NutritionEstimate(s.servings, s.kcal, s.proteinG, s.carbsG, s.fatG, s.fiberG, s.confidence, s.note)
             .also { nutrition[key(recipe)] = it }
     }
 
-    private fun key(recipe: Recipe) = "${recipe.id}:${recipe.updatedAt.toEpochMilli()}"
+    private fun key(recipe: Recipe) = "${recipe.id}:${nutritionBasis(recipe)}"
 
     @Serializable
     private data class StoredNutrition(
         val updatedAt: Long,
+        val basis: String? = null,
         val servings: Int,
         val kcal: Int,
         val proteinG: Int,
@@ -115,6 +122,12 @@ class AiResultsCache @Inject constructor(@ApplicationContext context: Context) {
         val confidence: Double,
         val note: String? = null
     )
+}
+
+/** Ce dont dépend la nutrition par personne : ingrédients (dans l'ordre) et nombre de personnes. */
+internal fun nutritionBasis(recipe: Recipe): String {
+    val lines = recipe.ingredients.sortedBy { it.position }.joinToString("\n") { IngredientText.line(it) }
+    return UUID.nameUUIDFromBytes("${recipe.servings ?: 0}\n$lines".toByteArray()).toString()
 }
 
 /** Estimation nutritionnelle affichée sur la fiche. */
@@ -233,7 +246,15 @@ class RecipeDetailViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            recipe.collect { r -> if (r != null) cache.nutrition(r)?.let { _nutrition.value = NutritionUi.Ready(it) } }
+            recipe.collect { r ->
+                if (r == null) return@collect
+                val known = cache.nutrition(r)
+                when {
+                    known != null -> _nutrition.value = NutritionUi.Ready(known)
+                    // Ingrédients ou portions modifiés : l'ancienne estimation ne vaut plus.
+                    _nutrition.value is NutritionUi.Ready -> _nutrition.value = NutritionUi.Idle
+                }
+            }
         }
     }
 
@@ -448,6 +469,21 @@ class RecipeDetailViewModel @Inject constructor(
         }
     }
 
+    private val _tagsAdded = MutableStateFlow<TagsChange?>(null)
+
+    /** Étiquettes que l'IA vient d'ajouter : annoncées une fois, avec « Annuler ». */
+    val tagsAdded: StateFlow<TagsChange?> = _tagsAdded.asStateFlow()
+
+    fun consumeTagsAdded() {
+        _tagsAdded.value = null
+    }
+
+    /** « Annuler » : retire ce que l'IA a ajouté, garde ce qui a été modifié depuis. */
+    fun undoTags(change: TagsChange) {
+        val latest = recipe.value ?: return
+        viewModelScope.launch { recipes.save(latest.withoutEnrichment(change.before, change.after)) }
+    }
+
     /** Étiquettes, régimes, cuisine et difficulté proposés par l'IA, ajoutés sans rien retirer. */
     fun suggestTags() {
         val r = recipe.value ?: return
@@ -459,13 +495,8 @@ class RecipeDetailViewModel @Inject constructor(
                 val enrichment = recipeAi.enrich(r, known)
                 val latest = recipe.value ?: r
                 val enriched = latest.withEnrichment(enrichment)
-                val added = (enriched.tags - latest.tags.toSet()).size + (enriched.dietFlags - latest.dietFlags).size
                 recipes.save(enriched)
-                _message.value = if (added == 0) {
-                    UiText.of(R.string.ai_tags_none)
-                } else {
-                    UiText.Plural(R.plurals.ai_tags_added, added)
-                }
+                _tagsAdded.value = TagsChange(latest, enriched)
             } catch (e: ImportException) {
                 _message.value = AiMessages.of(e.importError)
             } finally {

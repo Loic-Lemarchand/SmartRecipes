@@ -115,6 +115,16 @@ jobs:
           name: ${{ steps.apk.outputs.tag }}
           path: out/*
 
+      # Écrans de la fiche dessinés par DetailScreenshotTest (Robolectric), à relire sans téléphone.
+      - name: Joindre les écrans du téléphone
+        continue-on-error: true
+        env:
+          ORG_GRADLE_PROJECT_SUPABASE_URL: https://exemple.supabase.co
+          ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY: test
+        run: |
+          bash ./gradlew :app:testDebugUnitTest --tests '*DetailScreenshotTest*' -Papp.idSuffix=.cloud
+          (cd app/build/screenshots && zip -qr "$GITHUB_WORKSPACE/out/ecrans-telephone-$(git rev-parse --short HEAD).zip" .)
+
       - name: Publier en pré-version
         env:
           GH_TOKEN: ${{ github.token }}
