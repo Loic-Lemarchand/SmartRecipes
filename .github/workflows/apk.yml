@@ -36,8 +36,8 @@ jobs:
 
       - name: Vérifier les secrets Supabase
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
             echo "::error::Ajouter les secrets SUPABASE_URL et SUPABASE_ANON_KEY (Settings > Secrets and variables > Actions)."
@@ -51,8 +51,8 @@ jobs:
 
       - name: Construire debug + localRelease
         env:
-          ORG_GRADLE_PROJECT_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          ORG_GRADLE_PROJECT_SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
         run: bash ./gradlew :app:assembleDebug :app:assembleLocalRelease -Papp.idSuffix=.cloud --stacktrace
 
       - name: Renommer les APK
