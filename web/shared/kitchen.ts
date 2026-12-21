@@ -207,6 +207,8 @@ export interface KitchenTimer {
   totalSeconds: number;
   endsAt: number | null;
   pausedRemaining: number | null;
+  /** Minuteur libre proposé par l'assistant (« Cuisson des pâtes ») : ne remplace pas celui de l'étape. */
+  label?: string | null;
 }
 
 export function timerId(recipeId: string, stepIndex: number): string {
@@ -219,6 +221,16 @@ export function startTimer(recipeId: string, title: string, stepIndex: number, s
     endsAt: now + seconds * MILLIS, pausedRemaining: null,
   };
 }
+
+/** Minuteur libre ([label] vide : « Minuteur ») : identifiant propre, plusieurs par étape. */
+export function startFreeTimer(
+  recipeId: string, title: string, stepIndex: number, seconds: number, label: string, now: number,
+): KitchenTimer {
+  return { ...startTimer(recipeId, title, stepIndex, seconds, now), id: `${timerId(recipeId, stepIndex)}:${now}`, label };
+}
+
+/** Minuteur de l'étape (pas un minuteur libre de l'assistant). */
+export const isStepTimer = (t: KitchenTimer) => t.label === undefined || t.label === null;
 
 export const running = (t: KitchenTimer) => t.endsAt !== null;
 

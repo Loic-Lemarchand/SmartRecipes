@@ -18,7 +18,7 @@ import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
 import { Loaded, Loading, matches, Modal, Toast, type ToastMessage, useLoad, useShared } from "./ui.tsx";
 
-const DEFAULT_NAME = { fr: "Ma liste", en: "My list" };
+export const DEFAULT_NAME = { fr: "Ma liste", en: "My list" };
 const catalog = new PriceCatalog(priceFile as PriceFile);
 
 /** Recharge quand l'onglet revient au premier plan (la famille a pu cocher entre-temps). */

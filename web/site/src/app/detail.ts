@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readUnit } from "@shared/ingredients.ts";
 import { userRecipeStateId } from "@shared/ids.ts";
+import { ACCEPTED, type AssistantAction, type AssistantExchange, historyFor, replyActions } from "@shared/assistant.ts";
 import { type ExistingItem, mergeSelections, planItems, type Selection, type ShoppingIngredient } from "@shared/shopping.ts";
 import {
   aiRecipe, callFunction, classifyAisle, FunctionError, mainList, type Recipe, type RecipeState, STATE_COLUMNS,
@@ -343,16 +344,23 @@ export async function markCooked(db: SupabaseClient, owner: string, recipeId: st
 }
 
 /** Question libre sur la recette ou l'étape en cours (recipe-ai « ask »), réponse courte. */
+/**
+ * Question à l'assistant du mode cuisine : [history] pour les questions de suite, `accepts` annonce
+ * les gestes que le site sait afficher (contrat : docs/contrat-ia.md).
+ */
 export async function askAssistant(
   db: SupabaseClient,
   recipe: Recipe,
   question: string,
   stepIndex: number,
   locale: string,
-): Promise<string> {
-  const result = await callFunction<{ answer?: string }>(db, "recipe-ai", {
+  history: AssistantExchange[] = [],
+): Promise<{ answer: string; actions: AssistantAction[] }> {
+  const past = historyFor(history).map((e) => ({ question: e.question.slice(0, 500), answer: e.answer.slice(0, 800) }));
+  const result = await callFunction<{ answer?: string; actions?: unknown }>(db, "recipe-ai", {
     action: "ask", recipe: aiRecipe(recipe), question: question.trim(), step_index: stepIndex, locale,
+    accepts: ACCEPTED, ...(past.length ? { history: past } : {}),
   });
   if (!result?.answer) throw new FunctionError("AI_INVALID_RESPONSE");
-  return result.answer;
+  return { answer: result.answer, actions: replyActions(result.answer, result.actions) };
 }

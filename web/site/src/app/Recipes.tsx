@@ -522,7 +522,8 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
         <FreeImageDialog title={r.title} language={(r.language ?? lang).toLowerCase()} onPick={useFree} onClose={() => setFreeOpen(false)} />
       )}
       {cookingHere && kitchen.panelOpen && r.steps.length > 0 && (
-        <CookingPanel recipe={r} kitchen={kitchen} heavyAi={heavyAi} line={cookLine} onFinished={cookFinished} />
+        <CookingPanel recipe={r} kitchen={kitchen} heavyAi={heavyAi} line={cookLine} onFinished={cookFinished}
+          onRecipeChanged={reload} />
       )}
       <Toast message={toast} onDone={clearToast} />
     </article>

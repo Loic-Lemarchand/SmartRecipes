@@ -690,7 +690,11 @@
   - 2026-12-21 : fusionné dans main (PR 7), compilé par GitHub Actions. `recipe-ai` v16 déployée en production
       (feu vert du propriétaire) depuis cette branche, commit c6568c9 = main + `_shared/ai.ts`, `workersai.ts`,
       `model-guard.ts` de `feat/mijote-ia-locale-nano` ; code en ligne vérifié identique au dépôt (26 fichiers).
-      Reste : fusionner c6568c9 dans main (PR, accord du propriétaire), gestes sur le site, essai sur téléphone.
+      PR 10 fusionnée.
+  - 2026-12-21 (demandé par le propriétaire) : gestes sur le site (`web/shared/assistant.ts`, conversation avec
+      historique dans `Cooking.tsx`, minuteurs libres avec libellé dans `kitchen.tsx`, nombre de personnes du
+      panneau) ; remplacement d'ingrédient avec étapes réécrites par l'IA (`steps` dans l'action `substitute`,
+      application et site). Reste : déployer `recipe-ai` (feu vert) pour les étapes réécrites, essai sur téléphone.
 - [ ] C1. **[seul]** Bugs signalés le 2026-12-19 (communauté, nombre de personnes, œufs en grammes).
   Branche `claude/project-thread-hunl41`. Causes vues dans la base de production (lecture seule) :
   les 22 recettes publiques ont le compte de Loïc pour auteur, donc `mine = true` et la fiche publique

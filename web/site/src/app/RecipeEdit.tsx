@@ -13,7 +13,7 @@ import {
   stepLines, takeInput, updateLine,
 } from "@shared/editor.ts";
 import { hasTag, normalizeTag, tagKey, tagsByFrequency } from "@shared/library.ts";
-import { FunctionError, getRecipe, saveRecipe, type ParsedRecipe, type Recipe } from "./data.ts";
+import { type EditableRecipe, FunctionError, getRecipe, saveRecipe, type ParsedRecipe, type Recipe } from "./data.ts";
 import { parseText } from "./importing.ts";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
@@ -108,6 +108,17 @@ function toDraft(f: Form, existing: Recipe | null, lang: Lang) {
     steps: steps.map(({ id: _id, ...rest }) => rest),
   };
   return { draft, ingredientIds: ingredients.map((i) => i.id), stepIds: steps.map((s) => s.id) };
+}
+
+/**
+ * Recette prête à enregistrer après un remplacement proposé par l'assistant : mêmes champs, lignes
+ * données (ingrédient remplacé, étapes réécrites). [title] : copie ; sans : la recette elle-même.
+ */
+export function assistantDraft(
+  r: Recipe, lines: { ingredients: EditorLine[]; steps: EditorLine[] }, lang: Lang, title?: string,
+): EditableRecipe {
+  const form = { ...fromRecipe(r, lang), ingredients: lines.ingredients, steps: lines.steps };
+  return toDraft(title === undefined ? form : { ...form, title }, title === undefined ? r : null, lang);
 }
 
 /** Ce qui compte pour « y a-t-il des changements ? » (les clés d'affichage n'en font pas partie). */
