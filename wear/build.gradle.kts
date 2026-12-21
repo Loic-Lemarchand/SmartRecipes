@@ -116,6 +116,7 @@ dependencies {
     implementation(libs.androidx.wear.compose.navigation)
     implementation(libs.androidx.wear)
     implementation(libs.androidx.wear.ongoing)
+    implementation(libs.androidx.wear.input)
     // Icônes des minuteurs (pause, +1 min, arrêt) ; déjà utilisé par l'app téléphone.
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.play.services.wearable)

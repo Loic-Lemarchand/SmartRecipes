@@ -25,6 +25,7 @@ concurrentFutures = "1.2.0"
 # Montre (2026-12-21) : navigation avec balayage retour, mode ambiant et saisie vocale, activité en cours.
 wear = "1.3.0"
 wearOngoing = "1.0.0"
+wearInput = "1.1.0"
 
 # Qualité de code
 ktlint = "12.1.1"
@@ -93,6 +94,7 @@ androidx-wear-compose-foundation = { module = "androidx.wear.compose:compose-fou
 androidx-wear-compose-navigation = { module = "androidx.wear.compose:compose-navigation", version.ref = "wearCompose" }
 androidx-wear = { module = "androidx.wear:wear", version.ref = "wear" }
 androidx-wear-ongoing = { module = "androidx.wear:wear-ongoing", version.ref = "wearOngoing" }
+androidx-wear-input = { module = "androidx.wear:wear-input", version.ref = "wearInput" }
 play-services-wearable = { module = "com.google.android.gms:play-services-wearable", version.ref = "playServicesWearable" }
 # Texte des photos lu sur le téléphone (modèle fourni par les services Google Play : APK inchangé).
 play-services-mlkit-text-recognition = { module = "com.google.android.gms:play-services-mlkit-text-recognition", version.ref = "mlkitTextRecognition" }
