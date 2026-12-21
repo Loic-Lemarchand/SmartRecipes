@@ -485,7 +485,7 @@ private fun ActionButton(text: String, icon: ImageVector, done: String?, busy: B
     }
 }
 
-/** Choix du remplacement : dans la recette ou dans une copie (les étapes ne sont pas réécrites). */
+/** Choix du remplacement : dans la recette ou dans une copie (étapes réécrites par l'IA, s'il y en a). */
 @Composable
 private fun SubstituteDialog(
     recipe: Recipe,
@@ -499,8 +499,22 @@ private fun SubstituteDialog(
         icon = { Icon(Icons.Outlined.SwapHoriz, contentDescription = null) },
         title = { Text(stringResource(R.string.assistant_substitute_title)) },
         text = {
+            val stepNumbers = action.steps.keys.filter { it in recipe.steps.indices }.sorted()
             Text(
-                stringResource(R.string.assistant_substitute_text, IngredientText.line(ingredient), action.replacement)
+                if (stepNumbers.isEmpty()) {
+                    stringResource(
+                        R.string.assistant_substitute_text,
+                        IngredientText.line(ingredient),
+                        action.replacement
+                    )
+                } else {
+                    stringResource(
+                        R.string.assistant_substitute_text_steps,
+                        IngredientText.line(ingredient),
+                        action.replacement,
+                        stepNumbers.joinToString(", ") { (it + 1).toString() }
+                    )
+                }
             )
         },
         confirmButton = {

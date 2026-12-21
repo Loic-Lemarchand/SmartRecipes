@@ -14,8 +14,15 @@ sealed interface AssistantAction {
     /** Lancer un minuteur de [seconds] ; [label] court (« Cuisson des pâtes »), vide si inconnu. */
     data class Timer(val seconds: Int, val label: String) : AssistantAction
 
-    /** Remplacer l'ingrédient [ingredientIndex] (ordre de la recette) par la ligne [replacement]. */
-    data class Substitute(val ingredientIndex: Int, val replacement: String) : AssistantAction
+    /**
+     * Remplacer l'ingrédient [ingredientIndex] (ordre de la recette) par la ligne [replacement] ;
+     * [steps] : texte réécrit par l'IA des étapes qui le nommaient, par index d'étape (vide = aucune).
+     */
+    data class Substitute(
+        val ingredientIndex: Int,
+        val replacement: String,
+        val steps: Map<Int, String> = emptyMap()
+    ) : AssistantAction
 
     /** Ajouter [item] (« 20 cl de crème fraîche ») à la liste de courses. */
     data class Shopping(val item: String) : AssistantAction

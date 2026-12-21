@@ -22,7 +22,8 @@
     <string name="assistant_action_substituted">Recette modifiée</string>
     <string name="assistant_action_copied">Copie créée : %1$s</string>
     <string name="assistant_substitute_title">Remplacer un ingrédient ?</string>
-    <string name="assistant_substitute_text">« %1$s » devient « %2$s ». Le texte des étapes ne change pas.</string>
+    <string name="assistant_substitute_text">« %1$s » devient « %2$s ». Aucune étape n’est à réécrire.</string>
+    <string name="assistant_substitute_text_steps">« %1$s » devient « %2$s ». Étapes réécrites en conséquence : %3$s.</string>
     <string name="assistant_substitute_here">Dans cette recette</string>
     <string name="assistant_substitute_copy">Dans une copie</string>
     <string name="assistant_copy_title">%1$s (variante)</string>

@@ -8,8 +8,15 @@ import {
   finished, formatClock, ingredientsInStep, type KitchenTimer, parseVoice, progress, remainingSeconds, running,
   stepSeconds, type VoiceCommand,
 } from "@shared/kitchen.ts";
-import { FunctionError, type Ingredient, type Recipe } from "./data.ts";
+import {
+  type AssistantAction, rewrittenNumbers, substitutedLines,
+} from "@shared/assistant.ts";
+import { ingredientText } from "@shared/editor.ts";
+import { addManualItem, FunctionError, type Ingredient, mainList, type Recipe, saveRecipe } from "./data.ts";
 import { askAssistant } from "./detail.ts";
+import { assistantDraft } from "./RecipeEdit.tsx";
+import { DEFAULT_NAME } from "./Shopping.tsx";
+import { Modal } from "./ui.tsx";
 import { type Kitchen, TimerPill } from "./kitchen.tsx";
 import { aiError, ReportAiButton } from "./RecipeParts.tsx";
 import { useSession } from "./session.tsx";
@@ -17,13 +24,15 @@ import { useText } from "./text.ts";
 
 const SWIPE = 60;
 
-export function CookingPanel({ recipe, kitchen, heavyAi, line, onFinished }: {
+export function CookingPanel({ recipe, kitchen, heavyAi, line, onFinished, onRecipeChanged }: {
   recipe: Recipe;
   kitchen: Kitchen;
   heavyAi: boolean;
   /** Ligne d'ingrédient avec la quantité aux portions choisies. */
   line: (i: Ingredient) => string;
   onFinished: (message: string) => void;
+  /** La recette a été modifiée (remplacement d'ingrédient proposé par l'assistant) : à relire. */
+  onRecipeChanged: () => void;
 }) {
   const { t } = useText();
   const session = kitchen.session!;
@@ -100,7 +109,7 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, onFinished }: {
 
   const seconds = stepSeconds(step);
   const timer = kitchen.timerFor(recipe.id, index);
-  const others = kitchen.timers.filter((x) => !(x.recipeId === recipe.id && x.stepIndex === index));
+  const others = kitchen.timers.filter((x) => x.id !== timer?.id);
   const found = ingredientsInStep(step.text, recipe.ingredients);
   // À la première étape, si aucun nom n'est cité, toute la liste en « Mise en place » plutôt que rien.
   const miseEnPlace = index === 0 && found.length === 0;
@@ -177,7 +186,7 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, onFinished }: {
           )}
         </div>
 
-        {heavyAi && <Assistant recipe={recipe} stepIndex={index} />}
+        {heavyAi && <Assistant recipe={recipe} stepIndex={index} kitchen={kitchen} onRecipeChanged={onRecipeChanged} />}
 
         <footer className="cooking-foot">
           <button className="btn ghost" type="button" disabled={index === 0} onClick={() => goTo(index - 1)} aria-label={t("cook.previous")}>←</button>
@@ -220,65 +229,225 @@ function TimerCard({ timer, now, kitchen }: { timer: KitchenTimer; now: number; 
 }
 
 // ---------------------------------------------------------------------------------------------
-// Assistant (mode IA avancée) : question libre sur l'étape affichée
+// Assistant (mode IA avancée) : conversation sur l'étape affichée, gestes proposés sous chaque
+// réponse (contrat : docs/contrat-ia.md), comme CookingAssistant dans l'application.
 
 const SUGGESTIONS = ["substitute", "done", "ahead", "keep"] as const;
 
-function Assistant({ recipe, stepIndex }: { recipe: Recipe; stepIndex: number }) {
-  const { t, lang } = useText();
-  const { db } = useSession();
+type SubstituteAction = Extract<AssistantAction, { type: "substitute" }>;
+
+interface Message {
+  question: string;
+  /** Étape affichée quand la question a été posée (minuteurs). */
+  stepIndex: number;
+  answer: string | null;
+  actions: AssistantAction[];
+  error: string | null;
+  /** Gestes faits (index) et leur message, geste en cours, échec du dernier geste. */
+  done: Map<number, string>;
+  busy: number | null;
+  actionError: string | null;
+}
+
+function Assistant({ recipe, stepIndex, kitchen, onRecipeChanged }: {
+  recipe: Recipe;
+  stepIndex: number;
+  kitchen: Kitchen;
+  onRecipeChanged: () => void;
+}) {
+  const { t, tn, lang } = useText();
+  const { db, user } = useSession();
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
-  const [asked, setAsked] = useState<string | null>(null);
-  const [answer, setAnswer] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [asking, setAsking] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [reported, setReported] = useState<string | null>(null);
+  const [substituting, setSubstituting] = useState<{ message: number; index: number; action: SubstituteAction } | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const asking = messages.some((m) => m.answer === null && m.error === null);
 
-  const ask = async () => {
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [messages.length, asking]);
+
+  const change = (i: number, f: (m: Message) => Message) => setMessages((all) => all.map((m, k) => (k === i ? f(m) : m)));
+
+  const send = async (text: string, past: Message[]) => {
+    const asked: Message = {
+      question: text, stepIndex, answer: null, actions: [], error: null, done: new Map(), busy: null, actionError: null,
+    };
+    const index = past.length;
+    setMessages([...past, asked]);
+    const history = past.flatMap((m) => (m.answer ? [{ question: m.question, answer: m.answer }] : []));
+    try {
+      const reply = await askAssistant(db, recipe, text, stepIndex, lang, history);
+      change(index, (m) => ({ ...m, answer: reply.answer, actions: reply.actions }));
+    } catch (e) {
+      change(index, (m) => ({ ...m, error: aiError(e instanceof FunctionError ? e.code : "NETWORK", t) }));
+    }
+  };
+  const ask = () => {
     const text = question.trim();
     if (text.length < 2 || asking) return;
-    setAsking(true);
-    setAsked(text);
     setQuestion("");
-    setAnswer(null);
-    setError(null);
-    try {
-      setAnswer(await askAssistant(db, recipe, text, stepIndex, lang));
-    } catch (e) {
-      setError(aiError(e instanceof FunctionError ? e.code : "NETWORK", t));
-    }
-    setAsking(false);
+    void send(text, messages);
+  };
+  const retry = (i: number) => void send(messages[i].question, messages.slice(0, i));
+  const restart = () => {
+    setMessages([]);
+    setReported(null);
   };
   const close = () => {
     setOpen(false);
-    setAsked(null);
-    setAnswer(null);
-    setError(null);
+    restart();
     setQuestion("");
+  };
+
+  /** Geste [index] de la réponse [i] : fait une fois, message affiché à la place du bouton. */
+  const run = async (i: number, index: number, action: () => Promise<string> | string) => {
+    const m = messages[i];
+    if (!m || m.busy !== null || m.done.has(index)) return;
+    change(i, (x) => ({ ...x, busy: index, actionError: null }));
+    try {
+      const message = await action();
+      change(i, (x) => ({ ...x, busy: null, done: new Map(x.done).set(index, message) }));
+    } catch {
+      change(i, (x) => ({ ...x, busy: null, actionError: t("assistant.actionFailed") }));
+    }
+  };
+
+  const ordered = [...recipe.ingredients].sort((a, b) => a.position - b.position);
+  const stepCount = recipe.steps.length;
+  /** Geste montré seulement s'il a un sens pour cette recette. */
+  const usable = (a: AssistantAction) =>
+    a.type === "substitute" ? a.ingredientIndex < ordered.length
+    : a.type === "step" ? a.stepIndex < stepCount
+    : a.type === "servings" ? recipe.servings !== null
+    : true;
+
+  const label = (a: AssistantAction): string => {
+    switch (a.type) {
+      case "timer":
+        return t("assistant.timerAction", { label: a.label || t("timer.free"), t: formatClock(a.seconds) });
+      case "substitute":
+        return t("assistant.substitute", { item: a.replacement });
+      case "shopping":
+        return t("assistant.shopping", { item: a.item });
+      case "step":
+        return t("assistant.step", { n: a.stepIndex + 1 });
+      case "servings":
+        return tn("assistant.servings", a.servings);
+      case "oven":
+        return t("assistant.oven", { c: a.temperatureC, t: formatClock(a.preheatSeconds) });
+    }
+  };
+
+  const act = (i: number, index: number, a: AssistantAction) => {
+    const at = messages[i].stepIndex;
+    switch (a.type) {
+      case "timer": {
+        const name = a.label || t("timer.free");
+        return run(i, index, () => {
+          kitchen.startTimer(recipe.id, recipe.title, at, a.seconds, name);
+          return t("assistant.timerStarted", { label: name });
+        });
+      }
+      case "oven": {
+        const name = t("assistant.ovenLabel", { c: a.temperatureC });
+        return run(i, index, () => {
+          kitchen.startTimer(recipe.id, recipe.title, at, a.preheatSeconds, name);
+          return t("assistant.timerStarted", { label: name });
+        });
+      }
+      case "step":
+        kitchen.goTo(a.stepIndex);
+        return;
+      case "servings":
+        return run(i, index, () => {
+          kitchen.setServings(a.servings);
+          return tn("assistant.servingsDone", a.servings);
+        });
+      case "shopping":
+        return run(i, index, async () => {
+          const list = await mainList(db, user.id, DEFAULT_NAME[lang]);
+          if (!await addManualItem(db, user.id, list.id, a.item)) throw new Error("vide");
+          return t("assistant.shoppingDone", { item: a.item });
+        });
+      case "substitute":
+        setSubstituting({ message: i, index, action: a });
+        return;
+    }
+  };
+
+  const substitute = (inCopy: boolean) => {
+    if (!substituting) return;
+    const { message, index, action } = substituting;
+    setSubstituting(null);
+    void run(message, index, async () => {
+      const lines = substitutedLines(recipe, action.ingredientIndex, action.replacement, action.steps, inCopy, lang);
+      if (!lines) throw new Error("ingrédient introuvable");
+      if (inCopy) {
+        const title = t("assistant.copyTitle", { title: recipe.title });
+        await saveRecipe(db, user.id, assistantDraft(recipe, lines, lang, title), null, "CREATED", t("edit.untitled"));
+        return t("assistant.copied", { title });
+      }
+      await saveRecipe(db, user.id, assistantDraft(recipe, lines, lang), recipe, "CREATED", t("edit.untitled"));
+      onRecipeChanged();
+      return t("assistant.substituted");
+    });
   };
 
   if (!open) {
     return <button className="link-btn cooking-ask" type="button" onClick={() => setOpen(true)}>✨ {t("assistant.prompt")}</button>;
   }
+  const last = messages[messages.length - 1];
   return (
     <div className="assistant">
-      {asked && (
-        <div className="assistant-answer">
-          <p><strong>{asked}</strong></p>
-          {asking && <p className="muted" role="status">{t("assistant.thinking")}</p>}
-          {answer && (
-            <>
-              <p className="muted small">{t("assistant.answer")}</p>
-              <p>{answer}</p>
-              <ReportAiButton kind="ANSWER" recipe={recipe} excerpt={`${asked} — ${answer}`} onDone={setReported} />
-              {reported && <span className="muted small"> {reported}</span>}
-            </>
-          )}
-          {error && <p className="notice small">{error}</p>}
+      {messages.length > 0 && (
+        <div className="assistant-thread">
+          {messages.map((m, i) => (
+            <div key={i} className="assistant-exchange">
+              <p className="assistant-question">{m.question}</p>
+              {m.answer === null && m.error === null && <p className="muted" role="status">{t("assistant.thinking")}</p>}
+              {m.answer !== null && (
+                <div className="assistant-answer">
+                  <p className="muted small">{t("assistant.answer")}</p>
+                  <p>{m.answer}</p>
+                  {m.actions.some(usable) && (
+                    <p className="assistant-actions">
+                      {m.actions.map((a, k) => {
+                        if (!usable(a)) return null;
+                        const done = m.done.get(k);
+                        if (done) return <span key={k} className="chip done" role="status">✓ {done}</span>;
+                        return (
+                          <button key={k} className="chip action" type="button" disabled={m.busy !== null}
+                            onClick={() => void act(i, k, a)}>
+                            {label(a)}
+                          </button>
+                        );
+                      })}
+                    </p>
+                  )}
+                  {m.actionError && <p className="notice small">{m.actionError}</p>}
+                  {i === messages.length - 1 && (
+                    <>
+                      <ReportAiButton kind="ANSWER" recipe={recipe} excerpt={`${m.question} — ${m.answer}`} onDone={setReported} />
+                      {reported && <span className="muted small"> {reported}</span>}
+                    </>
+                  )}
+                </div>
+              )}
+              {m.error && (
+                <p className="notice small">
+                  {m.error}{" "}
+                  <button className="link-btn small" type="button" onClick={() => retry(i)}>{t("assistant.retry")}</button>
+                </p>
+              )}
+            </div>
+          ))}
+          <div ref={end} />
         </div>
       )}
-      {!asked && (
+      {messages.length === 0 && (
         <p className="chips">
           {SUGGESTIONS.map((s) => (
             <button key={s} className="chip" type="button" onClick={() => setQuestion(t(`assistant.suggest.${s}`))}>
@@ -289,13 +458,32 @@ function Assistant({ recipe, stepIndex }: { recipe: Recipe; stepIndex: number })
       )}
       <form className="assistant-form" onSubmit={(e) => {
         e.preventDefault();
-        void ask();
+        ask();
       }}>
         <input value={question} maxLength={500} placeholder={t("assistant.placeholder")} aria-label={t("assistant.prompt")}
           onChange={(e) => setQuestion(e.target.value)} />
         <button className="btn primary small" type="submit" disabled={asking || question.trim().length < 2}>{t("assistant.send")}</button>
+        {last && !asking && (
+          <button className="btn ghost small" type="button" onClick={restart}>{t("assistant.new")}</button>
+        )}
         <button className="btn ghost small" type="button" onClick={close} aria-label={t("assistant.close")}>✕</button>
       </form>
+      {substituting && (() => {
+        const { action } = substituting;
+        const from = ordered[action.ingredientIndex];
+        const numbers = rewrittenNumbers(action.steps, stepCount);
+        const vars = { from: from ? ingredientText(from, lang) : "", to: action.replacement, steps: numbers.join(", ") };
+        return (
+          <Modal title={t("assistant.substituteTitle")} onClose={() => setSubstituting(null)}>
+            <p>{t(numbers.length ? "assistant.substituteTextSteps" : "assistant.substituteText", vars)}</p>
+            <div className="btn-row">
+              <button className="btn primary" type="button" onClick={() => substitute(false)}>{t("assistant.substituteHere")}</button>
+              <button className="btn ghost" type="button" onClick={() => substitute(true)}>{t("assistant.substituteCopy")}</button>
+              <button className="btn ghost" type="button" onClick={() => setSubstituting(null)}>{t("common.cancel")}</button>
+            </div>
+          </Modal>
+        );
+      })()}
     </div>
   );
 }
