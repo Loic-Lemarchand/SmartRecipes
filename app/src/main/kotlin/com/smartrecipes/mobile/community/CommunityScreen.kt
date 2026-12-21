@@ -365,8 +365,10 @@ private fun LazyListScope.browseItems(
             Section(stringResource(R.string.community_mood_title)) { MoodStrip(moods, onTag) }
         }
     }
-    val pool = (feed?.let { it.forYou + it.popularToday + it.popularWeek + it.newest }.orEmpty() +
-        filled.flatMap { it.cards }).distinctBy { it.familyId }
+    val pool = (
+        feed?.let { it.forYou + it.popularToday + it.popularWeek + it.newest }.orEmpty() +
+            filled.flatMap { it.cards }
+        ).distinctBy { it.familyId }
     if (pool.size > 1) {
         item(key = "surprise") {
             SurpriseCard(pool, onOpen, Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 28.dp))

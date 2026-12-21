@@ -347,11 +347,7 @@ internal fun SurpriseCard(pool: List<CommunityCard>, onOpen: (CommunityCard) -> 
 
 /** Thème de la semaine : bandeau teinté avec son nom en grand, puis ses recettes. */
 @Composable
-internal fun WeeklyThemeSection(
-    theme: CategoryRow,
-    onOpen: (CommunityCard) -> Unit,
-    onTag: (String) -> Unit
-) {
+internal fun WeeklyThemeSection(theme: CategoryRow, onOpen: (CommunityCard) -> Unit, onTag: (String) -> Unit) {
     val tint = tintFor(theme.key)
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(
