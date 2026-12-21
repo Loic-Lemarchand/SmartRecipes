@@ -1,10 +1,14 @@
 package com.smartrecipes.mobile.community
 
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,19 +18,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,24 +64,32 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.detail.VariantsSheet
 import com.smartrecipes.mobile.photos.communityImage
+import com.smartrecipes.mobile.ui.components.AiSpinner
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.RecipeThumb
 import com.smartrecipes.mobile.ui.components.ScreenPadding
-import com.smartrecipes.mobile.ui.components.SecondaryButton
+import com.smartrecipes.mobile.ui.components.TopScrim
+import com.smartrecipes.shared.config.SiteLinks
 import com.smartrecipes.shared.domain.community.PublicRecipe
 import com.smartrecipes.shared.domain.community.PublicationStatus
 import com.smartrecipes.shared.domain.community.ReportReason
 
 private const val MAX_STARS = 5
+private const val MAX_SERVINGS = 50
 
-/** Fiche publique d'une variante (community.md §4). */
+/**
+ * Fiche publique d'une variante (community.md §4). Refonte du 2026-12-19, au gabarit de la fiche d'une
+ * recette à soi : grande photo, feuille arrondie posée dessus, portions réglables, étapes en frise.
+ * Signaler et masquer l'auteur sont rangés dans le menu « ⋯ » ; une seule entrée « Autres versions ».
+ */
 @Composable
 fun PublicRecipeScreen(
     onBack: () -> Unit,
@@ -90,22 +109,26 @@ fun PublicRecipeScreen(
             viewModel.consumeMessage()
         }
     }
-    var rateDialog by rememberSaveable { mutableStateOf(false) }
     var reportDialog by rememberSaveable { mutableStateOf(false) }
     var blockDialog by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.authorBlocked) { if (state.authorBlocked) onBack() }
     val recipe = state.recipe
+    // Portions affichées : celles de la recette tant que l'utilisateur n'a rien changé.
+    var servings by rememberSaveable(recipe?.versionId) { mutableIntStateOf(recipe?.content?.servings ?: 0) }
 
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (recipe != null && !recipe.mine) {
+            // Aussi sur ses propres recettes publiées (signalé le 2026-12-19 : toutes les recettes publiques
+            // de Loïc étaient « à lui », donc sans aucun bouton, impossibles à ajouter ou à cuisiner).
+            if (recipe != null) {
                 Surface(color = MaterialTheme.colorScheme.surface) {
                     val copy = state.copyId
+                    val addLabel = if (recipe.mine) R.string.public_add_copy else R.string.public_add
                     PrimaryButton(
-                        text = stringResource(if (copy != null) R.string.public_open_copy else R.string.public_add),
+                        text = stringResource(if (copy != null) R.string.public_open_copy else addLabel),
                         onClick = { if (copy != null) onOpenCopy(copy) else viewModel.save() },
                         loading = state.saving,
                         icon = if (copy != null) null else Icons.Rounded.Add,
@@ -121,38 +144,33 @@ fun PublicRecipeScreen(
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {
                 recipe != null -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-                    item {
-                        RecipeThumb(
-                            seed = recipe.familyId.toString(),
-                            imagePath = communityImage(recipe.imagePath ?: recipe.content.thumbPath),
-                            iconSize = 72.dp,
-                            cornerRadius = 0.dp,
-                            modifier = Modifier.fillMaxWidth().height(260.dp)
-                        )
-                    }
-                    item {
-                        Header(
+                    item(key = "photo") { Hero(recipe) }
+                    item(key = "summary") {
+                        Summary(
                             recipe = recipe,
+                            rating = state.rating,
+                            onRate = viewModel::rate,
                             onVariants = viewModel::openVariants,
-                            onRate = { rateDialog = true },
-                            onReport = { reportDialog = true },
-                            onBlock = { blockDialog = true },
-                            modifier = Modifier.offset(y = (-24).dp)
+                            modifier = Modifier.offset(y = (-28).dp)
                         )
                     }
-                    publicContentItems(recipe.content)
+                    publicContentItems(
+                        content = recipe.content,
+                        servings = servings.takeIf { it > 0 },
+                        onServings = { servings = it.coerceIn(1, MAX_SERVINGS) }
+                    )
                 }
                 state.error != null -> Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 64.dp)) {
                     ErrorState(state.error!!, onRetry = viewModel::load)
                 }
-                else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AiSpinner(size = 48.dp) }
             }
-            CircleIconButton(
-                Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-                onClick = onBack,
-                bordered = false,
-                modifier = Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp)
+            TopActions(
+                recipe = recipe,
+                onBack = onBack,
+                onShare = { recipe?.let { shareRecipe(context, it) } },
+                onReport = { reportDialog = true },
+                onBlock = { blockDialog = true }
             )
         }
     }
@@ -165,12 +183,6 @@ fun PublicRecipeScreen(
             if (id != recipe?.variantId) onOpenVariant(id.toString())
         }
     )
-    if (rateDialog && recipe != null) {
-        RateDialog(initial = recipe.myStars ?: 0, onRate = {
-            rateDialog = false
-            viewModel.rate(it)
-        }, onDismiss = { rateDialog = false })
-    }
     if (blockDialog && recipe?.authorPseudo != null) {
         AlertDialog(
             onDismissRequest = { blockDialog = false },
@@ -194,12 +206,91 @@ fun PublicRecipeScreen(
 }
 
 @Composable
-private fun Header(
-    recipe: PublicRecipe,
-    onVariants: () -> Unit,
-    onRate: () -> Unit,
+private fun Hero(recipe: PublicRecipe) {
+    val path = recipe.imagePath ?: recipe.content.thumbPath
+    Box(Modifier.fillMaxWidth().height(if (path != null) HERO_HEIGHT else HERO_HEIGHT_EMPTY)) {
+        RecipeThumb(
+            seed = recipe.familyId.toString(),
+            imagePath = communityImage(path),
+            iconSize = 72.dp,
+            cornerRadius = 0.dp,
+            modifier = Modifier.fillMaxSize()
+        )
+        if (path != null) TopScrim()
+    }
+}
+
+/** Retour à gauche ; partager et « ⋯ » (signaler, masquer l'auteur) à droite, posés sur la photo. */
+@Composable
+private fun TopActions(
+    recipe: PublicRecipe?,
+    onBack: () -> Unit,
+    onShare: () -> Unit,
     onReport: () -> Unit,
-    onBlock: () -> Unit,
+    onBlock: () -> Unit
+) {
+    var menu by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        CircleIconButton(
+            Icons.AutoMirrored.Rounded.ArrowBack,
+            contentDescription = stringResource(R.string.back),
+            onClick = onBack,
+            bordered = false
+        )
+        Box(Modifier.weight(1f))
+        if (recipe == null) return@Row
+        CircleIconButton(
+            Icons.Rounded.Share,
+            contentDescription = stringResource(R.string.public_share),
+            onClick = onShare,
+            bordered = false
+        )
+        if (!recipe.mine) {
+            Box {
+                CircleIconButton(
+                    Icons.Rounded.MoreVert,
+                    contentDescription = stringResource(R.string.more_actions),
+                    onClick = { menu = true },
+                    bordered = false
+                )
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(stringResource(if (recipe.reported) R.string.public_reported else R.string.report))
+                        },
+                        leadingIcon = { Icon(Icons.Outlined.Flag, contentDescription = null) },
+                        enabled = !recipe.reported,
+                        onClick = {
+                            menu = false
+                            onReport()
+                        }
+                    )
+                    if (recipe.authorPseudo != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.block_author)) },
+                            leadingIcon = { Icon(Icons.Outlined.Block, contentDescription = null) },
+                            onClick = {
+                                menu = false
+                                onBlock()
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Summary(
+    recipe: PublicRecipe,
+    rating: Boolean,
+    onRate: (Int) -> Unit,
+    onVariants: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -208,90 +299,181 @@ private fun Header(
             .fillMaxWidth()
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
             .background(colors.surface)
-            .padding(start = ScreenPadding, end = ScreenPadding, top = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(start = ScreenPadding, end = ScreenPadding, top = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        val dish = stringResource(R.string.public_dish, recipe.familyTitle)
-        val variants = if (recipe.variantCount > 1) " · " + variantsLabel(recipe.variantCount) else ""
-        Text(
-            dish + variants,
-            style = MaterialTheme.typography.labelLarge,
-            color = colors.primary,
-            modifier = Modifier.clickable(onClick = onVariants)
-        )
-        Text(recipe.content.title, style = MaterialTheme.typography.headlineMedium)
-        val meta = listOf(
-            authorLabel(recipe.authorPseudo, recipe.mine),
-            starsLabel(recipe.ratingAvg, recipe.ratingCount)
-        )
-            .filter { it.isNotEmpty() }.joinToString(" · ")
-        Text(meta, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (recipe.official) {
-                CommunityBadge(
-                    stringResource(R.string.public_official),
-                    colors.primaryContainer,
-                    colors.onPrimaryContainer
-                )
-            }
+            if (recipe.official) OfficialBadge()
             when (recipe.status) {
                 PublicationStatus.VERIFIED -> VerifiedBadge(true)
                 PublicationStatus.UNVERIFIED -> VerifiedBadge(false)
                 else -> CommunityBadge(statusShort(recipe.status), colors.errorContainer, colors.onErrorContainer)
             }
         }
-        sourceLine(
-            recipe
-        )?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
-        recipe.content.imageCredit?.let { credit ->
+        Text(recipe.content.title, style = MaterialTheme.typography.headlineLarge)
+        AuthorRow(recipe)
+        val origin = listOfNotNull(
+            sourceLine(recipe),
+            recipe.content.imageCredit?.let { photoCredit(it.author, it.license, it.url) }
+        )
+        if (origin.isNotEmpty()) {
             Text(
-                photoCredit(credit.author, credit.license, credit.url),
+                origin.joinToString("\n"),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant
             )
         }
         if (recipe.content.tags.isNotEmpty()) {
-            Text(
-                recipe.content.tags.joinToString(" · "),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant
-            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                recipe.content.tags.forEach { tag ->
+                    CommunityBadge(
+                        tag.replaceFirstChar { it.uppercase() },
+                        colors.surfaceContainer,
+                        colors.onSurfaceVariant
+                    )
+                }
+            }
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+        if (!recipe.mine) RatingCard(recipe, rating, onRate)
+        OtherVersions(recipe.variantCount, onVariants)
+    }
+}
+
+/** Pastille de l'auteur (son initiale), « par @lea », puis la note moyenne. */
+@Composable
+private fun AuthorRow(recipe: PublicRecipe) {
+    val colors = MaterialTheme.colorScheme
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        val initial = (recipe.authorPseudo?.firstOrNull() ?: '?').uppercaseChar().toString()
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(colors.primaryContainer),
+            contentAlignment = Alignment.Center
         ) {
-            if (!recipe.mine) {
-                SecondaryButton(
-                    if (recipe.myStars != null) {
-                        stringResource(R.string.public_my_rating, recipe.myStars!!)
-                    } else {
-                        stringResource(R.string.rate)
-                    },
-                    onClick = onRate,
-                    enabled = recipe.canRate
+            Text(initial, style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer)
+        }
+        Text(
+            authorLabel(recipe.authorPseudo, recipe.mine),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        recipe.ratingAvg?.takeIf { recipe.ratingCount > 0 }?.let { average ->
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Rounded.Star,
+                    contentDescription = null,
+                    tint = colors.tertiary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    "${ratingValue(average)} (${recipe.ratingCount})",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurfaceVariant
                 )
             }
-            SecondaryButton(stringResource(R.string.public_variants), onClick = onVariants)
-            if (!recipe.mine) {
-                IconButton(onClick = onReport, enabled = !recipe.reported, modifier = Modifier.padding(top = 4.dp)) {
-                    Icon(Icons.Outlined.Flag, contentDescription = stringResource(R.string.report))
-                }
-                if (recipe.authorPseudo != null) {
-                    IconButton(onClick = onBlock, modifier = Modifier.padding(top = 4.dp)) {
-                        Icon(Icons.Outlined.Block, contentDescription = stringResource(R.string.block_author))
+        }
+    }
+}
+
+/**
+ * Note de l'utilisateur, directement en étoiles. Avant l'ajout à ses recettes, les étoiles restent
+ * visibles mais grisées, avec la raison dessous.
+ */
+@Composable
+private fun RatingCard(recipe: PublicRecipe, busy: Boolean, onRate: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val enabled = recipe.canRate && !busy
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surfaceContainerLowest,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(
+                        if (recipe.myStars != null) R.string.public_your_rating else R.string.public_rate_it
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                if (busy) AiSpinner(size = 20.dp)
+            }
+            Row {
+                for (n in 1..MAX_STARS) {
+                    val filled = n <= (recipe.myStars ?: 0)
+                    IconButton(onClick = { onRate(n) }, enabled = enabled) {
+                        Icon(
+                            if (filled) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                            contentDescription = pluralStringResource(R.plurals.public_stars, n, n),
+                            tint = if (enabled || filled) colors.tertiary else colors.outline,
+                            modifier = Modifier.size(30.dp)
+                        )
                     }
                 }
             }
-        }
-        if (!recipe.mine && !recipe.canRate) {
-            Text(
-                stringResource(R.string.public_add_to_rate),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant
-            )
+            if (!recipe.canRate) {
+                Text(
+                    stringResource(R.string.public_add_to_rate),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
         }
     }
+}
+
+/** Seule entrée vers les autres versions du même plat (et des plats proches). */
+@Composable
+private fun OtherVersions(count: Int, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surfaceContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Outlined.Layers, contentDescription = null, tint = colors.primary)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.public_other_versions), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    if (count > 1) {
+                        pluralStringResource(R.plurals.public_versions_count, count, count)
+                    } else {
+                        stringResource(R.string.public_versions_none)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+        }
+    }
+}
+
+/** Lien vers la fiche sur le site, avec le titre, pour l'envoyer à quelqu'un. */
+private fun shareRecipe(context: Context, recipe: PublicRecipe) {
+    val link = "${SiteLinks.SITE}/app/community/${recipe.variantId}"
+    val text = context.getString(R.string.public_share_text, recipe.content.title, link)
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, recipe.content.title)
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(send, context.getString(R.string.public_share)))
 }
 
 @Composable
@@ -318,32 +500,6 @@ private fun sourceLine(recipe: PublicRecipe): String? {
 }
 
 private fun hostOf(url: String): String? = runCatching { java.net.URI(url).host?.removePrefix("www.") }.getOrNull()
-
-@Composable
-private fun RateDialog(initial: Int, onRate: (Int) -> Unit, onDismiss: () -> Unit) {
-    var stars by rememberSaveable { mutableIntStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.public_your_rating)) },
-        text = {
-            Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                for (n in 1..MAX_STARS) {
-                    IconButton(onClick = { stars = n }) {
-                        Icon(
-                            if (n <= stars) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                            contentDescription = pluralStringResource(R.plurals.public_stars, n, n),
-                            tint = MaterialTheme.colorScheme.tertiary
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onRate(stars) }, enabled = stars > 0) { Text(stringResource(R.string.rate)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
-}
 
 @Composable
 private fun ReportDialog(onReport: (ReportReason, String?) -> Unit, onDismiss: () -> Unit) {
@@ -392,6 +548,8 @@ private fun ReportDialog(onReport: (ReportReason, String?) -> Unit, onDismiss: (
 }
 
 private const val MAX_NOTE = 500
+private val HERO_HEIGHT = 340.dp
+private val HERO_HEIGHT_EMPTY = 220.dp
 
 /**
  * « Photo : Ann · CC0 (Openverse) », « Photo : Ludovic Péron · CC BY-SA 3.0 (Wikimedia Commons) » :

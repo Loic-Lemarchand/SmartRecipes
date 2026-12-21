@@ -25,6 +25,12 @@ object IngredientText {
             requestedServings,
             customUnit = ingredient.customUnit
         )
+        // Œufs pesés : « 4 œufs (200 g) » plutôt que « 200 g œufs » (EggCount).
+        eggCount(ingredient, system, recipeServings, requestedServings)?.let { count ->
+            return listOf(count, ingredient.name, "($quantity)", ingredient.note.orEmpty())
+                .filter { it.isNotBlank() }
+                .joinToString(" ")
+        }
         val name = if (ingredient.customUnit != null && quantity.isNotEmpty()) {
             withLiaison(
                 ingredient.name
@@ -33,6 +39,40 @@ object IngredientText {
             ingredient.name
         }
         return listOf(quantity, name, ingredient.note.orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
+    }
+
+    /**
+     * Quantité seule, pour les listes qui affichent le nom à part (fiche, livre de recettes) :
+     * « 200 g », « 3 pots », et pour des œufs pesés « 4 (200 g) ».
+     */
+    fun quantity(
+        ingredient: Ingredient,
+        system: UnitSystem = UnitSystem.METRIC,
+        recipeServings: Int? = null,
+        requestedServings: Int? = null
+    ): String {
+        val quantity = QuantityFormatter.format(
+            ingredient.quantity,
+            ingredient.unit,
+            system,
+            recipeServings,
+            requestedServings,
+            customUnit = ingredient.customUnit
+        )
+        val count = eggCount(ingredient, system, recipeServings, requestedServings) ?: return quantity
+        return "$count ($quantity)"
+    }
+
+    /** Nombre d'œufs d'un ingrédient pesé, mis à l'échelle et arrondi au ½ ; null si ce n'en est pas un. */
+    private fun eggCount(
+        ingredient: Ingredient,
+        system: UnitSystem,
+        recipeServings: Int?,
+        requestedServings: Int?
+    ): String? {
+        val pieces = EggCount.pieces(ingredient) ?: return null
+        return QuantityFormatter.format(pieces, null, system, recipeServings, requestedServings)
+            .takeIf { it.isNotEmpty() }
     }
 
     /**

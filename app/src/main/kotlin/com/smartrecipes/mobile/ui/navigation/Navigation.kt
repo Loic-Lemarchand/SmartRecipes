@@ -359,6 +359,7 @@ fun SmartRecipesNavHost(
                 composable(Routes.COMMUNITY) {
                     CommunityScreen(
                         onOpenRecipe = { id -> navController.navigate(Routes.communityRecipe(id)) },
+                        onOpenOwnRecipe = { id -> navController.navigate(Routes.detail(id)) },
                         onOpenReview = {
                             if (accountPrompt.requireAccount(R.string.account_required_review)) {
                                 navController.navigate(Routes.COMMUNITY_REVIEW)

@@ -97,7 +97,6 @@
     <string name="save">Enregistrer</string>
     <string name="cancel">Annuler</string>
     <string name="community_title">Communauté</string>
-    <string name="community_discover">Découvrir</string>
     <string name="community_search_placeholder">Titre, ingrédient, étiquette…</string>
     <string name="search_clear">Effacer la recherche</string>
     <string name="remove">Retirer</string>
@@ -114,17 +113,11 @@
     <string name="community_popular_today">Populaires aujourd’hui</string>
     <string name="community_this_week">Cette semaine</string>
     <string name="community_newest">Nouvelles recettes vérifiées</string>
-    <string name="community_discover_empty">Rien à découvrir pour l’instant</string>
-    <string name="community_discover_empty_detail">Les recettes vérifiées, populaires et choisies pour vous apparaîtront ici.</string>
     <string name="review_title">À vérifier</string>
-    <string name="review_banner">Aidez à vérifier 3 recettes · %1$d en attente</string>
-    <string name="public_open_copy">Ouvrir ma copie</string>
+    <string name="public_open_copy">Dans mes recettes · Ouvrir</string>
     <string name="public_add">Ajouter à mes recettes</string>
     <string name="public_dish">Plat « %1$s »</string>
     <string name="public_official">Officielle</string>
-    <string name="public_my_rating">Ma note : %1$d ★</string>
-    <string name="rate">Noter</string>
-    <string name="public_variants">Variantes</string>
     <string name="report">Signaler</string>
     <string name="public_add_to_rate">Ajoutez-la à vos recettes pour pouvoir la noter.</string>
     <string name="public_status_rejected">Refusée</string>
@@ -162,17 +155,6 @@
     <string name="review_help">Aidez à vérifier 3 recettes</string>
     <string name="review_empty">Rien à vérifier</string>
     <string name="review_empty_detail">Aucune recette n’attend votre avis pour l’instant. Merci de votre aide !</string>
-    <string name="review_dish_version">Plat « %1$s » · version %2$d</string>
-    <plurals name="review_positive">
-        <item quantity="one">%d avis favorable</item>
-        <item quantity="many">%d avis favorables</item>
-        <item quantity="other">%d avis favorables</item>
-    </plurals>
-    <plurals name="review_negative">
-        <item quantity="one">%d défavorable</item>
-        <item quantity="many">%d défavorables</item>
-        <item quantity="other">%d défavorables</item>
-    </plurals>
     <string name="review_what_wrong">Qu’est-ce qui ne va pas ?</string>
     <string name="send">Envoyer</string>
     <string name="admin_reason_copyright">droits d’auteur</string>
@@ -207,21 +189,53 @@
     <string name="variants_none">Aucune recette publique de ce plat pour l’instant.</string>
     <string name="variants_related">Plats proches</string>
     <string name="community_hint_title">Comment fonctionne la Communauté ?</string>
-    <string name="community_hint_text">Les membres y partagent leurs recettes. Chacune est relue par d’autres cuisiniers avant d’être marquée « vérifiée ».</string>
-    <string name="community_hint_search">« Rechercher » trouve une recette par son nom, un ingrédient ou une étiquette.</string>
-    <string name="community_hint_discover">« Découvrir » montre les recettes populaires et les nouveautés.</string>
-    <string name="community_hint_verified">Une recette « vérifiée » a reçu assez d’avis favorables ; les autres peuvent encore contenir des erreurs.</string>
+    <string name="community_hint_text">Les membres y partagent leurs recettes. Chacune est d’abord relue par l’IA ; le badge « Vérifiée » veut dire qu’elle a aussi été validée par la communauté ou par l’équipe Mijote.</string>
+    <string name="community_hint_search">Cherchez en haut par nom, ingrédient ou étiquette ; les pastilles filtrent par régime, temps ou note.</string>
+    <string name="community_hint_discover">Sans recherche, la page montre une sélection pour vous, les recettes du moment, puis toutes les catégories.</string>
+    <string name="community_hint_verified">Les recettes non vérifiées peuvent encore contenir des erreurs : la pastille « Non vérifiées » les ajoute aux résultats.</string>
     <string name="community_hint_publish">Pour partager une de vos recettes, ouvrez-la et touchez « Publier » dans sa fiche.</string>
-    <string name="community_section_help">Aider la communauté</string>
-    <string name="community_section_recipes">Recettes à découvrir</string>
     <string name="review_hint_title">Comment vérifier une recette ?</string>
     <string name="review_hint_text">Lisez-la comme si vous alliez la cuisiner. L’auteur reste anonyme, et plusieurs avis favorables sont nécessaires pour qu’elle soit vérifiée.</string>
     <string name="review_hint_quantities">Les quantités sont réalistes pour le nombre de portions.</string>
     <string name="review_hint_steps">Les étapes sont complètes et dans le bon ordre.</string>
     <string name="review_hint_safety">Les cuissons et les températures sont sûres.</string>
     <string name="review_hint_answer">Répondez « Oui » si vous la cuisineriez telle quelle, « Non » sinon (vous direz pourquoi), « Passer » si vous ne savez pas.</string>
-    <string name="review_section_recipe">La recette à vérifier</string>
-    <string name="review_section_votes">Avis déjà donnés</string>
-    <string name="review_section_content">Son contenu</string>
     <string name="review_reject_detail">Choisissez un ou plusieurs problèmes.</string>
+    <!-- Refonte de la Communauté (2026-12-19) -->
+    <string name="community_tagline">Partagées par d’autres cuisiniers</string>
+    <string name="community_for_you_detail">Choisies d’après vos recettes</string>
+    <string name="community_browse">Parcourir</string>
+    <string name="community_review_invite_title">Aidez à vérifier des recettes</string>
+    <plurals name="community_review_invite">
+        <item quantity="one">%d recette attend votre avis</item>
+        <item quantity="many">%d recettes attendent votre avis</item>
+        <item quantity="other">%d recettes attendent votre avis</item>
+    </plurals>
+    <string name="community_clear_filters">Tout effacer</string>
+    <string name="community_empty_search_all">Essayez d’autres mots ou retirez un filtre.</string>
+    <string name="community_search_unverified_too">Chercher aussi parmi les non vérifiées</string>
+    <string name="community_diet_vegetarian">Végétarien</string>
+    <string name="community_diet_vegan">Végan</string>
+    <string name="community_diet_gluten_free">Sans gluten</string>
+    <string name="community_sort_relevance">Pertinence</string>
+    <string name="community_sort_rating">Mieux notées</string>
+    <string name="community_sort_quick">Plus rapides</string>
+    <string name="community_version_of">Une version de « %1$s »</string>
+    <string name="community_card_title">Partager dans la Communauté</string>
+    <string name="community_card_subtitle">Votre recette reste privée : c’est une copie qui est publiée.</string>
+    <string name="publish_open_public">Voir la fiche publique</string>
+    <string name="public_share">Partager</string>
+    <string name="public_share_text">%1$s, une recette de la communauté Mijote : %2$s</string>
+    <string name="public_reported">Déjà signalée</string>
+    <string name="public_rate_it">Noter cette recette</string>
+    <string name="public_other_versions">Autres versions de ce plat</string>
+    <plurals name="public_versions_count">
+        <item quantity="one">%d version de ce plat</item>
+        <item quantity="many">%d versions de ce plat</item>
+        <item quantity="other">%d versions de ce plat</item>
+    </plurals>
+    <string name="public_versions_none">Une seule version pour l’instant · voir les plats proches</string>
+    <string name="review_no">Non, à revoir</string>
+    <string name="community_publish_pick">Quelle recette publier ? « Publier » est en bas de sa fiche.</string>
+    <string name="community_publish_recipe">Publier une de mes recettes</string>
 </resources>

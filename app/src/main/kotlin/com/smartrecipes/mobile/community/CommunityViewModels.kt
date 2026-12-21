@@ -22,6 +22,8 @@ import com.smartrecipes.shared.domain.community.PublicationStatus
 import com.smartrecipes.shared.domain.community.ReportReason
 import com.smartrecipes.shared.domain.community.ReviewItem
 import com.smartrecipes.shared.domain.community.SearchFilters
+import com.smartrecipes.shared.domain.model.Recipe
+import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
@@ -29,6 +31,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
@@ -36,10 +39,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-enum class CommunityTab { SEARCH, DISCOVER }
 
 /** Rechercher : sans recherche ni filtre, les catégories ; sinon les résultats. */
 data class SearchUi(
@@ -57,16 +59,21 @@ data class DiscoverUi(
     val error: UiText? = null
 )
 
-/** Onglet Communauté : Rechercher et Découvrir (community.md §4). */
+/**
+ * Onglet Communauté (community.md §4). Refonte du 2026-12-19 : un seul fil au lieu de deux onglets ;
+ * sans recherche ni filtre, la sélection (Découvrir) puis les catégories ; sinon les résultats.
+ */
 @OptIn(FlowPreview::class)
 @HiltViewModel
 class CommunityViewModel @Inject constructor(
     private val community: CommunityRepository,
-    private val blocked: BlockedAuthors
+    private val blocked: BlockedAuthors,
+    observeLibrary: ObserveLibrary
 ) : ViewModel() {
 
-    private val _tab = MutableStateFlow(CommunityTab.SEARCH)
-    val tab: StateFlow<CommunityTab> = _tab.asStateFlow()
+    /** Mes recettes, pour « Publier une recette » depuis l'onglet (revue du 2026-12-19). */
+    val myRecipes: StateFlow<List<Recipe>> = observeLibrary()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
     private val _search = MutableStateFlow(SearchUi())
     val search: StateFlow<SearchUi> = _search.asStateFlow()
@@ -85,11 +92,7 @@ class CommunityViewModel @Inject constructor(
             .onEach { q -> updateFilters { it.copy(query = q.trim().ifEmpty { null }) } }
             .launchIn(viewModelScope)
         runSearch()
-    }
-
-    fun selectTab(tab: CommunityTab) {
-        _tab.value = tab
-        if (tab == CommunityTab.DISCOVER && _discover.value.feed == null && !_discover.value.loading) loadDiscover()
+        loadDiscover()
     }
 
     fun setQuery(text: String) {
@@ -112,7 +115,8 @@ class CommunityViewModel @Inject constructor(
     }
 
     fun refresh() {
-        if (_tab.value == CommunityTab.SEARCH) runSearch() else loadDiscover()
+        runSearch()
+        loadDiscover()
     }
 
     private fun updateFilters(change: (SearchFilters) -> SearchFilters) {
@@ -156,6 +160,7 @@ class CommunityViewModel @Inject constructor(
 
     private companion object {
         const val QUERY_DEBOUNCE_MILLIS = 350L
+        const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }
 
@@ -226,7 +231,11 @@ class PublicRecipeViewModel @Inject constructor(
                         recipe = it.recipe?.copy(saved = true, canRate = it.recipe.mine.not())
                     )
                 }
-                _message.value = UiText.of(R.string.community_added_can_rate)
+                // Sa propre recette publiée : copie ajoutée, mais on ne note pas la sienne.
+                val mine = _state.value.recipe?.mine == true
+                _message.value = UiText.of(
+                    if (mine) R.string.community_added_copy else R.string.community_added_can_rate
+                )
             } catch (e: CommunityException) {
                 _state.update { it.copy(saving = false) }
                 _message.value = CommunityMessages.of(e.error)

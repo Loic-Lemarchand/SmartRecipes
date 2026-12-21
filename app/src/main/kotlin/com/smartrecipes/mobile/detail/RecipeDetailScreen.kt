@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -111,7 +112,7 @@ import com.smartrecipes.shared.domain.model.Ingredient
 import com.smartrecipes.shared.domain.model.Origin
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.UnitSystem
-import com.smartrecipes.shared.domain.normalization.QuantityFormatter
+import com.smartrecipes.shared.domain.normalization.IngredientText
 import com.smartrecipes.shared.domain.normalization.TimerDetector
 import com.smartrecipes.shared.kitchen.TimerMath
 
@@ -217,7 +218,9 @@ fun RecipeDetailScreen(
 
     var tab by rememberSaveable { mutableStateOf(DetailTab.INGREDIENTS) }
     val requestTimer = rememberTimerStarter { step, seconds -> controls.startTimer(r, step, seconds) }
-    var servings by rememberSaveable(r.id) { mutableIntStateOf(r.servings ?: 0) }
+    // Clé r.servings : un nombre de personnes ajouté ou modifié (BaseServingsDialog, éditeur) est repris.
+    var servings by rememberSaveable(r.id, r.servings) { mutableIntStateOf(r.servings ?: 0) }
+    var askBaseServings by rememberSaveable { mutableStateOf(false) }
     val userPrices by viewModel.userPrices.collectAsStateWithLifecycle()
     val priceAdjust by viewModel.priceAdjust.collectAsStateWithLifecycle()
     val cost = remember(r, servings, userPrices, priceAdjust) {
@@ -319,6 +322,7 @@ fun RecipeDetailScreen(
                         onTab = { tab = it },
                         servings = servings,
                         onServings = { servings = it.coerceIn(1, MAX_SERVINGS) },
+                        onSetBaseServings = { askBaseServings = true },
                         modifier = Modifier.offset(y = (-16).dp)
                     )
                 }
@@ -331,13 +335,11 @@ fun RecipeDetailScreen(
                         IngredientRow(
                             ingredient = ing,
                             groupHeader = ing.group?.takeIf { it != previousGroup },
-                            quantity = QuantityFormatter.format(
-                                ing.quantity,
-                                ing.unit,
+                            quantity = IngredientText.quantity(
+                                ing,
                                 UnitSystem.METRIC,
                                 r.servings,
-                                servings.takeIf { it > 0 },
-                                customUnit = ing.customUnit
+                                servings.takeIf { it > 0 }
                             ),
                             checked = checked.getOrElse(index) { false },
                             onToggle = { if (index < checked.size) checked[index] = !checked[index] },
@@ -427,7 +429,8 @@ fun RecipeDetailScreen(
                             onPublish = community::publish,
                             onVariants = community::openVariants,
                             onRetry = community::refresh,
-                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp)
+                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp),
+                            onOpenPublic = { id -> onOpenCommunityRecipe(id.toString()) }
                         )
                     }
                 }
@@ -483,6 +486,16 @@ fun RecipeDetailScreen(
                     .padding(end = 16.dp, top = 8.dp)
             )
         }
+    }
+
+    if (askBaseServings) {
+        BaseServingsDialog(
+            onConfirm = {
+                askBaseServings = false
+                viewModel.setBaseServings(it)
+            },
+            onDismiss = { askBaseServings = false }
+        )
     }
 
     if (collectionsSheet) {
@@ -649,6 +662,7 @@ private fun TabsAndServings(
     onTab: (DetailTab) -> Unit,
     servings: Int,
     onServings: (Int) -> Unit,
+    onSetBaseServings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -695,6 +709,26 @@ private fun TabsAndServings(
                         Icons.Rounded.Add,
                         contentDescription = stringResource(R.string.detail_more_servings),
                         modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        } else {
+            // Recette sans nombre de personnes : le préciser une fois, ensuite le sélecteur apparaît.
+            Surface(
+                onClick = onSetBaseServings,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 12.dp, end = 14.dp, top = 9.dp, bottom = 9.dp)
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(
+                        stringResource(R.string.detail_set_servings),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(start = 4.dp)
                     )
                 }
             }
