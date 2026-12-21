@@ -27,12 +27,24 @@ enum class RecipeListKind(@androidx.annotation.StringRes val title: Int) {
 }
 
 private const val SEARCH_KEY = "query"
+private const val MINUTES_PER_HOUR = 60
+
+/** « 45 min », « 3 h », « 1 h 15 ». */
+private fun duration(minutes: Int): UiText {
+    val hours = minutes / MINUTES_PER_HOUR
+    val rest = minutes % MINUTES_PER_HOUR
+    return when {
+        hours == 0 -> UiText.of(R.string.watch_minutes, minutes)
+        rest == 0 -> UiText.of(R.string.watch_hours, hours)
+        else -> UiText.of(R.string.watch_hours_minutes, hours, rest)
+    }
+}
 
 /** « 45 min · 4 pers. » */
 fun recipeSummary(recipe: Recipe): UiText? {
     val minutes = recipe.totalTimeMin ?: listOfNotNull(recipe.prepTimeMin, recipe.cookTimeMin).sum().takeIf { it > 0 }
     val parts = listOfNotNull(
-        minutes?.let { UiText.of(R.string.watch_minutes, it) },
+        minutes?.let(::duration),
         recipe.servings?.let { UiText.Plural(R.plurals.watch_servings, it) }
     )
     return parts.takeIf { it.isNotEmpty() }?.let { UiText.Joined(it) }

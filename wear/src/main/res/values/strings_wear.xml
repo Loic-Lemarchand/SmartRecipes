@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="watch_minutes">%d min</string>
+    <string name="watch_hours">%d h</string>
+    <string name="watch_hours_minutes">%1$d h %2$02d</string>
     <plurals name="watch_servings">
         <item quantity="one">%d serving</item>
         <item quantity="other">%d servings</item>

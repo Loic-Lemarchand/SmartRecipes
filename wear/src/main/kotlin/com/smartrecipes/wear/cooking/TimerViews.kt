@@ -269,7 +269,9 @@ private fun TimerButton(
         onClick = onClick,
         modifier = Modifier.size(size.dp),
         colors = if (container == null) {
-            IconButtonDefaults.filledTonalIconButtonColors()
+            IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            )
         } else {
             IconButtonDefaults.filledIconButtonColors(containerColor = container, contentColor = content)
         }

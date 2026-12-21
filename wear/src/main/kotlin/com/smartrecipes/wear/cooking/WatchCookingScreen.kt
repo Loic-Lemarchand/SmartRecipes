@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.runtime.Composable
@@ -25,7 +27,6 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.pager.HorizontalPager
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.AnimatedPage
-import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.smartrecipes.shared.domain.model.Recipe
@@ -108,13 +109,7 @@ private fun StepPage(
     val elsewhere = state.copy(timers = state.timers - here.toSet()).mostUrgent
     val last = page == session.stepCount - 1
 
-    WatchList(
-        edgeButton = {
-            EdgeButton(onClick = { if (last) kitchen.finish(cooked = true) else kitchen.goTo(page + 1) }) {
-                Text(stringResource(if (last) R.string.watch_finish else R.string.watch_next_step))
-            }
-        }
-    ) {
+    WatchList {
         item(key = "header", contentType = "header") { StepHeader(page, session.stepCount) }
         if (elsewhere != null) {
             item(key = "elsewhere", contentType = "timer") { TimerChip(elsewhere, onOpenTimers, rowModifier()) }
@@ -144,6 +139,15 @@ private fun StepPage(
             }
         }
         timerCards(here, kitchen)
+        // Juste sous l'étape, et non contre le bas de l'écran : visible sans défiler sur une étape courte.
+        item(key = "next", contentType = "entry") {
+            RowButton(
+                label = stringResource(if (last) R.string.watch_finish else R.string.watch_next_step),
+                onClick = { if (last) kitchen.finish(cooked = true) else kitchen.goTo(page + 1) },
+                icon = if (last) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.ArrowForward,
+                primary = true
+            )
+        }
         if (page > 0) {
             item(key = "previous", contentType = "entry") {
                 RowButton(

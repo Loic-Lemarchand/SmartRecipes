@@ -653,8 +653,8 @@
       Files: `wear/.../{WatchNavigation,MainActivity,WearTheme}.kt`, `wear/.../ui/*`, `wear/.../cooking/*`,
       `shared/.../kitchen/KitchenEngine.kt`, `RecipeDao`, `RecipeRepositoryImpl`, `.github/workflows/apk.yml`
       - Écrans : accueil (recette en cours et minuteur d'abord, icônes), recherche (voix, clavier), collections,
-        fiche (nombre de personnes, toucher une étape = cuisiner à partir de là), cuisine en pages avec bouton de
-        bord « Suivante », page des minuteurs, alerte plein écran à la fin d'un minuteur, courses par rayon, tuile
+        fiche (nombre de personnes, toucher une étape = cuisiner à partir de là), cuisine en pages avec « Suivante »
+        sous l'étape, page des minuteurs, alerte plein écran à la fin d'un minuteur, courses par rayon, tuile
         avec raccourcis quand rien ne cuit. Navigation `SwipeDismissableNavHost`.
       - Fluidité : bibliothèque lue en 3 requêtes au lieu de 2 par recette (téléphone aussi), listes calculées hors
         du thread principal, plus de redessin de tout l'écran deux fois par seconde pendant un minuteur, une seule

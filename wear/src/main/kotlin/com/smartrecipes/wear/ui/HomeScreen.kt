@@ -64,8 +64,14 @@ fun HomeScreen(library: WatchLibrary, kitchen: KitchenState, leftToBuy: Int?, ac
         actions.onOpenList(RecipeListKind.ALL)
     }
     if (library.favorites.isNotEmpty()) {
-        entry("favorites", R.string.watch_favorites, Icons.Rounded.Favorite, library.count(library.favorites)) {
-            actions.onOpenList(RecipeListKind.FAVORITES)
+        item(key = "favorites", contentType = "entry") {
+            RowButton(
+                label = stringResource(R.string.watch_favorites),
+                onClick = { actions.onOpenList(RecipeListKind.FAVORITES) },
+                secondary = library.count(library.favorites),
+                icon = Icons.Rounded.Favorite,
+                iconTint = MaterialTheme.colorScheme.tertiary
+            )
         }
     }
     item(key = "shopping", contentType = "entry") {

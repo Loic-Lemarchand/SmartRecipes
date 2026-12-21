@@ -3,7 +3,6 @@ package com.smartrecipes.wear.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,32 +40,20 @@ private val LocalRowTransformation = compositionLocalOf<TransformationSpec> { er
 
 /**
  * Écran défilant à la couronne, commun à toutes les pages : les lignes se resserrent aux bords de
- * l'écran rond. [edgeButton] : action principale, posée contre le bas de l'écran.
+ * l'écran rond.
  */
 @Composable
-fun WatchList(edgeButton: (@Composable BoxScope.() -> Unit)? = null, content: TransformingLazyColumnScope.() -> Unit) {
+fun WatchList(content: TransformingLazyColumnScope.() -> Unit) {
     val listState = rememberTransformingLazyColumnState()
     CompositionLocalProvider(LocalRowTransformation provides rememberTransformationSpec()) {
-        if (edgeButton == null) {
-            ScreenScaffold(scrollState = listState) { padding ->
-                TransformingLazyColumn(
-                    state = listState,
-                    contentPadding = padding,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    content = content
-                )
-            }
-        } else {
-            ScreenScaffold(scrollState = listState, edgeButton = edgeButton) { padding ->
-                TransformingLazyColumn(
-                    state = listState,
-                    contentPadding = padding,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    content = content
-                )
-            }
+        ScreenScaffold(scrollState = listState) { padding ->
+            TransformingLazyColumn(
+                state = listState,
+                contentPadding = padding,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxSize(),
+                content = content
+            )
         }
     }
 }
@@ -104,11 +91,13 @@ fun TransformingLazyColumnItemScope.RowButton(
     secondary: String? = null,
     icon: ImageVector? = null,
     iconTint: Color = MaterialTheme.colorScheme.primary,
-    primary: Boolean = false
+    primary: Boolean = false,
+    enabled: Boolean = true
 ) {
     Button(
         onClick = onClick,
         modifier = rowModifier(),
+        enabled = enabled,
         colors = if (primary) {
             ButtonDefaults.buttonColors()
         } else {
