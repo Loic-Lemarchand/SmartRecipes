@@ -109,7 +109,7 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, onFinished, onRec
 
   const seconds = stepSeconds(step);
   const timer = kitchen.timerFor(recipe.id, index);
-  const others = kitchen.timers.filter((x) => !(x.recipeId === recipe.id && x.stepIndex === index));
+  const others = kitchen.timers.filter((x) => x.id !== timer?.id);
   const found = ingredientsInStep(step.text, recipe.ingredients);
   // À la première étape, si aucun nom n'est cité, toute la liste en « Mise en place » plutôt que rien.
   const miseEnPlace = index === 0 && found.length === 0;
@@ -265,7 +265,9 @@ function Assistant({ recipe, stepIndex, kitchen, onRecipeChanged }: {
   const end = useRef<HTMLDivElement>(null);
   const asking = messages.some((m) => m.answer === null && m.error === null);
 
-  useEffect(() => end.current?.scrollIntoView({ block: "nearest" }), [messages.length, asking]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [messages.length, asking]);
 
   const change = (i: number, f: (m: Message) => Message) => setMessages((all) => all.map((m, k) => (k === i ? f(m) : m)));
 
