@@ -1,15 +1,17 @@
 // Écran « Importer une recette » (W10), comme l'application : lien, texte, photos, vidéo, fichier.
 // Le lien, le texte, les photos d'une même recette et la vidéo ouvrent l'éditeur pré-rempli pour
 // vérifier avant d'enregistrer. « Une recette par photo » et le fichier enregistrent directement.
+// Plusieurs recettes dans la source : un menu (cuissons.tsx) demande lesquelles importer.
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArchiveError, fingerprint, readArchive, type SharedRecipe } from "@shared/archive.ts";
 import { foreignText, readForeign } from "@shared/foreign.ts";
 import { tagsByFrequency } from "@shared/library.ts";
-import { parseUrl, type ParsedRecipe } from "./data.ts";
+import { joinTexts } from "@shared/several.ts";
+import type { ParsedRecipe } from "./data.ts";
 import {
-  imagePart, importError, type ImportError, type ImagePart, MAX_IMAGES, parseImages, readText, saveShared, TEXT_MAX, TEXT_MIN,
-  videoFrames,
+  imagePart, importError, type ImportError, type ImagePart, MAX_IMAGES, readImages, readText, readUrl, saveShared, sentText,
+  TEXT_MAX, TEXT_MIN, VIDEO_FRAMES, videoFrames,
 } from "./importing.ts";
 import { CuissonList, useCuissons } from "./cuissons.tsx";
 import { fromParsed } from "./RecipeEdit.tsx";
@@ -102,7 +104,12 @@ function LinkImport() {
     setBusy(true);
     setError(null);
     try {
-      review(await parseUrl(db, address, lang));
+      const reading = await readUrl(db, address, lang);
+      if (reading.kind === "one") return review(reading.recipe);
+      cuissons.offer("LINK", address, reading.choices);
+      setUrl("");
+      setStarted(0);
+      setBusy(false);
     } catch (failure) {
       setError(importError(failure));
       setBusy(false);
@@ -139,7 +146,7 @@ function TextImport() {
   const tooShort = text.trim().length < TEXT_MIN;
   const background = () => {
     if (tooShort) return;
-    cuissons.start("TEXT", text.trim().slice(0, TEXT_MAX));
+    cuissons.start("TEXT", sentText(text));
     setText("");
     setError(null);
     setStarted((n) => n + 1);
@@ -151,7 +158,11 @@ function TextImport() {
     setError(null);
     try {
       const reading = await readText(db, text, lang, known);
-      review(reading.recipe, reading.local ? text.trim() : undefined);
+      if (reading.kind === "one") return review(reading.recipe, reading.local ? text.trim() : undefined);
+      cuissons.offer("TEXT", sentText(text), reading.choices);
+      setText("");
+      setStarted(0);
+      setBusy(false);
     } catch (failure) {
       setError(importError(failure));
       setBusy(false);
@@ -212,6 +223,11 @@ function PhotoImport() {
     setPicked(picked.filter((p) => p.key !== key));
   };
 
+  const clear = () => {
+    picked.forEach((p) => URL.revokeObjectURL(p.preview));
+    setPicked([]);
+  };
+
   const parts = async (files: File[]): Promise<ImagePart[] | null> => {
     try {
       return await Promise.all(files.map(imagePart));
@@ -231,11 +247,14 @@ function PhotoImport() {
       const images = await parts(picked.map((p) => p.file));
       if (!images) return setBusy(null);
       try {
-        review(await parseImages(db, images, lang, known));
+        const reading = await readImages(db, images, lang, known);
+        if (reading.kind === "one") return review(reading.recipe);
+        cuissons.offer("IMAGES", "", reading.choices, images);
+        clear();
       } catch (failure) {
         setError(importError(failure));
-        setBusy(null);
       }
+      setBusy(null);
       return;
     }
     // Une recette par photo : une cuisson par photo, enregistrée directement (comme l'application).
@@ -249,8 +268,7 @@ function PhotoImport() {
     setBusy(null);
     if (missed) setError("unreadable");
     setStarted(picked.length - missed);
-    picked.forEach((p) => URL.revokeObjectURL(p.preview));
-    setPicked([]);
+    clear();
   };
 
   return (
@@ -324,6 +342,7 @@ function Results({ saved, failed }: { saved: Saved[]; failed: number }) {
 function VideoImport() {
   const { t, lang } = useText();
   const { db } = useSession();
+  const cuissons = useCuissons();
   const review = useReview();
   const known = useKnownTags();
   const [file, setFile] = useState<File | null>(null);
@@ -344,11 +363,14 @@ function VideoImport() {
     }
     setBusy(t("import.reading"));
     try {
-      review(await parseImages(db, frames, lang, known));
+      const reading = await readImages(db, frames, lang, known);
+      if (reading.kind === "one") return review(reading.recipe);
+      cuissons.offer("IMAGES", "", reading.choices, frames);
+      setFile(null);
     } catch (failure) {
       setError(importError(failure));
-      setBusy(null);
     }
+    setBusy(null);
   };
   return (
     <form className="form" onSubmit={submit} noValidate>
@@ -357,7 +379,7 @@ function VideoImport() {
         🎬 {file ? file.name : t("import.chooseVideo")}
         <input type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       </label>
-      <p className="muted small">{t("import.videoDetail", { n: MAX_IMAGES })}</p>
+      <p className="muted small">{t("import.videoDetail", { n: VIDEO_FRAMES })}</p>
       {error === "unreadableVideo" ? <p className="error" role="alert">{t("import.unreadableVideo")}</p> : <ErrorLine error={error} />}
       {busy && <p className="muted" role="status">{busy}</p>}
       <button className="btn primary" type="submit" disabled={!!busy || !file}>{t("import.analyze")}</button>
@@ -408,13 +430,19 @@ function FileImport() {
       setChecked(new Set(next.filter((r) => !r.duplicate).map((r) => r.index)));
     } catch (e) {
       setRows(null);
-      // Pas un fichier Mijote : export d'une autre application (Paprika, tableur CSV) ? Chaque
-      // recette part en cuisson, comme dans l'application.
+      // Pas un fichier Mijote : export d'une autre application (Paprika, tableur CSV) ? Menu pour
+      // choisir, puis une cuisson par recette, comme dans l'application. Trop gros : tout part en cuisson.
       if (e instanceof ArchiveError && e.problem === "NOT_RECIPES") {
         const foreign = await readForeign(bytes).catch(() => []);
-        if (foreign.length) {
-          foreign.forEach((r) => cuissons.start("FILE", foreignText(r)));
-          setStarted(foreign.length);
+        const texts = foreign.map((r) => ({ title: r.title, text: foreignText(r) }));
+        const joined = joinTexts(texts);
+        if (texts.length > 1 && joined.text.length <= TEXT_MAX) {
+          cuissons.offer("FILE", joined.text, joined.choices);
+          return;
+        }
+        if (texts.length) {
+          texts.forEach((r) => cuissons.start("FILE", r.text));
+          setStarted(texts.length);
           return;
         }
       }

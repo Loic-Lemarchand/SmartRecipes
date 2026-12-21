@@ -263,6 +263,16 @@ object LocalRecipeTextParser {
 
     internal fun isStepsHeading(line: String): Boolean = sectionOf(line) == Section.STEPS
 
+    /** Étape numérotée (« 1. », « Étape 2 »). */
+    internal fun isNumbered(line: String): Boolean = clean(line)?.let(NUMBERED::containsMatchIn) ?: false
+
+    /** Ligne « 200 g de farine », avec ou sans puce ; ni une étape numérotée, ni une phrase. */
+    internal fun isIngredientLine(line: String): Boolean {
+        if (isNumbered(line)) return false
+        val item = clean(line)?.replace(BULLET, "")?.trim().orEmpty()
+        return LEADING_DIGIT.containsMatchIn(item) && item.last() !in ".!" && looksLikeIngredient(item)
+    }
+
     internal fun isDetail(line: String): Boolean =
         clean(line)?.let { sectionOf(line) != null || HANDLE.matches(it) || readMeta(it, Draft()) } ?: true
 

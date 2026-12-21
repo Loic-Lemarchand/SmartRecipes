@@ -687,6 +687,12 @@ body:has(.kitchen-bar) .toast { bottom: 5rem; }
   background: var(--surface-2); border-radius: var(--radius-sm); padding: .65rem 1rem; }
 .cuisson.failed { outline: 1px solid var(--line); background: transparent; }
 .cuisson .btn-row { margin: 0; }
+.choices { border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: auto; min-height: 8rem; max-height: 50vh; }
+.cuissons .choices ul { display: block; }
+.modal-body .choices label.check { flex-direction: row; align-items: center; gap: .7rem; margin: 0; padding: .65rem .9rem; font-weight: 400; cursor: pointer; }
+.modal-body .choices label.all { font-weight: 600; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); }
+.choices label:hover { background: var(--surface-2); }
+.choices span { min-width: 0; overflow-wrap: anywhere; }
 .spinner { display: inline-block; width: .9em; height: .9em; margin-right: .5em; vertical-align: -.1em;
   border: 2px solid var(--line); border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
