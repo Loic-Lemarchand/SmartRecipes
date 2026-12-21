@@ -109,9 +109,6 @@
     <string name="community_starting">La communauté démarre</string>
     <string name="community_starting_detail">Aucune recette vérifiée pour l’instant. Publiez une de vos recettes depuis sa fiche, ou activez « Non vérifiées ».</string>
     <string name="see_all">Tout voir</string>
-    <string name="community_for_you">Pour vous</string>
-    <string name="community_popular_today">Populaires aujourd’hui</string>
-    <string name="community_this_week">Cette semaine</string>
     <string name="community_newest">Nouvelles recettes vérifiées</string>
     <string name="review_title">À vérifier</string>
     <string name="public_open_copy">Dans mes recettes · Ouvrir</string>
@@ -191,7 +188,7 @@
     <string name="community_hint_title">Comment fonctionne la Communauté ?</string>
     <string name="community_hint_text">Les membres y partagent leurs recettes. Chacune est d’abord relue par l’IA ; le badge « Vérifiée » veut dire qu’elle a aussi été validée par la communauté ou par l’équipe Mijote.</string>
     <string name="community_hint_search">Cherchez en haut par nom, ingrédient ou étiquette ; les pastilles filtrent par régime, temps ou note.</string>
-    <string name="community_hint_discover">Sans recherche, la page montre une sélection pour vous, les recettes du moment, puis toutes les catégories.</string>
+    <string name="community_hint_discover">Sans recherche, la page propose les recettes à la une, des envies, un tirage au sort, le thème de la semaine, le podium et toutes les catégories.</string>
     <string name="community_hint_verified">Les recettes non vérifiées peuvent encore contenir des erreurs : la pastille « Non vérifiées » les ajoute aux résultats.</string>
     <string name="community_hint_publish">Pour partager une de vos recettes, ouvrez-la et touchez « Publier » dans sa fiche.</string>
     <string name="review_hint_title">Comment vérifier une recette ?</string>
@@ -203,8 +200,6 @@
     <string name="review_reject_detail">Choisissez un ou plusieurs problèmes.</string>
     <!-- Refonte de la Communauté (2026-12-19) -->
     <string name="community_tagline">Partagées par d’autres cuisiniers</string>
-    <string name="community_for_you_detail">Choisies d’après vos recettes</string>
-    <string name="community_browse">Parcourir</string>
     <string name="community_review_invite_title">Aidez à vérifier des recettes</string>
     <plurals name="community_review_invite">
         <item quantity="one">%d recette attend votre avis</item>
@@ -238,4 +233,28 @@
     <string name="review_no">Non, à revoir</string>
     <string name="community_publish_pick">Quelle recette publier ? « Publier » est en bas de sa fiche.</string>
     <string name="community_publish_recipe">Publier une de mes recettes</string>
+    <!-- Accueil de la Communauté réinventé (2026-12-21) -->
+    <string name="community_featured">À la une</string>
+    <string name="community_mood_title">Envie de…</string>
+    <string name="mood_quick">Rapide</string>
+    <string name="mood_pasta">Pâtes</string>
+    <string name="mood_veggie">Végé</string>
+    <string name="mood_chicken">Poulet</string>
+    <string name="mood_fish">Poisson</string>
+    <string name="mood_asian">Asiatique</string>
+    <string name="mood_cheese">Fromage</string>
+    <string name="mood_aperitif">Apéro</string>
+    <string name="mood_breakfast">Brunch</string>
+    <string name="mood_dessert">Dessert</string>
+    <string name="mood_chocolate">Chocolat</string>
+    <string name="surprise_title">Pas d’idée ?</string>
+    <string name="surprise_detail">Laissez le dé choisir votre prochaine recette.</string>
+    <string name="surprise_roll">Surprends-moi</string>
+    <string name="surprise_again">Relancer le dé</string>
+    <string name="community_weekly_theme">Thème de la semaine</string>
+    <string name="community_podium">Le podium</string>
+    <string name="community_podium_detail">Les plus cuisinées et ajoutées en ce moment</string>
+    <string name="community_all_categories">Toutes les catégories</string>
+    <string name="community_share_title">Une recette fétiche ?</string>
+    <string name="community_share_detail">Partagez-la : elle reste privée chez vous, c’est une copie qui est publiée.</string>
 </resources>
