@@ -3,12 +3,11 @@ package com.smartrecipes.mobile.detail
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -54,17 +53,17 @@ class DetailScreenshotTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             SmartRecipesTheme(darkTheme = dark) {
-                Column(
-                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Summary(
-                        detailRecipe(tags, setOf(DietFlag.VEGETARIAN)),
-                        kcal = (nutrition as? NutritionUi.Ready)?.estimate?.kcal,
-                        enriching = suggesting,
-                        onSuggestTags = {}
-                    )
-                    NutritionCard(nutrition, onEstimate = {}, modifier = Modifier.padding(horizontal = ScreenPadding))
+                // Comme le Scaffold de la fiche : fond et couleur du texte du thème.
+                Surface(Modifier.fillMaxSize()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Summary(
+                            detailRecipe(tags, setOf(DietFlag.VEGETARIAN)),
+                            kcal = (nutrition as? NutritionUi.Ready)?.estimate?.kcal,
+                            enriching = suggesting,
+                            onSuggestTags = {}
+                        )
+                        NutritionCard(nutrition, onEstimate = {}, modifier = Modifier.padding(horizontal = ScreenPadding))
+                    }
                 }
             }
         }
