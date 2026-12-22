@@ -805,6 +805,12 @@
   rappelées au-dessus du titre. L'estimation suit les ingrédients et les portions, plus la date de modification
   (ajouter une étiquette ou une photo la perdait et la faisait repayer). Même refonte sur le site. Écrans dessinés
   par `DetailScreenshotTest`, joints aux APK de la CI (`ecrans-telephone-….zip`).
+- [ ] IM2. **[seul, 2026-12-22]** Quantités décalées d'une ligne à l'import d'un lien (demandé par le propriétaire,
+  cuisses de canard à l'orange de petitsplatsentreamis.com). La page écrit le nom puis la quantité (« oranges – 3 ») et
+  n'a pas de fiche schema.org exploitable ; `parse-recipe` mettait tout le texte bout à bout, et l'IA lisait
+  « 4 oranges, 3 porto… ». Le texte envoyé garde maintenant une ligne par puce, ligne de tableau ou paragraphe
+  (`parse-recipe/text.ts`), et la consigne interdit de prendre la quantité de la ligne voisine. Essayé sur une page
+  imitée, sans la vraie IA. **[propriétaire]** Déployer `parse-recipe`, puis réimporter ce lien.
 - [ ] UI1. **[propriétaire]** Refonte de l'interface du téléphone (demandée le 2026-12-13, branche
   `claude/project-thread-iyx4h6`, non fusionnée) : palette « papier » chaude, boutons pilule, barre d'onglets
   flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des

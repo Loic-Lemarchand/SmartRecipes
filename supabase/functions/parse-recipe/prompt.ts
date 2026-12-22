@@ -23,6 +23,9 @@ Règles :
 4. Conserve la langue de la source pour title, description, name, note, group et text.
    "language" est le code ISO 639-1 de la source ("fr", "en"…).
 5. Ingrédients : un objet par ingrédient, dans l'ordre de la source.
+   La quantité peut être écrite AVANT ou APRÈS le nom (« oranges – 3 » = 3 oranges) : repère le sens
+   de la liste et garde-le. Ne prends JAMAIS la quantité de la ligne voisine. Un ingrédient écrit
+   sans quantité (« sel – ») a "quantity": null et "unit": null.
 6. Étapes : une action par étape, numérotées "order" à partir de 1. "timer_seconds" en secondes
    si une durée explicite, sinon omis.
 7. Temps en minutes entières. servings : entier.

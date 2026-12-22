@@ -18,6 +18,7 @@ import { completeRecipes, type JsonLdNode, jsonLdNodes } from "./jsonld.ts";
 import { findMicrodataRecipes } from "./microdata.ts";
 import { findCardRecipes, ingredientHeadings, withCards } from "./cards.ts";
 import { mapDeterministic } from "./extract.ts";
+import { plainText } from "./text.ts";
 import { consumeQuota, isSocialDomain, refundQuota, type QuotaState } from "./quota.ts";
 import { isYouTube, youtubeContent } from "./youtube.ts";
 import {
@@ -177,7 +178,7 @@ async function readPage(
   } else if (several) {
     ({ text: content, links } = readableWithLinks(page.html, page.finalUrl));
   } else {
-    content = readableText(page.html);
+    content = plainText(page.html);
   }
   content = focus(content, inp.only);
 
@@ -314,16 +315,6 @@ interface OpenGraphLike {
 function htmlLang(html: string): string | null {
   const m = html.match(/<html[^>]*\slang="([a-zA-Z-]{2,})"/);
   return m ? m[1] : null;
-}
-
-function readableText(html: string): string {
-  // Nettoyage minimal : retire scripts/styles/balises ; l'appelant borne la longueur (focus).
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 // --- Transport Deno (ignoré par les tests qui importent handleParse) ---

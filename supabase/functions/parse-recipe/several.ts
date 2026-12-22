@@ -11,6 +11,7 @@
 
 import type { Validation } from "../_shared/gemini.ts";
 import type { JsonLdNode } from "./jsonld.ts";
+import { plainText } from "./text.ts";
 
 export interface RecipeChoice {
   title: string;
@@ -283,7 +284,7 @@ export function readableWithLinks(html: string, pageUrl: string): { text: string
       }
       return ` ${label} [L${n}] `;
     });
-  return { text: marked.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), links };
+  return { text: plainText(marked), links };
 }
 
 function withoutHash(url: string): string {
