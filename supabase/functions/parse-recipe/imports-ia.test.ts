@@ -12,7 +12,8 @@ import { handleParse, type ParseOk } from "./index.ts";
 const RELAY = Deno.env.get("ESSAIS_RELAIS");
 const reason = await unavailable(RELAY);
 if (reason === null) useRelay(RELAY!);
-else console.log(`Essais avec la vraie IA ignorés : ${reason}.`);
+// « ::warning:: » : visible sur la page de la CI, sinon une passe ignorée ressemble à une passe réussie.
+else console.log(`::warning::Essais avec la vraie IA ignorés : ${reason}.`);
 
 interface AiCase {
   id: string;

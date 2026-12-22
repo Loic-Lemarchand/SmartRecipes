@@ -37,7 +37,7 @@ jobs:
       - name: Règles partagées du site
         if: ${{ !cancelled() }}
         working-directory: web
-        run: deno test --allow-all shared
+        run: deno test --allow-all --node-modules-dir=auto shared
 
   telephone:
     name: Analyse sans IA du téléphone
