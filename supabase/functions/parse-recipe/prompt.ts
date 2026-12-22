@@ -16,7 +16,8 @@ Règles :
 2. N'invente rien. Un champ absent de la source vaut null (ou [] pour une liste). Seuls
    "tags", "cuisine", "diet_flags", "difficulty" et "language" peuvent être déduits.
 3. Si la source ne contient pas de recette, renvoie "title": null, "ingredients": [],
-   "steps": [] et "confidence": 0.
+   "steps": [] et "confidence": 0. Un plat seulement CITÉ (récit de voyage, avis sur un restaurant,
+   fiche d'un produit) n'est pas une recette, même avec un nombre ou un prix.
    Une liste d'ingrédients avec un titre, même sans étapes (description sous une vidéo :
    les étapes sont dans la vidéo), EST une recette : renvoie ses ingrédients et "steps": [].
    N'invente JAMAIS d'étape absente de la source.

@@ -75,7 +75,7 @@ export const LIST_SCHEMA: Record<string, unknown> = {
 
 const WHAT_COUNTS = `Une recette distincte est un plat à part entière, avec son titre et ses ingrédients.
    Ne comptent PAS : les sous-préparations d'un même plat (pâte, garniture, sauce, glaçage), les
-   variantes et conseils, un sommaire, les menus du site et les suggestions « à lire aussi ».
+   variantes et conseils, un plat seulement cité dans un article, un sommaire, les menus du site et les suggestions « à lire aussi ».
    Pour chacune : "title" ; "start" : ses 8 à 12 premiers mots, titre compris, recopiés exactement
    de la source (null si elle vient d'images) ; "images" : les numéros (à partir de 1) des images
    qui la montrent, sinon [] ; "link" : null, ou le numéro N du repère [LN] quand la source ne

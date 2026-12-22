@@ -72,7 +72,10 @@ async function problems(c: AiCase): Promise<string[]> {
     if (!(e instanceof AppError)) throw e;
     return c.refused && e.code === "NO_RECIPE_FOUND" ? [] : [`erreur ${e.code} ${e.extras.hint ?? ""}`];
   }
-  if (c.refused) return ["une recette a été trouvée dans une source qui n'en contient pas"];
+  if (c.refused) {
+    const got = out.recipe ? { titre: out.recipe.title, ing: out.recipe.ingredients, etapes: out.recipe.steps } : { menu: out.choices };
+    return [`recette trouvée dans une source qui n'en contient pas : ${JSON.stringify(got).slice(0, 600)}`];
+  }
   if (!c.choices) {
     return out.recipe ? recipeProblems(c.recipe!, out.recipe, true) : [`menu de ${out.choices?.length} recettes au lieu d'une recette`];
   }

@@ -383,4 +383,12 @@ On mélange le beurre et le sucre, on ajoute le reste, on forme des boules et on
     id: "sans-recette", what: "article de voyage, aucune recette", url: "https://exemple.fr/voyage", reader: "IA", refused: "NO_RECIPE_FOUND",
     html: site("<h1>Trois jours à Lisbonne</h1><p>Nous avons visité 4 quartiers et mangé 12 pastéis de nata. Le tram 28 coûte 3 euros.</p>"),
   },
+  {
+    id: "avis-restaurant", what: "avis qui cite des plats, aucune recette", url: "https://exemple.fr/avis", reader: "IA", refused: "NO_RECIPE_FOUND",
+    html: site("<h1>Chez Lucette, notre avis</h1><p>Nous avons partagé 2 entrées, un risotto aux cèpes à 18 euros et une tarte au citron meringuée. Comptez 45 minutes d'attente le samedi.</p>"),
+  },
+  {
+    id: "fiche-produit", what: "ustensile en vente, aucune recette", url: "https://exemple.fr/cocotte", reader: "IA", refused: "NO_RECIPE_FOUND",
+    html: site("<h1>Cocotte en fonte 24 cm</h1><ul><li>Contenance : 4 litres</li><li>Poids : 3 kg</li><li>Four : 250 °C au plus</li></ul><p>Idéale pour un bœuf bourguignon ou un pain maison. Avant le premier usage, lavez-la, séchez-la puis huilez-la.</p>"),
+  },
 ];

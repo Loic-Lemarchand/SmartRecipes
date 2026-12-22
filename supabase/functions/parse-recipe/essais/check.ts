@@ -65,6 +65,8 @@ export function recipeProblems(expected: RecipeCheck, r: RecipeLike, loose = fal
     const named = lines.filter((l) => name.test(l.name));
     // « sel et poivre » lu en deux ingrédients.
     if (named.length === 0 && loose && quantity === null) named.push(...lines.filter((l) => /sel|poivre/i.test(l.name)));
+    // « oignon piqué de 2 clous de girofle » : le girofle, sans quantité attendue, peut rester dans la note de l'oignon.
+    if (named.length === 0 && loose && quantity === "any" && r.ingredients.some((i) => name.test(i.note ?? ""))) continue;
     if (named.length === 0) out.push(`ingrédient absent : ${name.source}`);
     else out.push(...named.map(wrong).sort((x, y) => x.length - y.length)[0]);
   }
