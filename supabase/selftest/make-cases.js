@@ -35,7 +35,7 @@ de gruyère.
 6. Enfourner 35 minutes jusqu'à ce
 que la quiche soit dorée.
 Bon appétit !`,
-    expect: { servings: 4, prep: 15, cook: 35, steps: [6, 6], ing: [
+    expect: { servings: 4, prep: 15, cook: 35, steps: [6, 6], count: 9, ing: [
       [1, null, /pâte/], [200, /^g$/, /lardon/], [3, null, /œuf|oeuf/], [20, /^cl$/, /crème/], [20, /^cl$/, /lait/],
       [100, /^g$/, /gruy/], [null, null, /sel/],
     ] },

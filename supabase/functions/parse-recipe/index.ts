@@ -193,9 +193,9 @@ async function readPage(
     only: inp.only,
     parts: { kind: "URL", url: page.finalUrl, ogImage: og.image ?? undefined, ogSiteName: og.siteName ?? undefined, content },
   }, links);
-  // Une seule recette sur la page, les autres étant des suggestions vers d'autres pages : pas de menu.
+  // Une seule recette repérée sur la page (le reste : des liens vers d'autres pages) : relue seule, pas de menu.
   const here = outcome.several?.filter((f) => f.link === null) ?? [];
-  if (here.length === 1 && outcome.several!.length > 1) {
+  if (here.length === 1) {
     return await readPage(page, og, [], { ...inp, only: here[0].title }, { ...deps, quota });
   }
   if (outcome.several) {

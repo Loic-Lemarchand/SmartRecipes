@@ -16,8 +16,8 @@ interface Line {
 
 /** Codes d'unité de l'application, tels qu'affichés (français, anglais). */
 const LABELS: Record<string, string[]> = {
-  TSP: ["c. à c.", "tsp"], TBSP: ["c. à s.", "tbsp"], CLOVE: ["gousse"], PACKET: ["sachet"], PINCH: ["pincée"], CAN: ["boîte"],
-  SLICE: ["tranche"], BUNCH: ["botte"],
+  TSP: ["c. à c.", "tsp"], TBSP: ["c. à s.", "tbsp"], CLOVE: ["gousse", "clove"], PACKET: ["sachet", "packet"],
+  PINCH: ["pincée", "pinch"], CAN: ["boîte", "can"], SLICE: ["tranche", "slice"], BUNCH: ["botte", "bunch"],
 };
 
 type RecipeLike = Pick<ParsedRecipe, "title" | "servings" | "prep_time" | "cook_time" | "total_time" | "ingredients" | "steps">;

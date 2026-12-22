@@ -47,7 +47,7 @@ export function useRelay(relay: string): void {
     // Raison d'un refus du fournisseur, une fois par raison ; journal public : aucune clé, même masquée.
     if (!res.ok) {
       const why = `${new URL(url).hostname} ${res.status} : ${(await res.clone().text()).replace(/\s+/g, " ").slice(0, 300)}`
-        .replace(/\b(?:sk|AIza)[\w*.-]+/g, "[clé]");
+        .replace(/\b(?:sk|AIza)[\w*.-]+/g, "[clé]").replace(/User=\d+/g, "User=…");
       if (!refusals.has(why)) console.log(`  ${why}`);
       refusals.add(why);
     }
