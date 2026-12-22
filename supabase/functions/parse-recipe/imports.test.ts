@@ -9,6 +9,7 @@ import cases from "../../selftest/cases/local-import.json" with { type: "json" }
 import { fakeAdmin, pageHttp, recipeProblems, sourceProblems, textExpectation } from "./essais/check.ts";
 import { type PageCase, PAGES } from "./essais/pages.ts";
 import { handleParse } from "./index.ts";
+import { sanitizeRecipe } from "./sanitize.ts";
 
 for (const key of ["MAMMOUTH_API_KEY", "DEEPSEEK_API_KEY", "CLOUDFLARE_AI_TOKEN"]) Deno.env.delete(key);
 Deno.env.set("GEMINI_API_KEY", "test");
@@ -73,6 +74,28 @@ for (const page of PAGES) {
     });
   }
 }
+
+Deno.test("une seule recette sur la page, des suggestions à côté : la recette, pas un menu", async () => {
+  const page = PAGES.find((p) => p.id === "quantite-puis-nom")!;
+  const html = `<div><a href="/r/soupe-au-pistou">Soupe au pistou de Provence</a></div>${page.html}`;
+  const found = [{ title: "Tarte aux poireaux", start: null, link: null, images: [] }, { title: "Soupe", start: null, link: 1, images: [] }];
+  const answers = [{ ...EMPTY, recipes_found: found }, FILLED];
+  const calls: string[] = [];
+  const out = await handleParse({ kind: "URL", url: page.url, multi: true }, {
+    admin: fakeAdmin(calls),
+    userId: "essai",
+    pageHttp: pageHttp({ ...page, html }),
+    geminiHttp: () =>
+      Promise.resolve(Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(answers.shift()) }] } }] })),
+  });
+  assertEquals([out.recipe?.title, out.choices, answers.length], [FILLED.title, undefined, 0]);
+  assertEquals(calls, ["consume_ai_quota"], "un seul quota");
+});
+
+Deno.test("unité sans quantité : gardée en note, l'application ne l'affiche pas seule", () => {
+  const read = sanitizeRecipe({ ingredients: [{ name: "persil", unit: "brins", note: "frais" }, { name: "sel", quantity: 1, unit: "pincée" }] });
+  assertEquals(read!.ingredients.map((i) => [i.unit, i.note]), [[null, "brins, frais"], ["pincée", null]]);
+});
 
 // --- Analyse sans IA (textes collés, OCR du téléphone) : portage web, mêmes règles que l'application ---
 interface TextCase {

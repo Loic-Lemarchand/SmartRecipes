@@ -97,7 +97,7 @@ avec de la crème fraîche !`,
       const puree = t.slice(t.indexOf("Purée de tomate :"), t.indexOf("7:59 5G 48\nSauce"));
       return t.replace("7:59 5G 48\nSauce", `7:59 5G 48\n${puree}Sauce`);
     })(),
-    expect: { servings: 4, steps: [0, 0], ing: [
+    expect: { servings: 4, steps: [0, 0], count: 30, ing: [
       [500, /^g$/, /poulet/], [650, /^g$/, /tomate/], [30, /^g$/, /beurre/], [80, /ml/i, /crème/], [2, null, /girofle/],
       [20, null, /cajou/],
     ] },

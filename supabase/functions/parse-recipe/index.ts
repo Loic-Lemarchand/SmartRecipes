@@ -54,6 +54,8 @@ export interface ParseDeps {
   guest?: boolean;
   geminiHttp?: GeminiHttp;
   pageHttp?: PageHttp;
+  /** Quota déjà compté pour cette demande (seconde lecture de la même page). */
+  quota?: QuotaState;
 }
 
 export interface ParseOk {
@@ -183,7 +185,7 @@ async function readPage(
   }
   content = focus(content, inp.only);
 
-  const quota = await consumeQuota(deps.admin, deps.userId, deps.guest);
+  const quota = deps.quota ?? await consumeQuota(deps.admin, deps.userId, deps.guest);
   const outcome = await runGeminiWithRefund(deps, {
     locale: inp.locale,
     knownTags: knownTags(inp.known_tags),
@@ -191,6 +193,11 @@ async function readPage(
     only: inp.only,
     parts: { kind: "URL", url: page.finalUrl, ogImage: og.image ?? undefined, ogSiteName: og.siteName ?? undefined, content },
   }, links);
+  // Une seule recette sur la page, les autres étant des suggestions vers d'autres pages : pas de menu.
+  const here = outcome.several?.filter((f) => f.link === null) ?? [];
+  if (here.length === 1 && outcome.several!.length > 1) {
+    return await readPage(page, og, [], { ...inp, only: here[0].title }, { ...deps, quota });
+  }
   if (outcome.several) {
     return {
       recipe: null,
@@ -200,7 +207,8 @@ async function readPage(
       diagnostics: outcome.trace,
     };
   }
-  const cover = inp.only ? { ...og, image: null } : og;
+  // `deps.quota` : seule recette de la page, relue sans ses suggestions ; la photo est bien la sienne.
+  const cover = inp.only && !deps.quota ? { ...og, image: null } : og;
   return {
     recipe: finalizeTags(applyOgFallbacks(outcome.recipe, cover, page.finalUrl, "URL"), inp.locale),
     extraction: "READABILITY",

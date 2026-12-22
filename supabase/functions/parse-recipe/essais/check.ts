@@ -10,6 +10,8 @@ interface Line {
   quantity: number | null;
   unit: string | null;
   name: string;
+  /** Unité sans quantité, gardée en note par l'import (« poignée »). */
+  note: string;
 }
 
 /** Codes d'unité de l'application, tels qu'affichés (français, anglais). */
@@ -20,10 +22,11 @@ const LABELS: Record<string, string[]> = {
 
 type RecipeLike = Pick<ParsedRecipe, "title" | "servings" | "prep_time" | "cook_time" | "total_time" | "ingredients" | "steps">;
 
-function shown(i: { quantity: number | null; unit: string | null; name: string }): Line {
-  if (i.quantity !== null) return { quantity: i.quantity, unit: i.unit ? resolveUnit(i.unit) ?? i.unit : null, name: i.name };
+function shown(i: { quantity: number | null; unit: string | null; name: string; note: string | null }): Line {
+  const note = (i.note ?? "").split(",")[0];
+  if (i.quantity !== null) return { quantity: i.quantity, unit: i.unit ? resolveUnit(i.unit) ?? i.unit : null, name: i.name, note };
   const p = parseQuantity(i.name);
-  return { quantity: p.quantity, unit: p.unit ?? p.customUnit, name: p.name || i.name };
+  return { quantity: p.quantity, unit: p.unit ?? p.customUnit, name: p.name || i.name, note };
 }
 
 const near = (a: number | null, b: number | null) => a === b || (a !== null && b !== null && Math.abs(a - b) < 0.011);
@@ -47,18 +50,23 @@ export function recipeProblems(expected: RecipeCheck, r: RecipeLike, loose = fal
   }
   const lines = r.ingredients.map(shown);
   const extra = loose ? 1 : 0;
-  if (lines.length > expected.ing.length + extra) out.push(`${lines.length} ingrédients au lieu de ${expected.ing.length}`);
+  const count = expected.count ?? expected.ing.length;
+  if (lines.length > count + extra) out.push(`${lines.length} ingrédients au lieu de ${count}`);
   for (const [quantity, unit, name] of expected.ing) {
-    const line = lines.find((l) => name.test(l.name)) ??
-      // « sel et poivre » lu en deux ingrédients.
-      (loose && quantity === null ? lines.find((l) => l.quantity === null && /sel|poivre/i.test(l.name)) : undefined);
-    if (!line) {
-      out.push(`ingrédient absent : ${name.source}`);
-      continue;
-    }
-    if (quantity !== "any" && !near(line.quantity, quantity)) out.push(`${line.name} : ${line.quantity} au lieu de ${quantity}`);
-    const labels = LABELS[line.unit ?? ""] ?? [(line.unit ?? "").toLowerCase()];
-    if (unit && !labels.some((l) => unit.test(l))) out.push(`${line.name} : unité ${line.unit}`);
+    const wrong = (line: Line): string[] => {
+      const labels = LABELS[line.unit ?? ""] ?? [(line.unit ?? "").toLowerCase()];
+      return [
+        ...(quantity === "any" || near(line.quantity, quantity) ? [] : [`${line.name} : ${line.quantity} au lieu de ${quantity}`]),
+        // « 3 | gousses d'ail » s'affiche comme « 3 gousses | ail ».
+        ...(!unit || labels.some((l) => unit.test(l)) || unit.test(line.name.split(" ")[0]) || unit.test(line.note) ? [] : [`${line.name} : unité ${line.unit}`]),
+      ];
+    };
+    // Un même ingrédient peut servir deux fois (sucre de la pâte, sucre du glaçage) : la ligne la plus proche.
+    const named = lines.filter((l) => name.test(l.name));
+    // « sel et poivre » lu en deux ingrédients.
+    if (named.length === 0 && loose && quantity === null) named.push(...lines.filter((l) => /sel|poivre/i.test(l.name)));
+    if (named.length === 0) out.push(`ingrédient absent : ${name.source}`);
+    else out.push(...named.map(wrong).sort((x, y) => x.length - y.length)[0]);
   }
   const texts = [r.title ?? "", ...r.ingredients.map((i) => i.name), ...r.steps.map((s) => s.text)];
   const dirty = texts.find((t) => /&#?\w+;|<\/?[a-z]+[^>]*>|\uFFFD/i.test(t));
@@ -113,6 +121,7 @@ export function textExpectation(e: any): RecipeCheck {
     cook: e.cook,
     total: e.total,
     steps: e.steps,
+    count: e.count,
     // Dans ces cas, une quantité nulle veut dire « non vérifiée ».
     ing: e.ing.map(([q, u, n]: [number | null, never, never]) => [q ?? "any", re(u), re(n)!] as const),
   };

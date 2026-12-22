@@ -273,6 +273,8 @@ export function readableWithLinks(html: string, pageUrl: string): { text: string
   const page = withoutHash(pageUrl);
   const marked = html
     .replace(/<(script|style|nav|footer|noscript)\b[\s\S]*?<\/\1>/gi, " ")
+    // Encart « à lire aussi » : son texte reste, mais ses liens ne sont pas des recettes de la page.
+    .replace(/<aside\b[\s\S]*?<\/aside>/gi, (aside) => aside.replace(/<\/?a\b[^>]*>/gi, " "))
     .replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (_all, attributes: string, inner: string) => {
       const label = inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       const href = attributes.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i);

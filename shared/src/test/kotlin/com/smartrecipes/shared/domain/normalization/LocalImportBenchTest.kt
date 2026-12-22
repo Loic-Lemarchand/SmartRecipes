@@ -61,7 +61,8 @@ class LocalImportBenchTest {
 
     /** Écarts avec l'attendu du cas (mêmes règles que `parse-recipe/essais/check.ts`). */
     private fun problems(id: String, expect: JsonObject, result: JsonObject): List<String> = buildList {
-        expect["servings"]?.let { if (result["servings"] != it) add("$id : ${result["servings"]} personnes au lieu de $it") }
+        val servings = result["servings"]
+        expect["servings"]?.let { if (servings != it) add("$id : $servings personnes au lieu de $it") }
         val steps = result.getValue("steps").jsonArray.size
         val (min, max) = expect.getValue("steps").jsonArray.map { it.jsonPrimitive.int }
         if (steps !in min..max) add("$id : $steps étapes au lieu de $min à $max")
@@ -79,7 +80,9 @@ class LocalImportBenchTest {
                 add("$id : ${name.pattern} = $quantity au lieu de $wanted")
             }
             val unit = found.getValue("unit").jsonPrimitive.contentOrNull.orEmpty()
-            if (line[1] !is JsonNull && !regex(line[1]).containsMatchIn(unit)) add("$id : ${name.pattern}, unité « $unit »")
+            if (line[1] !is JsonNull && !regex(line[1]).containsMatchIn(unit)) {
+                add("$id : ${name.pattern}, unité « $unit »")
+            }
         }
     }
 

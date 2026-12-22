@@ -7,6 +7,7 @@ const PROVIDERS = ["https://generativelanguage.googleapis.com/", "https://api.ma
 const TOKEN_LIFE_MS = 3 * 60_000;
 
 const network = globalThis.fetch;
+const refusals = new Set<string>();
 let token = { value: "", until: 0 };
 
 async function githubToken(): Promise<string> {
@@ -43,6 +44,13 @@ export function useRelay(relay: string): void {
     });
     // Un refus du relais est un défaut des essais, pas une panne de l'IA à contourner.
     if (!res.headers.has("x-relais")) console.error(`relais : ${res.status} ${(await res.clone().text()).slice(0, 100)}`);
+    // Raison d'un refus du fournisseur, une fois par raison ; journal public : aucune clé, même masquée.
+    if (!res.ok) {
+      const why = `${new URL(url).hostname} ${res.status} : ${(await res.clone().text()).replace(/\s+/g, " ").slice(0, 300)}`
+        .replace(/\b(?:sk|AIza)[\w*.-]+/g, "[clé]");
+      if (!refusals.has(why)) console.log(`  ${why}`);
+      refusals.add(why);
+    }
     return res;
   };
 }

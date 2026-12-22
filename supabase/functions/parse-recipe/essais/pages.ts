@@ -16,6 +16,8 @@ export interface RecipeCheck {
   /** Nombre d'étapes, [min, max]. */
   steps: readonly [number, number];
   ing: readonly Expected[];
+  /** Nombre d'ingrédients, si [ing] n'en vérifie qu'une partie. */
+  count?: number;
 }
 
 export interface PageCase {
