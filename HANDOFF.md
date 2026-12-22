@@ -129,10 +129,11 @@ has unit tests unless stated.
 | `delete-account` (v5, 11-07) | Account / guest deletion | yes |
 | `create-device-session` (v5), `redeem-device-session` (v4) | Watch sign-in through the phone | yes / no |
 | `ai-selftest` (v12, 11-09) | **Test-only.** Calls the real handlers with a fake database; protected by a token hash | no |
+| `ci-relay` (not deployed yet) | **CI only.** Forwards import tests to the AI providers; accepts only this repository's signed GitHub identity | no |
 
 - **Deploying functions:**
   `supabase functions deploy <fn> --use-api --import-map supabase/functions/deno.json --yes`.
-  `ai-selftest` also needs `--no-verify-jwt`.
+  `ai-selftest` and `ci-relay` also need `--no-verify-jwt`.
 - **Database:** `supabase db push --dry-run` first, then `db push --remote --yes`, only after the
   owner's go-ahead.
 - **Tool paths on this PC:**

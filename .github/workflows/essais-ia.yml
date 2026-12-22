@@ -1,0 +1,51 @@
+# Imports essayés avec la vraie IA (demandé par Loïc le 2026-12-22) quand le code de l'import change, et
+# chaque lundi : un modèle peut être retiré ou changer sans que notre code bouge. Coût : quelques
+# centimes par passe. Aucune clé ici : GitHub signe l'identité de cette exécution, et la fonction
+# ci-relay ajoute la clé (supabase/functions/ci-relay). Relais non déployé ou fork : essais ignorés.
+name: Essais avec la vraie IA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/parse-recipe/**"
+      - "supabase/functions/_shared/**"
+      - "supabase/functions/ci-relay/**"
+      - "supabase/selftest/cases/**"
+      - ".github/workflows/essais-ia.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/parse-recipe/**"
+      - "supabase/functions/_shared/**"
+      - "supabase/functions/ci-relay/**"
+      - "supabase/selftest/cases/**"
+      - ".github/workflows/essais-ia.yml"
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: essais-ia-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  imports:
+    name: Imports avec la vraie IA
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Pages, textes et photos
+        working-directory: supabase/functions
+        env:
+          ESSAIS_RELAIS: https://gddlqvgzoyixfzxctmyq.supabase.co/functions/v1/ci-relay
+        run: deno test --allow-all parse-recipe/imports-ia.test.ts

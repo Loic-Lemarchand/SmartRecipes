@@ -11,6 +11,7 @@
 
 import type { Validation } from "../_shared/gemini.ts";
 import type { JsonLdNode } from "./jsonld.ts";
+import { cleanText } from "./html.ts";
 import { plainText } from "./text.ts";
 
 export interface RecipeChoice {
@@ -313,7 +314,7 @@ export function listedLinks(nodes: JsonLdNode[], pageUrl: string): RecipeChoice[
     const url = typeof href === "string" ? absolute(href, pageUrl) : null;
     if (!url || url === page || out.has(url)) return;
     if (!certain && !RECIPE_WORD.test(url) && !RECIPE_WORD.test(new URL(page).pathname)) return;
-    const title = typeof name === "string" && name.trim() ? name.replace(/\s+/g, " ").trim() : titleFromUrl(url);
+    const title = typeof name === "string" && name.trim() ? cleanText(name) : titleFromUrl(url);
     if (title) out.set(url, title.slice(0, 200));
   };
   for (const node of nodes) {

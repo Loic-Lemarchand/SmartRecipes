@@ -809,8 +809,17 @@
   cuisses de canard à l'orange de petitsplatsentreamis.com). La page écrit le nom puis la quantité (« oranges – 3 ») et
   n'a pas de fiche schema.org exploitable ; `parse-recipe` mettait tout le texte bout à bout, et l'IA lisait
   « 4 oranges, 3 porto… ». Le texte envoyé garde maintenant une ligne par puce, ligne de tableau ou paragraphe
-  (`parse-recipe/text.ts`), et la consigne interdit de prendre la quantité de la ligne voisine. Essayé sur une page
-  imitée, sans la vraie IA. **[propriétaire]** Déployer `parse-recipe`, puis réimporter ce lien.
+  (`parse-recipe/text.ts`), et la consigne interdit de prendre la quantité de la ligne voisine. Déployé le
+  2026-12-22 (v26). **[propriétaire]** Réimporter ce lien.
+- [ ] IM3. **[seul, 2026-12-22]** Passe d'essai proche du réel de tous les imports, systématique dans la CI (demandée par
+  le propriétaire). `parse-recipe/essais/pages.ts` : une page imitée par façon d'écrire une recette ; `essais.yml` les
+  lance à chaque demande de fusion, avec tous les tests Deno (jamais lancés en CI jusque-là) et l'analyse sans IA du
+  téléphone. Défauts trouvés et corrigés : entités et balises HTML dans les fiches, JSON-LD invalide, quantité après le
+  nom dans une fiche, nom de l'auteur pris pour titre et étapes collées (microdata), grilles `<div>` et `<dl>`, pages en
+  windows-1252, « c. à soupe » et « cuil. à soupe » non reconnus (application et site : nouvel APK nécessaire).
+  `essais-ia.yml` rejoue les mêmes cas avec la vraie IA, par la fonction `ci-relay` (identité signée par GitHub, aucune
+  clé dans GitHub). **[propriétaire]** Accord pour déployer `ci-relay` et la nouvelle `parse-recipe`. Tout défaut
+  d'import signalé = une page ajoutée dans `pages.ts` avant la correction.
 - [ ] UI1. **[propriétaire]** Refonte de l'interface du téléphone (demandée le 2026-12-13, branche
   `claude/project-thread-iyx4h6`, non fusionnée) : palette « papier » chaude, boutons pilule, barre d'onglets
   flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des

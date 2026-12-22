@@ -3,6 +3,7 @@
 
 import type { JsonLdNode } from "./jsonld.ts";
 import type { OpenGraph } from "./opengraph.ts";
+import { cleanLines, cleanText, quantityFirst } from "./html.ts";
 import { DIET_FLAGS, type ParsedRecipe } from "./schema.ts";
 
 /** Durée ISO 8601 (PT1H30M) → minutes, ou null. */
@@ -28,8 +29,8 @@ function firstInt(value: unknown): number | null {
 }
 
 function toText(value: unknown): string | null {
-  if (typeof value === "string") return value;
-  if (value && typeof value === "object" && "name" in value) return String((value as JsonLdNode).name);
+  if (typeof value === "string") return cleanText(value);
+  if (value && typeof value === "object" && "name" in value) return cleanText(String((value as JsonLdNode).name));
   return null;
 }
 
@@ -70,8 +71,10 @@ function instructionsToSteps(value: unknown): { order: number; text: string }[] 
       }
     }
   };
-  visit(value);
-  return steps.filter((t) => t.trim().length > 0).map((text, i) => ({ order: i + 1, text: text.trim() }));
+  // Toute la préparation dans un seul texte : une étape par ligne ou paragraphe.
+  if (typeof value === "string") steps.push(...cleanLines(value));
+  else visit(value);
+  return steps.map(cleanText).filter(Boolean).map((text, i) => ({ order: i + 1, text }));
 }
 
 type DietFlag = (typeof DIET_FLAGS)[number];
@@ -94,8 +97,8 @@ function dietFlags(value: unknown): DietFlag[] {
 }
 
 function toArray(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String);
-  if (typeof value === "string") return value.split(",").map((s) => s.trim()).filter(Boolean);
+  if (Array.isArray(value)) return value.map((v) => cleanText(String(v)));
+  if (typeof value === "string") return cleanText(value).split(",").map((s) => s.trim()).filter(Boolean);
   return [];
 }
 
@@ -110,7 +113,7 @@ export function mapDeterministic(
     .map((raw: unknown) => ({
       quantity: null,
       unit: null,
-      name: String(raw).trim(),
+      name: quantityFirst(cleanText(String(raw))),
       note: null,
       group: null,
     }))
@@ -132,7 +135,7 @@ export function mapDeterministic(
 
   return {
     title: toText(node.name),
-    description: typeof node.description === "string" ? node.description.slice(0, 4000) : null,
+    description: typeof node.description === "string" ? cleanText(node.description).slice(0, 4000) : null,
     servings: firstInt(node.recipeYield),
     prep_time: isoDurationToMinutes(node.prepTime),
     cook_time: isoDurationToMinutes(node.cookTime),

@@ -57,6 +57,9 @@ Android phone app + Wear OS watch app for recipes, on Supabase. Read this first 
 
 - App: `./gradlew assembleDebug check` (all unit tests: ~323 shared + 90 app).
 - Functions: `cd supabase/functions && deno test --allow-all` (79).
+- CI (2026-12-22): `essais.yml` runs all Deno tests + the shared module on every PR; `essais-ia.yml` replays the import cases
+  with the real AI through the `ci-relay` function. An import bug report = first add a page to
+  `supabase/functions/parse-recipe/essais/pages.ts` (invented recipe, never a copied page), then fix.
 - DB: `supabase start`, `supabase test db` — needs Docker. On the owner's PC (no Supabase CLI): `bash tools/db-local/run.sh`
   (fresh `supabase/postgres` container `mijote-db`, all migrations, all pgTAP files: 189 tests; `run.sh tests` reruns tests only).
 - Deploy a function: `supabase functions deploy <fn> --project-ref gddlqvgzoyixfzxctmyq --import-map supabase/functions/deno.json --yes`

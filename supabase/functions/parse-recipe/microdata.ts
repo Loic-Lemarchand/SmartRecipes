@@ -23,11 +23,13 @@ function readRecipe(root: Element): JsonLdNode | null {
   const multi: Record<string, string[]> = {};
   root.querySelectorAll("[itemprop]").forEach((el) => {
     const name = el.getAttribute("itemprop");
-    if (!name) return;
+    // Champ d'un objet imbriqué (nom de l'auteur, note moyenne) : pas un champ de la recette.
+    if (!name || el.parentElement?.closest("[itemscope]") !== root) return;
     const value = el.getAttribute("content") ?? el.getAttribute("datetime") ??
       el.getAttribute("src") ?? el.getAttribute("href") ?? el.textContent?.trim() ?? "";
     if (name === "recipeIngredient" || name === "ingredients" || name === "recipeInstructions") {
-      (multi[name] ??= []).push(value);
+      const items = name === "recipeInstructions" ? [...el.querySelectorAll("li")].map((li) => li.textContent?.trim() ?? "") : [];
+      (multi[name] ??= []).push(...(items.length > 0 ? items : [value]));
     } else if (!(name in props)) {
       props[name] = value;
     }

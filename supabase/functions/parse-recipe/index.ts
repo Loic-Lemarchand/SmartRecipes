@@ -18,6 +18,7 @@ import { completeRecipes, type JsonLdNode, jsonLdNodes } from "./jsonld.ts";
 import { findMicrodataRecipes } from "./microdata.ts";
 import { findCardRecipes, ingredientHeadings, withCards } from "./cards.ts";
 import { mapDeterministic } from "./extract.ts";
+import { cleanText } from "./html.ts";
 import { plainText } from "./text.ts";
 import { consumeQuota, isSocialDomain, refundQuota, type QuotaState } from "./quota.ts";
 import { isYouTube, youtubeContent } from "./youtube.ts";
@@ -208,7 +209,7 @@ async function readPage(
   };
 }
 
-const nameOf = (node: JsonLdNode): string => String(node.name).replace(/\s+/g, " ").trim().slice(0, 200);
+const nameOf = (node: JsonLdNode): string => cleanText(String(node.name)).slice(0, 200);
 
 /** Recettes d'un long texte (au moins une), repérées par morceaux lus en parallèle ; un seul quota. */
 async function listRecipes(text: string, deps: ParseDeps): Promise<RecipeChoice[]> {

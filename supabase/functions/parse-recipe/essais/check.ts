@@ -1,0 +1,119 @@
+// Notation des essais d'import : ce que l'utilisateur verrait après l'import, comparé à l'attendu.
+// Les quantités sont relues comme le fait l'application (QuantityParser, porté dans web/shared).
+
+import { resolveUnit } from "../../../../web/shared/ingredients.ts";
+import { parseQuantity } from "../../../../web/shared/quantity.ts";
+import type { ParsedRecipe } from "../schema.ts";
+import type { Expected, PageCase, RecipeCheck } from "./pages.ts";
+
+interface Line {
+  quantity: number | null;
+  unit: string | null;
+  name: string;
+}
+
+/** Codes d'unité de l'application, tels qu'affichés (français, anglais). */
+const LABELS: Record<string, string[]> = {
+  TSP: ["c. à c.", "tsp"], TBSP: ["c. à s.", "tbsp"], CLOVE: ["gousse"], PACKET: ["sachet"], PINCH: ["pincée"], CAN: ["boîte"],
+  SLICE: ["tranche"], BUNCH: ["botte"],
+};
+
+type RecipeLike = Pick<ParsedRecipe, "title" | "servings" | "prep_time" | "cook_time" | "total_time" | "ingredients" | "steps">;
+
+function shown(i: { quantity: number | null; unit: string | null; name: string }): Line {
+  if (i.quantity !== null) return { quantity: i.quantity, unit: i.unit ? resolveUnit(i.unit) ?? i.unit : null, name: i.name };
+  const p = parseQuantity(i.name);
+  return { quantity: p.quantity, unit: p.unit ?? p.customUnit, name: p.name || i.name };
+}
+
+const near = (a: number | null, b: number | null) => a === b || (a !== null && b !== null && Math.abs(a - b) < 0.011);
+
+/**
+ * Écarts entre une recette importée et l'attendu ; vide si tout est juste. [loose] : lecture par
+ * l'IA, qui peut couper « sel et poivre » en deux ou déduire un temps absent de la source.
+ */
+export function recipeProblems(expected: RecipeCheck, r: RecipeLike, loose = false): string[] {
+  const out: string[] = [];
+  const same = (label: string, got: unknown, want: unknown) => {
+    if (want !== undefined && got !== want) out.push(`${label} : ${got} au lieu de ${want}`);
+  };
+  if (!expected.title.test(r.title ?? "")) out.push(`titre : « ${r.title} »`);
+  same("personnes", r.servings, expected.servings);
+  same("préparation", r.prep_time, expected.prep);
+  same("cuisson", r.cook_time, expected.cook);
+  same("total", r.total_time, expected.total);
+  if (r.steps.length < expected.steps[0] || r.steps.length > expected.steps[1]) {
+    out.push(`${r.steps.length} étapes au lieu de ${expected.steps.join(" à ")}`);
+  }
+  const lines = r.ingredients.map(shown);
+  const extra = loose ? 1 : 0;
+  if (lines.length > expected.ing.length + extra) out.push(`${lines.length} ingrédients au lieu de ${expected.ing.length}`);
+  for (const [quantity, unit, name] of expected.ing) {
+    const line = lines.find((l) => name.test(l.name)) ??
+      // « sel et poivre » lu en deux ingrédients.
+      (loose && quantity === null ? lines.find((l) => l.quantity === null && /sel|poivre/i.test(l.name)) : undefined);
+    if (!line) {
+      out.push(`ingrédient absent : ${name.source}`);
+      continue;
+    }
+    if (quantity !== "any" && !near(line.quantity, quantity)) out.push(`${line.name} : ${line.quantity} au lieu de ${quantity}`);
+    const labels = LABELS[line.unit ?? ""] ?? [(line.unit ?? "").toLowerCase()];
+    if (unit && !labels.some((l) => unit.test(l))) out.push(`${line.name} : unité ${line.unit}`);
+  }
+  const texts = [r.title ?? "", ...r.ingredients.map((i) => i.name), ...r.steps.map((s) => s.text)];
+  const dirty = texts.find((t) => /&#?\w+;|<\/?[a-z]+[^>]*>|\uFFFD/i.test(t));
+  if (dirty !== undefined) out.push(`texte mal nettoyé : « ${dirty.slice(0, 80)} »`);
+  return out;
+}
+
+/**
+ * Écarts dans le texte donné à l'IA : chaque quantité doit être sur la même ligne que SON
+ * ingrédient, et sur aucune ligne partagée avec un autre. Sans IA, c'est ce qui dépend de notre code.
+ */
+export function sourceProblems(expected: readonly Expected[], source: string): string[] {
+  const lines = source.split("\n");
+  const out: string[] = [];
+  for (const [quantity, , name, written] of expected) {
+    const own = lines.filter((l) => name.test(l) && !expected.some((e) => e[2] !== name && e[2].test(l)));
+    const amount = written === undefined ? null : new RegExp(`(?<![\\d,./])${written.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\d,/])`);
+    const ok = quantity === null || amount === null ? own.some((l) => !/\d/.test(l)) : own.some((l) => amount.test(l));
+    if (!ok) out.push(`« ${name.source} » sans sa quantité (${written ?? "aucune"}) sur sa ligne : ${JSON.stringify(own.slice(0, 3))}`);
+  }
+  if (/&#?\w+;|\uFFFD/.test(source)) out.push(`texte mal décodé : ${source.match(/.{0,30}(?:&#?\w+;|\uFFFD).{0,20}/)?.[0]}`);
+  return out;
+}
+
+/** Réseau simulé d'une page d'essai : la page, et ses adresses annexes. */
+export const pageHttp = (page: PageCase) => (url: string): Promise<Response> => {
+  const extra = page.extra?.[url];
+  if (extra !== undefined) return Promise.resolve(new Response(extra));
+  return Promise.resolve(new Response(page.html, { headers: { "Content-Type": page.contentType ?? "text/html; charset=utf-8" } }));
+};
+
+/** Base simulée : quota accordé, aucun enregistrement. */
+export function fakeAdmin(calls: string[] = []) {
+  return {
+    from: () => ({ insert: () => Promise.resolve({ error: null }) }),
+    rpc: (name: string) => {
+      calls.push(name);
+      return Promise.resolve({ data: [{ allowed: true, used: 1 }], error: null });
+    },
+    // deno-lint-ignore no-explicit-any
+  } as any;
+}
+
+/** Attendu d'un cas de supabase/selftest/cases/local-import.json, dont les expressions sont du texte. */
+// deno-lint-ignore no-explicit-any
+export function textExpectation(e: any): RecipeCheck {
+  const re = (v: { re: string; flags: string } | null) => v && new RegExp(v.re, v.flags.includes("i") ? v.flags : `${v.flags}i`);
+  return {
+    title: e.title ? re(e.title)! : e.titleNot ? new RegExp(`^(?!.*(?:${e.titleNot.re}))`, "i") : /./,
+    servings: e.servings,
+    prep: e.prep,
+    cook: e.cook,
+    total: e.total,
+    steps: e.steps,
+    // Dans ces cas, une quantité nulle veut dire « non vérifiée ».
+    ing: e.ing.map(([q, u, n]: [number | null, never, never]) => [q ?? "any", re(u), re(n)!] as const),
+  };
+}
