@@ -121,7 +121,7 @@ has unit tests unless stated.
 
 | Function | What it does | JWT |
 |---|---|---|
-| `parse-recipe` (v27, 12-22) | Link / text / images → structured recipe; tags; diet check | yes |
+| `parse-recipe` (v28, 12-23) | Link / text / images → structured recipe; tags; diet check | yes |
 | `recipe-ai` (v12, 11-09) | Assistant, nutrition, enrich/tags, photo keywords, invented recipe, illustration (image), fridge vision | yes |
 | `tidy-shopping-list` (v10, 11-09) | Groups and sorts the shopping list by aisle | yes |
 | `community-publish` (v12, 11-09) | AI review of a recipe before publishing (quality, rights, tags) | yes |
