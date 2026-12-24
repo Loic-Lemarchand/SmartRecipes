@@ -67,25 +67,20 @@ import com.smartrecipes.shared.kitchen.TimerMath
 /** Sous cette hauteur, écran « bas » : téléphone couché, posé sur un support. */
 internal const val COMPACT_HEIGHT_DP = 600
 
+private const val TINY_TEXT = 40
 private const val SHORT_TEXT = 90
 private const val MEDIUM_TEXT = 220
 private const val MAX_SERVINGS = 50
 
 /** Largeur de la quantité dans la liste d'une étape : les noms restent alignés. */
-private val QUANTITY_WIDTH = 96.dp
+private val QUANTITY_WIDTH = 72.dp
 
 /**
  * Une étape : texte en grand, minuteur, puis ses ingrédients. Téléphone couché : le texte à gauche,
  * le minuteur et les ingrédients à droite, chacun défile de son côté.
  */
 @Composable
-internal fun StepPage(
-    recipe: Recipe,
-    index: Int,
-    servings: Int?,
-    state: KitchenState,
-    actions: CookingActions
-) {
+internal fun StepPage(recipe: Recipe, index: Int, servings: Int?, state: KitchenState, actions: CookingActions) {
     val step = recipe.steps[index]
     val text = remember(recipe, index, servings) { StepQuantities.text(recipe, step, servings) }
     val configuration = LocalConfiguration.current
@@ -127,6 +122,7 @@ internal fun StepPage(
 private fun stepStyle(length: Int): TextStyle {
     val typography = MaterialTheme.typography
     return when {
+        length <= TINY_TEXT -> typography.displaySmall.copy(fontSize = 42.sp, lineHeight = 48.sp)
         length <= SHORT_TEXT -> typography.headlineLarge.copy(lineHeight = 42.sp)
         length <= MEDIUM_TEXT -> typography.headlineMedium.copy(lineHeight = 37.sp)
         else -> typography.headlineSmall.copy(lineHeight = 33.sp)
@@ -231,12 +227,7 @@ internal fun IngredientCard(ingredients: List<Ingredient>, recipeServings: Int?,
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun CookingIngredientsSheet(
-    recipe: Recipe,
-    servings: Int?,
-    onServings: (Int) -> Unit,
-    onDismiss: () -> Unit
-) {
+internal fun CookingIngredientsSheet(recipe: Recipe, servings: Int?, onServings: (Int) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -359,10 +350,18 @@ internal fun TimerCard(
             drawStopIndicator = {}
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = onAddMinute, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp)) {
+            OutlinedButton(
+                onClick = onAddMinute,
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
                 Text(stringResource(R.string.timer_add_minute))
             }
-            OutlinedButton(onClick = onStop, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp)) {
+            OutlinedButton(
+                onClick = onStop,
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
                 Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
                 Box(Modifier.width(6.dp))
                 Text(stringResource(if (finished) R.string.timer_stop_alarm else R.string.stop))
