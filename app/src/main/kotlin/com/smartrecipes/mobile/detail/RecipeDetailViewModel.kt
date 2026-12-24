@@ -188,6 +188,11 @@ class RecipeDetailViewModel @Inject constructor(
         .map { state -> state?.cookingStep?.takeIf { state.cookingActive } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Nombre de personnes enregistré avec cette cuisine en cours, sinon null. */
+    val savedServings: StateFlow<Int?> = observeRecipeState(recipeId)
+        .map { state -> state?.cookingServings?.takeIf { state.cookingActive } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val favorite: StateFlow<Boolean> = userStates.observe(recipeId)
         .map { it?.isFavorite == true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)

@@ -36,7 +36,7 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, stepText, onFinis
   /** La recette a été modifiée (remplacement d'ingrédient proposé par l'assistant) : à relire. */
   onRecipeChanged: () => void;
 }) {
-  const { t } = useText();
+  const { t, tn } = useText();
   const session = kitchen.session!;
   const steps = [...recipe.steps].sort((a, b) => a.position - b.position);
   const count = steps.length;
@@ -117,6 +117,7 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, stepText, onFinis
   const miseEnPlace = index === 0 && found.length === 0;
   const stepIngredients = miseEnPlace ? recipe.ingredients : found;
   const isLast = index === count - 1;
+  const people = recipe.servings === null ? null : session.servings ?? recipe.servings;
   const notice = message ?? kitchen.notice;
 
   return (
@@ -166,6 +167,14 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, stepText, onFinis
                 onClick={x.recipeId === recipe.id ? () => goTo(x.stepIndex) : undefined}
                 onToggle={() => kitchen.toggleTimer(x.id)} />
             ))}
+          </div>
+        )}
+
+        {people !== null && (
+          <div className="stepper cooking-people" role="group" aria-label={t("recipe.servings")}>
+            <button type="button" aria-label={t("recipe.less")} disabled={people <= 1} onClick={() => kitchen.setServings(people - 1)}>−</button>
+            <span>{tn("common.servings", people)}</span>
+            <button type="button" aria-label={t("recipe.more")} disabled={people >= 100} onClick={() => kitchen.setServings(people + 1)}>+</button>
           </div>
         )}
 

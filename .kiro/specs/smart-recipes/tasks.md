@@ -834,6 +834,8 @@
   plus gros quand il est court ; minuteur et boutons agrandis ; ingrédients de l'étape en carte (quantité, nom) ; aperçu de
   l'étape suivante ; bouton « Ingrédients » (toute la liste et le nombre de personnes, la fiche n'étant plus visible
   derrière) ; téléphone couché en deux colonnes. Écrans dessinés par `CookingScreenshotTest`. Site : déjà en plein écran.
+  Retour du 2026-12-24 : la recette démarrait pour le nombre d'origine, pas pour celui choisi sur la fiche (corrigé, et les
+  deux restent liés) ; nombre de personnes modifiable directement sur l'écran, appli et site.
 - [ ] UI1. **[propriétaire]** Refonte de l'interface du téléphone (demandée le 2026-12-13, branche
   `claude/project-thread-iyx4h6`, non fusionnée) : palette « papier » chaude, boutons pilule, barre d'onglets
   flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des

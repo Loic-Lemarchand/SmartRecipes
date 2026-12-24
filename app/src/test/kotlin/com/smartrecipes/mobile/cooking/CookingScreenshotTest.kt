@@ -8,6 +8,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -62,10 +63,11 @@ class CookingScreenshotTest {
     )
     private val id = recipe.id.toString()
     private var wentTo: Int? = null
+    private var people: Int? = null
 
     private fun actions(ask: Boolean) = CookingActions(
-        onMinimize = {}, onStop = {}, onDone = {}, onGoTo = { wentTo = it }, onServings = {}, onHandsFree = {},
-        onStartTimer = { _, _ -> }, onToggleTimer = {}, onAddMinute = {}, onStopTimer = {},
+        onMinimize = {}, onStop = {}, onDone = {}, onGoTo = { wentTo = it }, onServings = { people = it },
+        onHandsFree = {}, onStartTimer = { _, _ -> }, onToggleTimer = {}, onAddMinute = {}, onStopTimer = {},
         onAsk = if (ask) ({}) else null
     )
 
@@ -107,6 +109,9 @@ class CookingScreenshotTest {
         compose.onNodeWithText("Sabler 500 g de farine", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Ensuite : Étaler la pâte.").assertIsDisplayed()
         compose.onNodeWithTag(CookingPanelTestTags.INGREDIENTS).assertIsDisplayed()
+        compose.onNodeWithText("8 pers.").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Moins de personnes").performClick()
+        assertEquals(7, people)
         compose.onNodeWithTag(CookingPanelTestTags.NEXT).performClick()
         assertEquals(1, wentTo)
     }

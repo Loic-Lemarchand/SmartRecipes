@@ -62,7 +62,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -163,6 +162,7 @@ fun RecipeDetailScreen(
     val communityMessage by community.message.collectAsStateWithLifecycle()
     val recipe by viewModel.recipe.collectAsStateWithLifecycle()
     val savedStep by viewModel.savedStep.collectAsStateWithLifecycle()
+    val savedServings by viewModel.savedServings.collectAsStateWithLifecycle()
     val kitchen by controls.state.collectAsStateWithLifecycle()
     val heavyAi by viewModel.heavyAi.collectAsStateWithLifecycle()
     val favorite by viewModel.favorite.collectAsStateWithLifecycle()
@@ -239,7 +239,10 @@ fun RecipeDetailScreen(
     var tab by rememberSaveable { mutableStateOf(DetailTab.INGREDIENTS) }
     val requestTimer = rememberTimerStarter { step, seconds -> controls.startTimer(r, step, seconds) }
     // Clé r.servings : un nombre de personnes ajouté ou modifié (BaseServingsDialog, éditeur) est repris.
-    var servings by rememberSaveable(r.id, r.servings) { mutableIntStateOf(r.servings ?: 0) }
+    var picked by rememberSaveable(r.id, r.servings) { mutableStateOf<Int?>(null) }
+    // Même nombre sur la fiche et dans la recette en cours : changé d'un côté, il suit de l'autre.
+    val liveSession = kitchen.session?.takeIf { it.recipeId == r.id.toString() }
+    val servings = shownServings(r.servings, liveSession?.servings, picked, savedServings)
     var askBaseServings by rememberSaveable { mutableStateOf(false) }
     val userPrices by viewModel.userPrices.collectAsStateWithLifecycle()
     val priceAdjust by viewModel.priceAdjust.collectAsStateWithLifecycle()
@@ -275,9 +278,9 @@ fun RecipeDetailScreen(
             Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 12.dp) {
                 CookingActions(
                     recipe = r,
-                    liveStep = kitchen.session?.takeIf { it.recipeId == r.id.toString() }?.stepIndex,
+                    liveStep = liveSession?.stepIndex,
                     savedStep = savedStep,
-                    onStart = { step -> controls.start(r, step) },
+                    onStart = { step -> controls.start(r, step, servings.takeIf { it > 0 }) },
                     onResumeLive = controls::openPanel,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -339,7 +342,11 @@ fun RecipeDetailScreen(
                         stepsCount = r.steps.size,
                         onTab = { tab = it },
                         servings = servings,
-                        onServings = { servings = it.coerceIn(1, MAX_SERVINGS) },
+                        onServings = {
+                            val people = it.coerceIn(1, MAX_SERVINGS)
+                            picked = people
+                            if (liveSession != null) controls.setServings(people)
+                        },
                         onSetBaseServings = { askBaseServings = true },
                         modifier = Modifier.offset(y = (-16).dp)
                     )
@@ -592,6 +599,13 @@ fun RecipeDetailScreen(
     // Recette en cours, en plein écran par-dessus la fiche.
     CookingPanel(recipe = r, controls = controls)
 }
+
+/**
+ * Nombre de personnes de la fiche (0 : inconnu) : celui de la recette en cours [live], sinon celui
+ * choisi ici, sinon celui d'une cuisine à reprendre [saved], sinon celui de la recette [base].
+ */
+internal fun shownServings(base: Int?, live: Int?, picked: Int?, saved: Int?): Int =
+    if (base == null) 0 else live ?: picked ?: saved ?: base
 
 /**
  * Bouton principal de la fiche : commencer, ou reprendre là où l'on s'était arrêté (étape en cours

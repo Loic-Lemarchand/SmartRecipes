@@ -104,7 +104,10 @@ internal fun CookingLayout(
     val page = pager.currentPage
     Surface(Modifier.fillMaxSize().testTag(CookingPanelTestTags.PANEL)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().displayCutoutPadding()) {
-            CookingHeader(recipe.title, page, recipe.steps.size, handsFree, actions)
+            val people = recipe.servings?.let { session.servings ?: it }
+            // Écran bas (téléphone couché) : le nombre de personnes monte dans l'en-tête.
+            val compact = LocalConfiguration.current.screenHeightDp < COMPACT_HEIGHT_DP
+            CookingHeader(recipe.title, page, recipe.steps.size, handsFree, actions, people.takeIf { compact })
             if (chat == null) StepProgress(count = recipe.steps.size, current = page, onSelect = actions.onGoTo)
             if (handsFree) {
                 Text(
@@ -130,7 +133,7 @@ internal fun CookingLayout(
                 CookingFooter(
                     recipe = recipe,
                     index = page,
-                    servings = session.servings,
+                    people = people,
                     hasConversation = hasConversation,
                     onIngredients = { ingredientsOpen = true },
                     actions = actions
@@ -149,7 +152,14 @@ internal fun CookingLayout(
 }
 
 @Composable
-private fun CookingHeader(title: String, step: Int, count: Int, handsFree: Boolean, actions: CookingActions) {
+private fun CookingHeader(
+    title: String,
+    step: Int,
+    count: Int,
+    handsFree: Boolean,
+    actions: CookingActions,
+    people: Int?
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -170,6 +180,7 @@ private fun CookingHeader(title: String, step: Int, count: Int, handsFree: Boole
                 overflow = TextOverflow.Ellipsis
             )
         }
+        people?.let { ServingsStepper(it, actions.onServings) }
         IconToggleButton(checked = handsFree, onCheckedChange = { actions.onHandsFree() }) {
             Icon(
                 if (handsFree) Icons.Rounded.Mic else Icons.Rounded.MicOff,
@@ -291,15 +302,15 @@ fun TimerPill(
 private fun CookingFooter(
     recipe: Recipe,
     index: Int,
-    servings: Int?,
+    people: Int?,
     hasConversation: Boolean,
     onIngredients: () -> Unit,
     actions: CookingActions
 ) {
     // Écran bas (téléphone couché) : tout sur une ligne, sans aperçu, la place reste à l'étape.
     val compact = LocalConfiguration.current.screenHeightDp < COMPACT_HEIGHT_DP
-    val next = remember(recipe, index, servings) {
-        recipe.steps.getOrNull(index + 1)?.let { StepQuantities.text(recipe, it, servings) }
+    val next = remember(recipe, index, people) {
+        recipe.steps.getOrNull(index + 1)?.let { StepQuantities.text(recipe, it, people) }
     }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = if (compact) 6.dp else 12.dp),
@@ -311,14 +322,18 @@ private fun CookingFooter(
                 StepButtons(index, next == null, actions, 48.dp, Modifier.weight(1f))
             }
         } else {
-            if (next != null) {
-                Text(
-                    stringResource(R.string.cooking_up_next, next),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            if (next != null || people != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        next?.let { stringResource(R.string.cooking_up_next, it) }.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(end = 12.dp)
+                    )
+                    people?.let { ServingsStepper(it, actions.onServings) }
+                }
             }
             HelpButtons(hasConversation, onIngredients, actions.onAsk, Modifier.fillMaxWidth())
             StepButtons(index, next == null, actions, 64.dp, Modifier.fillMaxWidth())

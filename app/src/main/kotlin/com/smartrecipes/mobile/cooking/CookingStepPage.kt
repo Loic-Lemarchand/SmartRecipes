@@ -273,8 +273,9 @@ internal fun CookingIngredients(recipe: Recipe, servings: Int?, onServings: (Int
     }
 }
 
+/** Nombre de personnes, modifiable pendant la recette : les quantités suivent aussitôt. */
 @Composable
-private fun ServingsStepper(servings: Int, onServings: (Int) -> Unit) {
+internal fun ServingsStepper(servings: Int, onServings: (Int) -> Unit) {
     Row(
         Modifier.clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
         verticalAlignment = Alignment.CenterVertically
