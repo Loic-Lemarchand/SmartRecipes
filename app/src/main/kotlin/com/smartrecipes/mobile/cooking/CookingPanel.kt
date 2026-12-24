@@ -82,6 +82,7 @@ import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.normalization.IngredientText
 import com.smartrecipes.shared.domain.normalization.StepIngredients
+import com.smartrecipes.shared.domain.normalization.StepQuantities
 import com.smartrecipes.shared.domain.normalization.TimerDetector
 import com.smartrecipes.shared.kitchen.KitchenState
 import com.smartrecipes.shared.kitchen.KitchenTimer
@@ -147,21 +148,22 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
     val context = LocalContext.current
     var handsFree by rememberSaveable { mutableStateOf(false) }
     val noTimer = stringResource(R.string.cooking_no_timer)
-    val voice = rememberHandsFree(handsFree) { session, command ->
+    val spoken: (Int) -> String = { StepQuantities.text(recipe, recipe.steps[it], session.servings) }
+    val voice = rememberHandsFree(handsFree) { speaker, command ->
         val page = pager.currentPage
         when (command) {
             VoiceCommand.NEXT -> controls.goTo((page + 1).coerceAtMost(recipe.steps.lastIndex))
             VoiceCommand.PREVIOUS -> controls.goTo((page - 1).coerceAtLeast(0))
-            VoiceCommand.REPEAT -> session.speak(recipe.steps[page].text)
+            VoiceCommand.REPEAT -> speaker.speak(spoken(page))
             VoiceCommand.TIMER -> {
                 val step = recipe.steps[page]
                 val seconds = step.timerSeconds ?: TimerDetector.detect(step.text)
-                if (seconds != null && seconds > 0) requestTimer(page, seconds) else session.speak(noTimer)
+                if (seconds != null && seconds > 0) requestTimer(page, seconds) else speaker.speak(noTimer)
             }
         }
     }
     LaunchedEffect(handsFree, pager.settledPage) {
-        if (handsFree) voice.speak(recipe.steps[pager.settledPage].text)
+        if (handsFree) voice.speak(spoken(pager.settledPage))
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
@@ -460,7 +462,9 @@ private fun StepPage(
             .padding(horizontal = ScreenPadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Text(step.text, style = MaterialTheme.typography.headlineSmall)
+        val servings = state.session?.takeIf { it.recipeId == recipe.id.toString() }?.servings
+        val text = remember(recipe, index, servings) { StepQuantities.text(recipe, step, servings) }
+        Text(text, style = MaterialTheme.typography.headlineSmall)
         // Durée enregistrée, sinon lue dans le texte (« cuire 20 min ») : vaut aussi pour les anciennes recettes.
         val seconds = step.timerSeconds ?: TimerDetector.detect(step.text)
         val timer = state.timerFor(recipe.id.toString(), index)
@@ -497,7 +501,6 @@ private fun StepPage(
         // pour « veau (épaule) »), toute la liste en « Mise en place » plutôt que rien.
         val miseEnPlace = index == 0 && found.isEmpty()
         val stepIngredients = if (miseEnPlace) recipe.ingredients else found
-        val servings = state.session?.takeIf { it.recipeId == recipe.id.toString() }?.servings
         if (stepIngredients.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionLabel(

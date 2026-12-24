@@ -822,6 +822,13 @@
   refuse tous les appels (budget à 0), chaque lecture passe donc par Gemini. **[propriétaire]** Recharger Mammouth ou
   s'en passer. Tout défaut
   d'import signalé = une page ajoutée dans `pages.ts` avant la correction.
+- [ ] SQ1. **[seul, 2026-12-24]** Quantités des étapes liées à la liste d'ingrédients (demandé par le propriétaire : « il faut
+  un placeholder avec la quantité réelle présente dans la liste d'ingrédients, pas un truc en dur »). `StepQuantities`
+  (Kotlin) et `web/shared/stepQuantities.ts`, mêmes cas dans `shared/src/test/resources/step_quantities.json`.
+  À l'affichage (fiche, mode cuisine et lecture à voix haute, montre, partage, livre, Communauté, site), la quantité
+  citée est calculée depuis la liste pour le nombre de personnes choisi ; à l'enregistrement, elle suit une quantité
+  modifiée. Le texte enregistré reste une phrase (pas de code dans les étapes) : rien à migrer. Dans le doute, le
+  texte ne change pas. Pas fait : la séance de batch cooking, qui n'adapte aucune quantité au nombre de personnes.
 - [ ] UI1. **[propriétaire]** Refonte de l'interface du téléphone (demandée le 2026-12-13, branche
   `claude/project-thread-iyx4h6`, non fusionnée) : palette « papier » chaude, boutons pilule, barre d'onglets
   flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des

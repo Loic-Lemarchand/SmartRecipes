@@ -24,12 +24,14 @@ import { useText } from "./text.ts";
 
 const SWIPE = 60;
 
-export function CookingPanel({ recipe, kitchen, heavyAi, line, onFinished, onRecipeChanged }: {
+export function CookingPanel({ recipe, kitchen, heavyAi, line, stepText, onFinished, onRecipeChanged }: {
   recipe: Recipe;
   kitchen: Kitchen;
   heavyAi: boolean;
   /** Ligne d'ingrédient avec la quantité aux portions choisies. */
   line: (i: Ingredient) => string;
+  /** Texte de l'étape, avec les quantités de la liste aux portions choisies. */
+  stepText: (s: Recipe["steps"][number]) => string;
   onFinished: (message: string) => void;
   /** La recette a été modifiée (remplacement d'ingrédient proposé par l'assistant) : à relire. */
   onRecipeChanged: () => void;
@@ -87,7 +89,7 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, onFinished, onRec
   const voice = useHandsFree(handsFree, (command, speak) => {
     if (command === "NEXT") goTo(index + 1);
     else if (command === "PREVIOUS") goTo(index - 1);
-    else if (command === "REPEAT") speak(step.text);
+    else if (command === "REPEAT") speak(stepText(step));
     else if (!startStepTimer(index)) speak(t("handsFree.noTimer"));
   }, (problem) => {
     setHandsFree(false);
@@ -95,7 +97,7 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, onFinished, onRec
   });
   // Mains libres : chaque étape affichée est lue à voix haute.
   useEffect(() => {
-    if (handsFree) voice.speak(step.text);
+    if (handsFree) voice.speak(stepText(step));
   }, [handsFree, index]);
 
   const toggleHandsFree = () => {
@@ -168,7 +170,7 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, onFinished, onRec
         )}
 
         <div className="cooking-step" aria-live="polite">
-          <p className="cooking-text">{step.text}</p>
+          <p className="cooking-text">{stepText(step)}</p>
           {timer
             ? <TimerCard timer={timer} now={kitchen.now} kitchen={kitchen} />
             : seconds && (

@@ -115,6 +115,7 @@ import com.smartrecipes.shared.domain.model.Origin
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.UnitSystem
 import com.smartrecipes.shared.domain.normalization.IngredientText
+import com.smartrecipes.shared.domain.normalization.StepQuantities
 import com.smartrecipes.shared.domain.normalization.TimerDetector
 import com.smartrecipes.shared.kitchen.TimerMath
 
@@ -368,7 +369,8 @@ fun RecipeDetailScreen(
                         val seconds = step.timerSeconds ?: TimerDetector.detect(step.text)
                         StepRow(
                             number = index + 1,
-                            text = step.text,
+                            // Quantités citées : celles de la liste, pour le nombre de personnes affiché.
+                            text = remember(r, step, servings) { StepQuantities.text(r, step, servings) },
                             timerSeconds = seconds,
                             onStartTimer = { requestTimer(index, it) },
                             last = index == r.steps.lastIndex

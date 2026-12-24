@@ -4,6 +4,7 @@ import com.smartrecipes.shared.domain.model.Ingredient
 import com.smartrecipes.shared.domain.model.Origin
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.Step
+import com.smartrecipes.shared.domain.model.UnitCode
 import com.smartrecipes.shared.domain.model.Visibility
 import java.time.Instant
 import java.util.UUID
@@ -45,6 +46,16 @@ class RecipeSubstitutionTest {
         assertEquals("farine", changed.ingredients.single { it.id != beurre.id }.name)
         assertEquals(recipe.steps, changed.steps)
         assertEquals(now, changed.updatedAt)
+    }
+
+    @Test
+    fun `meme ingredient, autre quantite - l etape qui la cite suit`() {
+        val listed = recipe.copy(
+            ingredients = recipe.ingredients.map { if (it.name == "beurre") it.copy(quantity = 100.0) else it },
+            steps = listOf(Step(UUID.randomUUID(), 0, "Fondre 100 g de beurre", null))
+        ).let { r -> r.copy(ingredients = r.ingredients.map { it.copy(unit = UnitCode.G) }) }
+        val changed = RecipeSubstitution.apply(listed, 1, "80 g de beurre", now = now)!!
+        assertEquals("Fondre 80 g de beurre", changed.steps.single().text)
     }
 
     @Test

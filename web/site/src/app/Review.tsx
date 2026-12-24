@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { type CommunityError, REVIEW_REASONS } from "@shared/community.ts";
 import { ingredientLine, readIngredient } from "@shared/ingredients.ts";
+import { stepWithQuantities } from "@shared/stepQuantities.ts";
 import { CommunityFailure, publicImageUrl, review, reviewQueue, type ReviewItem } from "./communityData.ts";
 import { ErrorNotice } from "./Community.tsx";
 import { useSession } from "./session.tsx";
@@ -116,7 +117,7 @@ export function Review() {
           </section>
           <section>
             <h3>{t("recipe.steps")}</h3>
-            <ol className="book-steps">{c.steps.map((s, index) => <li key={index}>{s.text}</li>)}</ol>
+            <ol className="book-steps">{c.steps.map((s, index) => <li key={index}>{stepWithQuantities(s.text, c.ingredients, { system: prefs.unit_system, lang })}</li>)}</ol>
           </section>
         </div>
       </article>

@@ -19,6 +19,7 @@ import com.smartrecipes.mobile.photos.RecipeImageLoader
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.UnitSystem
 import com.smartrecipes.shared.domain.normalization.IngredientText
+import com.smartrecipes.shared.domain.normalization.StepQuantities
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -70,7 +71,7 @@ object CookbookText {
             add(CookbookBlock.Heading(labels.steps))
             recipe.steps.sortedBy { it.position }.forEachIndexed { i, step ->
                 add(
-                    CookbookBlock.Step(i + 1, step.text)
+                    CookbookBlock.Step(i + 1, StepQuantities.text(recipe, step))
                 )
             }
         }

@@ -56,7 +56,7 @@ export function stepSeconds(step: { text: string; timer_seconds: number | null }
 const MIN_HEAD = 3;
 const SEPARATORS = /[^a-z0-9]+/g;
 const INVARIABLE = new Set(["riz", "noix", "anchois", "jus", "pois", "ananas", "brebis", "maïs", "mais", "radis"]);
-const STOP_WORDS = new Set([
+export const STOP_WORDS = new Set([
   "de", "d", "du", "des", "la", "le", "les", "l", "un", "une", "a", "au", "aux", "en", "et", "ou", "pour",
   "avec", "sans", "of", "the", "an", "and", "or", "with", "to", "some",
 ]);
@@ -69,7 +69,7 @@ const MEASURES = new Set([
   "dash", "stick", "bag", "kg", "g", "mg", "l", "cl", "ml", "dl", "oz", "lb",
 ]);
 /** Mots qui ne désignent pas l'ingrédient à eux seuls. */
-const DESCRIPTORS = new Set([
+export const DESCRIPTORS = new Set([
   "petit", "petite", "gros", "grosse", "grand", "grande", "beau", "belle", "frai", "fraiche", "fresh",
   "large", "small", "big",
 ]);
@@ -91,7 +91,7 @@ export function stepWords(text: string): string[] {
 }
 
 /** Clés de recherche d'un nom, de la plus précise à la plus large, sans mots vides. */
-function keys(name: string): string[][] {
+export function ingredientKeys(name: string): string[][] {
   const tokens = stepWords(name).filter((w) => !/^\d+$/.test(w));
   const meaningful = tokens.filter((w) => !STOP_WORDS.has(w));
   if (meaningful.length === 0) return [];
@@ -118,7 +118,7 @@ function same(word: string, part: string): boolean {
   return word === part || word === part + "r";
 }
 
-function matchAt(words: string[], start: number, key: string[]): Span | null {
+export function matchAt(words: string[], start: number, key: string[]): Span | null {
   if (!same(words[start], key[0])) return null;
   let position = start;
   for (const part of key.slice(1)) {
@@ -151,7 +151,7 @@ function encloses(outer: Span, inner: Span): boolean {
 export function ingredientsInStep<T extends { name: string }>(stepText: string, ingredients: T[]): T[] {
   const words = stepWords(stepText);
   if (words.length === 0) return [];
-  const found = ingredients.map((ingredient) => ({ ingredient, spans: matches(words, keys(ingredient.name)) }));
+  const found = ingredients.map((ingredient) => ({ ingredient, spans: matches(words, ingredientKeys(ingredient.name)) }));
   return found.filter(({ ingredient, spans }) =>
     spans.some((span) =>
       !found.some((other) => other.ingredient !== ingredient && other.spans.some((o) => encloses(o, span)))

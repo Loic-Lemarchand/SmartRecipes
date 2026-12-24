@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ingredientLine, readIngredient } from "@shared/ingredients.ts";
+import { stepWithQuantities } from "@shared/stepQuantities.ts";
 import { copyShared, HouseholdFailure, type HouseholdError, sharedRecipe, type SharedRecipe as Shared } from "./householdData.ts";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
@@ -78,7 +79,7 @@ export function SharedRecipe() {
         </section>
         <section>
           <h2>{t("recipe.steps")}</h2>
-          <ol className="book-steps">{shared.steps.map((s) => <li key={s.id}>{s.text}</li>)}</ol>
+          <ol className="book-steps">{shared.steps.map((s) => <li key={s.id}>{stepWithQuantities(s.text, shared.ingredients, { system: prefs.unit_system, lang })}</li>)}</ol>
         </section>
       </div>
       <p className="muted small">{t("shared.note")}</p>
