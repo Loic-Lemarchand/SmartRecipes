@@ -28,12 +28,14 @@ object UnitCatalog {
         putAll(
             UnitCode.TSP,
             "c a c", "cc", "cuillere a cafe", "cuilleres a cafe", "cuillere cafe",
-            "tsp", "teaspoon", "teaspoons", "cuillere a the", "cuilleres a the"
+            "tsp", "teaspoon", "teaspoons", "cuillere a the", "cuilleres a the",
+            "c a cafe", "cuil a cafe", "cuil a c", "cuill a cafe", "cuill a c", "c cafe", "cac"
         )
         putAll(
             UnitCode.TBSP,
             "c a s", "cs", "cuillere a soupe", "cuilleres a soupe", "cuillere soupe",
-            "tbsp", "tablespoon", "tablespoons", "cuillere a table", "cuilleres a table"
+            "tbsp", "tablespoon", "tablespoons", "cuillere a table", "cuilleres a table",
+            "c a soupe", "cuil a soupe", "cuil a s", "cuill a soupe", "cuill a s", "c soupe", "cas"
         )
         putAll(UnitCode.CUP, "tasse", "tasses", "cup", "cups")
         putAll(UnitCode.FL_OZ, "fl oz", "floz", "fluid ounce", "fluid ounces", "once liquide", "onces liquides")
@@ -60,7 +62,8 @@ object UnitCatalog {
         "boule", "boules", "branche", "branches", "tige", "tiges", "louche", "louches",
         "cuillere", "cuilleres", "quartier", "quartiers", "rondelle", "rondelles", "bocal", "bocaux",
         "brique", "briques", "gobelet", "gobelets", "mug", "mugs", "glass", "glasses",
-        "handful", "handfuls", "sprig", "sprigs", "stick", "sticks", "jar", "jars", "bowl", "bowls"
+        "handful", "handfuls", "sprig", "sprigs", "stick", "sticks", "jar", "jars", "bowl", "bowls",
+        "bouquet", "bouquets"
     ).map(::normalizeKey).toSet()
 
     /** Vrai si [raw] est une unité libre connue (« pots », « poignée »). */

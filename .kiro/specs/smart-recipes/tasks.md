@@ -712,7 +712,12 @@
   - 2026-12-21 (demandé par le propriétaire) : gestes sur le site (`web/shared/assistant.ts`, conversation avec
       historique dans `Cooking.tsx`, minuteurs libres avec libellé dans `kitchen.tsx`, nombre de personnes du
       panneau) ; remplacement d'ingrédient avec étapes réécrites par l'IA (`steps` dans l'action `substitute`,
-      application et site). Reste : déployer `recipe-ai` (feu vert) pour les étapes réécrites, essai sur téléphone.
+      application et site). `recipe-ai` v17 déployée (feu vert), PR 11 fusionnée.
+  - 2026-12-24 (demandé par le propriétaire : « poser une question sur une recette à l'IA sans la démarrer ») :
+      « Une question sur cette recette ? » sur la fiche (application : feuille `RecipeAssistantSheet`, même
+      conversation que le panneau de cuisine ; site : `Assistant` exporté de `Cooking.tsx`). Question sans
+      `step_index` ; gestes : minuteur libre, personnes de la fiche, « Commencer à l'étape N ». Prompt `ask` sans
+      étape : recette pas encore commencée. Reste : déployer `recipe-ai` (feu vert), essai sur téléphone.
 - [ ] C1. **[seul]** Bugs signalés le 2026-12-19 (communauté, nombre de personnes, œufs en grammes).
   Branche `claude/project-thread-hunl41`. Causes vues dans la base de production (lecture seule) :
   les 22 recettes publiques ont le compte de Loïc pour auteur, donc `mine = true` et la fiche publique
@@ -805,6 +810,37 @@
   rappelées au-dessus du titre. L'estimation suit les ingrédients et les portions, plus la date de modification
   (ajouter une étiquette ou une photo la perdait et la faisait repayer). Même refonte sur le site. Écrans dessinés
   par `DetailScreenshotTest`, joints aux APK de la CI (`ecrans-telephone-….zip`).
+- [ ] IM2. **[seul, 2026-12-22]** Quantités décalées d'une ligne à l'import d'un lien (demandé par le propriétaire,
+  cuisses de canard à l'orange de petitsplatsentreamis.com). La page écrit le nom puis la quantité (« oranges – 3 ») et
+  n'a pas de fiche schema.org exploitable ; `parse-recipe` mettait tout le texte bout à bout, et l'IA lisait
+  « 4 oranges, 3 porto… ». Le texte envoyé garde maintenant une ligne par puce, ligne de tableau ou paragraphe
+  (`parse-recipe/text.ts`), et la consigne interdit de prendre la quantité de la ligne voisine. Déployé le
+  2026-12-22 (v26, puis v27 et v28 avec IM3). **[propriétaire]** Réimporter ce lien.
+- [ ] IM3. **[seul, 2026-12-22]** Passe d'essai proche du réel de tous les imports, systématique dans la CI (demandée par
+  le propriétaire). `parse-recipe/essais/pages.ts` : une page imitée par façon d'écrire une recette ; `essais.yml` les
+  lance à chaque demande de fusion, avec tous les tests Deno (jamais lancés en CI jusque-là) et l'analyse sans IA du
+  téléphone. Défauts trouvés et corrigés : entités et balises HTML dans les fiches, JSON-LD invalide, quantité après le
+  nom dans une fiche, nom de l'auteur pris pour titre et étapes collées (microdata), grilles `<div>` et `<dl>`, pages en
+  windows-1252, « c. à soupe » et « cuil. à soupe » non reconnus (application et site : nouvel APK nécessaire).
+  `essais-ia.yml` rejoue les mêmes cas avec la vraie IA, par la fonction `ci-relay` (identité signée par GitHub, aucune
+  clé dans GitHub) : 36 essais réussis sur 36, `parse-recipe` v28 déployée le 2026-12-23. Constat : Mammouth
+  refuse tous les appels (budget à 0), chaque lecture passe donc par Gemini. **[propriétaire]** Recharger Mammouth ou
+  s'en passer. Tout défaut
+  d'import signalé = une page ajoutée dans `pages.ts` avant la correction.
+- [ ] SQ1. **[seul, 2026-12-24]** Quantités des étapes liées à la liste d'ingrédients (demandé par le propriétaire : « il faut
+  un placeholder avec la quantité réelle présente dans la liste d'ingrédients, pas un truc en dur »). `StepQuantities`
+  (Kotlin) et `web/shared/stepQuantities.ts`, mêmes cas dans `shared/src/test/resources/step_quantities.json`.
+  À l'affichage (fiche, mode cuisine et lecture à voix haute, montre, partage, livre, Communauté, site), la quantité
+  citée est calculée depuis la liste pour le nombre de personnes choisi ; à l'enregistrement, elle suit une quantité
+  modifiée. Le texte enregistré reste une phrase (pas de code dans les étapes) : rien à migrer. Dans le doute, le
+  texte ne change pas. Pas fait : la séance de batch cooking, qui n'adapte aucune quantité au nombre de personnes.
+- [ ] UI4. **[seul, 2026-12-24]** Page de la recette en cours refaite (demandé par le propriétaire : « agrandir largement la
+  place que ça prend, repenser un peu l'interface »). Plein écran au lieu d'une feuille aux deux tiers ; texte de l'étape
+  plus gros quand il est court ; minuteur et boutons agrandis ; ingrédients de l'étape en carte (quantité, nom) ; aperçu de
+  l'étape suivante ; bouton « Ingrédients » (toute la liste et le nombre de personnes, la fiche n'étant plus visible
+  derrière) ; téléphone couché en deux colonnes. Écrans dessinés par `CookingScreenshotTest`. Site : déjà en plein écran.
+  Retour du 2026-12-24 : la recette démarrait pour le nombre d'origine, pas pour celui choisi sur la fiche (corrigé, et les
+  deux restent liés) ; nombre de personnes modifiable directement sur l'écran, appli et site.
 - [ ] UI1. **[propriétaire]** Refonte de l'interface du téléphone (demandée le 2026-12-13, branche
   `claude/project-thread-iyx4h6`, non fusionnée) : palette « papier » chaude, boutons pilule, barre d'onglets
   flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des

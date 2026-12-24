@@ -102,10 +102,10 @@ object QuantityParser {
         return ParsedQuantity(quantity, quantityMax, unit, name, null)
     }
 
-    private data class NumberMatch(val value: Double, val consumedLength: Int)
+    internal data class NumberMatch(val value: Double, val consumedLength: Int)
 
     /** Lit un nombre (décimal, fraction ASCII/Unicode, entier+fraction, ou mot) en tête. */
-    private fun leadingNumber(text: String): NumberMatch? {
+    internal fun leadingNumber(text: String): NumberMatch? {
         if (text.isEmpty()) return null
 
         // Fraction Unicode seule ou précédée d'un entier : « 1½ », « 1 ½ », « ½ ».

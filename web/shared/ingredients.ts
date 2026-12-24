@@ -88,11 +88,12 @@ synonyms("DL", "dl", "decilitre", "decilitres", "deciliter", "deciliters");
 synonyms("L", "l", "litre", "litres", "liter", "liters");
 synonyms(
   "TSP", "c a c", "cc", "cuillere a cafe", "cuilleres a cafe", "cuillere cafe", "tsp", "teaspoon", "teaspoons",
-  "cuillere a the", "cuilleres a the",
+  "cuillere a the", "cuilleres a the", "c a cafe", "cuil a cafe", "cuil a c", "cuill a cafe", "cuill a c", "c cafe", "cac",
 );
 synonyms(
   "TBSP", "c a s", "cs", "cuillere a soupe", "cuilleres a soupe", "cuillere soupe", "tbsp", "tablespoon",
-  "tablespoons", "cuillere a table", "cuilleres a table",
+  "tablespoons", "cuillere a table", "cuilleres a table", "c a soupe", "cuil a soupe", "cuil a s", "cuill a soupe",
+  "cuill a s", "c soupe", "cas",
 );
 synonyms("CUP", "tasse", "tasses", "cup", "cups");
 synonyms("FL_OZ", "fl oz", "floz", "fluid ounce", "fluid ounces", "once liquide", "onces liquides");
@@ -114,6 +115,7 @@ const CUSTOM_UNITS = new Set(
     "cuillere", "cuilleres", "quartier", "quartiers", "rondelle", "rondelles", "bocal", "bocaux",
     "brique", "briques", "gobelet", "gobelets", "mug", "mugs", "glass", "glasses",
     "handful", "handfuls", "sprig", "sprigs", "stick", "sticks", "jar", "jars", "bowl", "bowls",
+    "bouquet", "bouquets",
   ].map(unitKey),
 );
 

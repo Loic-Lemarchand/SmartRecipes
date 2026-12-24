@@ -4,6 +4,7 @@
 
 import { parseHTML } from "linkedom";
 import type { JsonLdNode } from "./jsonld.ts";
+import { cleanText } from "./html.ts";
 import { sameTitle } from "./several.ts";
 
 interface CardFormat {
@@ -76,7 +77,7 @@ function imageOf(card: Element): string | undefined {
 
 /** Fiches de la page dans l'ordre ; la version décrite par schema.org, plus complète, est préférée. */
 export function withCards(described: JsonLdNode[], cards: JsonLdNode[]): JsonLdNode[] {
-  const same = (a: JsonLdNode) => (b: JsonLdNode) => sameTitle(String(a.name), String(b.name));
+  const same = (a: JsonLdNode) => (b: JsonLdNode) => sameTitle(cleanText(String(a.name)), cleanText(String(b.name)));
   return [
     ...cards.map((card) => described.find(same(card)) ?? card),
     ...described.filter((d) => !cards.some(same(d))),

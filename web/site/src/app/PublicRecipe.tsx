@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { type CommunityError, MAX_REPORT_NOTE, REPORT_REASONS, type ReportReason } from "@shared/community.ts";
 import { ingredientLine, readIngredient } from "@shared/ingredients.ts";
+import { stepWithQuantities } from "@shared/stepQuantities.ts";
 import {
   CommunityFailure, familyVariants, type FamilyVariant, type PublicRecipe as Recipe, publicImageUrl, rate, report, saveCopy, variant,
 } from "./communityData.ts";
@@ -139,7 +140,7 @@ export function PublicRecipe() {
         </section>
         <section>
           <h2>{t("recipe.steps")}</h2>
-          <ol className="book-steps">{c.steps.map((s, index) => <li key={index}>{s.text}</li>)}</ol>
+          <ol className="book-steps">{c.steps.map((s, index) => <li key={index}>{stepWithQuantities(s.text, c.ingredients, { system: prefs.unit_system, lang })}</li>)}</ol>
         </section>
       </div>
       <p className="muted small">

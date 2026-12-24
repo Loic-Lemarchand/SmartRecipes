@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ingredientLine, readIngredient } from "@shared/ingredients.ts";
+import { stepWithQuantities } from "@shared/stepQuantities.ts";
 import { getRecipe, listCollections, type Recipe, signedUrls } from "./data.ts";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
@@ -106,7 +107,7 @@ export function Cookbook() {
               <>
                 <h3>{t("recipe.steps")}</h3>
                 <ol className="book-steps">
-                  {[...r.steps].sort((a, b) => a.position - b.position).map((s) => <li key={s.id}>{s.text}</li>)}
+                  {[...r.steps].sort((a, b) => a.position - b.position).map((s) => <li key={s.id}>{stepWithQuantities(s.text, r.ingredients, { system: "METRIC", lang })}</li>)}
                 </ol>
               </>
             )}

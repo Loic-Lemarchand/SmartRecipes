@@ -81,14 +81,33 @@ export async function fetchPage(rawUrl: string, http: PageHttp = fetch): Promise
       throw new AppError("SOURCE_INACCESSIBLE");
     }
 
-    const html = await readLimited(res, MAX_BYTES);
+    const html = await readLimited(res, MAX_BYTES, contentType);
     return { finalUrl: current.toString(), html };
   }
   throw new AppError("SOURCE_INACCESSIBLE");
 }
 
-async function readLimited(res: Response, maxBytes: number): Promise<string> {
+async function readLimited(res: Response, maxBytes: number, contentType: string): Promise<string> {
   const buf = await res.arrayBuffer();
   const bytes = new Uint8Array(buf).slice(0, maxBytes);
-  return new TextDecoder().decode(bytes);
+  return decodePage(bytes, contentType);
+}
+
+/**
+ * UTF-8, sinon l'encodage annoncé par le serveur ou la page (vieux blogs en windows-1252 : « crème »
+ * devenait « cr�me »).
+ */
+function decodePage(bytes: Uint8Array, contentType: string): string {
+  try {
+    // `stream` : un caractère coupé par la limite de taille n'est pas une erreur.
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: true });
+  } catch { /* autre encodage */ }
+  const start = new TextDecoder("windows-1252").decode(bytes.subarray(0, 4096));
+  const announced = [...`${contentType} ${start}`.matchAll(/charset\s*=\s*["']?([\w-]+)/gi)].map((m) => m[1]);
+  const charset = announced.find((c) => !/^utf-?8$/i.test(c)) ?? "windows-1252";
+  try {
+    return new TextDecoder(charset).decode(bytes);
+  } catch {
+    return new TextDecoder().decode(bytes);
+  }
 }

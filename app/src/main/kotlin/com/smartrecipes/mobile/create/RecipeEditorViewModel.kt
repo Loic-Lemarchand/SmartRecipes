@@ -7,6 +7,7 @@ import com.smartrecipes.shared.data.auth.CurrentUserProvider
 import com.smartrecipes.shared.domain.model.Origin
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.Visibility
+import com.smartrecipes.shared.domain.normalization.StepQuantities
 import com.smartrecipes.shared.domain.normalization.TagVocabulary
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import com.smartrecipes.shared.domain.usecase.recipe.CreateManualRecipe
@@ -227,7 +228,8 @@ class RecipeEditorViewModel @Inject constructor(
             val existing = original
             runCatching {
                 if (existing != null) {
-                    editRecipe(build(s, existing), existing.origin)
+                    // Quantité modifiée dans la liste : les étapes qui la citent suivent.
+                    editRecipe(StepQuantities.follow(existing, build(s, existing)), existing.origin)
                 } else {
                     createManualRecipe(build(s, blank(ownerId)))
                 }

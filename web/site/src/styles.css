@@ -425,6 +425,7 @@ span.chip { cursor: default; }
 
 /* Mode cuisine (W8) : panneau plein écran, minuteurs, mini-barre, assistant. */
 .cook-start { margin: .2rem 0 1rem; }
+.recipe-assistant { display: flex; flex-direction: column; margin: 0 0 1rem; }
 .cooking {
   position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow-y: auto;
   overscroll-behavior: contain;
@@ -447,6 +448,7 @@ span.chip { cursor: default; }
 }
 .cooking-progress button.on::after { background: var(--primary); }
 .cooking-timers, .kitchen-bar-timers { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.cooking-people { align-self: flex-start; }
 .cooking-step { flex: 1; display: flex; flex-direction: column; gap: 1.1rem; }
 .cooking-text { font-size: clamp(1.35rem, 3.4vw, 1.9rem); line-height: 1.4; margin: .5rem 0 0; }
 .btn.cooking-timer-start { align-self: stretch; min-height: 52px; background: var(--amber); color: var(--amber-ink); }

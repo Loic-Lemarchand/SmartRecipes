@@ -32,6 +32,7 @@ import androidx.wear.compose.material3.Text
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.normalization.IngredientText
 import com.smartrecipes.shared.domain.normalization.StepIngredients
+import com.smartrecipes.shared.domain.normalization.StepQuantities
 import com.smartrecipes.shared.domain.normalization.TimerDetector
 import com.smartrecipes.shared.i18n.UiText
 import com.smartrecipes.shared.kitchen.CookingSession
@@ -104,6 +105,9 @@ private fun StepPage(
             }
         }
     }
+    val text = remember(recipe, step, session.servings) {
+        if (recipe == null || step == null) "" else StepQuantities.text(recipe, step, session.servings)
+    }
     val seconds = remember(step) { step?.let { it.timerSeconds ?: TimerDetector.detect(it.text) } }
     val here = state.timers.filter { it.recipeId == session.recipeId && it.stepIndex == page }
     val elsewhere = state.copy(timers = state.timers - here.toSet()).mostUrgent
@@ -119,7 +123,7 @@ private fun StepPage(
         } else {
             item(key = "text", contentType = "text") {
                 Text(
-                    step.text,
+                    text,
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
                 )

@@ -64,6 +64,7 @@ import com.smartrecipes.shared.domain.household.InvitationCode
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.model.UnitSystem
 import com.smartrecipes.shared.domain.normalization.QuantityFormatter
+import com.smartrecipes.shared.domain.normalization.StepQuantities
 import java.util.UUID
 
 /** Dialogue ouvert sur l'écran « Famille et groupes ». */
@@ -642,7 +643,10 @@ fun SharedRecipeScreen(
                     }
                     item { SectionTitle(stringResource(R.string.shared_recipe_steps)) }
                     items(recipe.steps, key = { it.id }) { step ->
-                        Text("${step.position + 1}. ${step.text}", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "${step.position + 1}. ${StepQuantities.text(recipe, step)}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
             }

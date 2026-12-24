@@ -1,6 +1,7 @@
 // Recette en texte simple (PlainTextShare de l'application) et règles de « Mes notes »
 // (PersonalNotes). Tests : share_test.ts, mêmes cas que PlainTextShareTest.
 import { ingredientLine, type Lang, readIngredient, type UnitSystem } from "./ingredients.ts";
+import { stepWithQuantities } from "./stepQuantities.ts";
 
 export interface RecipeLabels {
   servings: (n: number) => string;
@@ -27,6 +28,7 @@ export function recipeText(
   system: UnitSystem = "METRIC",
 ): string {
   const wanted = servings !== null && servings > 0 ? servings : recipe.servings;
+  const quantities = { lang, system, recipeServings: recipe.servings, requestedServings: wanted };
   const lines = [recipe.title.trim()];
   if (wanted !== null && wanted > 0) lines.push(labels.servings(wanted));
   if (recipe.ingredients.length > 0) {
@@ -36,10 +38,11 @@ export function recipeText(
       const current = ing.group_name?.trim() || null;
       if (current !== null && current !== group) lines.push(current);
       group = current;
-      lines.push("- " + ingredientLine(readIngredient(ing), { lang, system, recipeServings: recipe.servings, requestedServings: wanted }));
+      lines.push("- " + ingredientLine(readIngredient(ing), quantities));
     }
   }
-  const steps = [...recipe.steps].sort((a, b) => a.position - b.position).map((s) => s.text.trim()).filter((s) => s !== "");
+  const steps = [...recipe.steps].sort((a, b) => a.position - b.position)
+    .map((s) => stepWithQuantities(s.text.trim(), recipe.ingredients, quantities)).filter((s) => s !== "");
   if (steps.length > 0) {
     lines.push("", labels.steps);
     steps.forEach((text, i) => lines.push(`${i + 1}. ${text}`));

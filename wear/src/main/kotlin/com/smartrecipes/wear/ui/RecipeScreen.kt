@@ -35,6 +35,7 @@ import com.smartrecipes.shared.domain.model.IngredientId
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.model.UserRecipeState
 import com.smartrecipes.shared.domain.normalization.IngredientText
+import com.smartrecipes.shared.domain.normalization.StepQuantities
 import com.smartrecipes.shared.i18n.UiText
 import com.smartrecipes.wear.R
 
@@ -55,6 +56,7 @@ fun RecipeScreen(recipe: Recipe, state: UserRecipeState?, cookingThis: Boolean, 
             IngredientText.line(it, recipeServings = recipe.servings, requestedServings = servings)
         }
     }
+    val steps = remember(recipe, servings) { recipe.steps.map { StepQuantities.text(recipe, it, servings) } }
     WatchList {
         header(UiText.Raw(recipe.title), key = "title")
         recipeSummary(recipe)?.let(::note)
@@ -114,7 +116,7 @@ fun RecipeScreen(recipe: Recipe, state: UserRecipeState?, cookingThis: Boolean, 
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
-                Text(recipe.steps[index].text, style = MaterialTheme.typography.bodyMedium)
+                Text(steps[index], style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

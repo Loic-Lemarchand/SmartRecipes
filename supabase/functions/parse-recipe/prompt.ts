@@ -16,13 +16,17 @@ Règles :
 2. N'invente rien. Un champ absent de la source vaut null (ou [] pour une liste). Seuls
    "tags", "cuisine", "diet_flags", "difficulty" et "language" peuvent être déduits.
 3. Si la source ne contient pas de recette, renvoie "title": null, "ingredients": [],
-   "steps": [] et "confidence": 0.
+   "steps": [] et "confidence": 0. Un plat seulement CITÉ (récit de voyage, avis sur un restaurant,
+   fiche d'un produit) n'est pas une recette, même avec un nombre ou un prix.
    Une liste d'ingrédients avec un titre, même sans étapes (description sous une vidéo :
    les étapes sont dans la vidéo), EST une recette : renvoie ses ingrédients et "steps": [].
    N'invente JAMAIS d'étape absente de la source.
 4. Conserve la langue de la source pour title, description, name, note, group et text.
    "language" est le code ISO 639-1 de la source ("fr", "en"…).
 5. Ingrédients : un objet par ingrédient, dans l'ordre de la source.
+   La quantité peut être écrite AVANT ou APRÈS le nom (« oranges – 3 » = 3 oranges) : repère le sens
+   de la liste et garde-le. Ne prends JAMAIS la quantité de la ligne voisine. Un ingrédient écrit
+   sans quantité (« sel – ») a "quantity": null et "unit": null. « Une pincée de sel », « a pinch of salt » : "quantity": 1.
 6. Étapes : une action par étape, numérotées "order" à partir de 1. "timer_seconds" en secondes
    si une durée explicite, sinon omis.
 7. Temps en minutes entières. servings : entier.

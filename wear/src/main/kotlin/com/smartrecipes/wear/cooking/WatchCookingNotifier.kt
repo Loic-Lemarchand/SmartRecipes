@@ -12,6 +12,8 @@ import androidx.core.content.ContextCompat
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
 import com.smartrecipes.shared.data.local.dao.RecipeDao
+import com.smartrecipes.shared.data.mapping.RecipeMappers
+import com.smartrecipes.shared.domain.normalization.StepQuantities
 import com.smartrecipes.shared.kitchen.CookingSession
 import com.smartrecipes.wear.MainActivity
 import com.smartrecipes.wear.R
@@ -64,6 +66,14 @@ class WatchCookingNotifier @Inject constructor(
         }
     }
 
+    /** Étape en cours, avec les quantités de la liste pour le nombre de personnes de la session. */
+    private suspend fun stepText(session: CookingSession): String? {
+        val id = session.recipeId
+        val entity = recipes.findById(id) ?: return null
+        val recipe = RecipeMappers.toDomain(entity, recipes.ingredientsOf(id), recipes.stepsOf(id))
+        return recipe.steps.getOrNull(session.stepIndex)?.let { StepQuantities.text(recipe, it, session.servings) }
+    }
+
     private suspend fun show(session: CookingSession?, appVisible: Boolean) {
         if (session == null || appVisible) {
             notifications.cancel(NOTIFICATION_ID)
@@ -76,7 +86,7 @@ class WatchCookingNotifier @Inject constructor(
         // Quitter l'application en pleine cuisine ne relance pas d'alerte : seule une autre recette le fait.
         val newRecipe = session.recipeId != seenRecipeId
         seenRecipeId = session.recipeId
-        val stepText = recipes.stepsOf(session.recipeId).getOrNull(session.stepIndex)?.text
+        val stepText = stepText(session)
         ensureChannel(context)
         val open = openCooking(context)
         val step = context.getString(

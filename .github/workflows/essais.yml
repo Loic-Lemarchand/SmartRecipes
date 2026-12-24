@@ -1,0 +1,62 @@
+# Essais lancés à chaque demande de fusion et sur main (demandé par Loïc le 2026-12-22), sans clé ni réseau :
+# - serveur et site : tous les tests Deno, dont la passe proche du réel des imports (parse-recipe/imports.test.ts :
+#   une page imitée par façon d'écrire une recette) ;
+# - téléphone : tests du module partagé, dont l'analyse des recettes sans IA sur les mêmes textes.
+# La vraie IA : essais-ia.yml. APK : apk.yml.
+name: Essais
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: essais-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  serveur:
+    name: Imports, serveur et site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Fonctions du serveur, dont les imports
+        working-directory: supabase/functions
+        run: deno test --allow-all
+
+      - name: Règles partagées du site
+        if: ${{ !cancelled() }}
+        working-directory: web
+        run: deno test --allow-all --node-modules-dir=auto shared
+
+  telephone:
+    name: Analyse sans IA du téléphone
+    # Sur main, apk.yml lance déjà ces tests.
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Tests et style du module partagé
+        env:
+          ORG_GRADLE_PROJECT_SUPABASE_URL: https://exemple.supabase.co
+          ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY: test
+        run: bash ./gradlew :shared:testDebugUnitTest :shared:ktlintCheck :shared:detekt --continue

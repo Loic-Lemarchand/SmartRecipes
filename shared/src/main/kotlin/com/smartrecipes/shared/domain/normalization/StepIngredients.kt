@@ -69,7 +69,7 @@ object StepIngredients {
     private fun IntRange.encloses(span: IntRange): Boolean =
         last - first > span.last - span.first && span.first >= first && span.last <= last
 
-    private fun matchAt(words: List<String>, start: Int, key: List<String>): IntRange? {
+    internal fun matchAt(words: List<String>, start: Int, key: List<String>): IntRange? {
         if (!same(words[start], key.first())) return null
         var position = start
         for (part in key.drop(1)) {
@@ -96,7 +96,7 @@ object StepIngredients {
     private val SEPARATORS = Regex("[^a-z0-9]+")
     private val INVARIABLE = setOf("riz", "noix", "anchois", "jus", "pois", "ananas", "brebis", "maïs", "mais", "radis")
 
-    private val STOP_WORDS = setOf(
+    internal val STOP_WORDS = setOf(
         "de", "d", "du", "des", "la", "le", "les", "l", "un", "une", "a", "au", "aux", "en", "et", "ou", "pour",
         "avec", "sans", "of", "the", "an", "and", "or", "with", "to", "some"
     )
@@ -111,7 +111,7 @@ object StepIngredients {
     )
 
     /** Mots qui ne désignent pas l'ingrédient à eux seuls. */
-    private val DESCRIPTORS = setOf(
+    internal val DESCRIPTORS = setOf(
         "petit", "petite", "gros", "grosse", "grand", "grande", "beau", "belle", "frai", "fraiche", "fresh",
         "large", "small", "big"
     )

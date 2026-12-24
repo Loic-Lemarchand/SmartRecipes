@@ -12,14 +12,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.cooking.AssistantEntry
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.shared.domain.ai.NutritionEstimate
 import com.smartrecipes.shared.domain.model.DietFlag
 import com.smartrecipes.shared.i18n.UiText
 import java.io.File
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +45,8 @@ class DetailScreenshotTest {
     private val estimate = NutritionEstimate(4, 420, 9, 58, 17, 5, 0.8, "La quantité de beurre du moule est estimée.")
     private val manyTags = listOf("dessert", "goûter", "automne", "pommes", "four", "familial", "classique", "tarte")
 
+    private var asked = false
+
     private fun shoot(
         name: String,
         nutrition: NutritionUi,
@@ -62,6 +67,7 @@ class DetailScreenshotTest {
                             enriching = suggesting,
                             onSuggestTags = {}
                         )
+                        AssistantEntry(hasConversation = false, onOpen = { asked = true }, aboutRecipe = true)
                         NutritionCard(nutrition, onEstimate = {}, Modifier.padding(horizontal = ScreenPadding))
                     }
                 }
@@ -81,6 +87,9 @@ class DetailScreenshotTest {
     fun `nutrition estimee`() {
         shoot("fiche-1-estimee", NutritionUi.Ready(estimate))
         compose.onNodeWithText("+4").assertIsDisplayed()
+        // Question à l'IA sans commencer la recette (2026-12-24).
+        compose.onNodeWithText("Une question sur cette recette ?").assertIsDisplayed().performClick()
+        assertTrue(asked)
         compose.onNodeWithText("Estimation de l’IA pour 4 pers., à titre indicatif").assertIsDisplayed()
     }
 

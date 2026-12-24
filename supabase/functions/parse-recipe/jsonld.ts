@@ -46,16 +46,33 @@ export function jsonLdNodes(html: string): JsonLdNode[] {
   scripts.forEach((s) => {
     const raw = s.textContent;
     if (!raw) return;
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      return; // bloc invalide ignoré
-    }
-    collect(parsed, candidates);
+    const parsed = parseLoose(raw);
+    if (parsed !== undefined) collect(parsed, candidates);
   });
 
   return candidates;
+}
+
+/**
+ * JSON d'une page, avec les défauts que les moteurs de recherche tolèrent : retours à la ligne et
+ * tabulations dans les textes, virgule finale, bloc entouré d'un commentaire. Illisible : undefined.
+ */
+function parseLoose(raw: string): unknown {
+  for (const repair of [(s: string) => s, repaired]) {
+    try {
+      return JSON.parse(repair(raw));
+    } catch { /* essai suivant, puis bloc ignoré */ }
+  }
+  return undefined;
+}
+
+function repaired(raw: string): string {
+  const body = raw.replace(/^\s*(?:<!--|(?:\/\/|\/\*)?\s*<!\[CDATA\[(?:\s*\*\/)?)/, "")
+    .replace(/(?:-->|(?:\/\/|\/\*)?\s*\]\]>(?:\s*\*\/)?)\s*$/, "");
+  // Textes d'un côté (caractères de contrôle échappés), virgules en trop de l'autre.
+  return body.replace(/"(?:[^"\\]|\\[\s\S])*"|,(?=\s*[}\]])/g, (part) =>
+    // deno-lint-ignore no-control-regex
+    part === "," ? "" : part.replace(/\r?\n/g, "\\n").replace(/[\u0000-\u001f]/g, " "));
 }
 
 const NESTED = ["@graph", "mainEntity", "hasPart", "itemListElement", "item"];

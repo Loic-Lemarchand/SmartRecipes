@@ -121,7 +121,7 @@ has unit tests unless stated.
 
 | Function | What it does | JWT |
 |---|---|---|
-| `parse-recipe` (v21, 11-09) | Link / text / images → structured recipe; tags; diet check | yes |
+| `parse-recipe` (v28, 12-23) | Link / text / images → structured recipe; tags; diet check | yes |
 | `recipe-ai` (v12, 11-09) | Assistant, nutrition, enrich/tags, photo keywords, invented recipe, illustration (image), fridge vision | yes |
 | `tidy-shopping-list` (v10, 11-09) | Groups and sorts the shopping list by aisle | yes |
 | `community-publish` (v12, 11-09) | AI review of a recipe before publishing (quality, rights, tags) | yes |
@@ -129,10 +129,11 @@ has unit tests unless stated.
 | `delete-account` (v5, 11-07) | Account / guest deletion | yes |
 | `create-device-session` (v5), `redeem-device-session` (v4) | Watch sign-in through the phone | yes / no |
 | `ai-selftest` (v12, 11-09) | **Test-only.** Calls the real handlers with a fake database; protected by a token hash | no |
+| `ci-relay` (v1, 12-22) | **CI only.** Forwards import tests to the AI providers; accepts only this repository's signed GitHub identity | no |
 
 - **Deploying functions:**
   `supabase functions deploy <fn> --use-api --import-map supabase/functions/deno.json --yes`.
-  `ai-selftest` also needs `--no-verify-jwt`.
+  `ai-selftest` and `ci-relay` also need `--no-verify-jwt`.
 - **Database:** `supabase db push --dry-run` first, then `db push --remote --yes`, only after the
   owner's go-ahead.
 - **Tool paths on this PC:**

@@ -7,6 +7,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import priceFile from "../../../../shared/src/main/resources/ingredient_prices_fr.json";
 import type { FreeImage } from "@shared/freephotos.ts";
 import { formatQuantity, readIngredient, readUnit } from "@shared/ingredients.ts";
+import { stepWithQuantities } from "@shared/stepQuantities.ts";
 import { DIET_FLAGS, dietConflicts, tagChips, tagKey, tagsByFrequency, type DietFlag } from "@shared/library.ts";
 import { CostEstimator, formatEuro, PriceCatalog, type PriceFile } from "@shared/pricing.ts";
 import { recipeSelection } from "@shared/shopping.ts";
@@ -19,7 +20,7 @@ import {
   addToShopping, cachedNutrition, estimateNutrition, getRecipeState, illustrate, keepNutrition, myPublication,
   patchRecipeState, readCredit, removePhoto, storePhoto, type ImageCredit,
 } from "./detail.ts";
-import { CookingPanel } from "./Cooking.tsx";
+import { Assistant, CookingPanel } from "./Cooking.tsx";
 import { useKitchen } from "./kitchen.tsx";
 import { useFridge } from "./fridgeStore.ts";
 import { readDevice, readPriceAdjust, readUserPrices, writeUserPrice } from "./local.ts";
@@ -480,10 +481,16 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
               )}
             </div>
           )}
+          {heavyAi && !(cookingHere && kitchen.panelOpen) && (
+            <div className="recipe-assistant">
+              <Assistant recipe={r} stepIndex={null} kitchen={kitchen} onRecipeChanged={reload}
+                onStep={(step) => startCooking(step, wanted)} onServings={setServings} />
+            </div>
+          )}
           <ol className="steps-list">
             {r.steps.map((s) => (
               <li key={s.id}>
-                <p>{s.text}</p>
+                <p>{stepWithQuantities(s.text, r.ingredients, options)}</p>
                 {s.timer_seconds && <p className="muted small">⏱ {t("recipe.timer", { t: timer(s.timer_seconds) })}</p>}
               </li>
             ))}
@@ -534,7 +541,8 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
         <FreeImageDialog title={r.title} language={(r.language ?? lang).toLowerCase()} onPick={useFree} onClose={() => setFreeOpen(false)} />
       )}
       {cookingHere && kitchen.panelOpen && r.steps.length > 0 && (
-        <CookingPanel recipe={r} kitchen={kitchen} heavyAi={heavyAi} line={cookLine} onFinished={cookFinished}
+        <CookingPanel recipe={r} kitchen={kitchen} heavyAi={heavyAi} line={cookLine}
+          stepText={(s) => stepWithQuantities(s.text, r.ingredients, { ...options, requestedServings: sessionServings })} onFinished={cookFinished}
           onRecipeChanged={reload} />
       )}
       <Toast message={toast} onDone={clearToast} />

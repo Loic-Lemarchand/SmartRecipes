@@ -4,6 +4,7 @@ import com.smartrecipes.shared.domain.model.Ingredient
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.normalization.IngredientNameNormalizer
 import com.smartrecipes.shared.domain.normalization.QuantityParser
+import com.smartrecipes.shared.domain.normalization.StepQuantities
 import java.time.Instant
 import java.util.UUID
 
@@ -34,11 +35,13 @@ object RecipeSubstitution {
         val rewritten = recipe.steps.sortedBy { it.position }.withIndex()
             .mapNotNull { (i, step) -> steps[i]?.trim()?.takeIf { it.isNotEmpty() }?.let { step.id to it } }
             .toMap()
-        return recipe.copy(
+        val changed = recipe.copy(
             ingredients = recipe.ingredients.map { if (it.id == target.id) replaced else it },
             steps = recipe.steps.map { step -> rewritten[step.id]?.let { step.copy(text = it) } ?: step },
             updatedAt = now
         )
+        // Même ingrédient, autre quantité : les étapes que l'assistant n'a pas réécrites suivent.
+        return StepQuantities.follow(recipe, changed)
     }
 
     /**

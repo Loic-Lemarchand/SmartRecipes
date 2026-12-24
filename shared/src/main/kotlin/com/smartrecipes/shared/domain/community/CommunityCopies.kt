@@ -60,25 +60,28 @@ object CommunityCopies {
             tags = c.tags,
             dietFlags = c.dietFlags.mapNotNull { runCatching { DietFlag.valueOf(it) }.getOrNull() }.toSet(),
             language = c.language,
-            ingredients = c.ingredients.mapIndexed { index, i ->
-                val code = i.unit?.let { runCatching { UnitCode.valueOf(it) }.getOrNull() }
-                Ingredient(
-                    id = newId(),
-                    position = index,
-                    group = i.group,
-                    quantity = i.quantity,
-                    quantityMax = i.quantityMax,
-                    unit = code,
-                    name = i.name,
-                    note = i.note,
-                    originalText = null,
-                    customUnit = i.unit?.takeIf { code == null && it.isNotBlank() }
-                )
-            },
+            ingredients = c.ingredients.mapIndexed { index, i -> i.toIngredient(newId(), index) },
             steps = c.steps.mapIndexed { index, s -> Step(newId(), index, s.text, s.timerSeconds) },
             cookedCount = 0,
             createdAt = now,
             updatedAt = now
         )
     }
+}
+
+/** Ingrédient d'une recette publique, avec son unité lue (code ou unité libre). */
+fun PublicIngredient.toIngredient(id: UUID, position: Int): Ingredient {
+    val code = unit?.let { runCatching { UnitCode.valueOf(it) }.getOrNull() }
+    return Ingredient(
+        id = id,
+        position = position,
+        group = group,
+        quantity = quantity,
+        quantityMax = quantityMax,
+        unit = code,
+        name = name,
+        note = note,
+        originalText = null,
+        customUnit = unit?.takeIf { code == null && it.isNotBlank() }
+    )
 }
