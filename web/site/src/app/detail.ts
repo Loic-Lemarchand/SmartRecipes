@@ -371,14 +371,16 @@ export async function askAssistant(
   db: SupabaseClient,
   recipe: Recipe,
   question: string,
-  stepIndex: number,
+  stepIndex: number | null,
   locale: string,
   history: AssistantExchange[] = [],
 ): Promise<{ answer: string; actions: AssistantAction[] }> {
   const past = historyFor(history).map((e) => ({ question: e.question.slice(0, 500), answer: e.answer.slice(0, 800) }));
   const result = await callFunction<{ answer?: string; actions?: unknown }>(db, "recipe-ai", {
-    action: "ask", recipe: aiRecipe(recipe), question: question.trim(), step_index: stepIndex, locale,
-    accepts: ACCEPTED, ...(past.length ? { history: past } : {}),
+    action: "ask", recipe: aiRecipe(recipe), question: question.trim(), locale, accepts: ACCEPTED,
+    // Sans étape : question posée depuis la fiche, recette pas commencée.
+    ...(stepIndex !== null ? { step_index: stepIndex } : {}),
+    ...(past.length ? { history: past } : {}),
   });
   if (!result?.answer) throw new FunctionError("AI_INVALID_RESPONSE");
   return { answer: result.answer, actions: replyActions(result.answer, result.actions) };

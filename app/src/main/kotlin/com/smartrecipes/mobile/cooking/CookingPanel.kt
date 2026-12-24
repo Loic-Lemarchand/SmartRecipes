@@ -227,8 +227,10 @@ fun CookingPanel(recipe: Recipe, controls: KitchenControlsViewModel) {
                     viewModel = assistant,
                     state = assistantState,
                     gestures = KitchenGestures(
+                        // Question posée depuis la fiche (sans étape) : minuteur de l'étape affichée.
                         startTimer = { step, seconds, label ->
-                            withNotifications { controls.startTimer(recipe, step, seconds, label) }
+                            val at = step ?: pager.currentPage
+                            withNotifications { controls.startTimer(recipe, at, seconds, label) }
                         },
                         goToStep = { step ->
                             assistant.close()

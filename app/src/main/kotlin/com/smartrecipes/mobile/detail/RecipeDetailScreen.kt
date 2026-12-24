@@ -85,6 +85,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.community.PseudoDialog
 import com.smartrecipes.mobile.community.photoCredit
+import com.smartrecipes.mobile.cooking.AssistantEntry
+import com.smartrecipes.mobile.cooking.CookingAssistantViewModel
 import com.smartrecipes.mobile.cooking.CookingPanel
 import com.smartrecipes.mobile.cooking.KitchenControlsViewModel
 import com.smartrecipes.mobile.cooking.rememberTimerStarter
@@ -164,6 +166,9 @@ fun RecipeDetailScreen(
     val savedStep by viewModel.savedStep.collectAsStateWithLifecycle()
     val kitchen by controls.state.collectAsStateWithLifecycle()
     val heavyAi by viewModel.heavyAi.collectAsStateWithLifecycle()
+    // Même modèle que le panneau de cuisine (même écran) : la conversation de la fiche y continue.
+    val assistant: CookingAssistantViewModel = hiltViewModel()
+    val assistantState by assistant.state.collectAsStateWithLifecycle()
     val favorite by viewModel.favorite.collectAsStateWithLifecycle()
     val photoBusy by viewModel.photoBusy.collectAsStateWithLifecycle()
     val freeImages by viewModel.freeImages.collectAsStateWithLifecycle()
@@ -320,6 +325,17 @@ fun RecipeDetailScreen(
                         enriching = enriching,
                         onSuggestTags = if (heavyAi) viewModel::suggestTags else null
                     )
+                }
+                if (heavyAi) {
+                    item {
+                        AssistantEntry(
+                            hasConversation = assistantState.recipeId == r.id.toString() &&
+                                assistantState.messages.isNotEmpty(),
+                            onOpen = { assistant.open(r.id.toString()) },
+                            aboutRecipe = true,
+                            modifier = Modifier.offset(y = (-20).dp)
+                        )
+                    }
                 }
                 if (analyzedLocally) {
                     item {
@@ -584,6 +600,19 @@ fun RecipeDetailScreen(
             error = communityState.pseudoError,
             onConfirm = community::confirmPseudo,
             onDismiss = community::dismissPseudo
+        )
+    }
+
+    // Assistant sans commencer la recette ; quand le panneau de cuisine est ouvert, c'est lui qui le montre.
+    val panelShown = kitchen.panelOpen && kitchen.session?.recipeId == r.id.toString()
+    val assistantShown = assistantState.open && assistantState.recipeId == r.id.toString()
+    if (heavyAi && assistantShown && !panelShown) {
+        RecipeAssistantSheet(
+            recipe = r,
+            assistant = assistant,
+            state = assistantState,
+            controls = controls,
+            onServings = { servings = it.coerceIn(1, MAX_SERVINGS) }
         )
     }
 
