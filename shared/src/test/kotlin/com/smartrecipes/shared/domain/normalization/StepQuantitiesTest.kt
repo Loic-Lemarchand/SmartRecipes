@@ -52,10 +52,9 @@ class StepQuantitiesTest {
 
     private fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.content
 
-    private fun JsonObject.lines(key: String): List<Ingredient?> =
-        (getValue(key) as JsonArray).mapIndexed { i, line ->
-            if (line is JsonNull) null else ingredient(i, line.jsonPrimitive.content)
-        }
+    private fun JsonObject.lines(key: String): List<Ingredient?> = (getValue(key) as JsonArray).mapIndexed { i, line ->
+        if (line is JsonNull) null else ingredient(i, line.jsonPrimitive.content)
+    }
 
     private fun ingredient(position: Int, line: String): Ingredient {
         val parsed = QuantityParser.parse(line)
