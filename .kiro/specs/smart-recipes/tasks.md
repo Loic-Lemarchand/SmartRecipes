@@ -712,7 +712,12 @@
   - 2026-12-21 (demandé par le propriétaire) : gestes sur le site (`web/shared/assistant.ts`, conversation avec
       historique dans `Cooking.tsx`, minuteurs libres avec libellé dans `kitchen.tsx`, nombre de personnes du
       panneau) ; remplacement d'ingrédient avec étapes réécrites par l'IA (`steps` dans l'action `substitute`,
-      application et site). Reste : déployer `recipe-ai` (feu vert) pour les étapes réécrites, essai sur téléphone.
+      application et site). `recipe-ai` v17 déployée (feu vert), PR 11 fusionnée.
+  - 2026-12-24 (demandé par le propriétaire : « poser une question sur une recette à l'IA sans la démarrer ») :
+      « Une question sur cette recette ? » sur la fiche (application : feuille `RecipeAssistantSheet`, même
+      conversation que le panneau de cuisine ; site : `Assistant` exporté de `Cooking.tsx`). Question sans
+      `step_index` ; gestes : minuteur libre, personnes de la fiche, « Commencer à l'étape N ». Prompt `ask` sans
+      étape : recette pas encore commencée. Reste : déployer `recipe-ai` (feu vert), essai sur téléphone.
 - [ ] C1. **[seul]** Bugs signalés le 2026-12-19 (communauté, nombre de personnes, œufs en grammes).
   Branche `claude/project-thread-hunl41`. Causes vues dans la base de production (lecture seule) :
   les 22 recettes publiques ont le compte de Loïc pour auteur, donc `mine = true` et la fiche publique

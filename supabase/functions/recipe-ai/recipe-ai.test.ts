@@ -113,6 +113,20 @@ Deno.test("ask : réponse courte, question et étape transmises", async () => {
   assert(prompt.includes("<question>Je n'ai pas de beurre ?</question>"));
 });
 
+Deno.test("ask sans étape (depuis la fiche) : recette pas commencée, pas « en train de cuisiner »", async () => {
+  const { http, calls } = gemini([jsonAnswer({ answer: "Oui, la veille, au frais." })]);
+  const out = await handleRecipeAi(
+    { action: "ask", recipe: RECIPE, question: "Je peux le préparer à l'avance ?" },
+    { admin: fakeAdmin(), userId: "u1", geminiHttp: http },
+  );
+  assert("answer" in out && out.answer.startsWith("Oui"));
+  // deno-lint-ignore no-explicit-any
+  const prompt = String((calls[0].body.contents as any)[0].parts.at(-1).text);
+  assert(prompt.includes("pas encore commencée"));
+  assert(!prompt.includes("cuisine en ce moment"));
+  assert(!prompt.includes("à l'étape"));
+});
+
 Deno.test("ask : minuteur proposé, échanges précédents dans le prompt", async () => {
   const { http, calls } = gemini([jsonAnswer({
     answer: "Comptez 10 à 12 minutes à 180 °C.",

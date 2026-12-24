@@ -120,10 +120,13 @@ function historyBlock(input: RecipeAiInput): string {
 }
 
 export function askPrompt(input: RecipeAiInput): string {
-  const step = input.step_index !== undefined && input.step_index < input.recipe!.steps.length
-    ? `L'utilisateur est à l'étape ${input.step_index + 1} : « ${input.recipe!.steps[input.step_index]} ».`
-    : "L'utilisateur consulte la recette.";
-  return `Tu es un assistant de cuisine, à côté de quelqu'un qui cuisine en ce moment. ${DATA_RULE}\n` +
+  const cooking = input.step_index !== undefined && input.step_index < input.recipe!.steps.length;
+  // Sans étape : question posée depuis la fiche, la recette n'est pas commencée (2026-12-24).
+  const step = cooking
+    ? `L'utilisateur est à l'étape ${input.step_index! + 1} : « ${input.recipe!.steps[input.step_index!]} ».`
+    : "L'utilisateur consulte la recette et ne l'a pas encore commencée (préparation, courses, organisation).";
+  const who = cooking ? "à côté de quelqu'un qui cuisine en ce moment" : "pour quelqu'un qui prépare cette recette";
+  return `Tu es un assistant de cuisine, ${who}. ${DATA_RULE}\n` +
     `${step}\nRéponds en ${language(input.locale)}, en 3 phrases au plus, de façon concrète et pratique : ` +
     `pour un remplacement, donne l'ingrédient et la quantité adaptés à cette recette ; pour une technique, ` +
     `le geste et un repère (couleur, texture, temps). Si la question n'a rien à voir avec la cuisine, ` +
