@@ -11,6 +11,8 @@
 
 import type { Validation } from "../_shared/gemini.ts";
 import type { JsonLdNode } from "./jsonld.ts";
+import { cleanText } from "./html.ts";
+import { plainText } from "./text.ts";
 
 export interface RecipeChoice {
   title: string;
@@ -73,7 +75,7 @@ export const LIST_SCHEMA: Record<string, unknown> = {
 
 const WHAT_COUNTS = `Une recette distincte est un plat à part entière, avec son titre et ses ingrédients.
    Ne comptent PAS : les sous-préparations d'un même plat (pâte, garniture, sauce, glaçage), les
-   variantes et conseils, un sommaire, les menus du site et les suggestions « à lire aussi ».
+   variantes et conseils, un plat seulement cité dans un article, un sommaire, les menus du site et les suggestions « à lire aussi ».
    Pour chacune : "title" ; "start" : ses 8 à 12 premiers mots, titre compris, recopiés exactement
    de la source (null si elle vient d'images) ; "images" : les numéros (à partir de 1) des images
    qui la montrent, sinon [] ; "link" : null, ou le numéro N du repère [LN] quand la source ne
@@ -271,6 +273,8 @@ export function readableWithLinks(html: string, pageUrl: string): { text: string
   const page = withoutHash(pageUrl);
   const marked = html
     .replace(/<(script|style|nav|footer|noscript)\b[\s\S]*?<\/\1>/gi, " ")
+    // Encart « à lire aussi » : son texte reste, mais ses liens ne sont pas des recettes de la page.
+    .replace(/<aside\b[\s\S]*?<\/aside>/gi, (aside) => aside.replace(/<\/?a\b[^>]*>/gi, " "))
     .replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (_all, attributes: string, inner: string) => {
       const label = inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       const href = attributes.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
@@ -283,7 +287,7 @@ export function readableWithLinks(html: string, pageUrl: string): { text: string
       }
       return ` ${label} [L${n}] `;
     });
-  return { text: marked.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), links };
+  return { text: plainText(marked), links };
 }
 
 function withoutHash(url: string): string {
@@ -312,7 +316,7 @@ export function listedLinks(nodes: JsonLdNode[], pageUrl: string): RecipeChoice[
     const url = typeof href === "string" ? absolute(href, pageUrl) : null;
     if (!url || url === page || out.has(url)) return;
     if (!certain && !RECIPE_WORD.test(url) && !RECIPE_WORD.test(new URL(page).pathname)) return;
-    const title = typeof name === "string" && name.trim() ? name.replace(/\s+/g, " ").trim() : titleFromUrl(url);
+    const title = typeof name === "string" && name.trim() ? cleanText(name) : titleFromUrl(url);
     if (title) out.set(url, title.slice(0, 200));
   };
   for (const node of nodes) {

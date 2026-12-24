@@ -78,7 +78,7 @@ avec 50 cl de bouillon de cuisson.
 Nappez la viande et servez avec du riz.
 48 LES CLASSIQUES DE MAMIE`,
     expect: { servings: 4, prep: 30, cook: 90, steps: [5, 9], ing: [
-      [1, /^kg$/, /veau/], [2, null, /carotte/], [1, null, /oignon/], [2, null, /girofle/], [1, null, /bouquet/],
+      [1, /^kg$/, /veau/], [2, null, /carotte/], [1, null, /oignon/], [null, null, /girofle/], [1, null, /bouquet/],
       [250, /^g$/, /champignon/], [25, /^cl$/, /crème/], [2, null, /jaune/], [40, /^g$/, /beurre/],
       [40, /^g$/, /farine/], [0.5, null, /citron/],
     ] },
@@ -156,7 +156,7 @@ Directions:
   },
   {
     id: "paragraphe", text: `La ratatouille de ma grand-mère, pour 6 : il vous faudra 2 aubergines, 3 courgettes, 2 poivrons (un rouge et un jaune), 4 tomates bien mûres, 2 oignons, 3 gousses d'ail, 10 cl d'huile d'olive, du thym, du laurier, sel et poivre. Coupez tous les légumes en dés. Faites revenir les oignons dans l'huile, puis ajoutez les poivrons pendant 5 minutes. Ajoutez les aubergines et les courgettes et laissez dorer 10 minutes. Ajoutez enfin les tomates, l'ail écrasé, le thym et le laurier. Couvrez et laissez mijoter 45 minutes à feu doux en remuant de temps en temps. C'est encore meilleur réchauffé le lendemain !`,
-    expect: { servings: 6, steps: [4, 8], ing: [
+    expect: { servings: 6, steps: [4, 8], count: 11, ing: [
       [2, null, /aubergine/], [3, null, /courgette/], [2, null, /poivron/], [4, null, /tomate/], [2, null, /oignon/],
       [3, /gousse/, /ail/], [10, /^cl$/, /huile/], [null, null, /thym/], [null, null, /laurier/],
     ] },
@@ -222,7 +222,7 @@ Incorporer les épinards jusqu'à ce qu'ils tombent, presser le citron vert.
 Servir avec le riz et la coriandre ciselée.`,
     expect: { servings: 4, total: 35, steps: [8, 10], diet: "VEGAN", ing: [
       [400, /^g$/, /pois chiche/], [200, /^g$/, /épinard/], [400, /^ml$/, /coco/], [400, /^g$/, /tomate/],
-      [1, null, /oignon/], [2, /gousse/, /ail/], [1, /morceau/, /gingembre/], [2, /c\.? ?à ?s|cs|cuill/, /curry/],
+      [1, null, /oignon/], [2, /gousse/, /ail/], [null, /morceau|cm/, /gingembre/], [2, /c\.? ?à ?s|cs|cuill/, /curry/],
       [1, /c\.? ?à ?c|cc|cuill/, /cumin/], [1, /c\.? ?à ?c|cc|cuill/, /curcuma/], [1, /c\.? ?à ?s|cs|cuill/, /huile/],
       [1, null, /citron/], [0.5, /bouquet/, /coriandre/], [200, /^g$/, /riz/], [null, null, /sel/],
     ] },

@@ -39,11 +39,16 @@ function ingredient(v: unknown): ParsedRecipe["ingredients"][number] | null {
   if (!isObj(v)) return null;
   const name = str(v.name ?? v.text ?? v.ingredient ?? v.original_text, 200);
   if (!name) return null;
+  const quantity = num(v.quantity ?? v.amount, 0, 100_000);
+  const unit = str(v.unit, 20);
+  const note = str(v.note ?? v.notes ?? v.comment, 500);
+  // L'application n'affiche pas une unité sans quantité (« quelques brins ») : gardée en note.
+  const lone = quantity === null && unit !== null;
   return {
-    quantity: num(v.quantity ?? v.amount, 0, 100_000),
-    unit: str(v.unit, 20),
+    quantity,
+    unit: lone ? null : unit,
     name,
-    note: str(v.note ?? v.notes ?? v.comment, 500),
+    note: lone ? [unit, note].filter(Boolean).join(", ") : note,
     group: str(v.group ?? v.section, 80),
   };
 }

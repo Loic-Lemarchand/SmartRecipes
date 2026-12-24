@@ -35,7 +35,7 @@ de gruyère.
 6. Enfourner 35 minutes jusqu'à ce
 que la quiche soit dorée.
 Bon appétit !`,
-    expect: { servings: 4, prep: 15, cook: 35, steps: [6, 6], ing: [
+    expect: { servings: 4, prep: 15, cook: 35, steps: [6, 6], count: 9, ing: [
       [1, null, /pâte/], [200, /^g$/, /lardon/], [3, null, /œuf|oeuf/], [20, /^cl$/, /crème/], [20, /^cl$/, /lait/],
       [100, /^g$/, /gruy/], [null, null, /sel/],
     ] },
@@ -97,7 +97,7 @@ avec de la crème fraîche !`,
       const puree = t.slice(t.indexOf("Purée de tomate :"), t.indexOf("7:59 5G 48\nSauce"));
       return t.replace("7:59 5G 48\nSauce", `7:59 5G 48\n${puree}Sauce`);
     })(),
-    expect: { servings: 4, steps: [0, 0], ing: [
+    expect: { servings: 4, steps: [0, 0], count: 30, ing: [
       [500, /^g$/, /poulet/], [650, /^g$/, /tomate/], [30, /^g$/, /beurre/], [80, /ml/i, /crème/], [2, null, /girofle/],
       [20, null, /cajou/],
     ] },

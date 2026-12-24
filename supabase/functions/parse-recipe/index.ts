@@ -18,6 +18,8 @@ import { completeRecipes, type JsonLdNode, jsonLdNodes } from "./jsonld.ts";
 import { findMicrodataRecipes } from "./microdata.ts";
 import { findCardRecipes, ingredientHeadings, withCards } from "./cards.ts";
 import { mapDeterministic } from "./extract.ts";
+import { cleanText } from "./html.ts";
+import { plainText } from "./text.ts";
 import { consumeQuota, isSocialDomain, refundQuota, type QuotaState } from "./quota.ts";
 import { isYouTube, youtubeContent } from "./youtube.ts";
 import {
@@ -52,6 +54,8 @@ export interface ParseDeps {
   guest?: boolean;
   geminiHttp?: GeminiHttp;
   pageHttp?: PageHttp;
+  /** Quota déjà compté pour cette demande (seconde lecture de la même page). */
+  quota?: QuotaState;
 }
 
 export interface ParseOk {
@@ -177,11 +181,11 @@ async function readPage(
   } else if (several) {
     ({ text: content, links } = readableWithLinks(page.html, page.finalUrl));
   } else {
-    content = readableText(page.html);
+    content = plainText(page.html);
   }
   content = focus(content, inp.only);
 
-  const quota = await consumeQuota(deps.admin, deps.userId, deps.guest);
+  const quota = deps.quota ?? await consumeQuota(deps.admin, deps.userId, deps.guest);
   const outcome = await runGeminiWithRefund(deps, {
     locale: inp.locale,
     knownTags: knownTags(inp.known_tags),
@@ -189,6 +193,11 @@ async function readPage(
     only: inp.only,
     parts: { kind: "URL", url: page.finalUrl, ogImage: og.image ?? undefined, ogSiteName: og.siteName ?? undefined, content },
   }, links);
+  // Une seule recette repérée sur la page (le reste : des liens vers d'autres pages) : relue seule, pas de menu.
+  const here = outcome.several?.filter((f) => f.link === null) ?? [];
+  if (here.length === 1) {
+    return await readPage(page, og, [], { ...inp, only: here[0].title }, { ...deps, quota });
+  }
   if (outcome.several) {
     return {
       recipe: null,
@@ -198,7 +207,8 @@ async function readPage(
       diagnostics: outcome.trace,
     };
   }
-  const cover = inp.only ? { ...og, image: null } : og;
+  // `deps.quota` : seule recette de la page, relue sans ses suggestions ; la photo est bien la sienne.
+  const cover = inp.only && !deps.quota ? { ...og, image: null } : og;
   return {
     recipe: finalizeTags(applyOgFallbacks(outcome.recipe, cover, page.finalUrl, "URL"), inp.locale),
     extraction: "READABILITY",
@@ -207,7 +217,7 @@ async function readPage(
   };
 }
 
-const nameOf = (node: JsonLdNode): string => String(node.name).replace(/\s+/g, " ").trim().slice(0, 200);
+const nameOf = (node: JsonLdNode): string => cleanText(String(node.name)).slice(0, 200);
 
 /** Recettes d'un long texte (au moins une), repérées par morceaux lus en parallèle ; un seul quota. */
 async function listRecipes(text: string, deps: ParseDeps): Promise<RecipeChoice[]> {
@@ -314,16 +324,6 @@ interface OpenGraphLike {
 function htmlLang(html: string): string | null {
   const m = html.match(/<html[^>]*\slang="([a-zA-Z-]{2,})"/);
   return m ? m[1] : null;
-}
-
-function readableText(html: string): string {
-  // Nettoyage minimal : retire scripts/styles/balises ; l'appelant borne la longueur (focus).
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 // --- Transport Deno (ignoré par les tests qui importent handleParse) ---
