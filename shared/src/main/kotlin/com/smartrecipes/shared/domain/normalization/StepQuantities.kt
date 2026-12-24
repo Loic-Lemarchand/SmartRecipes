@@ -32,7 +32,10 @@ object StepQuantities {
     private val SPELLED =
         Regex("(?:cuill?[eè]res?|tablespoons?|teaspoons?|tasses?|cups?)(?!\\p{L})", RegexOption.IGNORE_CASE)
     private val SPOONS = setOf(UnitCode.TSP, UnitCode.TBSP)
-    private val INVARIABLE = Regex("(?:noix|anchois|jus|pois|ananas|maïs|mais|radis|riz)$|^(?:non|bio)$", RegexOption.IGNORE_CASE)
+    private val INVARIABLE = Regex(
+        "(?:noix|anchois|jus|pois|ananas|maïs|mais|radis|riz)$|^(?:non|bio)$",
+        RegexOption.IGNORE_CASE
+    )
     private val WORD = Regex("\\p{L}+")
     private val LEADING_NUMBER = Regex("(?:\\d[\\d.,]*)?(?: ?[${StepMentions.FRACTIONS}⅜⅝⅞])?")
     private val ELIDED = Regex("(?:^|[^\\p{L}])d'$", RegexOption.IGNORE_CASE)

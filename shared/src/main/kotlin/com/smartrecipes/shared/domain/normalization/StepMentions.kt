@@ -90,7 +90,8 @@ internal object StepMentions {
     /** « dans chaque verre », « un œuf à la fois » : ne dépend pas du nombre de personnes. */
     private val PER_PORTION = Regex(
         "\\b(?:a la fois|at a time|chaque|chacune?|each|apiece|" +
-            "(?:par|per) (?:personne|portion|part|assiette|verre|verrine|ramequin|bol|moule|crepe|person|serving|glass|plate|bowl))\\b"
+            "(?:par|per) (?:personne|portion|part|assiette|verre|verrine|ramequin|bol|moule|crepe|" +
+            "person|serving|glass|plate|bowl))\\b"
     )
     private val SENTENCE_END = Regex("[.!?;](?= +\\p{Lu})|\\n")
     private val CLAUSE_END = Regex("[,;:()!?\\n]|\\.(?: |$)")
@@ -151,7 +152,8 @@ internal object StepMentions {
             liaison == 0 -> namedAt(clause, keys)
             else -> null
         }
-        val nameEnd = if (unit == null && named != null) amountEnd + agreeableEnd(clause, named.wordCount) else amountEnd
+        val nameLength = if (unit == null && named != null) agreeableEnd(clause, named.wordCount) else 0
+        val nameEnd = amountEnd + nameLength
         val target = named
             ?: unit?.takeIf { !weighed && liaison == 0 }?.let { onlyOneWith(it, listed) }
             ?: namedInFront(before, after, keys)
