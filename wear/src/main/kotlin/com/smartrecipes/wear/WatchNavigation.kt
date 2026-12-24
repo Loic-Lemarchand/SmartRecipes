@@ -13,6 +13,7 @@ import androidx.navigation.NavHostController
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import com.smartrecipes.shared.domain.normalization.StepQuantities
 import com.smartrecipes.wear.cooking.AmbientCooking
 import com.smartrecipes.wear.cooking.KeepScreenOnWhileUsed
 import com.smartrecipes.wear.cooking.TimerAlert
@@ -140,7 +141,12 @@ fun WatchNavigation(
         when {
             ambient && cooking -> AmbientCooking(
                 session = session,
-                stepText = session?.let { library.recipe(it.recipeId)?.steps?.getOrNull(it.stepIndex)?.text },
+                stepText = session?.let { cooked ->
+                    val recipe = library.recipe(cooked.recipeId)
+                    recipe?.steps?.getOrNull(cooked.stepIndex)?.let {
+                        StepQuantities.text(recipe, it, cooked.servings)
+                    }
+                },
                 timers = kitchen.timers
             )
             finished != null -> TimerAlert(finished, viewModel.kitchen)

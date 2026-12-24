@@ -29,13 +29,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Un échange de la conversation : question, étape affichée à ce moment-là, puis réponse (ou
- * erreur). [reply] et [error] nuls = réponse attendue. [done] : gestes faits (index → texte
- * affiché à la place du bouton) ; [busy] : geste en cours ; [actionError] : dernier geste raté.
+ * Un échange de la conversation : question, étape affichée à ce moment-là (nulle : question posée
+ * depuis la fiche, hors cuisine), puis réponse (ou erreur). [reply] et [error] nuls = réponse
+ * attendue. [done] : gestes faits (index → texte affiché à la place du bouton) ; [busy] : geste en
+ * cours ; [actionError] : dernier geste raté.
  */
 data class AssistantMessage(
     val question: String,
-    val stepIndex: Int,
+    val stepIndex: Int?,
     val reply: AssistantReply? = null,
     val error: UiText? = null,
     val done: Map<Int, UiText> = emptyMap(),
@@ -59,10 +60,11 @@ data class AssistantUi(
 }
 
 /**
- * Assistant du mode cuisine (mode IA avancée) : conversation libre sur la recette ou l'étape en
+ * Assistant de la recette (mode IA avancée) : conversation libre sur la recette ou l'étape en
  * cours (« Je n'ai pas de beurre ? », « et sans four ? »), réponses courtes de `recipe-ai`
- * « ask » avec des gestes proposés (lancer un minuteur). La conversation reste le temps de la
- * recette : fermer l'assistant la garde, changer de recette la vide.
+ * « ask » avec des gestes proposés (lancer un minuteur). Ouvert depuis la fiche (sans commencer
+ * la recette) ou depuis le panneau de cuisine : même modèle pour l'écran, donc la conversation
+ * commencée sur la fiche continue en cuisine. Fermer l'assistant la garde, changer de recette la vide.
  */
 @HiltViewModel
 class CookingAssistantViewModel @Inject constructor(
@@ -92,7 +94,7 @@ class CookingAssistantViewModel @Inject constructor(
 
     fun onQuestion(value: String) = _state.update { it.copy(question = value.take(MAX_QUESTION)) }
 
-    fun ask(recipe: Recipe, stepIndex: Int, question: String = _state.value.question) {
+    fun ask(recipe: Recipe, stepIndex: Int?, question: String = _state.value.question) {
         val text = question.trim()
         if (text.length < 2 || _state.value.asking) return
         val history = _state.value.messages.mapNotNull { m ->
@@ -184,7 +186,7 @@ class CookingAssistantViewModel @Inject constructor(
         ui.copy(messages = ui.messages.mapIndexed { i, m -> if (i == index) transform(m) else m })
     }
 
-    private fun send(recipe: Recipe, question: String, stepIndex: Int, history: List<AssistantExchange>) {
+    private fun send(recipe: Recipe, question: String, stepIndex: Int?, history: List<AssistantExchange>) {
         viewModelScope.launch {
             try {
                 val reply = recipeAi.ask(recipe, question, stepIndex, history)

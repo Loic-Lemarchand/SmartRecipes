@@ -3,8 +3,11 @@
 // Le site annonce les types qu'il sait afficher (`accepts`) ; le serveur fixe et vérifie le format.
 // Les numéros reçus (1 = premier) deviennent ici des index (0 = premier).
 import type { Lang } from "./ingredients.ts";
-import { type EditorLine, ingredientLines, line, type SourceIngredient, type SourceStep, stepLines } from "./editor.ts";
+import {
+  type EditorLine, ingredientLines, line, linesToIngredients, type SourceIngredient, type SourceStep, stepLines,
+} from "./editor.ts";
 import { detectTimer } from "./kitchen.ts";
+import { followSteps } from "./stepQuantities.ts";
 
 /** Types annoncés au serveur : ceux que le site sait afficher. */
 export const ACCEPTED = ["timer", "substitute", "shopping", "step", "servings", "oven"] as const;
@@ -129,9 +132,15 @@ export function substitutedLines(
   const text = replacement.trim();
   if (!target || !text) return null;
   const keep = (l: EditorLine) => (copy ? line(l.text) : l);
+  const ingredients = ingredientLines(recipe.ingredients, lang).map((l) => (l.sourceId === target.id ? { ...l, text } : l));
+  const rewritten = stepLines(recipe.steps).map((l, i) => (steps.get(i)?.trim() ? { ...l, text: steps.get(i)!.trim() } : l));
+  // Même ingrédient, autre quantité : les étapes que l'assistant n'a pas réécrites suivent.
+  const followed = followSteps(
+    rewritten.map((l) => ({ id: l.sourceId, text: l.text })), recipe, linesToIngredients(ingredients, recipe.ingredients, lang), lang,
+  );
   return {
-    ingredients: ingredientLines(recipe.ingredients, lang).map((l) => keep(l.sourceId === target.id ? { ...l, text } : l)),
-    steps: stepLines(recipe.steps).map((l, i) => keep(steps.get(i)?.trim() ? { ...l, text: steps.get(i)!.trim() } : l)),
+    ingredients: ingredients.map(keep),
+    steps: rewritten.map((l, i) => keep({ ...l, text: followed[i].text })),
   };
 }
 

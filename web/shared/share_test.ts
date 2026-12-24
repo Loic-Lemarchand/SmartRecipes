@@ -52,3 +52,8 @@ Deno.test("mes notes : vide → aucune, coupées à 10 000 caractères", () => {
   assertEquals(cleanNotes("  Moins de sucre  "), "Moins de sucre");
   assertEquals(cleanNotes("a".repeat(10_005))?.length, 10_000);
 });
+
+Deno.test("recette partagée : les quantités des étapes suivent le nombre de personnes", () => {
+  const text = recipeText({ ...crepes, steps: [{ position: 0, text: "Mélanger 125 g de farine et 2 œufs." }] }, 4, labels);
+  assertTrue(text.includes("1. Mélanger 250 g de farine et 4 œufs."), text);
+});

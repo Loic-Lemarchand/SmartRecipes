@@ -12,6 +12,7 @@ import {
   addLines, type EditorLine, ingredientLines, isHeader, line, linesToIngredients, linesToSteps, moveLine, removeLine,
   stepLines, takeInput, updateLine,
 } from "@shared/editor.ts";
+import { followSteps } from "@shared/stepQuantities.ts";
 import { hasTag, normalizeTag, tagKey, tagsByFrequency } from "@shared/library.ts";
 import { type EditableRecipe, FunctionError, getRecipe, saveRecipe, type ParsedRecipe, type Recipe } from "./data.ts";
 import { parseText } from "./importing.ts";
@@ -99,7 +100,9 @@ function settled(f: Form): Form {
 
 function toDraft(f: Form, existing: Recipe | null, lang: Lang) {
   const ingredients = linesToIngredients(f.ingredients, existing?.ingredients ?? [], lang);
-  const steps = linesToSteps(f.steps, existing?.steps ?? []);
+  const written = linesToSteps(f.steps, existing?.steps ?? []);
+  // Quantité modifiée dans la liste : les étapes qui la citent suivent.
+  const steps = existing ? followSteps(written, existing, ingredients, lang) : written;
   const draft: RecipeDraft = {
     title: f.title, description: f.description, servings: parseInteger(f.servings), prep_time: parseInteger(f.prep),
     cook_time: parseInteger(f.cook), total_time: parseInteger(f.total), cuisine: f.cuisine, tags: f.tags,

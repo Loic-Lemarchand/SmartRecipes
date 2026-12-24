@@ -46,9 +46,12 @@ import com.smartrecipes.mobile.ui.components.SectionLabel
 import com.smartrecipes.mobile.ui.components.formatDuration
 import com.smartrecipes.shared.domain.community.PublicContent
 import com.smartrecipes.shared.domain.community.PublicIngredient
+import com.smartrecipes.shared.domain.community.toIngredient
 import com.smartrecipes.shared.domain.model.UnitCode
 import com.smartrecipes.shared.domain.model.UnitSystem
 import com.smartrecipes.shared.domain.normalization.QuantityFormatter
+import com.smartrecipes.shared.domain.normalization.StepQuantities
+import java.util.UUID
 
 /** Quantité affichée d'un ingrédient public (« 250 g », « 3 pots »), recalculée pour [requested] personnes. */
 fun publicQuantity(i: PublicIngredient, servings: Int?, requested: Int? = null): String {
@@ -158,8 +161,10 @@ fun LazyListScope.publicContentItems(
             modifier = Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 28.dp, bottom = 4.dp)
         )
     }
+    val listed = content.ingredients.mapIndexed { index, i -> i.toIngredient(UUID.randomUUID(), index) }
     itemsIndexed(content.steps, key = { index, _ -> "step_$index" }) { index, step ->
-        StepRow(index + 1, step.text, step.timerSeconds, last = index == content.steps.lastIndex)
+        val text = StepQuantities.text(step.text, listed, content.servings, servings)
+        StepRow(index + 1, text, step.timerSeconds, last = index == content.steps.lastIndex)
     }
 }
 

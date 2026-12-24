@@ -39,7 +39,7 @@ const UNICODE_COMBO = new RegExp(`^(\\d+)?\\s*([${FRACTION_CHARS}])`);
 
 const collapse = (s: string) => s.trim().replace(/\s+/g, " ");
 
-function leadingNumber(text: string): [number, number] | null {
+export function leadingNumber(text: string): [number, number] | null {
   if (!text) return null;
   const combo = UNICODE_COMBO.exec(text);
   if (combo) return [(combo[1] ? Number(combo[1]) : 0) + UNICODE_FRACTIONS[combo[2]], combo[0].length];

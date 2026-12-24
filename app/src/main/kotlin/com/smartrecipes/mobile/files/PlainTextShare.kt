@@ -7,6 +7,7 @@ import com.smartrecipes.shared.domain.model.ShoppingItem
 import com.smartrecipes.shared.domain.model.UnitSystem
 import com.smartrecipes.shared.domain.normalization.IngredientText
 import com.smartrecipes.shared.domain.normalization.QuantityFormatter
+import com.smartrecipes.shared.domain.normalization.StepQuantities
 
 /**
  * Recette et liste de courses en texte simple, pour « Partager » vers une messagerie ou un e-mail
@@ -38,7 +39,9 @@ object PlainTextShare {
                 lines += "- " + IngredientText.line(ingredient, system, recipe.servings, wanted)
             }
         }
-        val steps = recipe.steps.sortedBy { it.position }.map { it.text.trim() }.filter { it.isNotEmpty() }
+        val steps = recipe.steps.sortedBy { it.position }
+            .map { StepQuantities.text(recipe, it, wanted, system).trim() }
+            .filter { it.isNotEmpty() }
         if (steps.isNotEmpty()) {
             lines += ""
             lines += labels.steps

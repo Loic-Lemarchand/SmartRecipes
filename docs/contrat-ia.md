@@ -41,6 +41,9 @@ jamais.
 
 `history` : 4 échanges au plus, du plus ancien au plus récent (questions de suite).
 
+`step_index` (à partir de 0) est absent quand la question est posée depuis la fiche, sans avoir commencé la
+recette : l'IA sait alors que l'utilisateur prépare la recette, et « Aller à l'étape » devient « Commencer à l'étape ».
+
 ## Réponse
 
 ```json

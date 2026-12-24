@@ -205,6 +205,13 @@ class KitchenEngineSyncTest {
     }
 
     @Test
+    fun `la recette demarre pour le nombre de personnes choisi`() {
+        val phone = engine()
+        phone.start(recipe, stepIndex = 0, servings = 6)
+        assertEquals(6, phone.state.value.session?.servings)
+    }
+
+    @Test
     fun `changer le nombre de personnes garde l etape`() {
         val phone = engine()
         phone.start(recipe, stepIndex = 1)

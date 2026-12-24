@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.StateFlow
 class KitchenControlsViewModel @Inject constructor(private val kitchen: CookingSessionManager) : ViewModel() {
     val state: StateFlow<KitchenState> = kitchen.state
 
-    fun start(recipe: Recipe, stepIndex: Int) = kitchen.start(recipe, stepIndex)
+    /** [servings] : nombre de personnes affiché sur la fiche, sinon celui de la recette. */
+    fun start(recipe: Recipe, stepIndex: Int, servings: Int?) =
+        kitchen.start(recipe, stepIndex, servings ?: recipe.servings)
     fun openPanel() = kitchen.openPanel()
     fun minimize() = kitchen.minimize()
     fun goTo(stepIndex: Int) = kitchen.goTo(stepIndex)

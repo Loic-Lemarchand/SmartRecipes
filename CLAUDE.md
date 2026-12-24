@@ -50,6 +50,8 @@ Android phone app + Wear OS watch app for recipes, on Supabase. Read this first 
   Android unit test names can't contain `:`.
 - Server functions: `security definer` with `set search_path = ''`; RLS everywhere; LWW sync trigger
   ignores updates whose `updated_at` isn't newer (server-owned columns use `smartrecipes.server_write`).
+- Quantities cited in a step are never shown raw: display through `StepQuantities.text` (web: `stepWithQuantities`), and call
+  `StepQuantities.follow` / `followSteps` when an ingredient quantity is edited. Shared cases: `shared/src/test/resources/step_quantities.json`.
 - Every saved recipe goes through `RecipeBounds.clamp` (database limits); quantities display through
   `QuantityFormatter`.
 
