@@ -57,7 +57,8 @@ class RecipeSubstitutionTest {
         val changed = RecipeSubstitution.apply(listed, 1, "80 g de beurre", now = now)!!
         assertEquals("Fondre 80 g de beurre", changed.steps.single().text)
         // Étape réécrite par l'assistant : son texte est gardé tel quel.
-        val rewritten = RecipeSubstitution.apply(listed, 1, "80 g de beurre", mapOf(0 to "Garder 100 g de beurre"), now)!!
+        val steps = mapOf(0 to "Garder 100 g de beurre")
+        val rewritten = RecipeSubstitution.apply(listed, 1, "80 g de beurre", steps, now)!!
         assertEquals("Garder 100 g de beurre", rewritten.steps.single().text)
     }
 
