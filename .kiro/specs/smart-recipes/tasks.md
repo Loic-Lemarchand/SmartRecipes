@@ -829,6 +829,11 @@
   citée est calculée depuis la liste pour le nombre de personnes choisi ; à l'enregistrement, elle suit une quantité
   modifiée. Le texte enregistré reste une phrase (pas de code dans les étapes) : rien à migrer. Dans le doute, le
   texte ne change pas. Pas fait : la séance de batch cooking, qui n'adapte aucune quantité au nombre de personnes.
+- [ ] UI4. **[seul, 2026-12-24]** Page de la recette en cours refaite (demandé par le propriétaire : « agrandir largement la
+  place que ça prend, repenser un peu l'interface »). Plein écran au lieu d'une feuille aux deux tiers ; texte de l'étape
+  plus gros quand il est court ; minuteur et boutons agrandis ; ingrédients de l'étape en carte (quantité, nom) ; aperçu de
+  l'étape suivante ; bouton « Ingrédients » (toute la liste et le nombre de personnes, la fiche n'étant plus visible
+  derrière) ; téléphone couché en deux colonnes. Écrans dessinés par `CookingScreenshotTest`. Site : déjà en plein écran.
 - [ ] UI1. **[propriétaire]** Refonte de l'interface du téléphone (demandée le 2026-12-13, branche
   `claude/project-thread-iyx4h6`, non fusionnée) : palette « papier » chaude, boutons pilule, barre d'onglets
   flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des

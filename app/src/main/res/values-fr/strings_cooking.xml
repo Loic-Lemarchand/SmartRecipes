@@ -64,6 +64,9 @@
     <string name="timer_stop_alarm">Arrêter l’alarme</string>
     <string name="cooking_previous_step">Étape précédente</string>
     <string name="cooking_finish_recipe">Terminer la recette</string>
+    <string name="cooking_up_next">Ensuite : %1$s</string>
+    <string name="cooking_ask_question">Une question ?</string>
+    <string name="cooking_resume_question">Ma question</string>
     <string name="cooking_next_step">Étape suivante</string>
     <string name="notif_channel_timer_alarm">Fin des minuteurs</string>
     <string name="notif_channel_timer_alarm_detail">Sonne quand un minuteur de cuisine arrive à zéro.</string>

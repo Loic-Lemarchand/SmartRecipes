@@ -589,7 +589,7 @@ fun RecipeDetailScreen(
         )
     }
 
-    // Panneau de cuisine (2/3 de l'écran) quand la cuisine de cette recette est ouverte.
+    // Recette en cours, en plein écran par-dessus la fiche.
     CookingPanel(recipe = r, controls = controls)
 }
 
