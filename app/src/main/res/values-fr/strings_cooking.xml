@@ -5,6 +5,7 @@
     <string name="assistant_suggest_ahead">Je peux le préparer à l’avance ?</string>
     <string name="assistant_suggest_keep">Comment le conserver ?</string>
     <string name="assistant_prompt">Une question sur cette étape ?</string>
+    <string name="assistant_prompt_recipe">Une question sur cette recette ?</string>
     <string name="assistant_thinking_1">L’IA réfléchit…</string>
     <string name="assistant_thinking_2">Elle relit la recette…</string>
     <string name="assistant_placeholder">Je n’ai pas de beurre, que faire ?</string>
@@ -12,6 +13,7 @@
     <string name="assistant_close">Fermer l’assistant</string>
     <string name="assistant_title">Demander à l’IA</string>
     <string name="assistant_about_step">Sur l’étape %1$d · %2$s</string>
+    <string name="assistant_about_recipe">Sur la recette · %1$s</string>
     <string name="assistant_intro">Un ingrédient qui manque, un geste, un doute sur la cuisson : demandez. Quand une réponse donne une durée, lancez le minuteur d’un geste.</string>
     <string name="assistant_resume">Reprendre la conversation</string>
     <string name="assistant_new">Nouvelle conversation</string>
@@ -30,6 +32,7 @@
     <string name="assistant_action_shopping">Ajouter aux courses · %1$s</string>
     <string name="assistant_action_shopping_done">Ajouté aux courses · %1$s</string>
     <string name="assistant_action_step">Voir l’étape %1$d</string>
+    <string name="assistant_action_start_step">Commencer à l’étape %1$d</string>
     <plurals name="assistant_action_servings">
         <item quantity="one">Passer à %d personne</item>
         <item quantity="many">Passer à %d personnes</item>

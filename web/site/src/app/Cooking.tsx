@@ -197,7 +197,10 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, stepText, onFinis
           )}
         </div>
 
-        {heavyAi && <Assistant recipe={recipe} stepIndex={index} kitchen={kitchen} onRecipeChanged={onRecipeChanged} />}
+        {heavyAi && (
+          <Assistant recipe={recipe} stepIndex={index} kitchen={kitchen} onRecipeChanged={onRecipeChanged}
+            onStep={goTo} onServings={kitchen.setServings} />
+        )}
 
         <footer className="cooking-foot">
           <button className="btn ghost" type="button" disabled={index === 0} onClick={() => goTo(index - 1)} aria-label={t("cook.previous")}>←</button>
@@ -240,8 +243,9 @@ function TimerCard({ timer, now, kitchen }: { timer: KitchenTimer; now: number; 
 }
 
 // ---------------------------------------------------------------------------------------------
-// Assistant (mode IA avancée) : conversation sur l'étape affichée, gestes proposés sous chaque
-// réponse (contrat : docs/contrat-ia.md), comme CookingAssistant dans l'application.
+// Assistant (mode IA avancée) : conversation sur l'étape affichée, ou sur la recette depuis la fiche
+// sans la commencer (stepIndex nul), gestes proposés sous chaque réponse (contrat :
+// docs/contrat-ia.md), comme CookingAssistant dans l'application.
 
 const SUGGESTIONS = ["substitute", "done", "ahead", "keep"] as const;
 
@@ -249,8 +253,8 @@ type SubstituteAction = Extract<AssistantAction, { type: "substitute" }>;
 
 interface Message {
   question: string;
-  /** Étape affichée quand la question a été posée (minuteurs). */
-  stepIndex: number;
+  /** Étape affichée quand la question a été posée (minuteurs) ; nulle depuis la fiche. */
+  stepIndex: number | null;
   answer: string | null;
   actions: AssistantAction[];
   error: string | null;
@@ -260,12 +264,19 @@ interface Message {
   actionError: string | null;
 }
 
-function Assistant({ recipe, stepIndex, kitchen, onRecipeChanged }: {
+/**
+ * [onStep] : aller à l'étape (panneau) ou commencer la recette à cette étape (fiche) ;
+ * [onServings] : nombre de personnes de la cuisine en cours ou de la fiche.
+ */
+export function Assistant({ recipe, stepIndex, kitchen, onRecipeChanged, onStep, onServings }: {
   recipe: Recipe;
-  stepIndex: number;
+  stepIndex: number | null;
   kitchen: Kitchen;
   onRecipeChanged: () => void;
+  onStep: (step: number) => void;
+  onServings: (servings: number) => void;
 }) {
+  const cooking = stepIndex !== null;
   const { t, tn, lang } = useText();
   const { db, user } = useSession();
   const [open, setOpen] = useState(false);
@@ -344,7 +355,7 @@ function Assistant({ recipe, stepIndex, kitchen, onRecipeChanged }: {
       case "shopping":
         return t("assistant.shopping", { item: a.item });
       case "step":
-        return t("assistant.step", { n: a.stepIndex + 1 });
+        return t(cooking ? "assistant.step" : "assistant.startStep", { n: a.stepIndex + 1 });
       case "servings":
         return tn("assistant.servings", a.servings);
       case "oven":
@@ -353,7 +364,8 @@ function Assistant({ recipe, stepIndex, kitchen, onRecipeChanged }: {
   };
 
   const act = (i: number, index: number, a: AssistantAction) => {
-    const at = messages[i].stepIndex;
+    // Question posée depuis la fiche : minuteur rangé sous l'étape affichée, ou la première.
+    const at = messages[i].stepIndex ?? stepIndex ?? 0;
     switch (a.type) {
       case "timer": {
         const name = a.label || t("timer.free");
@@ -370,11 +382,11 @@ function Assistant({ recipe, stepIndex, kitchen, onRecipeChanged }: {
         });
       }
       case "step":
-        kitchen.goTo(a.stepIndex);
+        onStep(a.stepIndex);
         return;
       case "servings":
         return run(i, index, () => {
-          kitchen.setServings(a.servings);
+          onServings(a.servings);
           return tn("assistant.servingsDone", a.servings);
         });
       case "shopping":
@@ -408,7 +420,11 @@ function Assistant({ recipe, stepIndex, kitchen, onRecipeChanged }: {
   };
 
   if (!open) {
-    return <button className="link-btn cooking-ask" type="button" onClick={() => setOpen(true)}>✨ {t("assistant.prompt")}</button>;
+    return (
+      <button className="link-btn cooking-ask" type="button" onClick={() => setOpen(true)}>
+        ✨ {t(cooking ? "assistant.prompt" : "assistant.promptRecipe")}
+      </button>
+    );
   }
   const last = messages[messages.length - 1];
   return (
@@ -471,7 +487,7 @@ function Assistant({ recipe, stepIndex, kitchen, onRecipeChanged }: {
         e.preventDefault();
         ask();
       }}>
-        <input value={question} maxLength={500} placeholder={t("assistant.placeholder")} aria-label={t("assistant.prompt")}
+        <input value={question} maxLength={500} placeholder={t("assistant.placeholder")} aria-label={t(cooking ? "assistant.prompt" : "assistant.promptRecipe")}
           onChange={(e) => setQuestion(e.target.value)} />
         <button className="btn primary small" type="submit" disabled={asking || question.trim().length < 2}>{t("assistant.send")}</button>
         {last && !asking && (

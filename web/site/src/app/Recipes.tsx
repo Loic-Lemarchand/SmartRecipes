@@ -20,7 +20,7 @@ import {
   addToShopping, cachedNutrition, estimateNutrition, getRecipeState, illustrate, keepNutrition, myPublication,
   patchRecipeState, readCredit, removePhoto, storePhoto, type ImageCredit,
 } from "./detail.ts";
-import { CookingPanel } from "./Cooking.tsx";
+import { Assistant, CookingPanel } from "./Cooking.tsx";
 import { useKitchen } from "./kitchen.tsx";
 import { useFridge } from "./fridgeStore.ts";
 import { readDevice, readPriceAdjust, readUserPrices, writeUserPrice } from "./local.ts";
@@ -479,6 +479,12 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
                   {savedStep !== null ? t("cook.start") : `🍳 ${t("cook.start")}`}
                 </button>
               )}
+            </div>
+          )}
+          {heavyAi && !(cookingHere && kitchen.panelOpen) && (
+            <div className="recipe-assistant">
+              <Assistant recipe={r} stepIndex={null} kitchen={kitchen} onRecipeChanged={reload}
+                onStep={(step) => startCooking(step, wanted)} onServings={setServings} />
             </div>
           )}
           <ol className="steps-list">

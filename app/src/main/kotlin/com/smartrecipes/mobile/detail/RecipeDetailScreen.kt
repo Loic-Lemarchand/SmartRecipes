@@ -84,6 +84,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.community.PseudoDialog
 import com.smartrecipes.mobile.community.photoCredit
+import com.smartrecipes.mobile.cooking.AssistantEntry
+import com.smartrecipes.mobile.cooking.CookingAssistantViewModel
 import com.smartrecipes.mobile.cooking.CookingPanel
 import com.smartrecipes.mobile.cooking.KitchenControlsViewModel
 import com.smartrecipes.mobile.cooking.rememberTimerStarter
@@ -165,6 +167,9 @@ fun RecipeDetailScreen(
     val savedServings by viewModel.savedServings.collectAsStateWithLifecycle()
     val kitchen by controls.state.collectAsStateWithLifecycle()
     val heavyAi by viewModel.heavyAi.collectAsStateWithLifecycle()
+    // Même modèle que le panneau de cuisine (même écran) : la conversation de la fiche y continue.
+    val assistant: CookingAssistantViewModel = hiltViewModel()
+    val assistantState by assistant.state.collectAsStateWithLifecycle()
     val favorite by viewModel.favorite.collectAsStateWithLifecycle()
     val photoBusy by viewModel.photoBusy.collectAsStateWithLifecycle()
     val freeImages by viewModel.freeImages.collectAsStateWithLifecycle()
@@ -243,6 +248,11 @@ fun RecipeDetailScreen(
     // Même nombre sur la fiche et dans la recette en cours : changé d'un côté, il suit de l'autre.
     val liveSession = kitchen.session?.takeIf { it.recipeId == r.id.toString() }
     val servings = shownServings(r.servings, liveSession?.servings, picked, savedServings)
+    val setServings: (Int) -> Unit = {
+        val people = it.coerceIn(1, MAX_SERVINGS)
+        picked = people
+        if (liveSession != null) controls.setServings(people)
+    }
     var askBaseServings by rememberSaveable { mutableStateOf(false) }
     val userPrices by viewModel.userPrices.collectAsStateWithLifecycle()
     val priceAdjust by viewModel.priceAdjust.collectAsStateWithLifecycle()
@@ -325,6 +335,17 @@ fun RecipeDetailScreen(
                         onSuggestTags = if (heavyAi) viewModel::suggestTags else null
                     )
                 }
+                if (heavyAi) {
+                    item {
+                        AssistantEntry(
+                            hasConversation = assistantState.recipeId == r.id.toString() &&
+                                assistantState.messages.isNotEmpty(),
+                            onOpen = { assistant.open(r.id.toString()) },
+                            aboutRecipe = true,
+                            modifier = Modifier.offset(y = (-20).dp)
+                        )
+                    }
+                }
                 if (analyzedLocally) {
                     item {
                         LocalAnalysisCard(
@@ -342,11 +363,7 @@ fun RecipeDetailScreen(
                         stepsCount = r.steps.size,
                         onTab = { tab = it },
                         servings = servings,
-                        onServings = {
-                            val people = it.coerceIn(1, MAX_SERVINGS)
-                            picked = people
-                            if (liveSession != null) controls.setServings(people)
-                        },
+                        onServings = setServings,
                         onSetBaseServings = { askBaseServings = true },
                         modifier = Modifier.offset(y = (-16).dp)
                     )
@@ -593,6 +610,20 @@ fun RecipeDetailScreen(
             error = communityState.pseudoError,
             onConfirm = community::confirmPseudo,
             onDismiss = community::dismissPseudo
+        )
+    }
+
+    // Assistant sans commencer la recette ; quand le panneau de cuisine est ouvert, c'est lui qui le montre.
+    val panelShown = kitchen.panelOpen && kitchen.session?.recipeId == r.id.toString()
+    val assistantShown = assistantState.open && assistantState.recipeId == r.id.toString()
+    if (heavyAi && assistantShown && !panelShown) {
+        RecipeAssistantSheet(
+            recipe = r,
+            assistant = assistant,
+            state = assistantState,
+            controls = controls,
+            servings = servings.takeIf { it > 0 },
+            onServings = setServings
         )
     }
 
