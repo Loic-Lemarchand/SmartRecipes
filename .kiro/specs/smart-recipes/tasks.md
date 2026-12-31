@@ -841,6 +841,12 @@
   derrière) ; téléphone couché en deux colonnes. Écrans dessinés par `CookingScreenshotTest`. Site : déjà en plein écran.
   Retour du 2026-12-24 : la recette démarrait pour le nombre d'origine, pas pour celui choisi sur la fiche (corrigé, et les
   deux restent liés) ; nombre de personnes modifiable directement sur l'écran, appli et site.
+- [ ] RV1. **[seul, 2026-12-31]** Atelier de la recette (demandé par le propriétaire : « une fonctionnalité de review de la
+  recette ou de modification d'une recette à partir d'une discussion. Évidemment fonctionnalité premium »). Sur la fiche,
+  « Avis et modifications avec l'IA » : discussion, changements montrés avant / après, annulables un par un, puis
+  enregistrés dans la recette (rétablissable juste après) ou dans une copie. Serveur : `recipe-ai` « revise »
+  (`docs/contrat-ia.md`), protégé comme l'IA avancée. Application : `RecipeRevisions` (partagé), `RecipeWorkshop.kt`.
+  Restes : **[propriétaire]** feu vert pour déployer `recipe-ai` (sans lui, l'atelier répond par une erreur) ; site web.
 - [ ] UI1. **[propriétaire]** Refonte de l'interface du téléphone (demandée le 2026-12-13, branche
   `claude/project-thread-iyx4h6`, non fusionnée) : palette « papier » chaude, boutons pilule, barre d'onglets
   flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des

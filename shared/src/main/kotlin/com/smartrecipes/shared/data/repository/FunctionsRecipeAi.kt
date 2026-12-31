@@ -3,16 +3,22 @@ package com.smartrecipes.shared.data.repository
 import com.smartrecipes.shared.data.remote.FunctionsDataSource
 import com.smartrecipes.shared.data.remote.dto.AskActionDto
 import com.smartrecipes.shared.data.remote.dto.AskExchangeDto
+import com.smartrecipes.shared.data.remote.dto.ProposalDto
 import com.smartrecipes.shared.data.remote.dto.RecipeAiRecipeDto
 import com.smartrecipes.shared.data.remote.dto.RecipeAiRequestDto
 import com.smartrecipes.shared.domain.ai.AssistantAction
 import com.smartrecipes.shared.domain.ai.AssistantExchange
 import com.smartrecipes.shared.domain.ai.AssistantReply
 import com.smartrecipes.shared.domain.ai.GeneratedImage
+import com.smartrecipes.shared.domain.ai.LineChange
+import com.smartrecipes.shared.domain.ai.LineOp
+import com.smartrecipes.shared.domain.ai.LineTarget
 import com.smartrecipes.shared.domain.ai.NutritionEstimate
 import com.smartrecipes.shared.domain.ai.PantryFinding
 import com.smartrecipes.shared.domain.ai.RecipeAi
 import com.smartrecipes.shared.domain.ai.RecipeEnrichment
+import com.smartrecipes.shared.domain.ai.RecipeRevision
+import com.smartrecipes.shared.domain.ai.RevisionProposal
 import com.smartrecipes.shared.domain.model.DietFlag
 import com.smartrecipes.shared.domain.model.Difficulty
 import com.smartrecipes.shared.domain.model.ImportError
@@ -56,6 +62,34 @@ class FunctionsRecipeAi(
         )
         val answer = response.answer ?: throw ImportException(ImportError.AiInvalidResponse)
         return AssistantReply.of(answer, response.actions?.let(::toActions))
+    }
+
+    override suspend fun revise(
+        recipe: Recipe,
+        message: String,
+        history: List<AssistantExchange>
+    ): RecipeRevision {
+        val response = functions.recipeAi(
+            RecipeAiRequestDto(
+                action = "revise",
+                recipe = toDto(recipe).copy(
+                    prepMin = recipe.prepTimeMin?.takeIf { it in 0..MAX_MINUTES },
+                    cookMin = recipe.cookTimeMin?.takeIf { it in 0..MAX_MINUTES }
+                ),
+                question = message.trim(),
+                history = historyDto(history),
+                locale = locale()
+            )
+        )
+        val answer = response.answer ?: throw ImportException(ImportError.AiInvalidResponse)
+        return RecipeRevision(
+            answer = answer,
+            // Changement inconnu (version future du serveur) : proposition refusée, jamais appliquée à moitié.
+            proposal = response.proposal?.let {
+                toProposal(it) ?: throw ImportException(ImportError.AiInvalidResponse)
+            },
+            suggestions = response.suggestions
+        )
     }
 
     override suspend fun enrich(recipe: Recipe, knownTags: List<String>): RecipeEnrichment {
@@ -120,6 +154,7 @@ class FunctionsRecipeAi(
         private const val MAX_STEP = 2000
         private const val MAX_INGREDIENTS = 150
         private const val MAX_STEPS = 100
+        private const val MAX_MINUTES = 10_080
 
         private const val MAX_HISTORY = 4
         private const val DEFAULT_PREHEAT = 600
@@ -150,6 +185,16 @@ class FunctionsRecipeAi(
                 AssistantAction.Oven(it, dto.preheatSeconds?.takeIf { s -> s > 0 } ?: DEFAULT_PREHEAT)
             }
             else -> null
+        }
+
+        /** Proposition de l'atelier ; null si un changement est d'un type inconnu. */
+        fun toProposal(dto: ProposalDto): RevisionProposal? {
+            val changes = dto.changes.map { change ->
+                val target = LineTarget.entries.find { it.code == change.target } ?: return null
+                val op = LineOp.entries.find { it.code == change.op } ?: return null
+                LineChange(target, op, change.n, change.text)
+            }
+            return RevisionProposal(dto.title, dto.servings, dto.prepMin, dto.cookMin, changes)
         }
 
         /** Étapes réécrites d'un remplacement, par index (0 = première) ; texte vide ignoré. */

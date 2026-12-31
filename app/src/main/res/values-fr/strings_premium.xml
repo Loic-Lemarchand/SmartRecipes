@@ -5,6 +5,7 @@
     <string name="premium_subtitle">L’IA avancée, sur toutes vos recettes</string>
     <string name="premium_feature_illustrate">Des illustrations générées pour vos recettes</string>
     <string name="premium_feature_assistant">Un assistant en cuisine qui répond à chaque étape</string>
+    <string name="premium_feature_workshop">Vos recettes relues et modifiées en discutant avec l’IA</string>
     <string name="premium_feature_nutrition">La nutrition par portion et sur la semaine</string>
     <string name="premium_feature_fridge">La photo du frigo et des recettes inventées avec ce que vous avez</string>
     <string name="premium_feature_tags">Des étiquettes proposées pour toute votre bibliothèque</string>
