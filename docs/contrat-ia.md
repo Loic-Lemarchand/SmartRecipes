@@ -69,6 +69,40 @@ Les numéros sont comptés à partir de 1 dans le JSON (l'application les conver
 Pour `timer`, une plage (« 10 à 12 min ») donne la borne basse ; pas de minuteur pour une durée de
 conservation ni pour une durée donnée à titre d'information.
 
+## Atelier de la recette (`recipe-ai`, action `revise`, 2026-12-31)
+
+Depuis la fiche, l'utilisateur discute de sa recette : l'IA donne un avis ou propose des changements.
+Réservé à l'IA avancée (`ADVANCED_ACTIONS`, donc Mijote Premium avec `AI_ADVANCED_ACCESS=premium`). Une
+unité de quota par message, modèle « standard ». Code : `supabase/functions/recipe-ai/revise.ts`.
+
+Requête : comme `ask`, sans `step_index` ni `accepts` ; `question` porte le message (500 car.), `recipe` est le
+**brouillon** en cours (changements déjà gardés compris) avec, en plus, `prep_min` et `cook_min`.
+
+```json
+{
+  "action": "revise",
+  "answer": "Je propose de remplacer le beurre…",
+  "proposal": {
+    "title": null, "servings": null, "prep_min": null, "cook_min": 30,
+    "changes": [
+      { "target": "ingredient", "op": "edit", "n": 2, "text": "80 g d'huile neutre" },
+      { "target": "step", "op": "add", "n": 3, "text": "Laisser tiédir 10 minutes." },
+      { "target": "ingredient", "op": "remove", "n": 5, "text": "" }
+    ]
+  },
+  "suggestions": ["Réduis le sucre à 120 g"]
+}
+```
+
+- `proposal` nul : simple avis ou réponse. Un champ nul ne change pas.
+- `changes` ne contient que les lignes à changer : une ligne oubliée par l'IA reste telle quelle. `n` est compté
+  à partir de 1 dans la recette reçue ; pour `add`, la ligne après laquelle insérer (0 = au début).
+- Un seul changement impossible (numéro absent, ligne citée deux fois, recette vidée) refuse toute la
+  proposition, sur le serveur comme dans l'application.
+- `servings` : l'application recalcule les quantités ; l'IA ne réécrit pas les lignes pour cela.
+- Rien n'est enregistré par le serveur. L'application (`RecipeRevisions`) montre l'avant / après, puis
+  l'utilisateur enregistre dans la recette ou dans une copie.
+
 ## Pour les autres fonctions IA
 
 Toutes les fonctions IA imposent déjà un schéma JSON et valident la réponse. Pour rendre une autre

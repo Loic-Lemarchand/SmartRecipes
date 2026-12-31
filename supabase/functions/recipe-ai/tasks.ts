@@ -14,6 +14,7 @@ import {
   type ActionType,
   validateActions,
 } from "../_shared/actions.ts";
+import { revisePrompt } from "./revise.ts";
 
 /** Photos par analyse du frigo, 2 Mo décodés chacune au plus. */
 export const MAX_PANTRY_IMAGES = 4;
@@ -21,17 +22,20 @@ export const MAX_PANTRY_IMAGES = 4;
 export const MAX_HISTORY = 4;
 const MAX_IMAGE_BASE64 = Math.ceil((2 * 1024 * 1024) / 3) * 4;
 
-export const ACTIONS = ["illustrate", "ask", "enrich", "nutrition", "pantry", "generate", "keywords"] as const;
+export const ACTIONS = ["illustrate", "ask", "enrich", "nutrition", "pantry", "generate", "keywords", "revise"] as const;
 export type Action = typeof ACTIONS[number];
 
 export const InputSchema = z.object({
   action: z.enum(ACTIONS),
-  /** Recette concernée (illustrate, ask, enrich, nutrition, keywords). */
+  /** Recette concernée (illustrate, ask, enrich, nutrition, keywords, revise). */
   recipe: z.object({
     title: z.string().trim().min(1).max(200),
     ingredients: z.array(z.string().max(300)).max(150).default([]),
     steps: z.array(z.string().max(2000)).max(100).default([]),
     servings: z.number().int().min(1).max(100).optional(),
+    /** Durées en minutes (action `revise`). */
+    prep_min: z.number().int().min(0).max(10_080).optional(),
+    cook_min: z.number().int().min(0).max(10_080).optional(),
   }).optional(),
   /** Photos du frigo ou des placards (action `pantry`), JPEG en base64. */
   images: z.array(z.string().min(16).max(MAX_IMAGE_BASE64).regex(/^[A-Za-z0-9+/]+=*$/)).min(1).max(MAX_PANTRY_IMAGES)
@@ -40,11 +44,11 @@ export const InputSchema = z.object({
   ingredients: z.array(z.string().trim().min(1).max(80)).min(1).max(80).optional(),
   /** Personnes voulues pour la recette générée. */
   servings: z.number().int().min(1).max(20).optional(),
-  /** Question posée à l'assistant (action `ask`). */
+  /** Question posée à l'assistant (action `ask`) ou message de l'atelier (action `revise`). */
   question: z.string().trim().min(2).max(500).optional(),
   /** Étape affichée dans le mode cuisine (0 = première), pour l'action `ask`. */
   step_index: z.number().int().min(0).max(99).optional(),
-  /** Échanges précédents de la conversation (action `ask`), du plus ancien au plus récent. */
+  /** Échanges précédents de la conversation (actions `ask`, `revise`), du plus ancien au plus récent. */
   history: z.array(z.object({
     question: z.string().trim().min(1).max(500),
     answer: z.string().trim().min(1).max(800),
@@ -58,8 +62,8 @@ export const InputSchema = z.object({
   if (v.action === "pantry") return !!v.images;
   if (v.action === "generate") return !!v.ingredients;
   if (!v.recipe) return false;
-  return v.action !== "ask" || !!v.question;
-}, { message: "recipe requise (sauf pantry : images, generate : ingredients), question pour ask" });
+  return (v.action !== "ask" && v.action !== "revise") || !!v.question;
+}, { message: "recipe requise (sauf pantry : images, generate : ingredients), question pour ask et revise" });
 
 export type RecipeAiInput = z.infer<typeof InputSchema>;
 
@@ -146,6 +150,20 @@ export function validateAsk(accepts: readonly ActionType[], ctx: ActionContext) 
     const actions = validateActions(r?.actions, accepts, ctx);
     return { ok: true, value: { answer: answer.trim().slice(0, 800), actions } };
   };
+}
+
+// --- revise : atelier de la recette (avis et modifications en discutant, revise.ts) ---
+
+export function reviseTaskPrompt(input: RecipeAiInput): string {
+  const { prep_min, cook_min } = input.recipe!;
+  return revisePrompt({
+    message: input.question!,
+    language: language(input.locale),
+    recipe: recipeBlock(input),
+    history: historyBlock(input),
+    times: `Durées en minutes : préparation ${prep_min ?? "inconnue"}, cuisson ${cook_min ?? "inconnue"}.`,
+    dataRule: DATA_RULE,
+  });
 }
 
 // --- enrich : étiquettes, régimes, cuisine, difficulté ---

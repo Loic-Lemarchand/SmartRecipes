@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Atelier de la recette : avis et modifications en discutant (Mijote Premium) -->
+    <string name="workshop_entry">Review or change this recipe with the AI</string>
+    <string name="workshop_entry_resume">Resume the recipe review</string>
+    <string name="workshop_premium">Mijote Premium</string>
+    <string name="workshop_title">Improve the recipe</string>
+    <string name="workshop_intro">Ask for an opinion or say what you would like to change. You see every change first, and nothing is saved without you.</string>
+    <string name="workshop_placeholder">Make it less sweet</string>
+    <string name="workshop_close">Back to the recipe</string>
+    <string name="workshop_restart">Start over</string>
+    <string name="workshop_suggest_review">What do you think of this recipe?</string>
+    <string name="workshop_suggest_lighter">Make it lighter</string>
+    <string name="workshop_suggest_vegetarian">Make it vegetarian</string>
+    <string name="workshop_suggest_faster">Make it quicker</string>
+    <string name="workshop_suggest_simpler">Use fewer ingredients</string>
+    <string name="workshop_suggest_clearer">Make the steps clearer</string>
+    <string name="workshop_thinking_1">The AI is re-reading your recipe…</string>
+    <string name="workshop_thinking_2">Checking quantities and steps…</string>
+    <string name="workshop_undo">Undo these changes</string>
+    <string name="workshop_undone">Changes undone</string>
+    <string name="workshop_diff_title">Title</string>
+    <string name="workshop_diff_servings">Servings</string>
+    <string name="workshop_diff_prep">Preparation (min)</string>
+    <string name="workshop_diff_cook">Cooking (min)</string>
+    <string name="workshop_diff_ingredient">Ingredient</string>
+    <string name="workshop_diff_step">Step %1$d</string>
+    <string name="workshop_diff_added">%1$s · added</string>
+    <string name="workshop_diff_removed">%1$s · removed</string>
+    <string name="workshop_save">Save</string>
+    <string name="workshop_save_title">Save the changes?</string>
+    <string name="workshop_save_text">In this recipe, the new version replaces the old one. In a copy, your recipe stays as it is.</string>
+    <string name="workshop_saved">Recipe updated</string>
+    <string name="workshop_restored">Original recipe restored</string>
+    <string name="workshop_conflict">The recipe was changed elsewhere in the meantime. Save your changes in a copy, or start over.</string>
+    <plurals name="workshop_changes">
+        <item quantity="one">%d unsaved change</item>
+        <item quantity="other">%d unsaved changes</item>
+    </plurals>
+    <plurals name="workshop_more">
+        <item quantity="one">See %d more change</item>
+        <item quantity="other">See %d more changes</item>
+    </plurals>
+</resources>

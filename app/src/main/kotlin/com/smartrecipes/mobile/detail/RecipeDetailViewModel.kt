@@ -222,6 +222,9 @@ class RecipeDetailViewModel @Inject constructor(
     /** Mode IA avancée : illustration, nutrition, étiquettes proposées. */
     val heavyAi: StateFlow<Boolean> = aiMode.heavyAiTask
 
+    /** Compte sans abonnement, offre payante active : l'atelier mène à l'offre. */
+    val canSubscribe: StateFlow<Boolean> = aiMode.canSubscribe
+
     /** Illustration en cours de génération par l'IA (animation « l'IA dessine »). */
     val illustrating: StateFlow<Boolean> = photos.illustrating
         .map { recipeId in it }

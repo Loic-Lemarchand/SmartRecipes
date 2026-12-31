@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Atelier de la recette : avis et modifications en discutant (Mijote Premium) -->
+    <string name="workshop_entry">Avis et modifications avec l’IA</string>
+    <string name="workshop_entry_resume">Reprendre la relecture de la recette</string>
+    <string name="workshop_premium">Mijote Premium</string>
+    <string name="workshop_title">Améliorer la recette</string>
+    <string name="workshop_intro">Demandez un avis, ou dites ce que vous voulez changer. Vous voyez chaque changement avant, et rien n’est enregistré sans vous.</string>
+    <string name="workshop_placeholder">Rends-la moins sucrée</string>
+    <string name="workshop_close">Revenir à la recette</string>
+    <string name="workshop_restart">Recommencer</string>
+    <string name="workshop_suggest_review">Que penses-tu de cette recette ?</string>
+    <string name="workshop_suggest_lighter">Rends-la plus légère</string>
+    <string name="workshop_suggest_vegetarian">Rends-la végétarienne</string>
+    <string name="workshop_suggest_faster">Rends-la plus rapide</string>
+    <string name="workshop_suggest_simpler">Utilise moins d’ingrédients</string>
+    <string name="workshop_suggest_clearer">Rends les étapes plus claires</string>
+    <string name="workshop_thinking_1">L’IA relit votre recette…</string>
+    <string name="workshop_thinking_2">Elle vérifie les quantités et les étapes…</string>
+    <string name="workshop_undo">Annuler ces changements</string>
+    <string name="workshop_undone">Changements annulés</string>
+    <string name="workshop_diff_title">Titre</string>
+    <string name="workshop_diff_servings">Personnes</string>
+    <string name="workshop_diff_prep">Préparation (min)</string>
+    <string name="workshop_diff_cook">Cuisson (min)</string>
+    <string name="workshop_diff_ingredient">Ingrédient</string>
+    <string name="workshop_diff_step">Étape %1$d</string>
+    <string name="workshop_diff_added">%1$s · ajout</string>
+    <string name="workshop_diff_removed">%1$s · retrait</string>
+    <string name="workshop_save">Enregistrer</string>
+    <string name="workshop_save_title">Enregistrer les changements ?</string>
+    <string name="workshop_save_text">Dans cette recette, la nouvelle version remplace l’ancienne. Dans une copie, votre recette reste telle quelle.</string>
+    <string name="workshop_saved">Recette modifiée</string>
+    <string name="workshop_restored">Recette d’origine rétablie</string>
+    <string name="workshop_conflict">La recette a été modifiée ailleurs entre-temps. Enregistrez vos changements dans une copie, ou recommencez.</string>
+    <plurals name="workshop_changes">
+        <item quantity="one">%d changement à enregistrer</item>
+        <item quantity="many">%d changements à enregistrer</item>
+        <item quantity="other">%d changements à enregistrer</item>
+    </plurals>
+    <plurals name="workshop_more">
+        <item quantity="one">Voir %d autre changement</item>
+        <item quantity="many">Voir %d autres changements</item>
+        <item quantity="other">Voir %d autres changements</item>
+    </plurals>
+</resources>

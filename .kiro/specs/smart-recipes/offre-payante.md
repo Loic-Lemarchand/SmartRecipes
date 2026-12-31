@@ -7,7 +7,8 @@
 ## 1. Ce que l'abonnement apporte
 
 Le mode **IA avancée** existant (`AiMode`, actions `illustrate`, `ask`, `enrich`, `nutrition`, `pantry`,
-`generate` de `recipe-ai`) : illustrations, assistant en cuisine, nutrition, photo du frigo, recette inventée,
+`generate`, `revise` de `recipe-ai`) : illustrations, assistant en cuisine, atelier de la recette (avis et
+modifications en discutant, RV1), nutrition, photo du frigo, recette inventée,
 étiquettes proposées. Tout le reste reste gratuit (recettes, imports et leur quota, courses, planning, montre,
 familles). Un administrateur y a droit sans abonnement.
 

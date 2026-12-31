@@ -9,10 +9,13 @@ data class RecipeAiRecipeDto(
     @SerialName("title") val title: String,
     @SerialName("ingredients") val ingredients: List<String>,
     @SerialName("steps") val steps: List<String>,
-    @SerialName("servings") val servings: Int? = null
+    @SerialName("servings") val servings: Int? = null,
+    // « revise » : durées en minutes.
+    @SerialName("prep_min") val prepMin: Int? = null,
+    @SerialName("cook_min") val cookMin: Int? = null
 )
 
-/** Requête `recipe-ai` : `illustrate`, `ask`, `enrich` ou `nutrition`. */
+/** Requête `recipe-ai` : `illustrate`, `ask`, `revise`, `enrich` ou `nutrition`. */
 @Serializable
 data class RecipeAiRequestDto(
     @SerialName("action") val action: String,
@@ -64,6 +67,25 @@ data class AskStepDto(
     @SerialName("text") val text: String
 )
 
+/** Proposition de l'atelier (« revise ») : un champ nul ne change pas. */
+@Serializable
+data class ProposalDto(
+    @SerialName("title") val title: String? = null,
+    @SerialName("servings") val servings: Int? = null,
+    @SerialName("prep_min") val prepMin: Int? = null,
+    @SerialName("cook_min") val cookMin: Int? = null,
+    @SerialName("changes") val changes: List<LineChangeDto> = emptyList()
+)
+
+/** Ligne à changer : [target] « ingredient » ou « step », [op] « edit », « add » (après [n]) ou « remove ». */
+@Serializable
+data class LineChangeDto(
+    @SerialName("target") val target: String,
+    @SerialName("op") val op: String,
+    @SerialName("n") val n: Int,
+    @SerialName("text") val text: String = ""
+)
+
 /** Aliment vu sur une photo du frigo ; [sure] faux s'il est mal visible. */
 @Serializable
 data class PantryItemDto(
@@ -101,6 +123,9 @@ data class RecipeAiResponseDto(
     @SerialName("answer") val answer: String? = null,
     // « ask » : null si la fonction ne connaît pas encore les actions (ancienne version).
     @SerialName("actions") val actions: List<AskActionDto>? = null,
+    // « revise » : changements proposés (nul : simple avis) et demandes suivantes suggérées.
+    @SerialName("proposal") val proposal: ProposalDto? = null,
+    @SerialName("suggestions") val suggestions: List<String> = emptyList(),
     @SerialName("enrichment") val enrichment: EnrichmentDto? = null,
     @SerialName("nutrition") val nutrition: NutritionDto? = null,
     @SerialName("items") val items: List<PantryItemDto>? = null,
