@@ -64,11 +64,7 @@ class FunctionsRecipeAi(
         return AssistantReply.of(answer, response.actions?.let(::toActions))
     }
 
-    override suspend fun revise(
-        recipe: Recipe,
-        message: String,
-        history: List<AssistantExchange>
-    ): RecipeRevision {
+    override suspend fun revise(recipe: Recipe, message: String, history: List<AssistantExchange>): RecipeRevision {
         val response = functions.recipeAi(
             RecipeAiRequestDto(
                 action = "revise",

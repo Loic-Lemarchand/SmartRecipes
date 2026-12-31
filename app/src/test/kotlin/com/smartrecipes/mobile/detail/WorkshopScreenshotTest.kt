@@ -40,8 +40,14 @@ class WorkshopScreenshotTest {
     private var sent: String? = null
 
     private val actions = WorkshopActions(
-        onClose = {}, onRestart = {}, onInput = {}, onSend = { sent = it }, onRetry = {}, onUndo = {},
-        onSave = {}, onRestore = {}
+        onClose = {},
+        onRestart = {},
+        onInput = {},
+        onSend = { sent = it },
+        onRetry = {},
+        onUndo = {},
+        onSave = {},
+        onRestore = {}
     )
 
     private fun shoot(name: String, state: WorkshopUi, dark: Boolean = false) {
