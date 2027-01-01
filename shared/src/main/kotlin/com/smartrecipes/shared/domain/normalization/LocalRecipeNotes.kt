@@ -57,8 +57,8 @@ internal class LocalRecipeNotes {
         val item = line.replace(BULLET, "").trim()
         if (item.isEmpty() || RATING.containsMatchIn(item)) return
         if (LEADING_NUMBER.containsMatchIn(line)) numbered = true
-        val last = notes.lastOrNull()
-        if (last != null && !bulleted && label == null && LocalRecipeTextParser.isWrapped(last, item)) {
+        val last = notes.lastOrNull()?.takeUnless { bulleted || label != null }
+        if (last != null && LocalRecipeTextParser.isWrapped(last, item)) {
             notes[notes.lastIndex] = LocalRecipeTextParser.join(last, item)
             return
         }
