@@ -175,7 +175,7 @@ export function savedIdeas<R extends CookAgainRecipe>(
   community: CommunityCard[],
 ): SavedIdea[] {
   return picks.flatMap(({ ref, reason }): SavedIdea[] => {
-    const index = Number(ref.slice(1));
+    const index = Number.parseInt(ref.slice(1), 10);
     const recipe = ref.startsWith("m") ? library[index]?.recipe : undefined;
     const card = ref.startsWith("c") ? community[index] : undefined;
     return recipe ? [{ recipeId: recipe.id, card: null, reason }] : card ? [{ recipeId: null, card, reason }] : [];
@@ -282,7 +282,7 @@ export function weekChoice(picks: Pick[], candidates: WeekCandidate[], days: str
   const out = new Map<string, string>();
   for (const day of days) {
     const ref = picks.find((p) => p.slot === day)?.ref;
-    const recipe = ref ? candidates[Number(ref.slice(1))] : undefined;
+    const recipe = ref ? candidates[Number.parseInt(ref.slice(1), 10)] : undefined;
     if (recipe) out.set(day, recipe.id);
   }
   return out;
@@ -370,7 +370,7 @@ export function communityRow(picks: Pick[], slot: "you" | "week", candidates: Co
   const dinner = (c: CommunityCard) =>
     c.tags.some((t) => MAIN.has(key(t))) && weekDays(week).some((d) => suitsTonight(c.title, c.tags, c.total_time, d));
   return picks.filter((p) => p.slot === slot).flatMap((p) => {
-    const card = candidates[Number(p.ref.slice(1))];
+    const card = candidates[Number.parseInt(p.ref.slice(1), 10)];
     return card && (slot === "you" || dinner(card)) ? [{ variantId: card.variant_id, reason: p.reason }] : [];
   });
 }
