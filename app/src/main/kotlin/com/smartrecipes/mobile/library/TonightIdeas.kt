@@ -190,9 +190,7 @@ class TonightIdeas @Inject constructor(
     private val json = Json { ignoreUnknownKeys = true }
     private val mutex = Mutex()
 
-    private val _saved = MutableStateFlow(
-        prefs.getString(KEY, null)?.let { runCatching { json.decodeFromString(SavedTonight.serializer(), it) }.getOrNull() }
-    )
+    private val _saved = MutableStateFlow(load())
     val saved: StateFlow<SavedTonight?> = _saved.asStateFlow()
 
     fun user(): String? = currentUser.currentUserId()?.toString()
@@ -222,6 +220,10 @@ class TonightIdeas @Inject constructor(
         }
         val ideas = TonightList.ideas(picks, own, dishes)
         save(SavedTonight(today.toString(), user, locale, now.toEpochMilli(), ideas))
+    }
+
+    private fun load(): SavedTonight? = prefs.getString(KEY, null)?.let { text ->
+        runCatching { json.decodeFromString(SavedTonight.serializer(), text) }.getOrNull()
     }
 
     private suspend fun communityCards(): List<CommunityCard> {
