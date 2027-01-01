@@ -1,5 +1,7 @@
 package com.smartrecipes.mobile.widget
 
+import com.smartrecipes.mobile.library.TonightIdea
+import com.smartrecipes.mobile.library.TonightList
 import com.smartrecipes.mobile.planning.WeekPlan
 import com.smartrecipes.shared.domain.model.Aisle
 import com.smartrecipes.shared.domain.model.Difficulty
@@ -29,7 +31,7 @@ class TonightContentTest {
     fun `repas prevu aujourd hui d abord`() {
         val curry = recipe("Curry", cooked = 3)
         val plan = WeekPlan().add(today, curry)
-        val content = TonightContent.of(plan, today, listOf(curry), emptyList(), emptyList(), now)
+        val content = TonightContent.of(plan, today, listOf(curry), ideas(recipe("Dahl")), emptyList())
         assertEquals("Curry", content.mealTitle)
         assertEquals(curry.id.toString(), content.mealRecipeId)
         assertFalse(content.isIdea)
@@ -38,10 +40,10 @@ class TonightContentTest {
     @Test
     fun `rien de prevu, une idee de la bibliotheque, ou rien`() {
         val saved = recipe("Risotto")
-        val idea = TonightContent.of(WeekPlan(), today, listOf(saved), emptyList(), emptyList(), now)
+        val idea = TonightContent.of(WeekPlan(), today, listOf(saved), ideas(saved), emptyList())
         assertEquals("Risotto", idea.mealTitle)
         assertTrue(idea.isIdea)
-        assertNull(TonightContent.of(WeekPlan(), today, emptyList(), emptyList(), emptyList(), now).mealTitle)
+        assertNull(TonightContent.of(WeekPlan(), today, emptyList(), emptyList(), emptyList()).mealTitle)
     }
 
     @Test
@@ -54,10 +56,13 @@ class TonightContentTest {
             item("riz", Aisle.GROCERY),
             item("sel", Aisle.SPICES)
         )
-        val content = TonightContent.of(WeekPlan(), today, emptyList(), emptyList(), items, now)
+        val content = TonightContent.of(WeekPlan(), today, emptyList(), emptyList(), items)
         assertEquals(5, content.toBuy)
         assertEquals(listOf("tomates", "lait", "500 g farine", "riz"), content.items)
     }
+
+    private fun ideas(vararg library: Recipe): List<TonightIdea> =
+        TonightList.of(null, null, library.toList(), emptyList(), emptySet(), now, today)
 
     private fun recipe(title: String, cooked: Int = 0) = Recipe(
         id = UUID.randomUUID(), ownerId = UUID.randomUUID(), visibility = Visibility.PRIVATE, origin = Origin.CREATED,

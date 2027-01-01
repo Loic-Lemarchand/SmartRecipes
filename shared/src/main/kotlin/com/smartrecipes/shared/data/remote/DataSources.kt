@@ -7,6 +7,8 @@ import com.smartrecipes.shared.data.remote.dto.RecipeAiRequestDto
 import com.smartrecipes.shared.data.remote.dto.RecipeAiResponseDto
 import com.smartrecipes.shared.data.remote.dto.TidyRequestDto
 import com.smartrecipes.shared.data.remote.dto.TidyResponseDto
+import com.smartrecipes.shared.data.remote.dto.TonightRequestDto
+import com.smartrecipes.shared.data.remote.dto.TonightResponseDto
 import com.smartrecipes.shared.domain.ai.AiQuotaMeter
 import com.smartrecipes.shared.domain.model.ImportError
 import com.smartrecipes.shared.domain.model.ImportException
@@ -165,6 +167,25 @@ class FunctionsDataSource(
                 AppLogger.warn(
                     "tidy_failed http=${result.status} code=${result.error?.error} hint=${result.error?.hint}"
                 )
+                null
+            }
+            FunctionCallResult.Network -> null
+        }
+    }
+
+    /**
+     * Appelle `tonight` (« Ce soir ? » choisi par l'IA). Null en cas d'échec (pas de compte, quota,
+     * réseau…) : les règles locales suffisent. Seuls des codes sont journalisés.
+     */
+    suspend fun tonight(request: TonightRequestDto): TonightResponseDto? {
+        val body = json.encodeToJsonElement(TonightRequestDto.serializer(), request).jsonObject
+        return when (val result = call("tonight", body)) {
+            is FunctionCallResult.Ok -> decodeOrNull(TonightResponseDto.serializer(), result.body)?.also {
+                AppLogger.info("tonight_ok picks=${it.picks.size} trace=${it.diagnostics}")
+                quota?.onCall()
+            }
+            is FunctionCallResult.Failed -> {
+                AppLogger.warn("tonight_failed http=${result.status} code=${result.error?.error}")
                 null
             }
             FunctionCallResult.Network -> null

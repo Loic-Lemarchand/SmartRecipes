@@ -96,7 +96,9 @@ object WeekPlanner {
         return favorite + rating + recency + fridge * FRIDGE_WEIGHT + shuffle
     }
 
-    private fun mains(recipe: Recipe) = recipe.tags.map(TagVocabulary::key).filter { it in MAIN_INGREDIENTS }.toSet()
+    /** Ingrédients principaux d'après les étiquettes (aussi pour « Ce soir ? »). */
+    internal fun mains(recipe: Recipe): Set<String> =
+        recipe.tags.map(TagVocabulary::key).filter { it in MAIN_INGREDIENTS }.toSet()
 
     private fun sameMain(recipe: Recipe, other: Recipe?): Boolean =
         other != null && mains(recipe).intersect(mains(other)).isNotEmpty()

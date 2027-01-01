@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - "supabase/functions/parse-recipe/**"
+      - "supabase/functions/tonight/**"
       - "supabase/functions/_shared/**"
       - "supabase/functions/ci-relay/**"
       - "supabase/selftest/cases/**"
@@ -16,6 +17,7 @@ on:
   pull_request:
     paths:
       - "supabase/functions/parse-recipe/**"
+      - "supabase/functions/tonight/**"
       - "supabase/functions/_shared/**"
       - "supabase/functions/ci-relay/**"
       - "supabase/selftest/cases/**"
@@ -49,3 +51,10 @@ jobs:
         env:
           ESSAIS_RELAIS: https://gddlqvgzoyixfzxctmyq.supabase.co/functions/v1/ci-relay
         run: deno test --allow-all parse-recipe/imports-ia.test.ts
+
+      - name: Choix de « Ce soir ? »
+        if: ${{ !cancelled() }}
+        working-directory: supabase/functions
+        env:
+          ESSAIS_RELAIS: https://gddlqvgzoyixfzxctmyq.supabase.co/functions/v1/ci-relay
+        run: deno test --allow-all tonight/tonight-ia.test.ts

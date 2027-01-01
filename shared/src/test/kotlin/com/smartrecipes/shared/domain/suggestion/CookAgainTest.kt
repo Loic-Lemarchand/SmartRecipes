@@ -1,5 +1,6 @@
 package com.smartrecipes.shared.domain.suggestion
 
+import com.smartrecipes.shared.domain.model.DietFlag
 import com.smartrecipes.shared.domain.model.Difficulty
 import com.smartrecipes.shared.domain.model.Ingredient
 import com.smartrecipes.shared.domain.model.Origin
@@ -98,6 +99,43 @@ class CookAgainTest {
         )
         val empty = recipe("Vide", cooked = 1).copy(ingredients = emptyList())
         assertTrue(CookAgain.suggest(listOf(empty), listOf(state(empty, cookedDaysAgo = 30)), now, today).isEmpty())
+    }
+
+    @Test
+    fun `copies d un plat une seule fois, meme celles d un plat fait recemment`() {
+        val done = recipe("Curry", cooked = 1)
+        val all = listOf(done, recipe("curry"), recipe("Risotto"), recipe("Risotto"))
+        val result = CookAgain.suggest(all, listOf(state(done, cookedDaysAgo = 3)), now, today)
+        assertEquals(listOf("Risotto"), result.map { it.recipe.title })
+    }
+
+    @Test
+    fun `ingredient principal varie, regimes du foyer respectes`() {
+        val pasta = (1..4).map { recipe("Pâtes $it", cooked = 3).copy(tags = listOf("plat", "pâtes")) }
+        val fish = recipe("Cabillaud", cooked = 1).copy(tags = listOf("plat", "poisson"))
+        val all = pasta + fish
+        val states = all.map { state(it, cookedDaysAgo = 40) }
+        assertTrue(CookAgain.suggest(all, states, now, today, limit = 2).any { it.recipe == fish })
+        val ham = recipe("Endives au jambon", cooked = 1)
+            .copy(ingredients = listOf(Ingredient(UUID.randomUUID(), 0, null, 1.0, null, null, "jambon", null, null)))
+        val none = CookAgain.suggest(
+            listOf(ham),
+            listOf(state(ham, cookedDaysAgo = 40)),
+            now,
+            today,
+            household = setOf(DietFlag.PORK_FREE)
+        )
+        assertTrue(none.isEmpty())
+    }
+
+    @Test
+    fun `dessert et repas de fete jamais proposes un soir ordinaire`() {
+        val cookies = recipe("Cookies", cooked = 5).copy(tags = listOf("goûter"))
+        val feast = recipe("Assiette de Noël", cooked = 1).copy(tags = listOf("plat", "fête"))
+        val states = listOf(cookies, feast).map { state(it, cookedDaysAgo = 40, favorite = true) }
+        assertTrue(CookAgain.suggest(listOf(cookies, feast), states, now, today).isEmpty())
+        val eve = LocalDate.of(2026, 12, 24)
+        assertEquals(listOf(feast), CookAgain.suggest(listOf(cookies, feast), states, now, eve).map { it.recipe })
     }
 
     private fun recipe(title: String, cooked: Int = 0, savedDaysAgo: Long = 100) = Recipe(

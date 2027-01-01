@@ -136,3 +136,36 @@ data class TidyResponseDto(
     @SerialName("groups") val groups: List<TidyGroupDto>,
     @SerialName("diagnostics") val diagnostics: String? = null
 )
+
+/** Recette proposée au choix de `tonight` : repère court, jamais d'identifiant. */
+@Serializable
+data class TonightCandidateDto(
+    @SerialName("ref") val ref: String,
+    @SerialName("title") val title: String,
+    @SerialName("tags") val tags: List<String>,
+    @SerialName("minutes") val minutes: Int? = null,
+    @SerialName("favorite") val favorite: Boolean = false,
+    @SerialName("rating") val rating: Int? = null,
+    @SerialName("cooked_count") val cookedCount: Int = 0,
+    @SerialName("days_since_cooked") val daysSinceCooked: Int? = null,
+    @SerialName("community") val community: Boolean = false
+)
+
+@Serializable
+data class TonightRequestDto(
+    /** Jour de l'appareil, AAAA-MM-JJ. */
+    @SerialName("date") val date: String,
+    @SerialName("candidates") val candidates: List<TonightCandidateDto>,
+    /** Titres cuisinés ces derniers jours, pour varier. */
+    @SerialName("recent") val recent: List<String>,
+    @SerialName("locale") val locale: String = "fr"
+)
+
+@Serializable
+data class TonightPickDto(@SerialName("ref") val ref: String, @SerialName("reason") val reason: String)
+
+@Serializable
+data class TonightResponseDto(
+    @SerialName("picks") val picks: List<TonightPickDto>,
+    @SerialName("diagnostics") val diagnostics: String? = null
+)

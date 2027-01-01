@@ -4,7 +4,7 @@
 // dans planning_test.ts avec les cas Kotlin.
 import { lowerNoAccents, normalizeIngredientName, repairIngredientKey, UNITS, type UnitCode } from "./ingredients.ts";
 import { detectTimer } from "./kitchen.ts";
-import { dietConflicts, type DietFlag, tagKey } from "./library.ts";
+import { dietConflicts, type DietFlag, mainIngredients, tagKey } from "./library.ts";
 import { dimensionKey, display, type MergedItem } from "./shopping.ts";
 
 // ---------------------------------------------------------------------------------------------
@@ -133,9 +133,6 @@ export interface PlannerState {
 const NOT_A_MAIN = new Set(
   ["dessert", "sauce", "boisson", "apéritif", "pain", "petit-déjeuner", "goûter", "accompagnement"].map(tagKey),
 );
-const MAIN_INGREDIENTS = new Set(
-  ["poulet", "bœuf", "porc", "agneau", "canard", "poisson", "fruits de mer", "pâtes", "riz", "légumineuses"].map(tagKey),
-);
 const RECENT_DAYS = 14;
 const FRIDGE_WEIGHT = 2;
 const SAME_MAIN_PENALTY = 3;
@@ -210,7 +207,7 @@ function baseScore(recipe: PlannerRecipe, state: PlannerState | undefined, fridg
   return favorite + rating + recency + fridge * FRIDGE_WEIGHT + shuffle;
 }
 
-const mains = (r: PlannerRecipe) => new Set(r.tags.map(tagKey).filter((t) => MAIN_INGREDIENTS.has(t)));
+const mains = (r: PlannerRecipe) => mainIngredients(r.tags);
 
 function sameMain(recipe: PlannerRecipe, other: PlannerRecipe | undefined): boolean {
   if (!other) return false;
