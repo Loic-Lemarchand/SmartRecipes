@@ -49,6 +49,13 @@ class RecipeShoppingTest {
         assertNull(RecipeShopping.selection(recipe(servings = 4), have = all, servings = 4))
     }
 
+    @Test
+    fun `les ingredients coches vont dans le frigo`() {
+        val recipe = recipe(servings = 4)
+        assertEquals(listOf("oeuf", "sel"), RecipeShopping.owned(recipe, have = setOf(sel.id, oeufs.id)))
+        assertEquals(emptyList<String>(), RecipeShopping.owned(recipe, have = emptySet()))
+    }
+
     private fun ingredient(name: String, quantity: Double?, unit: UnitCode?) = Ingredient(
         id = UUID.randomUUID(), position = 0, group = null, quantity = quantity,
         quantityMax = null, unit = unit, name = name, note = null, originalText = null,

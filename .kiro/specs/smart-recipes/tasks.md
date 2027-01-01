@@ -841,6 +841,9 @@
   derrière) ; téléphone couché en deux colonnes. Écrans dessinés par `CookingScreenshotTest`. Site : déjà en plein écran.
   Retour du 2026-12-24 : la recette démarrait pour le nombre d'origine, pas pour celui choisi sur la fiche (corrigé, et les
   deux restent liés) ; nombre de personnes modifiable directement sur l'écran, appli et site.
+- [ ] FR1. **[code fait]** (demandé le 2027-01-01) « Ajouter aux courses » depuis une recette, application et site :
+  les ingrédients cochés (déjà à la maison) sont rangés dans Mon frigo, les autres partent dans la liste ; tout
+  coché = tout au frigo. Suit le réglage « Mon frigo dans les courses ». Reste : essai sur le téléphone.
 - [ ] UI1. **[propriétaire]** Refonte de l'interface du téléphone (demandée le 2026-12-13, branche
   `claude/project-thread-iyx4h6`, non fusionnée) : palette « papier » chaude, boutons pilule, barre d'onglets
   flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des

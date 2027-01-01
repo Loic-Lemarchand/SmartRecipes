@@ -19,4 +19,8 @@ object RecipeShopping {
         val people = servings.takeIf { it > 0 } ?: recipe.servings ?: 1
         return RecipeSelection(recipe.copy(ingredients = wanted), people)
     }
+
+    /** Noms des ingrédients cochés ([have]), à ranger dans Mon frigo. */
+    fun owned(recipe: Recipe, have: Set<IngredientId>): List<String> =
+        recipe.ingredients.filter { it.id in have && it.name.isNotBlank() }.map { it.name.trim() }
 }

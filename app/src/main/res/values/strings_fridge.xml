@@ -54,7 +54,7 @@
     <string name="fridge_try_example">Try with an example photo</string>
     <!-- My fridge in the shopping list (2026-12-07) -->
     <string name="pantry_setting">My fridge in the shopping list</string>
-    <string name="pantry_setting_detail">What’s in My fridge isn’t added to the list; clearing ticked items puts them away in it.</string>
+    <string name="pantry_setting_detail">What’s in My fridge isn’t added to the list; ticked items you clear and ticked ingredients of a recipe added to the list are put away in it.</string>
     <plurals name="pantry_skipped">
         <item quantity="one">(%d already in My fridge)</item>
         <item quantity="other">(%d already in My fridge)</item>
