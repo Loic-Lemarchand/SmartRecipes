@@ -874,7 +874,7 @@
       `user_recipe_state.pinned_at`, Room version 6.
       **Ordre en production** : migration `20270101225137_pinned_recipes.sql` (appliquée le 2027-01-01, avec NR1), puis
       l'application et le site. Reste : rien sur la montre (une recette terminée à la montre garde son épingle).
-- [ ] CS1. **[code fait ; déploiement : propriétaire]** (demandé le 2027-01-01, « Repas de fête, c'est absurde ») « Ce
+- [ ] CS1. **[code fait ; essai : propriétaire]** (demandé le 2027-01-01, « Repas de fête, c'est absurde ») « Ce
       soir ? » logique, application, widget et site. Règles communes sans réseau (`TonightRules` =
       `web/shared/tonight.ts`) : plat ou soupe, repas de fête seulement les 24, 25 et 31 décembre, de saison, 90 min au
       plus du lundi au jeudi et 150 du vendredi au dimanche, régimes du foyer, copies d'un plat une seule fois,
@@ -883,7 +883,7 @@
       seulement) ; sans réponse, les règles seules. Même fonction pour « Proposer la semaine » du planning (un plat
       adapté à chaque jour vide, vérifié et complété par `WeekPlanner`) et, une fois par semaine, pour « Pour vous » et
       « Cette semaine » de la Communauté (demandé le même jour). Le planning ne pioche que dans la bibliothèque.
-      Reste : déployer `suggest`, essai sur le téléphone.
+      `suggest` v1 en production le 2027-01-01 (accord du propriétaire). Reste : essai sur le téléphone.
 
 ## Bloc 24 — Sites web : site public, espace connecté, console d'administration (demandé le 2026-12-08)
 
