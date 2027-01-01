@@ -207,7 +207,13 @@ private fun PickerSearch(query: String, onQuery: (String) -> Unit) {
             .padding(horizontal = ScreenPadding, vertical = 4.dp)
             .border(1.dp, colors.outlineVariant, CircleShape)
             .testTag(RecipePickerTestTags.SEARCH),
-        placeholder = { Text(stringResource(R.string.library_search_placeholder)) },
+        placeholder = {
+            Text(
+                stringResource(R.string.library_search_placeholder),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {

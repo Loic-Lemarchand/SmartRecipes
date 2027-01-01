@@ -108,9 +108,8 @@ internal fun PlanRecipeEntry(choices: List<PlanDayChoice>, onOpen: () -> Unit, m
     val label = when (planned.size) {
         0 -> stringResource(R.string.plan_recipe_add)
         1 -> stringResource(R.string.plan_recipe_planned, choiceTitle(planned.first().date, choices.first().date))
-        else -> pluralStringResource(
-            R.plurals.plan_recipe_planned_more,
-            planned.size - 1,
+        else -> stringResource(
+            R.string.plan_recipe_planned_more,
             choiceTitle(planned.first().date, choices.first().date),
             planned.size - 1
         )
