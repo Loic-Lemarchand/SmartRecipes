@@ -1,5 +1,8 @@
 package com.smartrecipes.mobile.pinned
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,15 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.smartrecipes.mobile.detail.detailRecipe
@@ -31,6 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 /** Dessine le tableau « À faire », la question de fin et le réglage dans `build/screenshots`. */
 @RunWith(RobolectricTestRunner::class)
@@ -48,10 +47,16 @@ class PinnedScreenshotTest {
         SmartRecipesTheme(darkTheme = false) { Surface(Modifier.fillMaxSize()) { content() } }
     }
 
-    private fun save(name: String, node: SemanticsNodeInteraction) {
-        val file = File("build/screenshots/$name.png").apply { parentFile?.mkdirs() }
-        val bitmap = node.captureToImage().asAndroidBitmap()
-        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    /** Dessin direct de la vue : `captureToImage` n'aboutit pas sous Robolectric. */
+    private fun save(name: String, view: () -> View = { compose.activity.window.decorView }) {
+        compose.waitForIdle()
+        compose.runOnUiThread {
+            val shown = view()
+            val bitmap = Bitmap.createBitmap(shown.width, shown.height, Bitmap.Config.ARGB_8888)
+            shown.draw(Canvas(bitmap))
+            val file = File("build/screenshots/$name.png").apply { parentFile?.mkdirs() }
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }
 
     @Test
@@ -66,7 +71,7 @@ class PinnedScreenshotTest {
             }
         }
         compose.onNodeWithText("Crêpes").assertDoesNotExist()
-        save("epingles-1-tableau", compose.onRoot())
+        save("epingles-1-tableau")
         compose.onNodeWithText("Curry de pois chiches").performClick()
         assertEquals(recipes[1], opened)
         compose.onNodeWithContentDescription("Désépingler « Gratin »").performClick()
@@ -80,7 +85,7 @@ class PinnedScreenshotTest {
         var answer: Pair<Boolean, Boolean>? = null
         show { UnpinDialog("Tarte aux pommes", onAnswer = { unpin, never -> answer = unpin to never }, onDismiss = {}) }
         compose.onNodeWithText("Ne plus demander").assertIsDisplayed().performClick()
-        save("epingles-2-question", compose.onNodeWithTag(PinnedTestTags.DIALOG))
+        save("epingles-2-question") { ShadowDialog.getLatestDialog().window!!.decorView }
         compose.onNodeWithText("Désépingler").performClick()
         assertEquals(true to true, answer)
     }
@@ -89,7 +94,7 @@ class PinnedScreenshotTest {
     fun reglage() {
         var chosen = AfterCooking.ASK
         show { AfterCookingCard(AfterCooking.ASK, onChange = { chosen = it }, Modifier.padding(16.dp)) }
-        save("epingles-3-reglage", compose.onRoot())
+        save("epingles-3-reglage")
         compose.onNodeWithText("Toujours la garder épinglée").performClick()
         assertEquals(AfterCooking.KEEP, chosen)
     }
