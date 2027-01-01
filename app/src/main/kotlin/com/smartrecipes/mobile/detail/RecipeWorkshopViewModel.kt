@@ -143,8 +143,9 @@ class RecipeWorkshopViewModel @Inject constructor(
         write {
             if (copyTitle != null) {
                 val owner = currentUser.currentUserId() ?: error("pas de compte")
-                // Copie à soi, même d'une recette partagée par la famille.
-                createRecipe(RecipeRevisions.copy(draft, copyTitle).copy(ownerId = owner))
+                // Copie à soi, même d'une recette partagée par la famille ; notes telles qu'elles sont maintenant.
+                val copied = RecipeRevisions.copy(draft.copy(notes = current.notes), copyTitle)
+                createRecipe(copied.copy(ownerId = owner))
                 WorkshopUi(
                     open = true,
                     base = current,

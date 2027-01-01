@@ -114,7 +114,7 @@ object RecipeRevisions {
 
     /**
      * Version à enregistrer dans la recette : le contenu de [draft] sur la recette [current] de
-     * l'appareil, dont la photo et les étiquettes sont gardées. Un régime contredit par un nouvel
+     * l'appareil, dont la photo, les étiquettes et les notes sont gardées. Un régime contredit par un nouvel
      * ingrédient (beurre dans une recette végane) est retiré.
      */
     fun merge(current: Recipe, draft: Recipe, now: Instant = Instant.now()): Recipe = current.copy(

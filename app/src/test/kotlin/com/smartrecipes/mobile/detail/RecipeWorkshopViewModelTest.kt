@@ -113,6 +113,22 @@ class RecipeWorkshopViewModelTest {
     }
 
     @Test
+    fun `les notes ecrites pendant la discussion sont gardees, recette, copie et retablissement`() {
+        answers(edit(1, "200 g de farine"), edit(1, "150 g de farine"))
+        vm.open(recipe)
+        vm.send(recipe, "Moins de farine")
+        val noted = recipe.copy(notes = "Se garde 3 jours au frais.")
+        vm.save(noted, copyTitle = null)
+        vm.restore(saved.last())
+        vm.send(saved.last(), "Encore moins de farine")
+        vm.save(saved.last().copy(notes = "Se congèle."), copyTitle = "Tarte (variante)")
+        assertEquals(
+            listOf("Se garde 3 jours au frais.", "Se garde 3 jours au frais.", "Se congèle."),
+            saved.map { it.notes }
+        )
+    }
+
+    @Test
     fun `recette modifiee ailleurs - rien n est ecrase`() {
         answers(edit(1, "200 g de farine"))
         vm.open(recipe)
