@@ -63,16 +63,11 @@ object CommunityPicker {
     private const val RETRY_MS = 3_600_000L
 
     /** Faut-il demander à l'IA ? Une fois par semaine, par compte et par langue ; un échec attend une heure. */
-    fun needsPick(
-        saved: SavedCommunityPicks?,
-        week: LocalDate,
-        user: String,
-        locale: String,
-        now: Instant
-    ): Boolean = when {
-        saved == null || saved.week != week.toString() || saved.user != user || saved.locale != locale -> true
-        else -> saved.isEmpty && now.toEpochMilli() - saved.at >= RETRY_MS
-    }
+    fun needsPick(saved: SavedCommunityPicks?, week: LocalDate, user: String, locale: String, now: Instant): Boolean =
+        when {
+            saved == null || saved.week != week.toString() || saved.user != user || saved.locale != locale -> true
+            else -> saved.isEmpty && now.toEpochMilli() - saved.at >= RETRY_MS
+        }
 
     /**
      * Recettes envoyées à l'IA : de saison, pas de fête une semaine ordinaire, régimes du foyer garantis, une
