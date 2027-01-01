@@ -275,10 +275,11 @@ object LocalRecipeTextParser {
         return LEADING_DIGIT.containsMatchIn(item) && item.last() !in ".!" && looksLikeIngredient(item)
     }
 
-    internal fun isDetail(line: String): Boolean =
-        clean(line)?.let {
-            sectionOf(line) != null || HANDLE.matches(it) || LocalRecipeNotes.isInline(it) || readMeta(it, Draft())
-        } ?: true
+    internal fun isDetail(line: String): Boolean {
+        val text = clean(line) ?: return true
+        val named = sectionOf(line) != null || HANDLE.matches(text)
+        return named || LocalRecipeNotes.isInline(text) || readMeta(text, Draft())
+    }
 
     private fun sectionOf(line: String): Section? = clean(line)?.let(::headingOf)
 
