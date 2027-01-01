@@ -135,6 +135,7 @@ class RecipeRepositoryImpl(
             sourceName = recipe.sourceName,
             title = recipe.title,
             description = recipe.description,
+            notes = recipe.notes,
             servings = recipe.servings,
             prepTime = recipe.prepTimeMin,
             cookTime = recipe.cookTimeMin,

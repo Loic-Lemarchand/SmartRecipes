@@ -43,8 +43,8 @@ import com.smartrecipes.shared.data.local.entity.UserPreferencesEntity
 import com.smartrecipes.shared.data.local.entity.UserRecipeStateEntity
 
 /**
- * Base locale unique (téléphone et montre), design §7.1. Version 4 ([MIGRATION_1_2], [MIGRATION_2_3],
- * [MIGRATION_3_4]), schéma exporté
+ * Base locale unique (téléphone et montre), design §7.1. Version 5 ([MIGRATION_1_2], [MIGRATION_2_3],
+ * [MIGRATION_3_4], [MIGRATION_4_5]), schéma exporté
  * (`exportSchema = true`) vers `shared/schemas/`. Aucune entité synchronisée ne déclare de
  * `@ForeignKey`.
  */
@@ -98,7 +98,7 @@ abstract class SmartRecipesDatabase : RoomDatabase() {
     abstract fun mealPlanDao(): MealPlanDao
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
         const val NAME = "smartrecipes.db"
 
         /** Version 2 : « Mon frigo » rejoint les préférences synchronisées (`fridge_items`). */
@@ -155,6 +155,18 @@ abstract class SmartRecipesDatabase : RoomDatabase() {
                         "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, " +
                         "PRIMARY KEY(`id`))"
                 )
+            }
+        }
+
+        /**
+         * Version 5 : notes de la recette (`notes`). Le curseur des recettes repart de zéro : des notes
+         * écrites ailleurs (site) ont pu être reçues, et laissées de côté, par la version 4 ; sans
+         * relecture, la prochaine modification sur ce téléphone les effacerait.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE recipes ADD COLUMN notes TEXT")
+                db.execSQL("DELETE FROM sync_cursors WHERE table_name = 'recipes'")
             }
         }
     }

@@ -34,12 +34,13 @@ Deno.test("recette Paprika seule, texte pour l'import, lu sans IA", async () => 
   assertTrue(text.startsWith("Crêpes\nPour 4\nSource : https://example.org/crepes"));
   assertTrue(text.includes("Ingrédients\n- 250 g farine"));
   assertTrue(text.includes("Préparation\n1. Mélanger la farine et les œufs.\n2. Ajouter le lait.\n3. Cuire."));
-  assertTrue(text.endsWith("Note : Repos 1 h"));
+  assertTrue(text.endsWith("Notes\nRepos 1 h"));
   const a = analyzeLocally(text)!;
   assertTrue(a.complete);
   assertEquals(a.recipe.title, "Crêpes");
   assertEquals(a.recipe.servings, 4);
   assertEquals(a.recipe.steps.length, 3);
+  assertEquals(a.recipe.notes, "Repos 1 h");
 });
 
 Deno.test("tableur CSV : colonnes par leur nom, point-virgule, cellules sur plusieurs lignes", async () => {

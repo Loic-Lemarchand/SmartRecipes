@@ -18,6 +18,7 @@ class EditorDraftStoreTest {
         people = "6",
         ingredients = listOf(EditorLine("1 kg de pommes de terre", ingredientId), EditorLine("50 cl de crème")),
         steps = listOf(EditorLine("Cuire 1 h.")),
+        notes = "Meilleur réchauffé",
         tags = listOf("plat"),
         ingredientInput = "2 gousses d'ail"
     )
@@ -47,6 +48,7 @@ class EditorDraftStoreTest {
         val loaded = typed.copy(baseline = typed.draft())
         assertFalse(loaded.hasChanges)
         assertTrue(loaded.copy(title = "Gratin dauphinois").hasChanges)
+        assertTrue(loaded.copy(notes = "").hasChanges)
         assertFalse(loaded.copy(title = "Gratin dauphinois", saved = true).hasChanges)
     }
 }

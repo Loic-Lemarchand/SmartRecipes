@@ -453,6 +453,7 @@ interface Form {
   diets: string[];
   ingredients: string;
   steps: string;
+  notes: string;
 }
 
 const formOf = (c: PublicContent): Form => ({
@@ -468,6 +469,7 @@ const formOf = (c: PublicContent): Form => ({
   diets: c.diet_flags,
   ingredients: ingredientsToText(c.ingredients),
   steps: stepsToText(c.steps),
+  notes: c.notes ?? "",
 });
 
 const int = (s: string): number | null => (/^\s*\d+\s*$/.test(s) ? Number(s) : s.trim() ? NaN : null);
@@ -487,6 +489,7 @@ function contentOf(form: Form, base: PublicContent): PublicContent {
     diet_flags: DIET_FLAGS.filter((f) => form.diets.includes(f)),
     ingredients: ingredientsFromText(form.ingredients),
     steps: stepsFromText(form.steps),
+    notes: form.notes.trim() || null,
   };
 }
 
@@ -689,6 +692,9 @@ function LotEditor({ dir, entry, actions, onSave, onNext, onDone }: {
         <label>Étapes : une ligne chacune, minuteur en fin de ligne « [10 min] », « [1 h 30] », « [45 s] »
           <textarea rows={Math.min(24, form.steps.split("\n").length * 2 + 2)} value={form.steps}
             onChange={(e) => set({ steps: e.target.value })} />
+        </label>
+        <label>Notes de la recette : conseils, variantes, conservation (hors des étapes)
+          <textarea rows={4} maxLength={4000} value={form.notes} onChange={(e) => set({ notes: e.target.value })} />
         </label>
         <div className="muted small">{content.ingredients.length} ingrédient(s) · {content.steps.length} étape(s)
           {content.steps.some((s) => s.timer_seconds) ? ` · ${content.steps.filter((s) => s.timer_seconds).length} minuteur(s)` : ""}</div>

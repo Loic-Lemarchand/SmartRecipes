@@ -31,7 +31,7 @@ import {
 } from "./RecipeParts.tsx";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
-import { Loaded, minutes, Toast, type ToastMessage, useLoad, useShared } from "./ui.tsx";
+import { Loaded, minutes, RecipeNotes, Toast, type ToastMessage, useLoad, useShared } from "./ui.tsx";
 
 const catalog = new PriceCatalog(priceFile as PriceFile);
 
@@ -307,6 +307,7 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
       servings: (n) => tn("price.people", n),
       ingredients: t("recipe.ingredients"),
       steps: t("recipe.steps"),
+      notes: t("recipe.notes"),
       source: (s) => `${t("recipe.source")} : ${s}`,
     }, lang, prefs.unit_system);
     if (typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches) {
@@ -495,6 +496,7 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
               </li>
             ))}
           </ol>
+          <RecipeNotes notes={r.notes} />
           {(r.source_url || r.source_name) && (
             <p className="muted small">
               {t("recipe.source")} :{" "}

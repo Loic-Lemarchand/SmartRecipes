@@ -20,6 +20,8 @@ export interface StepDraft {
 export interface RecipeDraft {
   title: string;
   description: string | null;
+  /** Conseils, astuces, variantes, conservation : hors des étapes. */
+  notes: string | null;
   servings: number | null;
   prep_time: number | null;
   cook_time: number | null;
@@ -34,7 +36,7 @@ export interface RecipeDraft {
 }
 
 const LIMITS = {
-  title: 200, description: 4000, servingsMax: 100, time: 10_080, cuisine: 60, tags: 30, tag: 40,
+  title: 200, description: 4000, notes: 4000, servingsMax: 100, time: 10_080, cuisine: 60, tags: 30, tag: 40,
   sourceUrl: 2048, sourceName: 200, ingredients: 150, name: 200, group: 80, unit: 20, note: 500,
   quantity: 100_000, steps: 100, step: 4000, timer: 86_400,
 };
@@ -83,6 +85,7 @@ export function clampRecipe(r: RecipeDraft, untitled: string): RecipeDraft {
   return {
     title: cut(r.title, LIMITS.title) ?? untitled,
     description: cut(r.description, LIMITS.description),
+    notes: cut(r.notes, LIMITS.notes),
     servings: within(r.servings, 1, LIMITS.servingsMax),
     prep_time: within(r.prep_time, 0, LIMITS.time),
     cook_time: within(r.cook_time, 0, LIMITS.time),

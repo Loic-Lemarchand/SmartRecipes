@@ -4,6 +4,7 @@
 import type { JsonLdNode } from "./jsonld.ts";
 import type { OpenGraph } from "./opengraph.ts";
 import { cleanLines, cleanText, quantityFirst } from "./html.ts";
+import { isNotesTitle, joinNotes, splitNotes } from "./notes.ts";
 import { DIET_FLAGS, type ParsedRecipe } from "./schema.ts";
 
 /** Durée ISO 8601 (PT1H30M) → minutes, ou null. */
@@ -44,9 +45,13 @@ function imageUrl(value: unknown): string | null {
   return null;
 }
 
-/** Aplati recipeInstructions (HowToStep/HowToSection) en étapes ordonnées. */
-function instructionsToSteps(value: unknown): { order: number; text: string }[] {
+/**
+ * Aplati recipeInstructions (HowToStep/HowToSection) en étapes ordonnées. Les conseils qui s'y trouvent
+ * (HowToTip, section « Astuces », « Conseil : … ») sont rendus à part.
+ */
+function instructionsToSteps(value: unknown): { steps: { order: number; text: string }[]; notes: string[] } {
   const steps: string[] = [];
+  const tips: string[] = [];
   const visit = (node: unknown, sectionName?: string) => {
     if (typeof node === "string") {
       steps.push(sectionName ? `${sectionName} : ${node}` : node);
@@ -59,9 +64,16 @@ function instructionsToSteps(value: unknown): { order: number; text: string }[] 
     if (node && typeof node === "object") {
       const n = node as JsonLdNode;
       const type = String(n["@type"] ?? "");
-      if (type.includes("HowToSection")) {
+      if (type.includes("HowToTip")) {
+        tips.push(String(n.text ?? n.name ?? ""));
+      } else if (type.includes("HowToSection")) {
         const name = typeof n.name === "string" ? n.name : undefined;
         const items = n.itemListElement ?? n.steps ?? [];
+        if (name && isNotesTitle(cleanText(name))) {
+          const inner = instructionsToSteps(items);
+          tips.push(...inner.steps.map((s) => s.text), ...inner.notes);
+          return;
+        }
         let first = true;
         const arr = Array.isArray(items) ? items : [items];
         arr.forEach((it) => { visit(it, first ? name : undefined); first = false; });
@@ -74,7 +86,11 @@ function instructionsToSteps(value: unknown): { order: number; text: string }[] 
   // Toute la préparation dans un seul texte : une étape par ligne ou paragraphe.
   if (typeof value === "string") steps.push(...cleanLines(value));
   else visit(value);
-  return steps.map(cleanText).filter(Boolean).map((text, i) => ({ order: i + 1, text }));
+  const split = splitNotes(steps.map(cleanText).filter(Boolean), (text) => text);
+  return {
+    steps: split.steps.map((text, i) => ({ order: i + 1, text })),
+    notes: [...split.notes, ...tips.map(cleanText)],
+  };
 }
 
 type DietFlag = (typeof DIET_FLAGS)[number];
@@ -120,7 +136,7 @@ export function mapDeterministic(
     .filter((i) => i.name.length > 0)
     .slice(0, 150);
 
-  const steps = instructionsToSteps(node.recipeInstructions).slice(0, 100);
+  const { steps, notes } = instructionsToSteps(node.recipeInstructions);
 
   const image = imageUrl(node.image) ?? og.image;
   const host = (() => {
@@ -136,13 +152,15 @@ export function mapDeterministic(
   return {
     title: toText(node.name),
     description: typeof node.description === "string" ? cleanText(node.description).slice(0, 4000) : null,
+    // `node.notes` : lues dans la page (notes.ts), schema.org n'a pas de champ pour elles.
+    notes: joinNotes([...notes, ...(Array.isArray(node.notes) ? node.notes.map(String) : [])]),
     servings: firstInt(node.recipeYield),
     prep_time: isoDurationToMinutes(node.prepTime),
     cook_time: isoDurationToMinutes(node.cookTime),
     total_time: isoDurationToMinutes(node.totalTime),
     difficulty: null,
     ingredients,
-    steps,
+    steps: steps.slice(0, 100),
     tags: [...toArray(node.keywords), ...toArray(node.recipeCategory)].slice(0, 30),
     cuisine: toText(node.recipeCuisine),
     diet_flags: dietFlags(node.suitableForDiet),

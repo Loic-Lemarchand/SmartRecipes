@@ -115,5 +115,7 @@
     <string name="personal_notes_hint">Astuces, changements, à essayer la prochaine fois…</string>
     <string name="personal_rating_star">%1$d sur 5</string>
     <string name="open_source_page">Ouvrir la page d’origine</string>
+    <string name="recipe_notes">Notes de la recette</string>
+    <string name="recipe_notes_hint">Conseils, variantes, conservation… Elles ne font pas partie des étapes.</string>
     <string name="share_steps">Étapes</string>
 </resources>

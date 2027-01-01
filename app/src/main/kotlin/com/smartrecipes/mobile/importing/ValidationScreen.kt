@@ -58,6 +58,7 @@ import com.smartrecipes.shared.domain.normalization.QuantityFormatter
 object ValidationTestTags {
     const val TITLE = "validation_title"
     const val DESCRIPTION = "validation_description"
+    const val NOTES = "validation_notes"
     const val SAVE = "validation_save"
     const val CONFIDENCE_BANNER = "validation_confidence_banner"
     const val ABANDON_DIALOG = "validation_abandon_dialog"
@@ -203,6 +204,15 @@ fun ValidationScreen(
                     }
                 }
             }
+            OutlinedTextField(
+                value = state.notes,
+                onValueChange = { viewModel.onEvent(ValidationEvent.NotesChanged(it)) },
+                label = { Text(stringResource(R.string.recipe_notes)) },
+                supportingText = { Text(stringResource(R.string.recipe_notes_hint)) },
+                shape = RoundedCornerShape(18.dp),
+                colors = fieldColors,
+                modifier = Modifier.fillMaxWidth().testTag(ValidationTestTags.NOTES)
+            )
         }
     }
 

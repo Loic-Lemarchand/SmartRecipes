@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.detail.RecipeNotesCard
 import com.smartrecipes.mobile.ui.components.MetaTile
 import com.smartrecipes.mobile.ui.components.ScreenPadding
 import com.smartrecipes.mobile.ui.components.SectionHeader
@@ -165,6 +166,11 @@ fun LazyListScope.publicContentItems(
     itemsIndexed(content.steps, key = { index, _ -> "step_$index" }) { index, step ->
         val text = StepQuantities.text(step.text, listed, content.servings, servings)
         StepRow(index + 1, text, step.timerSeconds, last = index == content.steps.lastIndex)
+    }
+    content.notes?.let {
+        item(key = "recipe_notes") {
+            RecipeNotesCard(it, modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp))
+        }
     }
 }
 

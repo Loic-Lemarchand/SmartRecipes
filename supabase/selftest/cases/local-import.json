@@ -1513,5 +1513,84 @@
     ]
    ]
   }
+ },
+ {
+  "id": "notes-conseils",
+  "source": "texte",
+  "locale": "fr",
+  "notRecipe": false,
+  "text": "Gaufres du dimanche\nPour 4 personnes\n\nIngrédients\n250 g de farine\n2 œufs\n40 cl de lait\n75 g de beurre\n\nPréparation\n1. Mélanger la farine et les œufs.\n2. Ajouter le lait puis le beurre fondu.\nAstuce : laissez la pâte une heure au frais, elle sera plus légère.\n3. Cuire dans un gaufrier bien chaud.\n\nConseils\n- Remplacez un quart du lait par de la bière.\n- Les gaufres se congèlent très bien.\n\nConservation\n2 jours dans une boîte fermée.",
+  "expect": {
+   "title": {
+    "re": "gaufres",
+    "flags": ""
+   },
+   "servings": 4,
+   "steps": [
+    3,
+    3
+   ],
+   "ing": [
+    [
+     250,
+     {
+      "re": "^g$",
+      "flags": ""
+     },
+     {
+      "re": "farine",
+      "flags": ""
+     }
+    ],
+    [
+     2,
+     null,
+     {
+      "re": "œuf|oeuf",
+      "flags": ""
+     }
+    ],
+    [
+     40,
+     {
+      "re": "^cl$",
+      "flags": ""
+     },
+     {
+      "re": "lait",
+      "flags": ""
+     }
+    ],
+    [
+     75,
+     {
+      "re": "^g$",
+      "flags": ""
+     },
+     {
+      "re": "beurre",
+      "flags": ""
+     }
+    ]
+   ],
+   "notes": [
+    {
+     "re": "une heure au frais",
+     "flags": ""
+    },
+    {
+     "re": "bière",
+     "flags": ""
+    },
+    {
+     "re": "congèlent",
+     "flags": ""
+    },
+    {
+     "re": "2 jours dans une boîte",
+     "flags": ""
+    }
+   ]
+  }
  }
 ]

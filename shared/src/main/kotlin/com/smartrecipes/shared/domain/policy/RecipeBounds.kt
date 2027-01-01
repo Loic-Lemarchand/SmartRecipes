@@ -14,6 +14,7 @@ import com.smartrecipes.shared.domain.model.Step
 object RecipeBounds {
     private const val TITLE_MAX = 200
     private const val DESCRIPTION_MAX = 4000
+    private const val RECIPE_NOTES_MAX = 4000
     private const val SERVINGS = 1
     private const val SERVINGS_MAX = 100
     private const val TIME_MAX = 10_080
@@ -37,6 +38,7 @@ object RecipeBounds {
     fun clamp(recipe: Recipe): Recipe = recipe.copy(
         title = cut(recipe.title, TITLE_MAX) ?: com.smartrecipes.shared.i18n.ContentDefaults.current.untitled,
         description = cut(recipe.description, DESCRIPTION_MAX),
+        notes = cut(recipe.notes, RECIPE_NOTES_MAX),
         servings = recipe.servings.within(SERVINGS, SERVINGS_MAX),
         prepTimeMin = recipe.prepTimeMin.within(0, TIME_MAX),
         cookTimeMin = recipe.cookTimeMin.within(0, TIME_MAX),

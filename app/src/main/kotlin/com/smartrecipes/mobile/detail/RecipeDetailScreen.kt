@@ -269,6 +269,7 @@ fun RecipeDetailScreen(
             servings = { n -> res.getQuantityString(R.plurals.servings_long, n, n) },
             ingredients = res.getString(R.string.detail_tab_ingredients),
             steps = res.getString(R.string.share_steps),
+            notes = res.getString(R.string.recipe_notes),
             source = { s -> res.getString(R.string.detail_source, s) }
         )
         PlainTextShare.send(
@@ -446,6 +447,14 @@ fun RecipeDetailScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 16.dp)
+                        )
+                    }
+                }
+                r.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                    item {
+                        RecipeNotesCard(
+                            notes,
+                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp)
                         )
                     }
                 }

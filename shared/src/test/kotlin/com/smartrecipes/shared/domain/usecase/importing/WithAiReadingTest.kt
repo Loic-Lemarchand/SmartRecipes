@@ -70,13 +70,14 @@ class WithAiReadingTest {
     @Test
     fun `ce que l'IA ne donne pas est garde`() {
         val local = recipe("Soupe", listOf("1 poireau"), listOf("Cuire."), servings = 4)
-            .copy(description = "Celle de mamie", prepTimeMin = 10)
+            .copy(description = "Celle de mamie", notes = "Se congèle.", prepTimeMin = 10)
         val ai = recipe("Soupe", listOf("1 poireau", "1 l d'eau"), listOf("Cuire 20 min."))
 
         val improved = local.withAiReading(ai)
 
         assertEquals(4, improved.servings)
         assertEquals("Celle de mamie", improved.description)
+        assertEquals("Se congèle.", improved.notes)
         assertEquals(10, improved.prepTimeMin)
     }
 

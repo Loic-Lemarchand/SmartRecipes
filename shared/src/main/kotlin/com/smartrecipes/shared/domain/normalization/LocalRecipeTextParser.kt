@@ -15,7 +15,9 @@ import com.smartrecipes.shared.domain.model.ParsedStep
  *
  * Ce qui est reconnu :
  * - Rubriques (fr/en, accents, casse et émojis ignorés) : ingrédients, préparation/instructions,
- *   description, notes ; « nutrition », « équipement »… sont ignorées.
+ *   description ; « nutrition », « équipement »… sont ignorées.
+ * - Notes ([LocalRecipeNotes]) : rubrique « Conseils », « Conservation »…, ou « Astuce : … » sur une
+ *   ligne, même entre deux étapes ; elles ne sont ni des étapes, ni la description.
  * - Métadonnées « Clé : valeur » ou « Cuisson 30 min » : personnes, temps de
  *   préparation/cuisson/total, source, cuisine, tags ; « 4 personnes », « Serves 4 ».
  * - Légendes de réseaux sociaux : émojis en puce ou en fin de ligne retirés, lignes de mots-dièse
@@ -80,8 +82,7 @@ object LocalRecipeTextParser {
             "method of preparation", "cooking instructions"
         ).forEach { put(it, Section.STEPS) }
         listOf("description", "a propos", "about", "introduction", "intro").forEach { put(it, Section.DESCRIPTION) }
-        listOf("notes", "note", "conseils", "conseil", "astuces", "astuce", "tips", "remarques")
-            .forEach { put(it, Section.NOTES) }
+        LocalRecipeNotes.HEADINGS.forEach { put(it, Section.NOTES) }
         listOf(
             "nutrition",
             "valeurs nutritionnelles",
@@ -209,7 +210,7 @@ object LocalRecipeTextParser {
         var cuisine: String? = null
         val tags = mutableListOf<String>()
         val intro = mutableListOf<String>()
-        val notes = mutableListOf<String>()
+        val notes = LocalRecipeNotes()
         val ingredients = mutableListOf<ParsedIngredient>()
         val steps = mutableListOf<String>()
         var sawHeading = false
@@ -239,7 +240,8 @@ object LocalRecipeTextParser {
         val language = languageOf(text)
         val recipe = ParsedRecipe(
             title = d.title?.let(::cleanTitle)?.takeIf { it.isNotBlank() },
-            description = (d.intro + d.notes.map { "Note : $it" }).joinToString("\n").ifBlank { null },
+            description = d.intro.joinToString("\n").ifBlank { null },
+            notes = d.notes.text,
             servings = d.servings,
             prepTimeMin = d.prep,
             cookTimeMin = d.cook,
@@ -274,7 +276,9 @@ object LocalRecipeTextParser {
     }
 
     internal fun isDetail(line: String): Boolean =
-        clean(line)?.let { sectionOf(line) != null || HANDLE.matches(it) || readMeta(it, Draft()) } ?: true
+        clean(line)?.let {
+            sectionOf(line) != null || HANDLE.matches(it) || LocalRecipeNotes.isInline(it) || readMeta(it, Draft())
+        } ?: true
 
     private fun sectionOf(line: String): Section? = clean(line)?.let(::headingOf)
 
@@ -333,6 +337,8 @@ object LocalRecipeTextParser {
             d.section = heading
             d.group = null
             d.sawHeading = true
+            d.notes.close()
+            if (heading == Section.NOTES) d.notes.openSection(line)
             if (heading == Section.STEPS) d.stepsFromHeading = true
             if (heading == Section.INGREDIENTS) d.ingredientsFromHeading = true
             // « Ingrédients pour 4 personnes : »
@@ -344,7 +350,16 @@ object LocalRecipeTextParser {
             d.intro += match.groupValues[1].trim()
             return
         }
-        if (d.section != Section.STEPS && d.section != Section.IGNORED && readMeta(line, d)) return
+        val readable = d.section != Section.IGNORED && d.title != null
+        if (readable && d.notes.readInline(line, inSection = d.section == Section.NOTES)) return
+        if (d.section == Section.NOTES && d.stepsNumbered && d.notes.resumesSteps(line, d.steps.size)) {
+            d.section = Section.STEPS
+        }
+        val metadata = when (d.section) {
+            Section.NOTES -> LocalRecipeNotes.isMetadata(line)
+            else -> d.section != Section.STEPS && d.section != Section.IGNORED
+        }
+        if (metadata && readMeta(line, d)) return
         when (d.section) {
             Section.INTRO -> when {
                 d.title != null -> d.intro += line
@@ -355,7 +370,7 @@ object LocalRecipeTextParser {
             Section.INGREDIENTS -> addIngredientLine(d, line)
             Section.STEPS -> addStepLine(d, line)
             Section.DESCRIPTION -> d.intro += line
-            Section.NOTES -> d.notes += line
+            Section.NOTES -> d.notes.add(line)
             Section.IGNORED -> Unit
         }
     }
@@ -421,14 +436,14 @@ object LocalRecipeTextParser {
     }
 
     /** Ligne coupée par la mise en page : pas de ponctuation finale et minuscule en tête. */
-    private fun isWrapped(previous: String, next: String): Boolean =
+    internal fun isWrapped(previous: String, next: String): Boolean =
         previous.last() !in ".!?…)" && next.first().isLowerCase()
 
     private fun continuesIngredient(previous: String, next: String): Boolean =
         next.first().isLowerCase() && CONNECTOR.containsMatchIn(previous)
 
     /** Recolle deux morceaux ; « fari- » + « ne » redonne « farine ». */
-    private fun join(previous: String, next: String): String {
+    internal fun join(previous: String, next: String): String {
         val hyphenated = previous.length > 1 && previous.endsWith("-") && previous[previous.length - 2].isLetter()
         return if (hyphenated && next.first().isLowerCase()) previous.dropLast(1) + next else "$previous $next"
     }
@@ -582,10 +597,7 @@ object LocalRecipeTextParser {
 
     private fun headingOf(line: String): Section? {
         if (line.length > MAX_HEADING + 20) return null
-        val key = TextNormalization.lowerNoAccents(line)
-            .trim()
-            .removeSuffix(":")
-            .trim()
+        val key = LocalRecipeNotes.key(line)
             .replace(Regex("\\s*\\(.*\\)$"), "")
             .replace(Regex("\\s+(?:pour|for)\\s+.*$"), "")
             .replace(Regex("\\s+[-–—]\\s+.*$"), "")

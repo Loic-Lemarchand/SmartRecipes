@@ -3,6 +3,7 @@
 // au premier champ hors schéma (null au lieu d'un entier, texte trop long, tag inconnu…), chaque
 // champ est ramené dans ses bornes ou mis à null. Seule l'absence totale d'objet est un échec.
 
+import { joinNotes, splitNotes } from "./notes.ts";
 import { DIET_FLAGS, type ParsedRecipe } from "./schema.ts";
 
 type Obj = Record<string, unknown>;
@@ -84,6 +85,10 @@ export function sanitizeRecipe(raw: unknown): ParsedRecipe | null {
   let confidence = num(o.confidence, 0, 100) ?? 0.5;
   if (confidence > 1) confidence = confidence / 100;
 
+  // Un conseil rendu malgré tout comme une étape (« Astuce : … ») rejoint les notes.
+  const { steps, notes } = splitNotes(list(o.steps ?? o.instructions, step, 100), (s) => s.text);
+  const given = (Array.isArray(o.notes) ? o.notes : [o.notes]).filter((n): n is string => typeof n === "string");
+
   const tags = list(o.tags, (t) => str(t, 40), 30);
   const dietFlags = list(o.diet_flags, (f) => {
     const flag = typeof f === "string" ? f.trim().toUpperCase() : "";
@@ -93,13 +98,14 @@ export function sanitizeRecipe(raw: unknown): ParsedRecipe | null {
   return {
     title: str(o.title ?? o.name, 200),
     description: str(o.description, 4000),
+    notes: joinNotes([...given, ...notes]),
     servings: int(o.servings ?? o.yield, 1, 100),
     prep_time: int(o.prep_time, 0, 10_080),
     cook_time: int(o.cook_time, 0, 10_080),
     total_time: int(o.total_time, 0, 10_080),
     difficulty: difficulty === "EASY" || difficulty === "MEDIUM" || difficulty === "HARD" ? difficulty : null,
     ingredients: list(o.ingredients, ingredient, 150),
-    steps: list(o.steps ?? o.instructions, step, 100),
+    steps: steps.map((s, i) => ({ ...s, order: i + 1 })),
     tags: [...new Set(tags)],
     cuisine: str(o.cuisine, 60),
     diet_flags: [...new Set(dietFlags)],

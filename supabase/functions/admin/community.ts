@@ -45,6 +45,7 @@ const optText = (max: number) => z.string().trim().max(max).nullable().transform
 const ContentSchema = z.object({
   title: text(200).min(1),
   description: optText(4000),
+  notes: optText(4000).optional(),
   servings: z.number().int().min(1).max(100).nullable(),
   prep_time: minutes,
   cook_time: minutes,
@@ -120,6 +121,7 @@ export function sanitizeContent(raw: z.infer<typeof ContentSchema>): PublicConte
     format: 1,
     title: raw.title,
     description: raw.description,
+    notes: raw.notes ?? null,
     servings: raw.servings,
     prep_time: raw.prep_time,
     cook_time: raw.cook_time,

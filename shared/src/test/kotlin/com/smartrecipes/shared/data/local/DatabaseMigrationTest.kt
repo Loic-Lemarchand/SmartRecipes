@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Base version 1 (schéma exporté `schemas/.../1.json`) ouverte par l'application en version 4 (1 → 4) :
+ * Base version 1 (schéma exporté `schemas/.../1.json`) ouverte par l'application en version 5 (1 → 5) :
  * les préférences existantes sont gardées et « Mon frigo » démarre vide.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -36,7 +36,8 @@ class DatabaseMigrationTest {
             .addMigrations(
                 SmartRecipesDatabase.MIGRATION_1_2,
                 SmartRecipesDatabase.MIGRATION_2_3,
-                SmartRecipesDatabase.MIGRATION_3_4
+                SmartRecipesDatabase.MIGRATION_3_4,
+                SmartRecipesDatabase.MIGRATION_4_5
             )
             .allowMainThreadQueries()
             .build()

@@ -73,6 +73,8 @@ export const DIET_FLAGS = [
 export const ParsedRecipeSchema = z.object({
   title: z.string().max(200).nullable(),
   description: z.string().max(4000).nullable(),
+  /** Conseils, astuces, variantes, conservation : une ligne par note, jamais dans les étapes. */
+  notes: z.string().max(4000).nullable(),
   servings: z.number().int().min(1).max(100).nullable(),
   prep_time: z.number().int().min(0).max(10_080).nullable(),
   cook_time: z.number().int().min(0).max(10_080).nullable(),
@@ -97,13 +99,14 @@ export const GEMINI_JSON_SCHEMA = {
   type: "object",
   additionalProperties: false,
   required: [
-    "title", "description", "servings", "prep_time", "cook_time", "total_time", "difficulty",
+    "title", "description", "notes", "servings", "prep_time", "cook_time", "total_time", "difficulty",
     "ingredients", "steps", "tags", "cuisine", "diet_flags", "image_url", "source_url",
     "source_name", "language", "confidence",
   ],
   properties: {
     title: { type: ["string", "null"], maxLength: 200 },
     description: { type: ["string", "null"], maxLength: 4000 },
+    notes: { type: ["string", "null"], maxLength: 4000 },
     servings: { type: ["integer", "null"], minimum: 1, maximum: 100 },
     prep_time: { type: ["integer", "null"], minimum: 0, maximum: 10080 },
     cook_time: { type: ["integer", "null"], minimum: 0, maximum: 10080 },

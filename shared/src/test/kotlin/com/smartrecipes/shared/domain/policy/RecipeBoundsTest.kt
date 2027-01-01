@@ -50,6 +50,7 @@ class RecipeBoundsTest {
         val clamped = RecipeBounds.clamp(recipe(title = "Titre".repeat(50)))
         assertEquals(200, clamped.title.length)
         assertEquals("Sans titre", RecipeBounds.clamp(recipe(title = "   ")).title)
+        assertEquals(4000, RecipeBounds.clamp(recipe().copy(notes = "n".repeat(4100))).notes?.length)
     }
 
     @Test

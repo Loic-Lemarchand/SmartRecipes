@@ -7,6 +7,7 @@ export interface RecipeLabels {
   servings: (n: number) => string;
   ingredients: string;
   steps: string;
+  notes: string;
   source: (s: string) => string;
 }
 
@@ -17,9 +18,11 @@ export interface TextRecipe {
   source_name: string | null;
   ingredients: { position: number; group_name: string | null; quantity: number | null; unit: string | null; name: string; note: string | null }[];
   steps: { position: number; text: string }[];
+  /** Conseils, astuces, variantes, conservation : hors des étapes. */
+  notes: string | null;
 }
 
-/** Titre, portions, ingrédients (à l'échelle de `servings`) par groupe, étapes numérotées, source. */
+/** Titre, portions, ingrédients (à l'échelle de `servings`) par groupe, étapes numérotées, notes de la recette, source. */
 export function recipeText(
   recipe: TextRecipe,
   servings: number | null,
@@ -47,6 +50,8 @@ export function recipeText(
     lines.push("", labels.steps);
     steps.forEach((text, i) => lines.push(`${i + 1}. ${text}`));
   }
+  const notes = recipe.notes?.trim();
+  if (notes) lines.push("", labels.notes, notes);
   const source = recipe.source_url?.trim() || recipe.source_name?.trim();
   if (source) lines.push("", labels.source(source));
   return lines.join("\n");

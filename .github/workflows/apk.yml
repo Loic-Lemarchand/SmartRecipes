@@ -107,6 +107,10 @@ jobs:
           if [ -d wear/build/screenshots ]; then
             (cd wear/build/screenshots && zip -qr "$GITHUB_WORKSPACE/out/ecrans-montre-${sha}.zip" .)
           fi
+          # Nouvelle version de la base du téléphone : schéma Room écrit par la compilation, à ajouter au dépôt.
+          git status --porcelain --untracked-files=all shared/schemas | awk '{print $2}' | while read -r schema; do
+            cp "$schema" "out/schema-room-$(basename "$schema")"
+          done
           echo "tag=apk-${slug}-${sha}" >> "$GITHUB_OUTPUT"
           ls -l out
 

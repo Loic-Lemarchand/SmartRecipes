@@ -49,6 +49,7 @@ object CreateTestTags {
     const val SAVE = "create_save"
     const val INGREDIENTS = "create_ingredients"
     const val STEPS = "create_steps"
+    const val NOTES = "create_notes"
 }
 
 /**
@@ -217,7 +218,22 @@ fun RecipeEditorScreen(
                 onMove = { from, to -> viewModel.moveLine(EditorList.STEPS, from, to) },
                 numbered = true,
                 testTagPrefix = CreateTestTags.STEPS,
-                modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
+                modifier = Modifier.padding(top = 8.dp)
+            )
+
+            OutlinedTextField(
+                value = state.notes,
+                onValueChange = viewModel::onNotesChanged,
+                label = { Text(stringResource(R.string.recipe_notes)) },
+                supportingText = { Text(stringResource(R.string.recipe_notes_hint)) },
+                minLines = 3,
+                shape = shape,
+                colors = colors,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 16.dp)
+                    .testTag(CreateTestTags.NOTES)
             )
         }
     }

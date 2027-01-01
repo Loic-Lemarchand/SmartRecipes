@@ -155,7 +155,7 @@ export async function saveCopy(db: SupabaseClient, owner: string, variantId: str
   if (!copy) throw new CommunityFailure("NOT_FOUND");
   const c = publicContent(copy.content, untitled);
   const draft: RecipeDraft = {
-    title: c.title, description: c.description, servings: c.servings, prep_time: c.prep_time, cook_time: c.cook_time,
+    title: c.title, description: c.description, notes: c.notes, servings: c.servings, prep_time: c.prep_time, cook_time: c.cook_time,
     total_time: c.total_time, cuisine: c.cuisine, tags: c.tags, source_url: c.source_url,
     source_name: copyAttribution(copy.author_pseudo, c.source_name, lang), language: c.language,
     ingredients: c.ingredients.map((i) => ({

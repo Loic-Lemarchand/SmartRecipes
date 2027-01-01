@@ -17,6 +17,7 @@ internal object EditorDraftStore {
     private const val INGREDIENT_IDS = "draft_ingredient_ids"
     private const val STEPS = "draft_steps"
     private const val STEP_IDS = "draft_step_ids"
+    private const val NOTES = "draft_notes"
     private const val TAGS = "draft_tags"
     private const val INGREDIENT_INPUT = "draft_ingredient_input"
     private const val STEP_INPUT = "draft_step_input"
@@ -31,6 +32,7 @@ internal object EditorDraftStore {
         handle[INGREDIENT_IDS] = ArrayList(s.ingredients.map { it.sourceId?.toString().orEmpty() })
         handle[STEPS] = ArrayList(s.steps.map { it.text })
         handle[STEP_IDS] = ArrayList(s.steps.map { it.sourceId?.toString().orEmpty() })
+        handle[NOTES] = s.notes
         handle[TAGS] = ArrayList(s.tags)
         handle[INGREDIENT_INPUT] = s.ingredientInput
         handle[STEP_INPUT] = s.stepInput
@@ -46,6 +48,7 @@ internal object EditorDraftStore {
             people = handle[PEOPLE] ?: base.people,
             ingredients = lines(handle[INGREDIENTS], handle[INGREDIENT_IDS]) ?: base.ingredients,
             steps = lines(handle[STEPS], handle[STEP_IDS]) ?: base.steps,
+            notes = handle[NOTES] ?: base.notes,
             tags = handle.get<ArrayList<String>>(TAGS) ?: base.tags,
             ingredientInput = handle[INGREDIENT_INPUT] ?: base.ingredientInput,
             stepInput = handle[STEP_INPUT] ?: base.stepInput,

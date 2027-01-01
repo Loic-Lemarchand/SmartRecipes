@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.detail.RecipeNotesCard
 import com.smartrecipes.mobile.ui.components.EmptyState
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.ScreenHeader
@@ -647,6 +648,9 @@ fun SharedRecipeScreen(
                             "${step.position + 1}. ${StepQuantities.text(recipe, step)}",
                             style = MaterialTheme.typography.bodyMedium
                         )
+                    }
+                    recipe.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                        item { RecipeNotesCard(notes, modifier = Modifier.padding(vertical = 8.dp)) }
                     }
                 }
             }

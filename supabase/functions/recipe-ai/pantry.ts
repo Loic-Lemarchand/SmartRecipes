@@ -88,7 +88,7 @@ export function generatePrompt(input: RecipeAiInput): string {
     `durée est donnée.\n` +
     `4. "title" en ${lang}, court et précis ; "description" : une phrase ; temps en minutes ; "servings" = ` +
     `${servings} ; "difficulty" EASY, MEDIUM ou HARD ; "language" ; "confidence" = 1 ; image_url, source_url : null ; ` +
-    `"source_name" : null.\n` +
+    `"source_name" : null ; "notes" : null.\n` +
     `5. ${tagRules(input.locale, input.known_tags ?? [])}\n` +
     `6. "diet_flags" : seulement les régimes CERTAINS (VEGETARIAN, VEGAN, GLUTEN_FREE, LACTOSE_FREE, NUT_FREE, ` +
     `PORK_FREE).\n` +
