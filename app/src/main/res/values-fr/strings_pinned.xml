@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Recettes épinglées (tableau « À faire », 2027-01-01). -->
+    <string name="pinned_title">À faire</string>
+    <string name="pinned_pin">Épingler</string>
+    <string name="pinned_on">Épinglée</string>
+    <string name="pinned_unpin">Désépingler</string>
+    <string name="pinned_keep">Garder épinglée</string>
+    <string name="pinned_unpin_named">Désépingler « %1$s »</string>
+    <string name="pinned_unpinned">« %1$s » n’est plus épinglée.</string>
+    <string name="pinned_show_all">Tout voir (%1$d)</string>
+    <string name="pinned_show_less">Réduire</string>
+    <plurals name="pinned_added">
+        <item quantity="one">%1$d recette épinglée.</item>
+        <item quantity="many">%1$d recettes épinglées.</item>
+        <item quantity="other">%1$d recettes épinglées.</item>
+    </plurals>
+    <string name="pinned_ask_title">Recette terminée ! La désépingler ?</string>
+    <string name="pinned_ask_detail">« %1$s » est épinglée dans « À faire ».</string>
+    <string name="pinned_ask_never">Ne plus demander</string>
+    <string name="pinned_ask_never_detail">Votre réponse sera reprise. Vous pourrez la changer dans les Réglages.</string>
+    <string name="account_section_pinned">Recettes épinglées</string>
+    <string name="pinned_setting">Quand une recette épinglée est terminée</string>
+    <string name="pinned_setting_ask">Me demander s’il faut la désépingler</string>
+    <string name="pinned_setting_unpin">Toujours la désépingler</string>
+    <string name="pinned_setting_keep">Toujours la garder épinglée</string>
+</resources>

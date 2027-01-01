@@ -118,6 +118,29 @@ export function writeUseFridge(value: boolean) {
   }
 }
 
+// Recette épinglée terminée (PinnedRecipes de l'application) : demander, désépingler ou garder.
+const AFTER_COOKING = "mijote.afterCooking";
+export const AFTER_COOKING_CHOICES = ["ASK", "UNPIN", "KEEP"] as const;
+export type AfterCooking = typeof AFTER_COOKING_CHOICES[number];
+
+export function readAfterCooking(): AfterCooking {
+  try {
+    const raw = localStorage.getItem(AFTER_COOKING);
+    return AFTER_COOKING_CHOICES.find((c) => c === raw) ?? "ASK";
+  } catch {
+    return "ASK";
+  }
+}
+
+export function writeAfterCooking(value: AfterCooking): AfterCooking {
+  try {
+    localStorage.setItem(AFTER_COOKING, value);
+  } catch {
+    // Stockage refusé : la question sera reposée.
+  }
+  return value;
+}
+
 // Communauté : auteurs masqués (BlockedAuthors, pseudos en minuscules) et règles acceptées
 // (CommunityRules), sur cet appareil comme dans l'application.
 const BLOCKED = "mijote.blockedAuthors";

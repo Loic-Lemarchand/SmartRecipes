@@ -22,6 +22,7 @@ import com.smartrecipes.shared.domain.repository.RecipeRepository
 import com.smartrecipes.shared.domain.repository.UserStateRepository
 import com.smartrecipes.shared.domain.suggestion.CookAgain
 import com.smartrecipes.shared.domain.suggestion.CookAgainSuggestion
+import com.smartrecipes.shared.domain.suggestion.PinnedBoard
 import com.smartrecipes.shared.domain.usecase.collection.CreateCollection
 import com.smartrecipes.shared.domain.usecase.collection.CreateCollectionWithRecipes
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
@@ -190,7 +191,9 @@ class LibraryViewModel @Inject constructor(
      */
     val cookAgain: StateFlow<List<CookAgainSuggestion>> =
         combine(observeLibrary(), userStates.observeAll()) { all, states ->
-            CookAgain.suggest(all, states, Instant.now(), LocalDate.now())
+            // Épinglées : déjà dans « À faire », juste au-dessus.
+            val pinned = PinnedBoard.of(all, states).toSet()
+            CookAgain.suggest(all.filter { it !in pinned }, states, Instant.now(), LocalDate.now())
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

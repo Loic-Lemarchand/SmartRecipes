@@ -17,6 +17,7 @@ import com.smartrecipes.shared.domain.model.IngredientId
 import com.smartrecipes.shared.domain.model.RecipeId
 import com.smartrecipes.shared.domain.model.UserRecipeState
 import com.smartrecipes.shared.domain.repository.UserStateRepository
+import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -50,6 +51,14 @@ class UserStateRepositoryImpl(
         patchState(
             recipeId
         ) { entity -> entity.copy(isFavorite = favorite) to columns("is_favorite" to JsonPrimitive(favorite)) }
+    }
+
+    override suspend fun setPinned(recipeId: RecipeId, pinnedAt: Instant?) {
+        patchState(recipeId) { entity ->
+            val millis = pinnedAt?.let(TimeMapping::instantToMillis)
+            entity.copy(pinnedAt = millis) to
+                columns("pinned_at" to (TimeMapping.millisToIsoOrNull(millis)?.let(::JsonPrimitive) ?: nullJson()))
+        }
     }
 
     override suspend fun setPersonalRating(recipeId: RecipeId, rating: Int?) {
@@ -227,6 +236,7 @@ class UserStateRepositoryImpl(
         cookingStep = cookingStep,
         cookingServings = cookingServings,
         checkedIngredientIds = checkedIngredientIds.map(UUID::fromString),
-        updatedAt = TimeMapping.millisToInstant(updatedAt)
+        updatedAt = TimeMapping.millisToInstant(updatedAt),
+        pinnedAt = TimeMapping.millisToInstantOrNull(pinnedAt)
     )
 }

@@ -87,6 +87,7 @@ data class UserRecipeStateDto(
     @SerialName("cooking_step") val cookingStep: Int? = null,
     @SerialName("cooking_servings") val cookingServings: Int? = null,
     @SerialName("checked_ingredient_ids") val checkedIngredientIds: List<String> = emptyList(),
+    @SerialName("pinned_at") val pinnedAt: String? = null,
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("deleted_at") val deletedAt: String? = null,

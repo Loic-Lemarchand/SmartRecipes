@@ -238,7 +238,8 @@ object PulledEntities {
         cookingServings = dto.cookingServings,
         checkedIngredientIds = dto.checkedIngredientIds,
         updatedAt = TimeMapping.isoToMillis(dto.updatedAt),
-        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt)
+        deletedAt = TimeMapping.isoToMillisOrNull(dto.deletedAt),
+        pinnedAt = TimeMapping.isoToMillisOrNull(dto.pinnedAt)
     )
 
     fun cookEvent(dto: CookEventDto) = CookEventEntity(

@@ -57,7 +57,7 @@ object RemoteColumns {
     val USER_RECIPE_STATE = listOf(
         "id", "owner_id", "recipe_id", "is_favorite", "last_cooked_at", "personal_rating",
         "personal_notes", "cooking_active", "cooking_step", "cooking_servings",
-        "checked_ingredient_ids", "created_at", "updated_at", "deleted_at", "synced_at"
+        "checked_ingredient_ids", "pinned_at", "created_at", "updated_at", "deleted_at", "synced_at"
     )
 
     val COOK_EVENT = listOf(
