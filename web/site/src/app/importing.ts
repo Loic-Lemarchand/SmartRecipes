@@ -226,7 +226,7 @@ export async function videoFrames(file: Blob, count = VIDEO_FRAMES): Promise<Ima
 /** Recette lue par parse-recipe → brouillon à enregistrer. */
 export function parsedDraft(p: ParsedRecipe): RecipeDraft {
   return {
-    title: p.title ?? "", description: p.description ?? null, servings: p.servings ?? null, prep_time: p.prep_time ?? null,
+    title: p.title ?? "", description: p.description ?? null, notes: p.notes ?? null, servings: p.servings ?? null, prep_time: p.prep_time ?? null,
     cook_time: p.cook_time ?? null, total_time: p.total_time ?? null, cuisine: p.cuisine ?? null, tags: p.tags ?? [],
     source_url: p.source_url ?? null, source_name: p.source_name ?? null, language: p.language ?? null,
     ingredients: (p.ingredients ?? []).map((i) => {
@@ -252,7 +252,7 @@ export function parsedDraft(p: ParsedRecipe): RecipeDraft {
 /** Recette d'un fichier `.smartrecipes` → brouillon à enregistrer. */
 export function archivedDraft(r: ArchivedRecipe): RecipeDraft {
   return {
-    title: r.title, description: r.description ?? null, servings: r.servings ?? null, prep_time: r.prep_time_min ?? null,
+    title: r.title, description: r.description ?? null, notes: r.notes ?? null, servings: r.servings ?? null, prep_time: r.prep_time_min ?? null,
     cook_time: r.cook_time_min ?? null, total_time: r.total_time_min ?? null, cuisine: r.cuisine ?? null, tags: r.tags,
     source_url: r.source_url ?? null, source_name: r.source_name ?? null, language: r.language ?? null,
     ingredients: r.ingredients.map((i) => ({

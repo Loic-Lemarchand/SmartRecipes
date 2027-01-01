@@ -60,6 +60,8 @@ import com.smartrecipes.mobile.auth.AccountPrompt
 import com.smartrecipes.mobile.community.CommunityMessages
 import com.smartrecipes.mobile.community.PseudoDialog
 import com.smartrecipes.mobile.fridge.PantryPrefs
+import com.smartrecipes.mobile.pinned.AfterCookingCard
+import com.smartrecipes.mobile.pinned.PinnedViewModel
 import com.smartrecipes.mobile.pricing.PriceAdjustCard
 import com.smartrecipes.mobile.pricing.Prices
 import com.smartrecipes.mobile.safety.BlockedAuthors
@@ -229,8 +231,10 @@ fun AccountScreen(
     modifier: Modifier = Modifier,
     onOpenPremium: () -> Unit = {},
     viewModel: AccountViewModel = hiltViewModel(),
-    dataViewModel: AccountDataViewModel = hiltViewModel()
+    dataViewModel: AccountDataViewModel = hiltViewModel(),
+    pins: PinnedViewModel = hiltViewModel()
 ) {
+    val afterCooking by pins.afterCooking.collectAsStateWithLifecycle()
     val dataState by dataViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(dataState.deleted) {
@@ -367,6 +371,9 @@ fun AccountScreen(
             HouseholdDietsCard(diets = householdDiets, onChange = viewModel::setHouseholdDiets)
             PantryCard(enabled = useFridge, onChange = viewModel::setUseFridge)
             PriceAdjustCard(percent = priceAdjust, onChange = viewModel::setPriceAdjust)
+
+            SectionLabel(stringResource(R.string.account_section_pinned))
+            AfterCookingCard(value = afterCooking, onChange = pins::setAfterCooking)
 
             SectionLabel(stringResource(R.string.account_section_ai))
             Surface(

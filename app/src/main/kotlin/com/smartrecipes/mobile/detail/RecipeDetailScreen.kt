@@ -94,6 +94,8 @@ import com.smartrecipes.mobile.files.ExportSheet
 import com.smartrecipes.mobile.files.PlainTextShare
 import com.smartrecipes.mobile.files.RecipeFileActionsViewModel
 import com.smartrecipes.mobile.files.RecipeMoreMenu
+import com.smartrecipes.mobile.pinned.PinPill
+import com.smartrecipes.mobile.pinned.PinnedViewModel
 import com.smartrecipes.mobile.planning.PlanRecipeEntry
 import com.smartrecipes.mobile.planning.PlanRecipeSheet
 import com.smartrecipes.mobile.planning.PlanRecipeViewModel
@@ -141,8 +143,10 @@ fun RecipeDetailScreen(
     controls: KitchenControlsViewModel = hiltViewModel(),
     community: RecipeCommunityViewModel = hiltViewModel(),
     fileActions: RecipeFileActionsViewModel = hiltViewModel(),
-    planner: PlanRecipeViewModel = hiltViewModel()
+    planner: PlanRecipeViewModel = hiltViewModel(),
+    pins: PinnedViewModel = hiltViewModel()
 ) {
+    val pinnedAt by pins.pinnedAt.collectAsStateWithLifecycle()
     val fileState by fileActions.state.collectAsStateWithLifecycle()
     val tagSheet by tagActions.sheet.collectAsStateWithLifecycle()
     val openedCollection by tagActions.opened.collectAsStateWithLifecycle()
@@ -181,6 +185,7 @@ fun RecipeDetailScreen(
     val freeImages by viewModel.freeImages.collectAsStateWithLifecycle()
     val illustrating by viewModel.illustrating.collectAsStateWithLifecycle()
     val addingToShopping by viewModel.addingToShopping.collectAsStateWithLifecycle()
+    val useFridge by viewModel.useFridge.collectAsStateWithLifecycle()
     val nutrition by viewModel.nutrition.collectAsStateWithLifecycle()
     val enriching by viewModel.enriching.collectAsStateWithLifecycle()
     val analyzedLocally by viewModel.analyzedLocally.collectAsStateWithLifecycle()
@@ -277,6 +282,7 @@ fun RecipeDetailScreen(
             servings = { n -> res.getQuantityString(R.plurals.servings_long, n, n) },
             ingredients = res.getString(R.string.detail_tab_ingredients),
             steps = res.getString(R.string.share_steps),
+            notes = res.getString(R.string.recipe_notes),
             source = { s -> res.getString(R.string.detail_source, s) }
         )
         PlainTextShare.send(
@@ -421,6 +427,7 @@ fun RecipeDetailScreen(
                         AddToShoppingButton(
                             haveCount = checked.count { it },
                             adding = addingToShopping,
+                            useFridge = useFridge,
                             onClick = {
                                 val have = r.ingredients
                                     .filterIndexed { index, _ -> checked.getOrElse(index) { false } }
@@ -461,6 +468,14 @@ fun RecipeDetailScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 16.dp)
+                        )
+                    }
+                }
+                r.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                    item {
+                        RecipeNotesCard(
+                            notes,
+                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp)
                         )
                     }
                 }
@@ -550,6 +565,15 @@ fun RecipeDetailScreen(
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
                     .padding(end = 16.dp, top = 8.dp)
+            )
+            // « À faire » (2027-01-01) : sous les boutons, avec son nom, pour qu'on le trouve.
+            PinPill(
+                pinned = r.id in pinnedAt,
+                onToggle = { pins.toggle(r.id) },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(end = 16.dp, top = 60.dp)
             )
         }
     }

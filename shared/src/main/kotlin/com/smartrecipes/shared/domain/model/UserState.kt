@@ -20,7 +20,9 @@ data class UserRecipeState(
     val cookingStep: Int?,
     val cookingServings: Int?,
     val checkedIngredientIds: List<IngredientId>,
-    val updatedAt: Instant
+    val updatedAt: Instant,
+    /** Épinglée « à faire » depuis cet instant ; null : pas épinglée. */
+    val pinnedAt: Instant? = null
 )
 
 /** Appareil ayant réalisé une recette (design §3.3). */

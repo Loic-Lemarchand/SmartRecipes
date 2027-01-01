@@ -20,6 +20,7 @@ data class ValidationUiState(
     val description: String = "",
     val ingredients: List<Ingredient> = emptyList(),
     val steps: List<Step> = emptyList(),
+    val notes: String = "",
     val confidence: Double = 1.0,
     val duplicateOfId: String? = null,
     val analyzedLocally: Boolean = false,
@@ -38,6 +39,7 @@ data class ValidationUiState(
 sealed interface ValidationEvent {
     data class TitleChanged(val value: String) : ValidationEvent
     data class DescriptionChanged(val value: String) : ValidationEvent
+    data class NotesChanged(val value: String) : ValidationEvent
     data object Save : ValidationEvent
 }
 
@@ -60,6 +62,7 @@ class ValidationViewModel @Inject constructor(
                 description = draft.recipe.description.orEmpty(),
                 ingredients = draft.recipe.ingredients,
                 steps = draft.recipe.steps,
+                notes = draft.recipe.notes.orEmpty(),
                 confidence = draft.confidence,
                 duplicateOfId = draft.duplicateOfId?.toString(),
                 analyzedLocally = draft.analyzedLocally
@@ -77,6 +80,7 @@ class ValidationViewModel @Inject constructor(
                     isDirty = true
                 )
             }
+            is ValidationEvent.NotesChanged -> _state.update { it.copy(notes = event.value, isDirty = true) }
             ValidationEvent.Save -> save()
         }
     }
@@ -89,7 +93,8 @@ class ValidationViewModel @Inject constructor(
         viewModelScope.launch {
             val recipe = base.copy(
                 title = s.title.trim(),
-                description = s.description.ifBlank { null }
+                description = s.description.ifBlank { null },
+                notes = s.notes.trim().ifEmpty { null }
             )
             runCatching { saveImportedRecipe(recipe) }
             draftHolder.draft = null

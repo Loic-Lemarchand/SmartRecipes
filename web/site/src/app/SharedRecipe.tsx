@@ -8,7 +8,7 @@ import { stepWithQuantities } from "@shared/stepQuantities.ts";
 import { copyShared, HouseholdFailure, type HouseholdError, sharedRecipe, type SharedRecipe as Shared } from "./householdData.ts";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
-import { Loading, minutes, useShared } from "./ui.tsx";
+import { Loading, minutes, RecipeNotes, useShared } from "./ui.tsx";
 
 export function SharedRecipe() {
   const { id = "" } = useParams();
@@ -80,6 +80,7 @@ export function SharedRecipe() {
         <section>
           <h2>{t("recipe.steps")}</h2>
           <ol className="book-steps">{shared.steps.map((s) => <li key={s.id}>{stepWithQuantities(s.text, shared.ingredients, { system: prefs.unit_system, lang })}</li>)}</ol>
+          <RecipeNotes notes={r.notes} />
         </section>
       </div>
       <p className="muted small">{t("shared.note")}</p>

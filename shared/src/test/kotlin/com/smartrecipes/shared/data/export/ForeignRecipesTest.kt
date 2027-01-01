@@ -48,7 +48,7 @@ class ForeignRecipesTest {
         assertTrue(text.startsWith("Crêpes\nPour 4\nSource : https://example.org/crepes"))
         assertTrue("Ingrédients\n- 250 g farine" in text)
         assertTrue("Préparation\n1. Mélanger la farine et les œufs.\n2. Ajouter le lait.\n3. Cuire." in text)
-        assertTrue(text.endsWith("Note : Repos 1 h"))
+        assertTrue(text.endsWith("Notes\nRepos 1 h"))
     }
 
     @Test

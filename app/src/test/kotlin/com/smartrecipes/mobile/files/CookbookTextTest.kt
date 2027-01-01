@@ -18,6 +18,7 @@ class CookbookTextTest {
     private val labels = CookbookLabels(
         ingredients = "Ingrédients",
         steps = "Préparation",
+        notes = "Notes",
         servings = { "$it personnes" },
         minutes = { "$it min" }
     )
@@ -31,7 +32,7 @@ class CookbookTextTest {
                 ingredient(2, "sucre glace", null, null, group = "Décor", note = "facultatif")
             ),
             steps = listOf("Mélanger.", "Cuire 20 min.")
-        )
+        ).copy(notes = "Servir tiède.\n\nSe congèle.")
         val blocks = CookbookText.blocks(recipe, labels)
         assertEquals(
             listOf(
@@ -45,7 +46,10 @@ class CookbookTextTest {
                 CookbookBlock.Line("• sucre glace (facultatif)"),
                 CookbookBlock.Heading("Préparation"),
                 CookbookBlock.Step(1, "Mélanger."),
-                CookbookBlock.Step(2, "Cuire 20 min.")
+                CookbookBlock.Step(2, "Cuire 20 min."),
+                CookbookBlock.Heading("Notes"),
+                CookbookBlock.Line("Servir tiède."),
+                CookbookBlock.Line("Se congèle.")
             ),
             blocks
         )

@@ -50,7 +50,8 @@ Deno.test("export à rubriques anglaises avec nutrition et notes", () => {
     "Ajouter la sauce et cuire 5 minutes.",
   ]);
   assertTrue(r.description!.includes("sucrée-salée"));
-  assertTrue(r.description!.includes("Note : Se conserve"));
+  assertEquals(r.notes, "Se conserve 1 semaine au frigo.");
+  assertTrue(!r.description!.includes("conserve"), "les notes ne sont plus dans la description");
   assertTrue(!r.description!.includes("Calories"), "la rubrique nutrition est ignorée");
 });
 
@@ -297,4 +298,33 @@ Deno.test("même ingrédient dans deux sections gardé, ligne répétée dans la
       "Meringue :\n- 150 g de sucre\nPréparation\n1. Cuire.",
   )).recipe;
   assertEquals(r.ingredients.length, 3);
+});
+
+// --- Notes de la recette (2027-01-01) : mêmes cas que LocalRecipeNotesTest ---
+
+const NOTES_BASE = "Cake aux olives\nPour 6 personnes\nIngrédients\n- 200 g de farine\n- 3 œufs\n- 100 g d'olives\n";
+
+Deno.test("notes : « Astuce : » entre deux étapes n'est pas une étape", () => {
+  const r = must(parseLocally(`${NOTES_BASE}Préparation\n1. Mélanger la farine et les œufs.\nAstuce : tamisez la farine\npour éviter les grumeaux.\n2. Ajouter les olives.\n3. Conseil du chef : servez-le tiède.\n4. Cuire 40 minutes.`));
+  assertEquals(r.steps.map((s) => s.text), ["Mélanger la farine et les œufs.", "Ajouter les olives.", "Cuire 40 minutes."]);
+  assertEquals(r.notes, "Tamisez la farine pour éviter les grumeaux.\nServez-le tiède.");
+  assertEquals(r.description, null);
+});
+
+Deno.test("notes : rubriques, intitulé parlant gardé, personnes et temps laissés dans la note", () => {
+  const r = must(parseLocally(`${NOTES_BASE}Préparation\nMélanger.\nCuire 40 minutes.\n\nConseils du chef :\n• Pour 8 personnes, doublez les quantités.\n• Cuisson : 5 min de plus dans un moule en verre.\n\nConservation\n3 jours au frais.\n\nSource : https://exemple.fr/cake`));
+  assertEquals(r.steps.length, 2);
+  assertEquals(r.notes, "Pour 8 personnes, doublez les quantités.\nCuisson : 5 min de plus dans un moule en verre.\nConservation : 3 jours au frais.");
+  assertEquals([r.servings, r.cook_time, r.source_url], [6, null, "https://exemple.fr/cake"]);
+});
+
+Deno.test("notes : encadré sans deux-points entre les étapes numérotées", () => {
+  const r = must(parseLocally(`${NOTES_BASE}Préparation\n1. Mélanger.\n2. Verser dans un moule.\nL’astuce du chef\nBeurrez bien le moule.\n3. Cuire 40 minutes.`));
+  assertEquals(r.steps.map((s) => s.text), ["Mélanger.", "Verser dans un moule.", "Cuire 40 minutes."]);
+  assertEquals(r.notes, "Beurrez bien le moule.");
+});
+
+Deno.test("notes : la note des internautes n'en est pas une", () => {
+  const r = must(parseLocally(`Cake aux olives\nNote : 4,5/5\n${NOTES_BASE.slice(16)}Préparation\nMélanger.\nCuire 40 minutes.`));
+  assertEquals([r.notes, r.description], [null, null]);
 });

@@ -60,6 +60,7 @@ data class QuotaDto(
 data class ParsedRecipeDto(
     @SerialName("title") val title: String? = null,
     @SerialName("description") val description: String? = null,
+    @SerialName("notes") val notes: String? = null,
     @SerialName("servings") val servings: Int? = null,
     @SerialName("prep_time") val prepTime: Int? = null,
     @SerialName("cook_time") val cookTime: Int? = null,

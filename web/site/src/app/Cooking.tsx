@@ -32,7 +32,7 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, stepText, onFinis
   line: (i: Ingredient) => string;
   /** Texte de l'étape, avec les quantités de la liste aux portions choisies. */
   stepText: (s: Recipe["steps"][number]) => string;
-  onFinished: (message: string) => void;
+  onFinished: (message: string, cooked: boolean) => void;
   /** La recette a été modifiée (remplacement d'ingrédient proposé par l'assistant) : à relire. */
   onRecipeChanged: () => void;
 }) {
@@ -56,9 +56,9 @@ export function CookingPanel({ recipe, kitchen, heavyAi, line, stepText, onFinis
   const finish = async (cooked: boolean) => {
     try {
       await kitchen.finish(cooked);
-      if (cooked) onFinished(t("cook.finished"));
+      if (cooked) onFinished(t("cook.finished"), true);
     } catch {
-      onFinished(t("cook.finishFailed"));
+      onFinished(t("cook.finishFailed"), false);
     }
   };
 

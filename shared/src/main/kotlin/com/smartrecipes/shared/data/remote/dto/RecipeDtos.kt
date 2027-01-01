@@ -20,6 +20,7 @@ data class RecipeDto(
     @SerialName("source_name") val sourceName: String? = null,
     @SerialName("title") val title: String,
     @SerialName("description") val description: String? = null,
+    @SerialName("notes") val notes: String? = null,
     @SerialName("servings") val servings: Int? = null,
     @SerialName("prep_time") val prepTime: Int? = null,
     @SerialName("cook_time") val cookTime: Int? = null,

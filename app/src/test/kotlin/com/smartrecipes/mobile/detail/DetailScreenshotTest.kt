@@ -5,9 +5,11 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -53,23 +55,25 @@ class DetailScreenshotTest {
         tags: List<String> = manyTags,
         dark: Boolean = false,
         suggesting: Boolean = false
-    ) {
+    ) = draw(name, dark) {
+        Summary(
+            detailRecipe(tags, setOf(DietFlag.VEGETARIAN)),
+            kcal = (nutrition as? NutritionUi.Ready)?.estimate?.kcal,
+            enriching = suggesting,
+            onSuggestTags = {}
+        )
+        AssistantEntry(hasConversation = false, onOpen = { asked = true }, aboutRecipe = true)
+        NutritionCard(nutrition, onEstimate = {}, Modifier.padding(horizontal = ScreenPadding))
+    }
+
+    private fun draw(name: String, dark: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
         // L'horloge avance à la main : l'animation de l'IA ne laisse jamais l'écran au repos.
         compose.mainClock.autoAdvance = false
         compose.setContent {
             SmartRecipesTheme(darkTheme = dark) {
                 // Comme le Scaffold de la fiche : fond et couleur du texte du thème.
                 Surface(Modifier.fillMaxSize()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Summary(
-                            detailRecipe(tags, setOf(DietFlag.VEGETARIAN)),
-                            kcal = (nutrition as? NutritionUi.Ready)?.estimate?.kcal,
-                            enriching = suggesting,
-                            onSuggestTags = {}
-                        )
-                        AssistantEntry(hasConversation = false, onOpen = { asked = true }, aboutRecipe = true)
-                        NutritionCard(nutrition, onEstimate = {}, Modifier.padding(horizontal = ScreenPadding))
-                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
                 }
             }
         }
@@ -105,6 +109,18 @@ class DetailScreenshotTest {
 
     @Test
     fun `calculs en cours`() = shoot("fiche-4-en-cours", NutritionUi.Loading, suggesting = true)
+
+    @Test
+    fun `notes de la recette et notes personnelles`() {
+        draw("fiche-6-notes") {
+            val side = Modifier.padding(horizontal = ScreenPadding)
+            val notes = "Sortez le beurre une heure avant.\nConservation : 2 jours sous une cloche."
+            RecipeNotesCard(notes, side.padding(top = 24.dp))
+            PersonalNotesCard(PersonalNotes(4, "Moins de sucre la prochaine fois"), {}, {}, side)
+        }
+        compose.onNodeWithText("Notes de la recette").assertIsDisplayed()
+        compose.onNodeWithText("Conservation : 2 jours sous une cloche.").assertIsDisplayed()
+    }
 
     @Test
     fun `estimation impossible`() = shoot("fiche-5-erreur", NutritionUi.Failed(UiText.of(R.string.free_failed)))

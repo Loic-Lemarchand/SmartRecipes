@@ -15,6 +15,7 @@ object RecipeValidator {
 
     private const val TITLE_MAX = 200
     private const val DESCRIPTION_MAX = 4000
+    private const val RECIPE_NOTES_MAX = 4000
     private const val SERVINGS_MIN = 1
     private const val SERVINGS_MAX = 100
     private const val TIME_MAX = 10_080
@@ -41,6 +42,9 @@ object RecipeValidator {
 
         recipe.description?.let {
             if (it.length > DESCRIPTION_MAX) errors.add(ValidationError("description", "Description trop longue"))
+        }
+        recipe.notes?.let {
+            if (it.length > RECIPE_NOTES_MAX) errors.add(ValidationError("notes", "Notes trop longues"))
         }
         recipe.servings?.let {
             if (it !in SERVINGS_MIN..SERVINGS_MAX) errors.add(ValidationError("servings", "Portions de 1 à 100"))

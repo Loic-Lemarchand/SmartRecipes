@@ -51,6 +51,7 @@ data class ArchivedStep(
 data class ArchivedRecipe(
     val title: String,
     val description: String? = null,
+    val notes: String? = null,
     val servings: Int? = null,
     @SerialName("prep_time_min") val prepTimeMin: Int? = null,
     @SerialName("cook_time_min") val cookTimeMin: Int? = null,
@@ -117,6 +118,7 @@ object RecipeArchive {
 
     private const val TITLE_MAX = 200
     private const val DESCRIPTION_MAX = 4000
+    private const val NOTES_MAX = 4000
     private const val SERVINGS = 1
     private const val SERVINGS_MAX = 100
     private const val TIME_MAX = 10_080
@@ -156,6 +158,7 @@ object RecipeArchive {
     fun fromRecipe(recipe: Recipe): ArchivedRecipe = ArchivedRecipe(
         title = recipe.title,
         description = recipe.description,
+        notes = recipe.notes,
         servings = recipe.servings,
         prepTimeMin = recipe.prepTimeMin,
         cookTimeMin = recipe.cookTimeMin,
@@ -270,6 +273,7 @@ object RecipeArchive {
         sourceName = recipe.sourceName,
         title = recipe.title,
         description = recipe.description,
+        notes = recipe.notes,
         servings = recipe.servings,
         prepTimeMin = recipe.prepTimeMin,
         cookTimeMin = recipe.cookTimeMin,
@@ -341,6 +345,7 @@ object RecipeArchive {
         return ArchivedRecipe(
             title = title,
             description = clean(r.description, DESCRIPTION_MAX),
+            notes = clean(r.notes, NOTES_MAX),
             servings = r.servings.within(SERVINGS, SERVINGS_MAX),
             prepTimeMin = r.prepTimeMin.within(0, TIME_MAX),
             cookTimeMin = r.cookTimeMin.within(0, TIME_MAX),

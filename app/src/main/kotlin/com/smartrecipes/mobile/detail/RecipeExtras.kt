@@ -239,10 +239,17 @@ private fun ToolButton(icon: ImageVector, label: String, loading: Boolean, onCli
 
 /**
  * « Ajouter aux courses » sous les ingrédients : les ingrédients cochés (déjà à la maison) ne sont
- * pas ajoutés ; les quantités suivent le nombre de personnes affiché.
+ * pas ajoutés, ils sont rangés dans Mon frigo ([useFridge]) ; les quantités suivent le nombre de
+ * personnes affiché.
  */
 @Composable
-fun AddToShoppingButton(haveCount: Int, adding: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AddToShoppingButton(
+    haveCount: Int,
+    adding: Boolean,
+    useFridge: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton(onClick = onClick, enabled = !adding, modifier = Modifier.fillMaxWidth()) {
             if (adding) {
@@ -254,7 +261,11 @@ fun AddToShoppingButton(haveCount: Int, adding: Boolean, onClick: () -> Unit, mo
         }
         Text(
             stringResource(
-                if (haveCount > 0) R.string.detail_shopping_hint_checked else R.string.detail_shopping_hint
+                when {
+                    haveCount == 0 -> R.string.detail_shopping_hint
+                    useFridge -> R.string.detail_shopping_hint_fridge
+                    else -> R.string.detail_shopping_hint_checked
+                }
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant

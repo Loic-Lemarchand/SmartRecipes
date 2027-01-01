@@ -5,13 +5,15 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Link, useSearchParams } from "react-router-dom";
 import { MAX_RECIPES } from "@shared/archive.ts";
 import {
-  cookAgain, DIET_FLAGS, dietConflicts, haystack, matchesTags, matchesWords, searchWords, sortRecipes, tagCounts,
+  cookAgain, DIET_FLAGS, dietConflicts, haystack, matchesTags, matchesWords, pinnedBoard, searchWords, sortRecipes, tagCounts,
   tagKey, tagsByFrequency, totalMinutes, type CookAgainSuggestion, type DietFlag, type SortOrder,
 } from "@shared/library.ts";
 import {
   createCollectionWithRecipes, deleteRecipes, enrichRecipe, exportRecipes, signedUrls, type LibraryRecipe,
 } from "./data.ts";
+import { patchRecipeState } from "./detail.ts";
 import { readDevice, writeDevice } from "./local.ts";
+import { PinnedBoard } from "./Pinned.tsx";
 import { useSession } from "./session.tsx";
 import { CuissonList } from "./cuissons.tsx";
 import { useText } from "./text.ts";
@@ -105,16 +107,54 @@ export function RecipeList() {
   );
   const hiddenForHousehold = householdOnly ? all.filter((r) => !fits(r)).length : 0;
   const browsing = !selecting && !query.trim() && selectedTags.size === 0;
+  const board = useMemo(() => pinnedBoard(all, states), [all, states]);
+  // Épinglées : déjà dans « À faire », juste au-dessus.
   const suggestions = useMemo(
-    () => browsing ? cookAgain(all, states, Date.now(), localDay()) : [],
-    [browsing, all, states],
+    () => browsing ? cookAgain(all.filter((r) => !board.includes(r)), states, Date.now(), localDay()) : [],
+    [browsing, all, states, board],
   );
+
+  /** Épingle (date) ou désépingle (null) ; renvoie faux si l'écriture a échoué. */
+  async function setPinned(ids: string[], at: string | null): Promise<boolean> {
+    try {
+      await Promise.all(ids.map((id) => patchRecipeState(db, user.id, id, { pinned_at: at })));
+      return true;
+    } catch {
+      setToast({ text: t("common.saveFailed") });
+      return false;
+    } finally {
+      reloadRecipes();
+    }
+  }
+
+  async function unpin(recipe: LibraryRecipe) {
+    const before = states.find((s) => s.recipe_id === recipe.id)?.pinned_at ?? new Date().toISOString();
+    if (!await setPinned([recipe.id], null)) return;
+    setToast({
+      text: t("pinned.unpinned", { title: recipe.title }),
+      action: {
+        label: t("pinned.undo"),
+        run: () => {
+          setToast(null);
+          void setPinned([recipe.id], before);
+        },
+      },
+    });
+  }
+
+  async function pinSelected() {
+    const ids = [...selected];
+    const missing = ids.filter((id) => !board.some((r) => r.id === id));
+    exitSelection();
+    if (await setPinned(missing, new Date().toISOString())) setToast({ text: tn("pinned.added", ids.length) });
+  }
 
   const [shown, sentinel] = useProgressive(visible.length);
   const rendered = visible.slice(0, shown);
   const photos = usePhotos([
     ...rendered.map((r) => r.thumb_path ?? r.image_path),
     ...suggestions.map((s) => s.recipe.thumb_path ?? s.recipe.image_path),
+    ...board.map((r) => r.thumb_path ?? r.image_path),
   ]);
 
   const isSelected = (tag: string) => selectedTags.has(tagKey(tag));
@@ -339,6 +379,7 @@ export function RecipeList() {
                 </div>
               )}
 
+              {browsing && board.length > 0 && <PinnedBoard recipes={board} photos={photos} onUnpin={unpin} />}
               {suggestions.length > 0 && <Tonight suggestions={suggestions} photos={photos} />}
 
               {visible.length === 0
@@ -395,6 +436,9 @@ export function RecipeList() {
           <button className="btn ghost danger" type="button" disabled={selected.size === 0 || busy !== null}
             onClick={() => setConfirmDelete(true)}>
             {t("common.delete")}
+          </button>
+          <button className="btn ghost" type="button" disabled={selected.size === 0 || busy !== null} onClick={pinSelected}>
+            {t("pinned.pin")}
           </button>
           <button className="btn primary" type="button" disabled={selected.size === 0 || busy !== null} onClick={exportSelected}>
             {busy === "export" ? t("select.exportBusy") : t("select.export")}

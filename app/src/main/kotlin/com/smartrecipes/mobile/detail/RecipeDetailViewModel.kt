@@ -11,6 +11,7 @@ import com.smartrecipes.mobile.ai.AiMessages
 import com.smartrecipes.mobile.ai.AiMode
 import com.smartrecipes.mobile.fridge.PantryPrefs
 import com.smartrecipes.mobile.fridge.withFridgeNote
+import com.smartrecipes.mobile.fridge.withStoredNote
 import com.smartrecipes.mobile.importing.ImportImageStore
 import com.smartrecipes.mobile.photos.FreeImage
 import com.smartrecipes.mobile.photos.FreeImageResults
@@ -415,17 +416,26 @@ class RecipeDetailViewModel @Inject constructor(
     private val _addingToShopping = MutableStateFlow(false)
     val addingToShopping: StateFlow<Boolean> = _addingToShopping.asStateFlow()
 
-    /** Ajoute aux courses les ingrédients non cochés ([have] : déjà à la maison), pour [servings] personnes. */
+    /** Réglage « Mon frigo dans les courses » : les ingrédients cochés sont alors rangés dans Mon frigo. */
+    val useFridge: StateFlow<Boolean> = pantry.enabled
+
+    /**
+     * Ajoute aux courses les ingrédients non cochés, pour [servings] personnes ; les cochés ([have] : déjà
+     * à la maison) sont rangés dans Mon frigo (demandé le 2027-01-01), même si tout est coché.
+     */
     fun addToShopping(have: Set<IngredientId>, servings: Int) {
         val r = recipe.value ?: return
         if (_addingToShopping.value) return
-        val selection = RecipeShopping.selection(r, have, servings) ?: run {
-            _message.value = UiText.of(R.string.detail_shopping_all_checked)
-            return
-        }
+        val selection = RecipeShopping.selection(r, have, servings)
+        val owned = RecipeShopping.owned(r, have)
         _addingToShopping.value = true
         viewModelScope.launch {
             try {
+                if (selection == null) {
+                    val stored = pantry.store(owned)
+                    _message.value = withStoredNote(UiText.of(R.string.detail_shopping_all_checked), stored)
+                    return@launch
+                }
                 val list = ensureShoppingList()
                 _message.value = when {
                     list == null -> UiText.of(R.string.error_sign_in_again)
@@ -437,7 +447,8 @@ class RecipeDetailViewModel @Inject constructor(
                         } else {
                             UiText.Plural(R.plurals.detail_shopping_added, count, listOf(count, list.name))
                         }
-                        withFridgeNote(added, skipped.size)
+                        // Après le calcul de [skipped] : « lait » coché ne doit pas écarter « lait de coco ».
+                        withStoredNote(withFridgeNote(added, skipped.size), pantry.store(owned))
                     }
                 }
             } finally {

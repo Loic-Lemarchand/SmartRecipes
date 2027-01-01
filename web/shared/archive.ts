@@ -36,6 +36,7 @@ export interface ArchivedStep {
 export interface ArchivedRecipe {
   title: string;
   description?: string;
+  notes?: string;
   servings?: number;
   prep_time_min?: number;
   cook_time_min?: number;
@@ -74,6 +75,7 @@ function compact<T extends object>(o: T): T {
 export interface RecipeRow {
   title: string;
   description: string | null;
+  notes: string | null;
   servings: number | null;
   prep_time: number | null;
   cook_time: number | null;
@@ -102,6 +104,7 @@ export function fromRecipe(r: RecipeRow): ArchivedRecipe {
   return compact({
     title: r.title,
     description: r.description,
+    notes: r.notes,
     servings: r.servings,
     prep_time_min: r.prep_time,
     cook_time_min: r.cook_time,
@@ -307,7 +310,7 @@ export function writeArchive(recipes: SharedRecipe[], exportedAt: Date): Uint8Ar
 }
 
 const LIMITS = {
-  TITLE: 200, DESCRIPTION: 4000, SERVINGS_MAX: 100, TIME_MAX: 10_080, CUISINE: 60, TAGS: 30, TAG: 40,
+  TITLE: 200, DESCRIPTION: 4000, NOTES: 4000, SERVINGS_MAX: 100, TIME_MAX: 10_080, CUISINE: 60, TAGS: 30, TAG: 40,
   SOURCE_URL: 2048, SOURCE_NAME: 200, INGREDIENTS: 150, NAME: 200, GROUP: 80, UNIT: 20, NOTE: 500,
   QUANTITY_MAX: 100_000, STEPS: 100, STEP: 4000, TIMER_MAX: 86_400,
 };
@@ -368,6 +371,7 @@ function sanitize(r: Record<string, unknown>): ArchivedRecipe | null {
   return compact({
     title,
     description: clean(r.description, LIMITS.DESCRIPTION),
+    notes: clean(r.notes, LIMITS.NOTES),
     servings: within(r.servings, 1, LIMITS.SERVINGS_MAX),
     prep_time_min: within(r.prep_time_min, 0, LIMITS.TIME_MAX),
     cook_time_min: within(r.cook_time_min, 0, LIMITS.TIME_MAX),

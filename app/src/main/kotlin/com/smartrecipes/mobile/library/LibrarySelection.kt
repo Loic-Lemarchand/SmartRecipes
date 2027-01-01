@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -124,6 +125,7 @@ internal fun SelectionActions(
     enabled: Boolean,
     exporting: Boolean,
     onDelete: () -> Unit,
+    onPin: () -> Unit,
     onPublish: () -> Unit,
     onExport: () -> Unit
 ) {
@@ -142,6 +144,13 @@ internal fun SelectionActions(
                 MaterialTheme.colorScheme.error,
                 enabled = enabled,
                 onClick = onDelete
+            )
+            ActionButton(
+                Icons.Outlined.PushPin,
+                stringResource(R.string.pinned_pin),
+                MaterialTheme.colorScheme.onSurface,
+                enabled = enabled,
+                onClick = onPin
             )
             if (FeatureFlags.COMMUNITY_IN_APP) {
                 ActionButton(

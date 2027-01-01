@@ -23,6 +23,7 @@ class PlainTextShareTest {
         servings = { "Pour $it personnes" },
         ingredients = "Ingrédients",
         steps = "Étapes",
+        notes = "Notes de la recette",
         source = { "Source : $it" }
     )
 
@@ -37,6 +38,14 @@ class PlainTextShareTest {
         assertTrue("1. Mélanger." in lines)
         assertTrue("2. Cuire." in lines)
         assertEquals("Source : https://exemple.fr/crepes", lines.last())
+    }
+
+    @Test
+    fun `notes de la recette apres les etapes, avant la source`() {
+        val noted = recipe().copy(notes = " Laisser reposer la pâte.\nVariante : au sarrasin ")
+        val text = PlainTextShare.recipe(noted, servings = null, labels = labels)
+        val end = "2. Cuire.\n\nNotes de la recette\nLaisser reposer la pâte.\nVariante : au sarrasin\n\nSource : "
+        assertTrue(text.contains(end), text)
     }
 
     @Test

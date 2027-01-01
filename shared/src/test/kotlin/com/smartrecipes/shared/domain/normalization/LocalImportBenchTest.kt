@@ -66,6 +66,12 @@ class LocalImportBenchTest {
         val steps = result.getValue("steps").jsonArray.size
         val (min, max) = expect.getValue("steps").jsonArray.map { it.jsonPrimitive.int }
         if (steps !in min..max) add("$id : $steps étapes au lieu de $min à $max")
+        val notes = result["notes"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val stepTexts = result.getValue("steps").jsonArray.map { it.jsonObject.getValue("text").jsonPrimitive.content }
+        for (note in expect["notes"]?.jsonArray.orEmpty().map(::regex)) {
+            if (!note.containsMatchIn(notes)) add("$id : note absente, ${note.pattern}")
+            if (stepTexts.any(note::containsMatchIn)) add("$id : note parmi les étapes, ${note.pattern}")
+        }
         val ingredients = result.getValue("ingredients").jsonArray.map { it.jsonObject }
         for (line in expect.getValue("ing").jsonArray.map { it.jsonArray }) {
             val name = regex(line[2])
@@ -94,6 +100,7 @@ class LocalImportBenchTest {
         put("complete", analysis?.complete == true)
         val r = analysis?.recipe ?: return@buildJsonObject
         put("title", r.title)
+        put("notes", r.notes)
         put("servings", r.servings)
         put("prep_time", r.prepTimeMin)
         put("cook_time", r.cookTimeMin)

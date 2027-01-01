@@ -253,3 +253,16 @@ export function useProgressive(total: number, step = 60): [number, (node: Elemen
   }, [step]);
   return [Math.min(count, total), sentinel];
 }
+
+/** Conseils, variantes et conservation d'une recette, sous ses étapes. */
+export function RecipeNotes({ notes }: { notes?: string | null }) {
+  const { t } = useText();
+  const text = notes?.trim();
+  if (!text) return null;
+  return (
+    <div className="recipe-notes">
+      <h2>{t("recipe.notes")}</h2>
+      <p className="notes-text">{text}</p>
+    </div>
+  );
+}

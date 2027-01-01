@@ -3,7 +3,7 @@ import { deepStrictEqual, rejects, strictEqual as assertEquals } from "node:asse
 import { ArchiveError, fileName, fromRecipe, readArchive, writeArchive, zip, type RecipeRow } from "./archive.ts";
 
 const crepes: RecipeRow = {
-  title: "Crêpes de Mamie", description: null, servings: 4, prep_time: 10, cook_time: 20, total_time: null,
+  title: "Crêpes de Mamie", description: null, notes: "Servir tiède.\nVariante : au sarrasin", servings: 4, prep_time: 10, cook_time: 20, total_time: null,
   difficulty: "EASY", cuisine: null, language: "fr", tags: ["dessert"], diet_flags: ["VEGETARIAN"],
   source_url: "https://exemple.fr/crepes", source_name: "Exemple",
   ingredients: [

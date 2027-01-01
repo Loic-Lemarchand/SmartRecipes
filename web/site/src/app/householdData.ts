@@ -97,7 +97,7 @@ export async function unshareFromGroup(db: SupabaseClient, groupId: string, reci
 
 interface SharedRow {
   recipe: {
-    id: string; title: string; description: string | null; servings: number | null; prep_time: number | null; cook_time: number | null;
+    id: string; title: string; description: string | null; notes?: string | null; servings: number | null; prep_time: number | null; cook_time: number | null;
     total_time: number | null; cuisine: string | null; tags: string[] | null; source_url: string | null; source_name: string | null;
     language: string | null;
   };
@@ -124,7 +124,7 @@ export function attribution(author: string | null, source: string | null, lang: 
 export async function copyShared(db: SupabaseClient, owner: string, shared: SharedRecipe, lang: "fr" | "en", untitled: string): Promise<string> {
   const r = shared.recipe;
   const draft: RecipeDraft = {
-    title: r.title, description: r.description, servings: r.servings, prep_time: r.prep_time, cook_time: r.cook_time,
+    title: r.title, description: r.description, notes: r.notes ?? null, servings: r.servings, prep_time: r.prep_time, cook_time: r.cook_time,
     total_time: r.total_time, cuisine: r.cuisine, tags: r.tags ?? [], source_url: r.source_url,
     source_name: attribution(shared.author, r.source_name, lang), language: r.language,
     ingredients: shared.ingredients.map((i) => ({
