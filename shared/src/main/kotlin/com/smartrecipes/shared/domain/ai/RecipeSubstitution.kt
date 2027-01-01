@@ -57,22 +57,26 @@ object RecipeSubstitution {
         now: Instant = Instant.now()
     ): Recipe? {
         val changed = apply(recipe, index, line, steps, now) ?: return null
-        return changed.copy(
-            id = UUID.randomUUID(),
-            title = title,
-            forkedFromId = null,
-            imagePath = null,
-            thumbPath = null,
-            imageCredit = null,
-            ingredients = changed.ingredients.map { it.copy(id = UUID.randomUUID()) },
-            steps = changed.steps.map { it.copy(id = UUID.randomUUID()) },
-            cookedCount = 0,
-            createdAt = now,
-            updatedAt = now
-        )
+        return variant(changed, title, now)
     }
 
-    private fun parse(target: Ingredient, text: String): Ingredient {
+    /** Recette privée neuve tirée de [recipe] : ids neufs, sans photo, jamais cuisinée. */
+    internal fun variant(recipe: Recipe, title: String, now: Instant): Recipe = recipe.copy(
+        id = UUID.randomUUID(),
+        title = title,
+        forkedFromId = null,
+        imagePath = null,
+        thumbPath = null,
+        imageCredit = null,
+        ingredients = recipe.ingredients.map { it.copy(id = UUID.randomUUID()) },
+        steps = recipe.steps.map { it.copy(id = UUID.randomUUID()) },
+        cookedCount = 0,
+        createdAt = now,
+        updatedAt = now
+    )
+
+    /** Ligne [text] analysée comme une saisie (quantité, unité, nom) ; id, position et groupe de [target]. */
+    internal fun parse(target: Ingredient, text: String): Ingredient {
         val parsed = QuantityParser.parse(text)
         val name = parsed.name.ifBlank { text }
         return target.copy(

@@ -844,6 +844,12 @@
 - [ ] FR1. **[code fait]** (demandé le 2027-01-01) « Ajouter aux courses » depuis une recette, application et site :
   les ingrédients cochés (déjà à la maison) sont rangés dans Mon frigo, les autres partent dans la liste ; tout
   coché = tout au frigo. Suit le réglage « Mon frigo dans les courses ». Reste : essai sur le téléphone.
+- [ ] RV1. **[seul, 2026-12-31]** Atelier de la recette (demandé par le propriétaire : « une fonctionnalité de review de la
+  recette ou de modification d'une recette à partir d'une discussion. Évidemment fonctionnalité premium »). Sur la fiche,
+  « Avis et modifications avec l'IA » : discussion, changements montrés avant / après, annulables un par un, puis
+  enregistrés dans la recette (rétablissable juste après) ou dans une copie. Serveur : `recipe-ai` « revise »
+  (`docs/contrat-ia.md`), protégé comme l'IA avancée. Application : `RecipeRevisions` (partagé), `RecipeWorkshop.kt`.
+  `recipe-ai` v19 en production le 2026-12-31. Restes : **[propriétaire]** essai sur le téléphone ; site web.
 - [ ] UI1. **[propriétaire]** Refonte de l'interface du téléphone (demandée le 2026-12-13, branche
   `claude/project-thread-iyx4h6`, non fusionnée) : palette « papier » chaude, boutons pilule, barre d'onglets
   flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des
