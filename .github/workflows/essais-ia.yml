@@ -9,7 +9,7 @@ on:
     branches: [main]
     paths:
       - "supabase/functions/parse-recipe/**"
-      - "supabase/functions/tonight/**"
+      - "supabase/functions/suggest/**"
       - "supabase/functions/_shared/**"
       - "supabase/functions/ci-relay/**"
       - "supabase/selftest/cases/**"
@@ -17,7 +17,7 @@ on:
   pull_request:
     paths:
       - "supabase/functions/parse-recipe/**"
-      - "supabase/functions/tonight/**"
+      - "supabase/functions/suggest/**"
       - "supabase/functions/_shared/**"
       - "supabase/functions/ci-relay/**"
       - "supabase/selftest/cases/**"
@@ -57,4 +57,4 @@ jobs:
         working-directory: supabase/functions
         env:
           ESSAIS_RELAIS: https://gddlqvgzoyixfzxctmyq.supabase.co/functions/v1/ci-relay
-        run: deno test --allow-all tonight/tonight-ia.test.ts
+        run: deno test --allow-all suggest/suggest-ia.test.ts

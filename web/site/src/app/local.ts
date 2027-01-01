@@ -2,7 +2,7 @@
 // de la bibliothèque, filtre « Pour mon foyer », IA avancée (activée par défaut).
 import type { SortOrder } from "@shared/library.ts";
 import { clampAdjust } from "@shared/pricing.ts";
-import type { SavedTonight } from "@shared/tonight.ts";
+import type { SavedCommunityPicks, SavedTonight } from "@shared/tonight.ts";
 
 const KEY = "mijote.device";
 
@@ -159,6 +159,27 @@ export function readTonight(): SavedTonight | null {
 export function writeTonight(value: SavedTonight): SavedTonight {
   try {
     localStorage.setItem(TONIGHT, JSON.stringify(value));
+  } catch {
+    // Stockage refusé : le choix vaut pour cette visite.
+  }
+  return value;
+}
+
+// Communauté choisie par l'IA (CommunityIdeas de l'application) : gardée pour la semaine.
+const COMMUNITY_PICKS = "mijote.communityPicks";
+
+export function readCommunityPicks(): SavedCommunityPicks | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(COMMUNITY_PICKS) ?? "null") as SavedCommunityPicks | null;
+    return raw && typeof raw.week === "string" && Array.isArray(raw.forYou) && Array.isArray(raw.thisWeek) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCommunityPicks(value: SavedCommunityPicks): SavedCommunityPicks {
+  try {
+    localStorage.setItem(COMMUNITY_PICKS, JSON.stringify(value));
   } catch {
     // Stockage refusé : le choix vaut pour cette visite.
   }

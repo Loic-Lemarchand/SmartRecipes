@@ -4,11 +4,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatClock } from "@shared/kitchen.ts";
-import { type DietFlag, DIET_FLAGS } from "@shared/library.ts";
+import { type DietFlag, DIET_FLAGS, totalMinutes } from "@shared/library.ts";
 import {
-  addDays, BATCH_PHASES, batchPlan, type BatchRecipe, nutrientStatus, NUTRIENT_RANGES, proposeWeek, weekNutrition,
+  addDays, BATCH_PHASES, batchPlan, type BatchRecipe, nutrientStatus, NUTRIENT_RANGES, proposeWeek, weekCandidates, weekNutrition,
 } from "@shared/planning.ts";
-import { addPlanEntry, familyId, FunctionError, getRecipe, removePlanEntry, weekEntries, type PlanEntry } from "./data.ts";
+import { type Pick, recentTitles, weekChoice, weekRequest } from "@shared/tonight.ts";
+import { addPlanEntry, callFunction, familyId, FunctionError, getRecipe, removePlanEntry, weekEntries, type PlanEntry } from "./data.ts";
 import { cachedNutrition, estimateNutrition, keepNutrition } from "./detail.ts";
 import { useFridge } from "./fridgeStore.ts";
 import { useKitchen } from "./kitchen.tsx";
@@ -34,6 +35,8 @@ export function mondayOf(d: Date, weeks = 0): Date {
 
 /** Délai avant de reporter un changement du planning sur la liste (+/- répétés). */
 const SYNC_DELAY_MS = 800;
+/** « Proposer la semaine » : au-delà, les règles remplissent sans l'IA. */
+const AI_TIMEOUT_MS = 25_000;
 
 interface WeekData {
   family: string | null;
@@ -87,10 +90,12 @@ function Week({ monday, days, data, set, reload, t, tn }: {
   tn: T["tn"];
 }) {
   const { db, user } = useSession();
+  const { lang } = useText();
   const { prefs, recipes, states } = useShared();
   const { family, entries, week } = data;
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [undo, setUndo] = useState<string[] | null>(null);
+  const [proposing, setProposing] = useState(false);
   const [creating, setCreating] = useState(false);
   const [batchOpen, setBatchOpen] = useState(false);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -145,18 +150,48 @@ function Week({ monday, days, data, set, reload, t, tn }: {
       setToast({ text: t("plan.weekFull") });
       return;
     }
-    if (recipes.status !== "ready") return;
-    const proposal = proposeWeek({
+    if (recipes.status !== "ready" || proposing) return;
+    const all = recipes.data;
+    const titles = new Map(all.map((r) => [r.id, r.title]));
+    const planned = entries.map((e) => ({ day: e.day, title: titles.get(e.recipe_id) ?? "" })).filter((m) => m.title !== "");
+    const options = {
       library: recipes.data.map((r) => ({
-        id: r.id, title: r.title, tags: r.tags, hasSteps: r.hasSteps, ingredients: r.ingredientNames.map((name, i) => ({ id: `${r.id}:${i}`, name })),
+        id: r.id, title: r.title, tags: r.tags, hasSteps: r.hasSteps, minutes: totalMinutes(r), ingredients: r.ingredientNames.map((name, i) => ({ id: `${r.id}:${i}`, name })),
       })),
       states,
       fridge: prefs.fridge_items,
       household: prefs.diet_flags.filter((f): f is DietFlag => (DIET_FLAGS as readonly string[]).includes(f)),
       emptyDays: empty,
-      previousDay: (day) => entries.find((e) => e.day === addDays(day, -1))?.recipe_id ?? null,
       now: new Date(),
       today,
+      planned: planned.map((m) => m.title),
+    };
+    // L'IA choisit d'abord (IA avancée) ; sans réponse, les règles remplissent tous les jours.
+    let chosen = new Map<string, string>();
+    const candidates = weekCandidates(options);
+    if (readDevice().heavyAi && candidates.length >= 2) {
+      setProposing(true);
+      try {
+        const request = weekRequest({
+          today, days: empty, planned, fridge: options.fridge, candidates, states, cookedCounts: new Map(all.map((r) => [r.id, r.cooked_count])),
+          recent: recentTitles(all, states, Date.now()), locale: lang, now: Date.now(),
+        });
+        const late = new Promise<null>((done) => setTimeout(() => done(null), AI_TIMEOUT_MS));
+        const result = await Promise.race([callFunction<{ picks?: Pick[] }>(db, "suggest", request), late]);
+        chosen = weekChoice(result?.picks ?? [], candidates, empty);
+      } catch {
+        // IA indisponible, quota, réseau : les règles suffisent.
+      } finally {
+        setProposing(false);
+      }
+    }
+    // Un repas ajouté pendant la réponse de l'IA garde son jour.
+    const free = empty.filter((d) => !latest.current.entries.some((e) => e.day === d));
+    const proposal = proposeWeek({
+      ...options,
+      emptyDays: free,
+      chosen,
+      previousDay: (day) => entries.find((e) => e.day === addDays(day, -1))?.recipe_id ?? null,
     });
     if (proposal.size === 0) {
       setToast({ text: t("plan.proposeNone") });
@@ -168,7 +203,7 @@ function Week({ monday, days, data, set, reload, t, tn }: {
         added.push(await addPlanEntry(db, user.id, family, day, recipe, prefs.default_servings > 0 ? prefs.default_servings : 4));
       }
       setUndo(added);
-      setToast({ text: tn("plan.proposed", proposal.size) });
+      setToast({ text: tn(chosen.size > 0 ? "plan.proposedAi" : "plan.proposed", proposal.size) });
       const next = await weekEntries(db, monday, addDays(monday, 6), family);
       changed(next);
     } catch {
@@ -193,7 +228,7 @@ function Week({ monday, days, data, set, reload, t, tn }: {
     <>
       {family && <p className="muted">{t("plan.family")}</p>}
       <div className="btn-row plan-actions">
-        <button className="btn small" type="button" disabled={recipes.status !== "ready"} onClick={propose}>✨ {t("plan.propose")}</button>
+        <button className="btn small" type="button" disabled={recipes.status !== "ready" || proposing} onClick={propose}>✨ {t(proposing ? "plan.proposing" : "plan.propose")}</button>
         {undo && <button className="btn ghost small" type="button" onClick={undoProposal}>{t("plan.undo")}</button>}
         {entries.length > 0 && (following
           ? <Link className="btn ghost small" to="/app/list">🛒 {tn("plan.openList", recipeCount)}</Link>

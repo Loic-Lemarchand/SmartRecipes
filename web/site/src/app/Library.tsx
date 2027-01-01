@@ -10,7 +10,7 @@ import {
 } from "@shared/library.ts";
 import { withoutBlocked } from "@shared/community.ts";
 import {
-  communityCandidates, MIN_IDEAS, needsPick, savedIdeas, type SavedTonight, type TonightIdea, tonightIdeas, tonightRequest,
+  communityCandidates, MIN_IDEAS, needsPick, recentTitles, savedIdeas, type SavedTonight, type TonightIdea, tonightIdeas, tonightRequest,
 } from "@shared/tonight.ts";
 import { NO_FILTERS, publicImageUrl, search } from "./communityData.ts";
 import {
@@ -25,8 +25,6 @@ import { useText } from "./text.ts";
 import { Loaded, minutes, Modal, Toast, useProgressive, useShared, type ToastMessage } from "./ui.tsx";
 
 const QUICK_TAGS = 12;
-/** Plats récents signalés à l'IA, pour varier. */
-const RECENT_MS = 7 * 86_400_000;
 const SORTS: SortOrder[] = ["RECENT", "ALPHABETICAL", "MOST_COOKED", "FASTEST"];
 
 function localDay(d = new Date()): string {
@@ -84,11 +82,10 @@ function useTonight(ready: boolean, all: LibraryRecipe[], others: LibraryRecipe[
       const cards = await search(db, NO_FILTERS, 100).then((c) => withoutBlocked(c, blocked)).catch(() => []);
       const community = communityCandidates(cards, all.map((r) => r.title), household, day);
       if (candidates.length + community.length < MIN_IDEAS) return;
-      const cooked = new Map(states.map((s) => [s.recipe_id, s.last_cooked_at]));
-      const recent = all.filter((r) => Date.now() - Date.parse(cooked.get(r.id) ?? "") < RECENT_MS).map((r) => r.title);
+      const recent = recentTitles(all, states, Date.now());
       const ratings = new Map(states.map((s) => [s.recipe_id, s.personal_rating]));
       const result = await callFunction<{ picks?: { ref: string; reason: string }[] }>(
-        db, "tonight", tonightRequest(day, candidates, ratings, community, recent, lang, totalMinutes),
+        db, "suggest", tonightRequest(day, candidates, ratings, community, recent, lang, totalMinutes),
       );
       setSaved(keep(savedIdeas(result?.picks ?? [], candidates, community)));
     })().catch(() => {

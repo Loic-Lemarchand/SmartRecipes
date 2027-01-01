@@ -1,5 +1,5 @@
 // functions/_shared/access.ts
-// IA avancée : qui y a droit, vérifié côté serveur (recipe-ai, tonight).
+// IA avancée : qui y a droit, vérifié côté serveur (recipe-ai, suggest).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AppError } from "./errors.ts";

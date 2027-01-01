@@ -6,6 +6,7 @@ import { lowerNoAccents, normalizeIngredientName, repairIngredientKey, UNITS, ty
 import { detectTimer } from "./kitchen.ts";
 import { dietConflicts, type DietFlag, mainIngredients, tagKey } from "./library.ts";
 import { dimensionKey, display, type MergedItem } from "./shopping.ts";
+import { suitsTonight } from "./tonight.ts";
 
 // ---------------------------------------------------------------------------------------------
 // Jaro-Winkler (TitleSimilarity) et Mon frigo (FridgeMatcher)
@@ -121,6 +122,8 @@ export interface PlannerRecipe {
   tags: string[];
   ingredients: FridgeIngredient[];
   hasSteps: boolean;
+  /** Durée totale ; absente : inconnue, acceptée. */
+  minutes?: number | null;
 }
 
 export interface PlannerState {
@@ -130,9 +133,6 @@ export interface PlannerState {
   last_cooked_at: string | null;
 }
 
-const NOT_A_MAIN = new Set(
-  ["dessert", "sauce", "boisson", "apéritif", "pain", "petit-déjeuner", "goûter", "accompagnement"].map(tagKey),
-);
 const RECENT_DAYS = 14;
 const FRIDGE_WEIGHT = 2;
 const SAME_MAIN_PENALTY = 3;
@@ -151,51 +151,80 @@ export function addDays(day: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-/**
- * Jours vides remplis avec des plats de la bibliothèque, sans IA : favoris et bonnes notes, ce que
- * permet Mon frigo, recettes pas faites depuis longtemps ; l'ingrédient principal varie d'un jour à
- * l'autre ; desserts, sauces… et recettes contraires aux régimes du foyer écartés.
- */
-export function proposeWeek(o: {
+interface WeekLibrary {
   library: PlannerRecipe[];
   states: PlannerState[];
   fridge: string[];
   household: DietFlag[];
   emptyDays: string[];
-  previousDay: (day: string) => string | null;
   now: Date;
   today: string;
-}): Map<string, PlannerRecipe> {
+  /** Titres déjà au planning cette semaine, à ne pas proposer une deuxième fois. */
+  planned?: string[];
+}
+
+const suits = (r: PlannerRecipe, day: string) => suitsTonight(r.title, r.tags, r.minutes ?? null, day);
+
+function scoredRecipes(o: WeekLibrary): [PlannerRecipe, number][] {
   const stateOf = new Map(o.states.map((s) => [s.recipe_id, s]));
   const candidates = o.library.filter((r) =>
-    r.ingredients.length > 0 && r.hasSteps &&
-    !r.tags.some((t) => NOT_A_MAIN.has(tagKey(t))) &&
-    dietConflicts(r.ingredients.map((i) => i.name), o.household).length === 0
+    r.ingredients.length > 0 && r.hasSteps && dietConflicts(r.ingredients.map((i) => i.name), o.household).length === 0
   );
-  const chosen = new Map<string, PlannerRecipe>();
-  if (candidates.length === 0) return chosen;
   const shares = new Map<string, number>();
   if (o.fridge.length > 0) {
     for (const m of matchFridge(candidates, o.fridge, [], [])) {
       shares.set(m.recipeId, m.matchedCount / Math.max(1, m.matchedCount + m.missingCount));
     }
   }
-  const base = new Map(candidates.map((r) => [r.id, baseScore(r, stateOf.get(r.id), shares.get(r.id) ?? 0, o.now, o.today)]));
+  return candidates.map((r) => [r, baseScore(r, stateOf.get(r.id), shares.get(r.id) ?? 0, o.now, o.today)]);
+}
+
+/** Recettes parmi lesquelles l'IA choisit : celles qui conviennent à un des jours vides, la meilleure d'abord. */
+export function weekCandidates(o: WeekLibrary): PlannerRecipe[] {
+  const used = new Set((o.planned ?? []).map(tagKey));
+  return scoredRecipes(o)
+    .filter(([r]) => o.emptyDays.some((d) => suits(r, d)))
+    .sort((a, b) => b[1] - a[1])
+    .map(([r]) => r)
+    .filter((r) => !used.has(tagKey(r.title)) && used.add(tagKey(r.title)));
+}
+
+/**
+ * Jours vides remplis avec des plats de la bibliothèque : d'abord le choix de l'IA (`chosen`), vérifié, puis
+ * les règles : favoris et bonnes notes, ce que permet Mon frigo, recettes pas faites depuis longtemps ;
+ * l'ingrédient principal varie d'un jour à l'autre ; ce qui ne convient pas à un soir (dessert, fête, hors
+ * saison, trop long) ou aux régimes du foyer est écarté, et deux copies d'un plat ne sortent qu'une fois.
+ */
+export function proposeWeek(o: WeekLibrary & {
+  previousDay: (day: string) => string | null;
+  chosen?: Map<string, string>;
+}): Map<string, PlannerRecipe> {
+  const candidates = scoredRecipes(o);
   const byId = new Map(o.library.map((r) => [r.id, r]));
+  const used = new Set((o.planned ?? []).map(tagKey));
+  const reserved = new Set([...(o.chosen?.values() ?? [])].flatMap((id) => {
+    const r = byId.get(id);
+    return r ? [tagKey(r.title)] : [];
+  }));
+  const proposal = new Map<string, PlannerRecipe>();
   for (const day of [...o.emptyDays].sort()) {
     const previousId = o.previousDay(day);
-    const before = chosen.get(addDays(day, -1)) ?? (previousId ? byId.get(previousId) : undefined);
-    let pick: PlannerRecipe | null = null;
-    let best = -Infinity;
-    for (const c of candidates) {
-      if ([...chosen.values()].some((r) => r.id === c.id)) continue;
-      const score = base.get(c.id)! - (sameMain(c, before) ? SAME_MAIN_PENALTY : 0);
-      if (score > best) [pick, best] = [c, score];
+    const before = proposal.get(addDays(day, -1)) ?? (previousId ? byId.get(previousId) : undefined);
+    const free = candidates.filter(([r]) => !used.has(tagKey(r.title)) && suits(r, day));
+    let pick = free.find(([r]) => r.id === o.chosen?.get(day))?.[0] ?? null;
+    if (!pick) {
+      let best = -Infinity;
+      for (const [r, base] of free) {
+        if (reserved.has(tagKey(r.title))) continue;
+        const score = base - (sameMain(r, before) ? SAME_MAIN_PENALTY : 0);
+        if (score > best) [pick, best] = [r, score];
+      }
     }
-    if (!pick) break;
-    chosen.set(day, pick);
+    if (!pick) continue;
+    proposal.set(day, pick);
+    used.add(tagKey(pick.title));
   }
-  return chosen;
+  return proposal;
 }
 
 function baseScore(recipe: PlannerRecipe, state: PlannerState | undefined, fridge: number, now: Date, today: string): number {

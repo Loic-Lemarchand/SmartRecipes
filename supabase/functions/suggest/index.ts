@@ -1,7 +1,7 @@
-// functions/tonight/index.ts
-// « Ce soir ? » : l'IA choisit, parmi les recettes envoyées (bibliothèque et Communauté), celles qui
-// conviennent à ce soir → { picks: [{ ref, reason }], diagnostics }. Appelée une fois par jour et par
-// appareil ; consomme une unité du quota IA (remboursée en cas d'échec). IA avancée : comptes seulement.
+// functions/suggest/index.ts
+// L'IA choisit parmi les recettes envoyées (bibliothèque, Communauté) → { picks: [{ ref, reason, slot? }],
+// diagnostics }. « Ce soir ? » : une fois par jour et par appareil ; Communauté : une fois par semaine ;
+// planning : quand on touche « Proposer la semaine ». Consomme une unité du quota IA (remboursée en cas d'échec). IA avancée : comptes seulement.
 // L'appareil garde ses propres règles si l'appel échoue.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -14,11 +14,11 @@ import { supabaseAdmin } from "../_shared/supabase-admin.ts";
 import { type GeminiHttp } from "../_shared/gemini.ts";
 import { callAiJson } from "../_shared/ai.ts";
 import { consumeQuota, refundQuota } from "../parse-recipe/quota.ts";
-import { TONIGHT_SCHEMA, TonightInputSchema, type TonightPick, tonightPrompt, validateTonight } from "./tonight.ts";
+import { type Pick, SuggestInputSchema, suggestPrompt, suggestSchema, validateSuggest } from "./suggest.ts";
 
 const MAX_BODY_BYTES = 64 * 1024;
 
-export interface TonightDeps {
+export interface SuggestDeps {
   admin: SupabaseClient;
   userId: string;
   guest?: boolean;
@@ -26,8 +26,8 @@ export interface TonightDeps {
 }
 
 /** Cœur de la fonction, indépendant du transport (testable avec un Gemini simulé). */
-export async function handleTonight(body: unknown, deps: TonightDeps): Promise<{ picks: TonightPick[]; diagnostics: string }> {
-  const parsed = TonightInputSchema.safeParse(body);
+export async function handleSuggest(body: unknown, deps: SuggestDeps): Promise<{ picks: Pick[]; diagnostics: string }> {
+  const parsed = SuggestInputSchema.safeParse(body);
   if (!parsed.success) throw new AppError("INVALID_INPUT");
   const input = parsed.data;
 
@@ -36,8 +36,8 @@ export async function handleTonight(body: unknown, deps: TonightDeps): Promise<{
   await consumeQuota(deps.admin, deps.userId, deps.guest);
   try {
     const { value, trace } = await callAiJson(
-      { prompt: tonightPrompt(input), schema: TONIGHT_SCHEMA, validate: (raw) => validateTonight(raw, input), tier: "light" },
-      { admin: deps.admin, userId: deps.userId, fn: "tonight", action: "pick", geminiHttp: deps.geminiHttp },
+      { prompt: suggestPrompt(input), schema: suggestSchema(input), validate: (raw) => validateSuggest(raw, input), tier: "light" },
+      { admin: deps.admin, userId: deps.userId, fn: "suggest", action: input.kind, geminiHttp: deps.geminiHttp },
     );
     return { picks: value, diagnostics: trace };
   } catch (e) {
@@ -47,7 +47,7 @@ export async function handleTonight(body: unknown, deps: TonightDeps): Promise<{
 }
 
 if (import.meta.main) {
-  // CORS : le site (bibliothèque) appelle aussi cette fonction.
+  // CORS : le site appelle aussi cette fonction.
   Deno.serve(withSiteCors(async (req: Request) => {
     const started = Date.now();
     try {
@@ -55,10 +55,10 @@ if (import.meta.main) {
       if (contentLength > MAX_BODY_BYTES) return errorResponse("PAYLOAD_TOO_LARGE");
       const user = await requireUser(req);
       const body = await req.json().catch(() => ({}));
-      const result = await handleTonight(body, { admin: supabaseAdmin(), userId: user.id, guest: user.anonymous });
+      const result = await handleSuggest(body, { admin: supabaseAdmin(), userId: user.id, guest: user.anonymous });
       logInfo({
-        fn: "tonight",
-        event: "tonight_ok",
+        fn: "suggest",
+        event: "suggest_ok",
         reason: result.diagnostics,
         durationMs: Date.now() - started,
         userHash: await userHash(user.id),
@@ -66,11 +66,11 @@ if (import.meta.main) {
       return jsonResponse(result);
     } catch (e) {
       if (e instanceof AppError) {
-        logWarn({ fn: "tonight", event: "tonight_error", code: e.code, reason: e.extras.hint, durationMs: Date.now() - started });
+        logWarn({ fn: "suggest", event: "suggest_error", code: e.code, reason: e.extras.hint, durationMs: Date.now() - started });
         return errorResponse(e.code, e.extras);
       }
       const reason = `unexpected_${e instanceof Error ? e.name : typeof e}`.replace(/[^A-Za-z0-9_]/g, "");
-      logWarn({ fn: "tonight", event: "tonight_error", code: "UNEXPECTED", reason });
+      logWarn({ fn: "suggest", event: "suggest_error", code: "UNEXPECTED", reason });
       return errorResponse("AI_INVALID_RESPONSE", { hint: reason });
     }
   }));

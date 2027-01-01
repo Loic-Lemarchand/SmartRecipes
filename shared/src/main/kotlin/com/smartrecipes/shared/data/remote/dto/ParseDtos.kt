@@ -137,9 +137,9 @@ data class TidyResponseDto(
     @SerialName("diagnostics") val diagnostics: String? = null
 )
 
-/** Recette proposée au choix de `tonight` : repère court, jamais d'identifiant. */
+/** Recette proposée au choix de `suggest` : repère court, jamais d'identifiant. */
 @Serializable
-data class TonightCandidateDto(
+data class SuggestCandidateDto(
     @SerialName("ref") val ref: String,
     @SerialName("title") val title: String,
     @SerialName("tags") val tags: List<String>,
@@ -148,24 +148,39 @@ data class TonightCandidateDto(
     @SerialName("rating") val rating: Int? = null,
     @SerialName("cooked_count") val cookedCount: Int = 0,
     @SerialName("days_since_cooked") val daysSinceCooked: Int? = null,
-    @SerialName("community") val community: Boolean = false
+    @SerialName("community") val community: Boolean = false,
+    @SerialName("owned") val owned: Boolean = false
 )
 
+/** Repas déjà prévu dans la semaine. */
 @Serializable
-data class TonightRequestDto(
+data class PlannedDishDto(@SerialName("day") val day: String, @SerialName("title") val title: String)
+
+/** Demande à `suggest` ; [kind] : « tonight », « week » ou « community ». */
+@Serializable
+data class SuggestRequestDto(
+    @SerialName("kind") val kind: String,
     /** Jour de l'appareil, AAAA-MM-JJ. */
     @SerialName("date") val date: String,
-    @SerialName("candidates") val candidates: List<TonightCandidateDto>,
+    @SerialName("candidates") val candidates: List<SuggestCandidateDto>,
     /** Titres cuisinés ces derniers jours, pour varier. */
     @SerialName("recent") val recent: List<String>,
+    @SerialName("days") val days: List<String> = emptyList(),
+    @SerialName("planned") val planned: List<PlannedDishDto> = emptyList(),
+    @SerialName("fridge") val fridge: List<String> = emptyList(),
+    @SerialName("likes") val likes: List<String> = emptyList(),
     @SerialName("locale") val locale: String = "fr"
 )
 
 @Serializable
-data class TonightPickDto(@SerialName("ref") val ref: String, @SerialName("reason") val reason: String)
+data class SuggestPickDto(
+    @SerialName("ref") val ref: String,
+    @SerialName("reason") val reason: String,
+    @SerialName("slot") val slot: String? = null
+)
 
 @Serializable
-data class TonightResponseDto(
-    @SerialName("picks") val picks: List<TonightPickDto>,
+data class SuggestResponseDto(
+    @SerialName("picks") val picks: List<SuggestPickDto>,
     @SerialName("diagnostics") val diagnostics: String? = null
 )

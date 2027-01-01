@@ -7,7 +7,8 @@ import {
 } from "./library.ts";
 import { card } from "./community.ts";
 import {
-  communityCandidates, needsPick, savedIdeas, type SavedTonight, suitsTonight, tagsGuarantee, tonightIdeas, tonightRequest,
+  communityCandidates, communityIdeas, communityRequest, communityRow, communityWeekCandidates, likedTitles, needsCommunityPick, needsPick,
+  recentTitles, weekChoice, weekRequest, savedIdeas, type SavedTonight, suitsTonight, tagsGuarantee, tonightIdeas, tonightRequest,
 } from "./tonight.ts";
 import { ingredientLine, readIngredient } from "./ingredients.ts";
 
@@ -242,4 +243,56 @@ Deno.test("à faire : seules les épinglées, la dernière épinglée d'abord", 
   // Dates de Postgres (+00:00) et du navigateur (Z) mélangées.
   const states = [pin(soup, "2027-01-01T10:00:00+00:00"), pin(tart, null), pin(curry, "2027-01-01T11:00:00.000Z")];
   deepStrictEqual(pinnedBoard([soup, tart, curry], states).map((r) => r.title), ["Curry", "Soupe"]);
+});
+
+Deno.test("Communauté : deux rangées choisies par l'IA, une fois par semaine", () => {
+  const monday = "2027-01-11";
+  const dish = (variant_id: string, title: string, tags: string[]) => card({ variant_id, title, tags, total_time: 40 });
+  const cards = [
+    dish("v0", "Dahl", ["plat", "végétarien"]), dish("v1", "Brownie", ["dessert", "végétarien"]),
+    dish("v2", "Chapon de Noël", ["plat"]), dish("v3", "Gaspacho", ["soupe", "été"]),
+    dish("v4", "Gratin", ["plat", "végétarien"]), dish("v5", "gratin", ["plat"]),
+  ];
+  const candidates = communityWeekCandidates(cards, ["Dahl"], [], monday);
+  deepStrictEqual(candidates.map((c) => c.title), ["Brownie", "Gratin", "Dahl"]);
+  assertEquals(communityWeekCandidates(cards, [], [], "2026-12-21").some((c) => c.title === "Chapon de Noël"), true);
+  assertEquals(communityWeekCandidates(cards, [], ["VEGAN"], monday).length, 0);
+  const request = communityRequest(candidates, ["Dahl"], ["Dahl"], [], monday, "fr");
+  deepStrictEqual(request.candidates.map((c) => c.owned), [false, false, true]);
+  const picks = [
+    { ref: "c0", reason: "Gourmand", slot: "you" }, { ref: "c0", reason: "Dessert", slot: "week" },
+    { ref: "c1", reason: "Réconfortant", slot: "week" }, { ref: "c9", reason: "?", slot: "week" },
+  ];
+  const saved = {
+    week: monday, user: "u", locale: "fr", at: 0,
+    forYou: communityRow(picks, "you", candidates, monday), thisWeek: communityRow(picks, "week", candidates, monday),
+  };
+  deepStrictEqual(communityIdeas(saved.forYou, cards).map((i) => [i.card.title, i.reason]), [["Brownie", "Gourmand"]]);
+  deepStrictEqual(communityIdeas(saved.thisWeek, cards).map((i) => [i.card.title, i.reason]), [["Gratin", "Réconfortant"]]);
+  deepStrictEqual(communityIdeas(saved.forYou, []), []);
+  assertEquals(needsCommunityPick(saved, monday, "u", "fr", 9e9), false);
+  assertEquals(needsCommunityPick(saved, "2027-01-18", "u", "fr", 0), true);
+  assertEquals(needsCommunityPick({ ...saved, forYou: [], thisWeek: [] }, monday, "u", "fr", 60_000), false);
+  assertEquals(needsCommunityPick({ ...saved, forYou: [], thisWeek: [] }, monday, "u", "fr", 3_600_000), true);
+});
+
+Deno.test("planning : demande à l'IA et choix par jour, habitudes", () => {
+  const now = Date.parse("2027-01-11T10:00:00Z");
+  const recipes = ["A", "B", "C"].map((id, i) => ({ id, title: `Plat ${id}`, tags: ["plat"], cooked_count: i, created_at: "2026-01-01" }));
+  const states = [
+    { recipe_id: "B", is_favorite: true, personal_rating: 5, last_cooked_at: "2027-01-09T19:00:00Z" },
+    { recipe_id: "C", is_favorite: false, personal_rating: null, last_cooked_at: "2026-11-01T19:00:00Z" },
+  ];
+  deepStrictEqual(recentTitles(recipes, states, now), ["Plat B"]);
+  deepStrictEqual(likedTitles(recipes, states), ["Plat B", "Plat C", "Plat A"]);
+  const days = ["2027-01-11", "2027-01-12"];
+  const request = weekRequest({
+    today: days[0], days, planned: [{ day: "2027-01-13", title: " Saumon " }, { day: "2027-01-14", title: "" }], fridge: ["poireaux"],
+    candidates: recipes, states, cookedCounts: new Map([["B", 3]]), recent: [], locale: "fr", now,
+  });
+  deepStrictEqual(request.planned, [{ day: "2027-01-13", title: "Saumon" }]);
+  const b = request.candidates[1];
+  deepStrictEqual([b.ref, b.favorite, b.rating, b.cooked_count, b.days_since_cooked], ["m1", true, 5, 3, 1]);
+  const picks = [{ ref: "m1", reason: "", slot: days[0] }, { ref: "m0", reason: "", slot: "2027-02-01" }, { ref: "x", reason: "", slot: days[1] }];
+  deepStrictEqual([...weekChoice(picks, recipes, days)], [[days[0], "B"]]);
 });

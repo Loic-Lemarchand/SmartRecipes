@@ -4,7 +4,7 @@ import com.smartrecipes.shared.data.local.SmartRecipesDatabase
 import com.smartrecipes.shared.data.remote.FunctionsDataSource
 import com.smartrecipes.shared.data.repository.FunctionsRecipeAi
 import com.smartrecipes.shared.data.repository.FunctionsShoppingTidier
-import com.smartrecipes.shared.data.repository.FunctionsTonightAi
+import com.smartrecipes.shared.data.repository.FunctionsSuggestionAi
 import com.smartrecipes.shared.data.repository.RoomCookingJobRepository
 import com.smartrecipes.shared.domain.ai.RecipeAi
 import com.smartrecipes.shared.domain.repository.CollectionRepository
@@ -15,7 +15,7 @@ import com.smartrecipes.shared.domain.repository.UserStateRepository
 import com.smartrecipes.shared.domain.shopping.AisleClassifier
 import com.smartrecipes.shared.domain.shopping.ShoppingListMerger
 import com.smartrecipes.shared.domain.shopping.ShoppingListTidier
-import com.smartrecipes.shared.domain.suggestion.TonightAi
+import com.smartrecipes.shared.domain.suggestion.SuggestionAi
 import com.smartrecipes.shared.domain.usecase.collection.AddRecipeToCollection
 import com.smartrecipes.shared.domain.usecase.collection.CreateCollection
 import com.smartrecipes.shared.domain.usecase.collection.CreateCollectionWithRecipes
@@ -112,8 +112,8 @@ object FeatureUseCaseModule {
 
     @Provides
     @Singleton
-    fun provideTonightAi(functions: FunctionsDataSource): TonightAi =
-        FunctionsTonightAi(functions, AppLocale::contentLanguage)
+    fun provideSuggestionAi(functions: FunctionsDataSource): SuggestionAi =
+        FunctionsSuggestionAi(functions, AppLocale::contentLanguage)
 
     @Provides
     @Singleton

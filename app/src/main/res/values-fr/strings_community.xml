@@ -204,6 +204,8 @@
     <!-- Refonte de la Communauté (2026-12-19) -->
     <string name="community_tagline">Partagées par d’autres cuisiniers</string>
     <string name="community_for_you_detail">Choisies d’après vos recettes</string>
+    <string name="community_for_you_ai">Choisies par l’IA d’après vos recettes</string>
+    <string name="community_this_week_ai">Choisies par l’IA pour vos dîners : de saison, variées</string>
     <string name="community_browse">Parcourir</string>
     <string name="community_review_invite_title">Aidez à vérifier des recettes</string>
     <plurals name="community_review_invite">

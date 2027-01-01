@@ -15,13 +15,15 @@ import com.smartrecipes.shared.domain.model.UserRecipeState
 import com.smartrecipes.shared.domain.normalization.TagVocabulary
 import com.smartrecipes.shared.domain.suggestion.CookAgain
 import com.smartrecipes.shared.domain.suggestion.CookAgainSuggestion
-import com.smartrecipes.shared.domain.suggestion.TonightAi
-import com.smartrecipes.shared.domain.suggestion.TonightCandidate
-import com.smartrecipes.shared.domain.suggestion.TonightPick
+import com.smartrecipes.shared.domain.suggestion.SuggestionAi
+import com.smartrecipes.shared.domain.suggestion.SuggestionCandidate
+import com.smartrecipes.shared.domain.suggestion.SuggestionKind
+import com.smartrecipes.shared.domain.suggestion.SuggestionPick
+import com.smartrecipes.shared.domain.suggestion.SuggestionRequest
+import com.smartrecipes.shared.domain.suggestion.Tastes
 import com.smartrecipes.shared.domain.suggestion.TonightRules
 import com.smartrecipes.shared.i18n.AppLocale
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
@@ -93,28 +95,20 @@ object TonightList {
     fun candidates(
         library: List<CookAgainSuggestion>,
         states: List<UserRecipeState>,
-        community: List<CommunityCard>
-    ): List<TonightCandidate> {
-        val ratings = states.associate { it.recipeId to it.personalRating }
+        community: List<CommunityCard>,
+        now: Instant
+    ): List<SuggestionCandidate> {
+        val stateOf = states.associateBy { it.recipeId }
         return library.mapIndexed { i, s ->
-            TonightCandidate(
-                ref = "m$i",
-                title = s.recipe.title,
-                tags = s.recipe.tags,
-                minutes = CookAgain.minutes(s.recipe),
-                favorite = states.any { it.recipeId == s.recipe.id && it.isFavorite },
-                rating = ratings[s.recipe.id],
-                cookedCount = s.recipe.cookedCount,
-                daysSinceCooked = s.daysSinceCooked
-            )
+            SuggestionCandidate.of("m$i", s.recipe, stateOf[s.recipe.id], now)
         } + community.mapIndexed { i, c ->
-            TonightCandidate(ref = "c$i", title = c.title, tags = c.tags, minutes = c.totalTimeMin, community = true)
+            SuggestionCandidate(ref = "c$i", title = c.title, tags = c.tags, minutes = c.totalTimeMin, community = true)
         }
     }
 
     /** Réponse de l'IA → idées à garder ; un repère inconnu est ignoré. */
     fun ideas(
-        picks: List<TonightPick>,
+        picks: List<SuggestionPick>,
         library: List<CookAgainSuggestion>,
         community: List<CommunityCard>
     ): List<SavedIdea> = picks.mapNotNull { pick ->
@@ -180,7 +174,7 @@ object TonightList {
 @Singleton
 class TonightIdeas @Inject constructor(
     @ApplicationContext context: Context,
-    private val ai: TonightAi,
+    private val ai: SuggestionAi,
     private val aiMode: AiMode,
     private val community: CommunityRepository,
     private val blocked: BlockedAuthors,
@@ -212,11 +206,13 @@ class TonightIdeas @Inject constructor(
         val others = TonightList.withoutPinned(library, pinned)
         val own = CookAgain.candidates(others, states, now, today, household).take(TonightList.MAX_LIBRARY)
         val dishes = TonightList.community(communityCards(), library, household, today)
-        val candidates = TonightList.candidates(own, states, dishes)
+        val candidates = TonightList.candidates(own, states, dishes, now)
         val picks = if (candidates.size < TonightList.MIN_IDEAS) {
             emptyList()
         } else {
-            ai.pick(today, candidates, recentTitles(library, states, now)).orEmpty()
+            ai.pick(
+                SuggestionRequest(SuggestionKind.TONIGHT, today, candidates, Tastes.recent(library, states, now))
+            ).orEmpty()
         }
         val ideas = TonightList.ideas(picks, own, dishes)
         save(SavedTonight(today.toString(), user, locale, now.toEpochMilli(), ideas))
@@ -235,14 +231,6 @@ class TonightIdeas @Inject constructor(
         }
     }
 
-    private fun recentTitles(library: List<Recipe>, states: List<UserRecipeState>, now: Instant): List<String> {
-        val titles = library.associate { it.id to it.title }
-        return states
-            .filter { s -> s.lastCookedAt?.let { Duration.between(it, now).toDays() < RECENT_DAYS } == true }
-            .sortedByDescending { it.lastCookedAt }
-            .mapNotNull { titles[it.recipeId] }
-    }
-
     private fun save(value: SavedTonight) {
         _saved.value = value
         prefs.edit().putString(KEY, json.encodeToString(SavedTonight.serializer(), value)).apply()
@@ -251,6 +239,5 @@ class TonightIdeas @Inject constructor(
     private companion object {
         const val KEY = "picks"
         const val COMMUNITY_LIMIT = 100
-        const val RECENT_DAYS = 7L
     }
 }

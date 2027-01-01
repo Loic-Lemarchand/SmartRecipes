@@ -879,8 +879,11 @@
       `web/shared/tonight.ts`) : plat ou soupe, repas de fête seulement les 24, 25 et 31 décembre, de saison, 90 min au
       plus du lundi au jeudi et 150 du vendredi au dimanche, régimes du foyer, copies d'un plat une seule fois,
       ingrédient principal varié. Puis l'IA choisit et dit pourquoi, une fois par jour et par appareil, parmi 36
-      recettes de la bibliothèque et 24 plats de la Communauté (fonction `tonight`, une unité du quota, IA avancée
-      seulement) ; sans réponse, les règles seules. Reste : déployer `tonight`, essai sur le téléphone.
+      recettes de la bibliothèque et 24 plats de la Communauté (fonction `suggest`, une unité du quota, IA avancée
+      seulement) ; sans réponse, les règles seules. Même fonction pour « Proposer la semaine » du planning (un plat
+      adapté à chaque jour vide, vérifié et complété par `WeekPlanner`) et, une fois par semaine, pour « Pour vous » et
+      « Cette semaine » de la Communauté (demandé le même jour). Le planning ne pioche que dans la bibliothèque.
+      Reste : déployer `suggest`, essai sur le téléphone.
 
 ## Bloc 24 — Sites web : site public, espace connecté, console d'administration (demandé le 2026-12-08)
 

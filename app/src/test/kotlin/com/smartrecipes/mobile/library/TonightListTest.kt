@@ -5,7 +5,7 @@ import com.smartrecipes.shared.domain.community.CommunityCard
 import com.smartrecipes.shared.domain.model.DietFlag
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.suggestion.CookAgain
-import com.smartrecipes.shared.domain.suggestion.TonightPick
+import com.smartrecipes.shared.domain.suggestion.SuggestionPick
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -25,7 +25,7 @@ class TonightListTest {
 
     private fun saved(): SavedTonight {
         val picks = listOf("c0" to "De saison", "m1" to "Vite fait", "m0" to "Favori", "m9" to "?", "" to "?")
-        val ideas = TonightList.ideas(picks.map { TonightPick(it.first, it.second) }, own, dishes)
+        val ideas = TonightList.ideas(picks.map { SuggestionPick(it.first, it.second) }, own, dishes)
         return SavedTonight(today.toString(), "u", "fr", now.toEpochMilli(), ideas)
     }
 

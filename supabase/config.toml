@@ -65,7 +65,7 @@ verify_jwt = false
 [functions.tidy-shopping-list]
 verify_jwt = true
 
-[functions.tonight]
+[functions.suggest]
 verify_jwt = true
 
 [functions.delete-account]

@@ -18,7 +18,14 @@ object TonightRules {
     const val MAX_MINUTES_WEEKEND = 150
 
     private val MAIN = keys(
-        "plat", "plat principal", "plat unique", "soupe", "main", "main course", "main dish", "soup"
+        "plat",
+        "plat principal",
+        "plat unique",
+        "soupe",
+        "main",
+        "main course",
+        "main dish",
+        "soup"
     )
     private val NOT_A_MAIN = keys(
         "dessert", "sauce", "boisson", "apéritif", "pain", "petit-déjeuner", "goûter", "accompagnement", "entrée",
@@ -44,7 +51,12 @@ object TonightRules {
         val winter = setOf(Month.JUNE, Month.JULY, Month.AUGUST)
         val autumn = setOf(Month.MARCH, Month.APRIL, Month.MAY, Month.JUNE, Month.JULY, Month.AUGUST)
         val spring = setOf(
-            Month.SEPTEMBER, Month.OCTOBER, Month.NOVEMBER, Month.DECEMBER, Month.JANUARY, Month.FEBRUARY
+            Month.SEPTEMBER,
+            Month.OCTOBER,
+            Month.NOVEMBER,
+            Month.DECEMBER,
+            Month.JANUARY,
+            Month.FEBRUARY
         )
         keys("été", "summer").forEach { put(it, summer) }
         keys("hiver", "winter").forEach { put(it, winter) }
@@ -94,11 +106,10 @@ object TonightRules {
     }
 
     /** [minutes] null ou 0 : durée inconnue, acceptée. */
-    fun suits(title: String, tags: List<String>, minutes: Int?, date: LocalDate): Boolean =
-        isMainDish(title, tags) &&
-            (isFestiveEvening(date) || !isFestive(title, tags)) &&
-            inSeason(tags, date) &&
-            (minutes ?: 0) <= maxMinutes(date)
+    fun suits(title: String, tags: List<String>, minutes: Int?, date: LocalDate): Boolean = isMainDish(title, tags) &&
+        (isFestiveEvening(date) || !isFestive(title, tags)) &&
+        inSeason(tags, date) &&
+        (minutes ?: 0) <= maxMinutes(date)
 
     /** Les étiquettes garantissent tous les régimes du foyer (recette dont on ne voit pas les ingrédients). */
     fun tagsGuarantee(tags: List<String>, household: Set<DietFlag>): Boolean {
