@@ -65,9 +65,11 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** « Lundi 9 novembre » / « Monday 9 November » (langue courante). */
-private fun dayTitle(day: LocalDate): String =
-    day.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault())).replaceFirstChar { it.uppercase() }
+/** « lundi 9 novembre » / « Monday 9 November » (langue courante), dans une phrase. */
+internal fun dayName(day: LocalDate): String =
+    day.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault()))
+
+private fun dayTitle(day: LocalDate): String = dayName(day).replaceFirstChar { it.uppercase() }
 
 private fun weekStart(day: LocalDate): String = day.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))
 
@@ -205,7 +207,7 @@ fun PlanningScreen(
 
     pickingFor?.let { day ->
         RecipePickerSheet(
-            title = dayTitle(day),
+            title = stringResource(R.string.planning_add_to_day, dayName(day)),
             recipes = state.library,
             selected = picked,
             onToggle = { recipe -> picked = if (recipe.id in picked) picked - recipe.id else picked + recipe.id },
@@ -213,7 +215,7 @@ fun PlanningScreen(
             confirmLabel = if (picked.isEmpty()) {
                 stringResource(R.string.shopping_pick_recipes)
             } else {
-                stringResource(R.string.planning_add_to_day, dayTitle(day))
+                pluralStringResource(R.plurals.shopping_add_n_recipes, picked.size, picked.size)
             },
             onConfirm = {
                 viewModel.add(day, state.library.filter { it.id in picked })
