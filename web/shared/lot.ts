@@ -25,6 +25,8 @@ export interface PublicContent {
   format: 1;
   title: string;
   description: string | null;
+  /** Absentes des lots écrits avant le 2027-01-01. */
+  notes?: string | null;
   servings: number | null;
   prep_time: number | null;
   cook_time: number | null;
@@ -93,7 +95,7 @@ export function pickFamily(title: string, candidates: { id: string; title: strin
 }
 
 export const LOT_LIMITS = {
-  title: 200, description: 4000, servings: 100, time: 10_080, cuisine: 60, ingredients: 150, name: 200,
+  title: 200, description: 4000, notes: 4000, servings: 100, time: 10_080, cuisine: 60, ingredients: 150, name: 200,
   group: 80, unit: 20, note: 500, quantity: 100_000, steps: 100, step: 4000, timer: 86_400, tags: 30, tag: 40,
 } as const;
 export const DIFFICULTIES = ["EASY", "MEDIUM", "HARD"] as const;
@@ -249,6 +251,7 @@ export function checkContent(c: PublicContent): string[] {
   if (!c.title.trim()) p.push("titre vide");
   if (len(c.title) > L.title) p.push("titre trop long");
   if (len(c.description) > L.description) p.push("description trop longue");
+  if (len(c.notes) > L.notes) p.push("notes trop longues");
   if (c.servings != null && (!Number.isInteger(c.servings) || c.servings < 1 || c.servings > L.servings)) {
     p.push(`portions impossibles (${c.servings})`);
   }

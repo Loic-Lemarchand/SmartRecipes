@@ -58,6 +58,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -81,6 +82,8 @@ import com.smartrecipes.mobile.collections.CollectionEditorDialog
 import com.smartrecipes.mobile.community.PseudoDialog
 import com.smartrecipes.mobile.files.ExportSheet
 import com.smartrecipes.mobile.kitchen.CookingCard
+import com.smartrecipes.mobile.pinned.PinnedBoardCard
+import com.smartrecipes.mobile.pinned.PinnedViewModel
 import com.smartrecipes.mobile.ui.components.CircleIconButton
 import com.smartrecipes.mobile.ui.components.EmptyState
 import com.smartrecipes.mobile.ui.components.GlassPill
@@ -94,6 +97,7 @@ import com.smartrecipes.mobile.ui.components.springyClickable
 import com.smartrecipes.mobile.ui.theme.SmartRecipesTheme
 import com.smartrecipes.shared.domain.model.Recipe
 import java.time.LocalTime
+import kotlinx.coroutines.launch
 
 object LibraryTestTags {
     const val LIST = "library_list"
@@ -115,8 +119,11 @@ fun LibraryScreen(
     onOpenFridge: () -> Unit = {},
     onOpenCollection: (String) -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel(),
-    actions: LibraryActionsViewModel = hiltViewModel()
+    actions: LibraryActionsViewModel = hiltViewModel(),
+    pins: PinnedViewModel = hiltViewModel()
 ) {
+    val board by pins.board.collectAsStateWithLifecycle()
+    val pinnedAt by pins.pinnedAt.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val cookAgain by viewModel.cookAgain.collectAsStateWithLifecycle()
     // Texte du champ tenu par Compose : chaque lettre s'affiche aussitôt, le filtrage suit en arrière-plan.
@@ -135,6 +142,27 @@ fun LibraryScreen(
     val context = LocalContext.current
     val importLabel = stringResource(R.string.import_recipe)
     val visibleIds = state.recipes.map { it.id }
+    val scope = rememberCoroutineScope()
+    val unpin: (Recipe) -> Unit = { recipe ->
+        val before = pinnedAt[recipe.id]
+        pins.setPinned(recipe.id, null)
+        scope.launch {
+            val result = snackbar.showSnackbar(
+                message = context.getString(R.string.pinned_unpinned, recipe.title),
+                actionLabel = context.getString(R.string.planning_undo),
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) pins.setPinned(recipe.id, before)
+        }
+    }
+    val pinSelection: () -> Unit = {
+        val ids = selection.selected.toList()
+        pins.pinAll(ids)
+        actions.clearSelection()
+        scope.launch {
+            snackbar.showSnackbar(context.resources.getQuantityString(R.plurals.pinned_added, ids.size, ids.size))
+        }
+    }
 
     LaunchedEffect(state.recipes) { actions.onDisplayed(state.recipes) }
     LaunchedEffect(selection.message) {
@@ -170,6 +198,7 @@ fun LibraryScreen(
                     enabled = selection.selected.isNotEmpty(),
                     exporting = selection.exporting,
                     onDelete = actions::askDelete,
+                    onPin = pinSelection,
                     onPublish = actions::publish,
                     onExport = actions::export
                 )
@@ -315,10 +344,17 @@ fun LibraryScreen(
                         CollectionFromTags(count = state.recipes.size, onClick = { naming = true })
                     }
                 }
+                if (browsing && board.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        PinnedBoardCard(board, onOpen = { onOpenRecipe(it.id.toString()) }, onUnpin = unpin)
+                    }
+                }
                 if (browsing && cookAgain.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         CookAgainRow(suggestions = cookAgain, onOpen = onOpenRecipe)
                     }
+                }
+                if (browsing && (board.isNotEmpty() || cookAgain.isNotEmpty())) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         SectionHeader(
                             stringResource(R.string.library_all_recipes),

@@ -40,11 +40,12 @@ sealed interface CookbookBlock {
 data class CookbookLabels(
     val ingredients: String,
     val steps: String,
+    val notes: String,
     val servings: (Int) -> String,
     val minutes: (Int) -> String
 )
 
-/** Contenu d'une recette dans le livre : titre, repères, ingrédients (groupés), étapes numérotées. */
+/** Contenu d'une recette dans le livre : titre, repères, ingrédients (groupés), étapes numérotées, notes. */
 object CookbookText {
     fun blocks(recipe: Recipe, labels: CookbookLabels): List<CookbookBlock> = buildList {
         add(CookbookBlock.Title(recipe.title))
@@ -75,6 +76,10 @@ object CookbookText {
                 )
             }
         }
+        recipe.notes?.lines()?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }?.let { notes ->
+            add(CookbookBlock.Heading(labels.notes))
+            notes.forEach { add(CookbookBlock.Line(it.trim())) }
+        }
     }
 }
 
@@ -95,6 +100,7 @@ class CookbookPdf @Inject constructor(
         val labels = CookbookLabels(
             ingredients = context.getString(R.string.cookbook_ingredients),
             steps = context.getString(R.string.cookbook_steps),
+            notes = context.getString(R.string.recipe_notes),
             servings = { context.resources.getQuantityString(R.plurals.cookbook_servings, it, it) },
             minutes = { context.getString(R.string.cookbook_minutes, it) }
         )

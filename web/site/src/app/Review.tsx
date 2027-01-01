@@ -9,7 +9,7 @@ import { CommunityFailure, publicImageUrl, review, reviewQueue, type ReviewItem 
 import { ErrorNotice } from "./Community.tsx";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
-import { Loading, minutes, Toast, type ToastMessage, useShared } from "./ui.tsx";
+import { Loading, minutes, RecipeNotes, Toast, type ToastMessage, useShared } from "./ui.tsx";
 
 const failure = (e: unknown): CommunityError => (e instanceof CommunityFailure ? e.error : "NETWORK");
 
@@ -118,6 +118,7 @@ export function Review() {
           <section>
             <h3>{t("recipe.steps")}</h3>
             <ol className="book-steps">{c.steps.map((s, index) => <li key={index}>{stepWithQuantities(s.text, c.ingredients, { system: prefs.unit_system, lang })}</li>)}</ol>
+            <RecipeNotes notes={c.notes} />
           </section>
         </div>
       </article>

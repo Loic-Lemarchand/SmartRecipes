@@ -94,6 +94,12 @@ import com.smartrecipes.mobile.files.ExportSheet
 import com.smartrecipes.mobile.files.PlainTextShare
 import com.smartrecipes.mobile.files.RecipeFileActionsViewModel
 import com.smartrecipes.mobile.files.RecipeMoreMenu
+import com.smartrecipes.mobile.pinned.PinPill
+import com.smartrecipes.mobile.pinned.PinnedViewModel
+import com.smartrecipes.mobile.planning.PlanRecipeEntry
+import com.smartrecipes.mobile.planning.PlanRecipeSheet
+import com.smartrecipes.mobile.planning.PlanRecipeViewModel
+import com.smartrecipes.mobile.planning.planDayChoices
 import com.smartrecipes.mobile.pricing.CostDetailSheet
 import com.smartrecipes.mobile.pricing.RecipeCostLine
 import com.smartrecipes.mobile.pricing.formatEuro
@@ -119,6 +125,7 @@ import com.smartrecipes.shared.domain.normalization.IngredientText
 import com.smartrecipes.shared.domain.normalization.StepQuantities
 import com.smartrecipes.shared.domain.normalization.TimerDetector
 import com.smartrecipes.shared.kitchen.TimerMath
+import java.time.LocalDate
 
 private enum class DetailTab { INGREDIENTS, STEPS }
 
@@ -131,12 +138,16 @@ fun RecipeDetailScreen(
     onOpenCommunityRecipe: (String) -> Unit = {},
     onShowLibraryTag: () -> Unit = {},
     onOpenCollection: (String) -> Unit = {},
+    onOpenPremium: () -> Unit = {},
     viewModel: RecipeDetailViewModel = hiltViewModel(),
     tagActions: TagActionsViewModel = hiltViewModel(),
     controls: KitchenControlsViewModel = hiltViewModel(),
     community: RecipeCommunityViewModel = hiltViewModel(),
-    fileActions: RecipeFileActionsViewModel = hiltViewModel()
+    fileActions: RecipeFileActionsViewModel = hiltViewModel(),
+    planner: PlanRecipeViewModel = hiltViewModel(),
+    pins: PinnedViewModel = hiltViewModel()
 ) {
+    val pinnedAt by pins.pinnedAt.collectAsStateWithLifecycle()
     val fileState by fileActions.state.collectAsStateWithLifecycle()
     val tagSheet by tagActions.sheet.collectAsStateWithLifecycle()
     val openedCollection by tagActions.opened.collectAsStateWithLifecycle()
@@ -170,11 +181,15 @@ fun RecipeDetailScreen(
     // Même modèle que le panneau de cuisine (même écran) : la conversation de la fiche y continue.
     val assistant: CookingAssistantViewModel = hiltViewModel()
     val assistantState by assistant.state.collectAsStateWithLifecycle()
+    val canSubscribe by viewModel.canSubscribe.collectAsStateWithLifecycle()
+    val workshop: RecipeWorkshopViewModel = hiltViewModel()
+    val workshopState by workshop.state.collectAsStateWithLifecycle()
     val favorite by viewModel.favorite.collectAsStateWithLifecycle()
     val photoBusy by viewModel.photoBusy.collectAsStateWithLifecycle()
     val freeImages by viewModel.freeImages.collectAsStateWithLifecycle()
     val illustrating by viewModel.illustrating.collectAsStateWithLifecycle()
     val addingToShopping by viewModel.addingToShopping.collectAsStateWithLifecycle()
+    val useFridge by viewModel.useFridge.collectAsStateWithLifecycle()
     val nutrition by viewModel.nutrition.collectAsStateWithLifecycle()
     val enriching by viewModel.enriching.collectAsStateWithLifecycle()
     val analyzedLocally by viewModel.analyzedLocally.collectAsStateWithLifecycle()
@@ -221,6 +236,8 @@ fun RecipeDetailScreen(
     }
     var photoSheet by remember { mutableStateOf(false) }
     var collectionsSheet by rememberSaveable { mutableStateOf(false) }
+    var planSheet by rememberSaveable { mutableStateOf(false) }
+    val weekPlan by planner.plan.collectAsStateWithLifecycle()
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), viewModel::onCaptureResult)
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let(viewModel::setPhoto)
@@ -269,6 +286,7 @@ fun RecipeDetailScreen(
             servings = { n -> res.getQuantityString(R.plurals.servings_long, n, n) },
             ingredients = res.getString(R.string.detail_tab_ingredients),
             steps = res.getString(R.string.share_steps),
+            notes = res.getString(R.string.recipe_notes),
             source = { s -> res.getString(R.string.detail_source, s) }
         )
         PlainTextShare.send(
@@ -335,6 +353,13 @@ fun RecipeDetailScreen(
                         onSuggestTags = if (heavyAi) viewModel::suggestTags else null
                     )
                 }
+                item {
+                    PlanRecipeEntry(
+                        choices = planDayChoices(weekPlan, r.id.toString(), LocalDate.now()),
+                        onOpen = { planSheet = true },
+                        modifier = Modifier.offset(y = (-20).dp)
+                    )
+                }
                 if (heavyAi) {
                     item {
                         AssistantEntry(
@@ -342,6 +367,18 @@ fun RecipeDetailScreen(
                                 assistantState.messages.isNotEmpty(),
                             onOpen = { assistant.open(r.id.toString()) },
                             aboutRecipe = true,
+                            modifier = Modifier.offset(y = (-20).dp)
+                        )
+                    }
+                }
+                // Atelier (Mijote Premium) : sans abonnement, l'entrée mène à l'offre quand elle est ouverte.
+                if (heavyAi || canSubscribe) {
+                    item {
+                        WorkshopEntry(
+                            premium = !heavyAi,
+                            changes = workshopState.changeCount,
+                            hasConversation = workshopState.messages.isNotEmpty(),
+                            onOpen = { if (heavyAi) workshop.open(r) else onOpenPremium() },
                             modifier = Modifier.offset(y = (-20).dp)
                         )
                     }
@@ -406,6 +443,7 @@ fun RecipeDetailScreen(
                         AddToShoppingButton(
                             haveCount = checked.count { it },
                             adding = addingToShopping,
+                            useFridge = useFridge,
                             onClick = {
                                 val have = r.ingredients
                                     .filterIndexed { index, _ -> checked.getOrElse(index) { false } }
@@ -446,6 +484,14 @@ fun RecipeDetailScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 16.dp)
+                        )
+                    }
+                }
+                r.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                    item {
+                        RecipeNotesCard(
+                            notes,
+                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp)
                         )
                     }
                 }
@@ -536,6 +582,15 @@ fun RecipeDetailScreen(
                     .statusBarsPadding()
                     .padding(end = 16.dp, top = 8.dp)
             )
+            // « À faire » (2027-01-01) : sous les boutons, avec son nom, pour qu'on le trouve.
+            PinPill(
+                pinned = r.id in pinnedAt,
+                onToggle = { pins.toggle(r.id) },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(end = 16.dp, top = 60.dp)
+            )
         }
     }
 
@@ -551,6 +606,15 @@ fun RecipeDetailScreen(
 
     if (collectionsSheet) {
         RecipeCollectionsSheet(recipeId = r.id, onDismiss = { collectionsSheet = false })
+    }
+
+    if (planSheet) {
+        PlanRecipeSheet(
+            recipe = r,
+            servings = servings.takeIf { it > 0 },
+            onDismiss = { planSheet = false },
+            viewModel = planner
+        )
     }
 
     if (fileState.confirmDelete) {
@@ -626,6 +690,8 @@ fun RecipeDetailScreen(
             onServings = setServings
         )
     }
+
+    if (heavyAi && workshopState.open && !panelShown) RecipeWorkshopSheet(recipe = r, viewModel = workshop)
 
     // Recette en cours, en plein écran par-dessus la fiche.
     CookingPanel(recipe = r, controls = controls)

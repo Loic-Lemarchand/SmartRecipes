@@ -33,7 +33,12 @@ data class Recipe(
     val createdAt: Instant,
     val updatedAt: Instant,
     /** Origine de la photo (crédit d'une photo libre, photo d'un site) ; null : inconnue (ancienne photo). */
-    val imageCredit: ImageCredit? = null
+    val imageCredit: ImageCredit? = null,
+    /**
+     * Conseils, astuces, variantes, conservation : hors des étapes, une ligne par note. Elles suivent la recette
+     * (partage, export), contrairement à [UserRecipeState.personalNotes].
+     */
+    val notes: String? = null
 )
 
 /** Ingrédient d'une recette (design §3.1). `quantityMax` renseigné pour les plages (« 2 à 3 »). */

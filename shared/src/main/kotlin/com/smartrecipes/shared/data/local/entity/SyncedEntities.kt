@@ -91,7 +91,8 @@ data class UserRecipeStateEntity(
     @ColumnInfo(name = "cooking_servings") val cookingServings: Int?,
     @ColumnInfo(name = "checked_ingredient_ids") val checkedIngredientIds: List<String>,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long?
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(name = "pinned_at") val pinnedAt: Long? = null
 )
 
 /** Table `cook_events` (design §7.1). Insertion seule. Index `(recipe_id, cooked_at)`. */

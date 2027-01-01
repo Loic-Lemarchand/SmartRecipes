@@ -14,7 +14,9 @@ import { PLAY_APP_URL, PLAY_MANAGE_URL, type PremiumStatus, premiumView } from "
 import { deviceSessions, type DeviceSession, linkGoogle, myPremium, myPseudo, revokeDevice, savePseudo, setPassword } from "./accountData.ts";
 import { deleteAccount, exportAll, savePreferences, type Preferences } from "./data.ts";
 import { useFridge } from "./fridgeStore.ts";
-import { readDevice, readPriceAdjust, writeDevice, writePriceAdjust } from "./local.ts";
+import {
+  AFTER_COOKING_CHOICES, readAfterCooking, readDevice, readPriceAdjust, writeAfterCooking, writeDevice, writePriceAdjust,
+} from "./local.ts";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
 import { Toast, type ToastMessage, useShared } from "./ui.tsx";
@@ -77,6 +79,10 @@ export function Account() {
         <DietsRow />
         <PantryRow />
         <PriceRow />
+      </Section>
+
+      <Section title={t("account.section.pinned")}>
+        <AfterCookingRow />
       </Section>
 
       <Section title={t("account.section.ai")}>
@@ -349,6 +355,23 @@ function PantryRow() {
         <span className="muted small block">{t("account.pantryDetail")}</span>
       </span>
     </label>
+  );
+}
+
+/** Que faire d'une recette épinglée une fois terminée (« Ne plus demander » le règle aussi). */
+function AfterCookingRow() {
+  const { t } = useText();
+  const [value, setValue] = useState(readAfterCooking);
+  return (
+    <fieldset className="account-row column plain-fieldset">
+      <legend><strong>{t("pinned.setting")}</strong></legend>
+      {AFTER_COOKING_CHOICES.map((choice) => (
+        <label key={choice} className="check">
+          <input type="radio" name="after-cooking" checked={value === choice} onChange={() => setValue(writeAfterCooking(choice))} />
+          <span>{t(`pinned.setting.${choice}`)}</span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 

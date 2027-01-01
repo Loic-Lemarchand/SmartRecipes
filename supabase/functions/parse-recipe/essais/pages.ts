@@ -18,6 +18,8 @@ export interface RecipeCheck {
   ing: readonly Expected[];
   /** Nombre d'ingrédients, si [ing] n'en vérifie qu'une partie. */
   count?: number;
+  /** Conseils attendus dans les notes, et dans aucune étape. */
+  notes?: readonly RegExp[];
 }
 
 export interface PageCase {
@@ -316,6 +318,62 @@ Ajouter le beurre, cuire 12 minutes." }</script>`), recipe: FINANCIERS,
     html: latin1(site(`<h1>Tarte aux poireaux</h1><p>Pour 6 personnes</p><h2>Ingrédients</h2><ul><li>1 pâte brisée</li><li>4 poireaux</li>
 <li>3 œufs</li><li>20 cl de crème</li><li>80 g de comté râpé</li></ul>${STEPS_TARTE}`).replace('charset="utf-8"', 'charset="windows-1252"')),
     recipe: TARTE,
+  },
+  {
+    id: "notes-json-ld", what: "fiche JSON-LD avec conseils parmi les étapes, rubrique « Astuces du chef » dans la page", reader: "JSON_LD",
+    url: "https://exemple.fr/clafoutis",
+    html: site(
+      `<h1>Clafoutis aux abricots</h1><p>Un dessert de grand-mère.</p><h3>Astuces du chef</h3>
+<ul><li>Gardez la peau des abricots, elle tient les fruits.</li><li>Se conserve 2 jours au frais.</li></ul>
+<h3>Nos autres desserts</h3><p><a href="/flan">Flan à la vanille</a></p>`,
+      ld({
+        "@context": "https://schema.org", "@type": "Recipe", name: "Clafoutis aux abricots", recipeYield: "6",
+        recipeIngredient: ["600 g d'abricots", "4 œufs", "100 g de sucre", "30 cl de lait"],
+        recipeInstructions: [
+          step("Ranger les abricots dans un plat beurré."), step("Fouetter les œufs, le sucre et le lait, puis verser."),
+          step("Astuce : un peu de fleur d'oranger parfume la pâte."), { "@type": "HowToTip", text: "Servir tiède." },
+          step("Cuire 40 minutes à 180 °C."),
+        ],
+      }),
+    ),
+    recipe: {
+      title: /^Clafoutis aux abricots$/, servings: 6, steps: [3, 3],
+      ing: [[600, G, /abricots/], [4, null, /œufs/], [100, G, /sucre/], [30, CL, /lait/]],
+      notes: [/fleur d'oranger/, /Servir tiède/, /peau des abricots/, /2 jours au frais/],
+    },
+  },
+  {
+    id: "notes-wprm", what: "fiche WP Recipe Maker avec son cadre « Notes »", reader: "JSON_LD", url: "https://exemple.fr/houmous",
+    html: site(
+      wprm("Houmous", 4, [["400", "g", "pois chiches"], ["2", "c. à soupe", "tahini"], ["1", "gousse", "ail"]], [
+        "Égoutter les pois chiches.", "Mixer le tout jusqu'à obtenir une crème.",
+      ]).replace(/<\/div>$/, `<div class="wprm-recipe-notes-container"><h3>Notes</h3><div class="wprm-recipe-notes">
+<span>Pour un houmous plus léger, ajoutez un glaçon en mixant.</span><br><span>Conservation : 4 jours au réfrigérateur.</span></div></div></div>`),
+      ld({
+        "@context": "https://schema.org", "@type": "Recipe", name: "Houmous", recipeYield: "4",
+        recipeIngredient: ["400 g de pois chiches", "2 c. à soupe de tahini", "1 gousse d'ail"],
+        recipeInstructions: [step("Égoutter les pois chiches."), step("Mixer le tout jusqu'à obtenir une crème.")],
+      }),
+    ),
+    recipe: {
+      title: /^Houmous$/, servings: 4, steps: [2, 2], ing: [[400, G, /pois chiches/], [2, TBSP, /tahini/], [1, CLOVE, /ail/]],
+      notes: [/glaçon en mixant/, /^Conservation : 4 jours/m],
+    },
+  },
+  {
+    id: "notes-ia", what: "article sans fiche : conseil au milieu des étapes, variante et conservation à la fin", reader: "IA",
+    url: "https://exemple.fr/granola",
+    html: site(`<h1>Granola aux noisettes</h1><p>Pour 8 bols</p><h2>Ingrédients</h2>
+<p>300 g de flocons d'avoine<br>100 g de noisettes<br>80 g de miel<br>5 cl d'huile de coco</p><h2>Préparation</h2>
+<p>Mélangez les flocons et les noisettes.</p><p>Faites fondre le miel avec l'huile et versez sur les flocons.</p>
+<p>Mon conseil : ne tassez surtout pas le mélange, il serait compact.</p><p>Étalez et enfournez 25 minutes à 150 °C.</p>
+<h2>Variantes et conservation</h2><p>Remplacez les noisettes par des amandes si vous préférez.</p>
+<p>Le granola se garde trois semaines dans un bocal fermé.</p>`),
+    recipe: {
+      title: /granola/i, servings: 8, steps: [3, 5],
+      ing: [[300, G, /flocons/, "300"], [100, G, /noisettes/, "100"], [80, G, /miel/, "80"], [5, CL, /huile de coco/, "5"]],
+      notes: [/tass/i, /amandes/i, /trois semaines|3 semaines/i],
+    },
   },
   {
     id: "cases-a-cocher", what: "cases à cocher, boutons de portions, groupes d'ingrédients", url: "https://exemple.fr/pad-thai", reader: "IA",

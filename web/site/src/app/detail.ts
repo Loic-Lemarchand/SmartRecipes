@@ -30,7 +30,7 @@ export async function getRecipeState(db: SupabaseClient, recipeId: string): Prom
 /** Colonnes de user_recipe_state écrites par le site. */
 export type StateColumn =
   | "is_favorite" | "personal_rating" | "personal_notes" | "last_cooked_at"
-  | "cooking_active" | "cooking_step" | "cooking_servings";
+  | "cooking_active" | "cooking_step" | "cooking_servings" | "pinned_at";
 
 /**
  * Crée la ligne si besoin et n'écrit que les colonnes données (ENSURE_THEN_PATCH de l'application) :

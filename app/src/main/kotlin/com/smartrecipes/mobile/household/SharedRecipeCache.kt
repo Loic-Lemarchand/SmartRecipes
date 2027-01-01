@@ -25,8 +25,12 @@ class SharedRecipeCache @Inject constructor(private val households: HouseholdRep
     private val tried = mutableSetOf<String>()
     private val lock = Mutex()
 
-    /** Va chercher les recettes [ids] encore inconnues (une seule tentative chacune). */
-    suspend fun ensure(ids: Collection<String>) = lock.withLock {
+    /**
+     * Va chercher les recettes [ids] encore inconnues (une seule tentative chacune). Faux si l'une
+     * n'a pas pu être demandée (réseau, droits) : on ne sait pas si elle existe.
+     */
+    suspend fun ensure(ids: Collection<String>): Boolean = lock.withLock {
+        var answered = true
         ids.filter { it !in tried }.forEach { id ->
             tried += id
             val recipe = try {
@@ -34,11 +38,13 @@ class SharedRecipeCache @Inject constructor(private val households: HouseholdRep
             } catch (ignored: HouseholdException) {
                 // Réseau ou droits : on réessaiera au prochain passage.
                 tried -= id
+                answered = false
                 null
             } catch (ignored: IllegalArgumentException) {
                 null // Identifiant invalide : rien à chercher.
             }
             recipe?.let { r -> _recipes.update { it + (id to r) } }
         }
+        answered
     }
 }

@@ -243,6 +243,7 @@ internal fun publicContent(element: JsonElement?, fallbackTitle: String): Public
     return PublicContent(
         title = obj["title"].text() ?: fallbackTitle,
         description = obj["description"].text(),
+        notes = obj["notes"].text(),
         servings = int("servings"),
         prepTimeMin = int("prep_time"),
         cookTimeMin = int("cook_time"),

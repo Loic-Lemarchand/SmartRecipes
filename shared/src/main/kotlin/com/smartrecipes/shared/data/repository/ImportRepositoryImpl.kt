@@ -199,6 +199,7 @@ class ImportRepositoryImpl(
             sourceName = parsed.sourceName,
             title = content.title,
             description = parsed.description,
+            notes = parsed.notes,
             servings = parsed.servings,
             prepTimeMin = parsed.prepTimeMin,
             cookTimeMin = parsed.cookTimeMin,

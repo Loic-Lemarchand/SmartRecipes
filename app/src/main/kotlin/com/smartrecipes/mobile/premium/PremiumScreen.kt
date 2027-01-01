@@ -113,6 +113,7 @@ private fun Features() {
     val items = listOf(
         R.string.premium_feature_illustrate,
         R.string.premium_feature_assistant,
+        R.string.premium_feature_workshop,
         R.string.premium_feature_nutrition,
         R.string.premium_feature_fridge,
         R.string.premium_feature_tags

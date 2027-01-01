@@ -111,6 +111,12 @@ export function Cookbook() {
                 </ol>
               </>
             )}
+            {r.notes?.trim() && (
+              <>
+                <h3>{t("recipe.notes")}</h3>
+                <p className="notes-text">{r.notes.trim()}</p>
+              </>
+            )}
           </article>
         );
       })}

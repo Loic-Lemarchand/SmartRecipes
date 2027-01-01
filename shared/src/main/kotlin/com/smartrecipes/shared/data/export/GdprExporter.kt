@@ -63,6 +63,7 @@ class GdprExporter(
                     put("title", JsonPrimitive(r.title))
                     put("origin", JsonPrimitive(r.origin.name))
                     r.description?.let { put("description", JsonPrimitive(it)) }
+                    r.notes?.let { put("notes", JsonPrimitive(it)) }
                     r.sourceUrl?.let { put("source_url", JsonPrimitive(it)) }
                     // Image par CHEMIN + URL signée, jamais le binaire.
                     r.imagePath?.let {

@@ -265,6 +265,15 @@ export interface RecipeState {
   last_cooked_at: string | null;
 }
 
+/** Tableau « À faire » (PinnedBoard de l'application) : recettes épinglées, la dernière épinglée d'abord. */
+export function pinnedBoard<R extends { id: string }>(
+  recipes: R[],
+  states: { recipe_id: string; pinned_at: string | null }[],
+): R[] {
+  const at = new Map(states.flatMap((s) => s.pinned_at ? [[s.recipe_id, Date.parse(s.pinned_at)] as const] : []));
+  return recipes.filter((r) => at.has(r.id)).sort((a, b) => at.get(b.id)! - at.get(a.id)!);
+}
+
 export interface CookAgainSuggestion<R> {
   recipe: R;
   reason: CookAgainReason;

@@ -841,6 +841,15 @@
   derrière) ; téléphone couché en deux colonnes. Écrans dessinés par `CookingScreenshotTest`. Site : déjà en plein écran.
   Retour du 2026-12-24 : la recette démarrait pour le nombre d'origine, pas pour celui choisi sur la fiche (corrigé, et les
   deux restent liés) ; nombre de personnes modifiable directement sur l'écran, appli et site.
+- [ ] FR1. **[code fait]** (demandé le 2027-01-01) « Ajouter aux courses » depuis une recette, application et site :
+  les ingrédients cochés (déjà à la maison) sont rangés dans Mon frigo, les autres partent dans la liste ; tout
+  coché = tout au frigo. Suit le réglage « Mon frigo dans les courses ». Reste : essai sur le téléphone.
+- [ ] RV1. **[seul, 2026-12-31]** Atelier de la recette (demandé par le propriétaire : « une fonctionnalité de review de la
+  recette ou de modification d'une recette à partir d'une discussion. Évidemment fonctionnalité premium »). Sur la fiche,
+  « Avis et modifications avec l'IA » : discussion, changements montrés avant / après, annulables un par un, puis
+  enregistrés dans la recette (rétablissable juste après) ou dans une copie. Serveur : `recipe-ai` « revise »
+  (`docs/contrat-ia.md`), protégé comme l'IA avancée. Application : `RecipeRevisions` (partagé), `RecipeWorkshop.kt`.
+  `recipe-ai` v19 en production le 2026-12-31. Restes : **[propriétaire]** essai sur le téléphone ; site web.
 - [ ] UI1. **[propriétaire]** Refonte de l'interface du téléphone (demandée le 2026-12-13, branche
   `claude/project-thread-iyx4h6`, non fusionnée) : palette « papier » chaude, boutons pilule, barre d'onglets
   flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des
@@ -848,6 +857,23 @@
   cloud ce soir-là) : lancer `./gradlew ktlintFormat assembleDebug check`, essayer sur le téléphone, puis
   décider de la fusion. Le site web (`web/`) n'a pas été touché. 2026-12-14 : compilée sur le PC (APK livré) ;
   ajouts : connexion en dégradé, réglages avec pastilles d'icônes, planning avec pastille du jour, frigo.
+
+- [ ] NR1. **[code fait ; déploiement : propriétaire]** (demandé le 2027-01-01) Notes de la recette, hors des étapes :
+      conseils, astuces, variantes, conservation (`recipes.notes`, 4 000 caractères). Elles suivent la recette (fiche,
+      éditeur, partage, fichier, livre PDF, Communauté, famille) et n'apparaissent pas pas à pas en cuisine ; « Mes
+      notes » (`user_recipe_state.personal_notes`) restent privées. Import : analyse sans IA (`LocalRecipeNotes.kt` =
+      `web/shared/localParse.ts`), fiches des sites et IA (`parse-recipe/notes.ts`, règle 6 de `prompt.ts`).
+      **Ordre en production** : migration `20270101225142_recipe_notes.sql`, puis `parse-recipe`, `community-publish` et
+      `admin`, puis seulement l'application et le site (sans la colonne, leur synchronisation des recettes échoue).
+      Ne pas déployer `recipe-ai` depuis cette branche (PR 22). Reste : les « Note : … » déjà rangées dans la
+      description d'anciennes recettes y restent ; rien sur la montre.
+- [ ] EP1. **[code fait ; essai et fusion : propriétaire]** (demandé le 2027-01-01) Recettes épinglées « à faire » : bouton
+      « Épingler » sur la fiche et dans la sélection, tableau « À faire » en tête de la bibliothèque, question « La
+      désépingler ? » à « Terminer la recette » avec « Ne plus demander » (retient la réponse ; réglage de l'appareil dans
+      les Réglages : demander, désépingler, garder). Application et site. Épingle synchronisée :
+      `user_recipe_state.pinned_at`, Room version 6.
+      **Ordre en production** : migration `20270101225137_pinned_recipes.sql` (appliquée le 2027-01-01, avec NR1), puis
+      l'application et le site. Reste : rien sur la montre (une recette terminée à la montre garde son épingle).
 
 ## Bloc 24 — Sites web : site public, espace connecté, console d'administration (demandé le 2026-12-08)
 
@@ -925,3 +951,6 @@
   - 2026-12-13 : codé (`householdData.ts` = SupabaseHouseholdRepository + CommunityCopies.attribution ; écrans `Family.tsx` et `SharedRecipe.tsx`), vérifié sur une maquette sans compte. Créer une famille ou un groupe, rejoindre avec un code (champ prérempli depuis `/join/<code>` → « Rejoindre depuis le site » → `/app/family?code=…`, retour au même endroit après connexion Google), renommer (responsable, 40 caractères comme la base), retirer un membre, inviter (message à copier ou partager), quitter en gardant une copie ou à vide, recettes d'un groupe (partager une des miennes, retirer), recette d'un autre membre en lecture seule (`household_recipe`) avec « Copier dans mes recettes » (FORKED, « D'après @pseudo », sans photo) ; repas des autres membres au planning ouvrent cette page. Au passage : `useText` mémorisé (un effet qui dépendait de `t` se relançait en boucle).
 - [ ] W17. **[seul]** Site = application, compte : pseudo, IA, langue, appareils, Google, mot de passe, régimes, prix.
   - 2026-12-13 : codé (`web/shared/account.ts` = SignInMethods.hasPassword, GoogleLinkError, règles du pseudo, avec les cas de SignInMethodsTest et GoogleLinkTest ; données `accountData.ts` ; écran `Account.tsx` dans l'ordre de l'application), vérifié sur une maquette sans compte. Connexion : lier un compte Google (`linkIdentity`, retour sur `/app/account`, erreurs « déjà utilisé » / « indisponible » lues dans l'adresse), ajouter ou changer le mot de passe (`has_password` comme l'application). Pseudo public (`community_set_pseudo`). Mon foyer : régimes (`user_preferences.diet_flags`), Mon frigo dans les courses, « Mes prix par rapport à la moyenne » (−50 à +50 %, navigateur). IA avancée (navigateur, comme chaque téléphone). Langue du site (navigateur, français, anglais). Montres connectées (`device_sessions`, « Déconnecter » = `revoke_device_session`), lien Famille et groupes. **[propriétaire]** La liaison Google demande « Allow manual linking » dans Supabase (Authentication › Sign In / Providers) ; sinon le site affiche « pas encore disponible ». Pas de quota d'IA affiché (le site ne garde pas le compte de l'application).
+- [x] PL1. (demandé le 2027-01-01) Planning : menu de choix des recettes avec recherche, étiquettes et tri (feuille commune
+      `RecipePickerSheet` : planning, courses, collections, Communauté ; `RecipePicker` sur le site) ; « Ajouter au planning »
+      sur la fiche (`PlanRecipeSheet`, 14 jours). La liste de courses suit aussi ces ajouts (`PlanShoppingUpdater`).

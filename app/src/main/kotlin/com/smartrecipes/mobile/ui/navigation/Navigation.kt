@@ -97,6 +97,7 @@ import com.smartrecipes.mobile.kitchen.KitchenPopup
 import com.smartrecipes.mobile.kitchen.KitchenScreen
 import com.smartrecipes.mobile.kitchen.PendingRecipeOpen
 import com.smartrecipes.mobile.library.LibraryScreen
+import com.smartrecipes.mobile.pinned.UnpinPrompt
 import com.smartrecipes.mobile.planning.BatchCookingScreen
 import com.smartrecipes.mobile.planning.PlanningScreen
 import com.smartrecipes.mobile.premium.PremiumScreen
@@ -511,7 +512,8 @@ fun SmartRecipesNavHost(
                                 navController.navigate(Routes.LIBRARY) { launchSingleTop = true }
                             }
                         },
-                        onOpenCollection = { id -> navController.navigate(Routes.collection(id)) }
+                        onOpenCollection = { id -> navController.navigate(Routes.collection(id)) },
+                        onOpenPremium = { navController.navigate(Routes.PREMIUM) { launchSingleTop = true } }
                     )
                 }
 
@@ -532,6 +534,7 @@ fun SmartRecipesNavHost(
 
             AccountPromptDialog(accountPrompt) { navController.navigate(Routes.LOGIN) { launchSingleTop = true } }
             SignInMethodsDialogs(sessionViewModel.signInMethods)
+            if (isSignedIn) UnpinPrompt()
             FirstLaunchLegalNotice { page -> navController.navigate(Routes.legal(page)) }
 
             // Fenêtre « recette prête », par-dessus tout l'écran (sauf la connexion).

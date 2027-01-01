@@ -11,6 +11,7 @@ import com.smartrecipes.shared.data.sync.LocalWriter
 import com.smartrecipes.shared.data.sync.PendingWriteQueue
 import com.smartrecipes.shared.data.sync.SyncTable
 import com.smartrecipes.shared.domain.time.TrustedClock
+import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -83,6 +84,24 @@ class UserStateRepositoryRoomTest {
         assertEquals(expectedId, entry.rowId)
         assertTrue(entry.payload.contains("is_favorite"))
         assertTrue(entry.payload.contains("owner_id"))
+    }
+
+    @Test
+    fun `setPinned epingle puis desepingle, et envoie la date ou null`() = runBlocking {
+        val at = Instant.parse("2027-01-01T18:00:00Z")
+        repo.setFavorite(recipeId, true)
+        repo.setPinned(recipeId, at)
+        assertEquals(at, repo.observe(recipeId).first()!!.pinnedAt)
+        val pinned = db.pendingWriteDao().allOrdered().single { it.tableName == SyncTable.USER_RECIPE_STATE }
+        assertTrue(pinned.payload.contains("\"pinned_at\":\"2027-01-01T18:00:00Z\""))
+        assertTrue(pinned.payload.contains("is_favorite"))
+
+        repo.setPinned(recipeId, null)
+        val state = repo.observe(recipeId).first()!!
+        assertEquals(null, state.pinnedAt)
+        assertTrue(state.isFavorite)
+        val unpinned = db.pendingWriteDao().allOrdered().single { it.tableName == SyncTable.USER_RECIPE_STATE }
+        assertTrue(unpinned.payload.contains("\"pinned_at\":null"))
     }
 
     @Test

@@ -13,7 +13,7 @@ import { ErrorNotice } from "./Community.tsx";
 import { readBlocked, writeBlocked } from "./local.ts";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
-import { Loading, minutes, Modal, Toast, type ToastMessage, useShared } from "./ui.tsx";
+import { Loading, minutes, Modal, RecipeNotes, Toast, type ToastMessage, useShared } from "./ui.tsx";
 
 const failure = (e: unknown): CommunityError => (e instanceof CommunityFailure ? e.error : "NETWORK");
 
@@ -141,6 +141,7 @@ export function PublicRecipe() {
         <section>
           <h2>{t("recipe.steps")}</h2>
           <ol className="book-steps">{c.steps.map((s, index) => <li key={index}>{stepWithQuantities(s.text, c.ingredients, { system: prefs.unit_system, lang })}</li>)}</ol>
+          <RecipeNotes notes={c.notes} />
         </section>
       </div>
       <p className="muted small">

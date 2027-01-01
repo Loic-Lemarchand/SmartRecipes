@@ -20,7 +20,7 @@ const LABELS: Record<string, string[]> = {
   PINCH: ["pincée", "pinch"], CAN: ["boîte", "can"], SLICE: ["tranche", "slice"], BUNCH: ["botte", "bunch"],
 };
 
-type RecipeLike = Pick<ParsedRecipe, "title" | "servings" | "prep_time" | "cook_time" | "total_time" | "ingredients" | "steps">;
+type RecipeLike = Pick<ParsedRecipe, "title" | "servings" | "prep_time" | "cook_time" | "total_time" | "ingredients" | "steps" | "notes">;
 
 function shown(i: { quantity: number | null; unit: string | null; name: string; note: string | null }): Line {
   const note = (i.note ?? "").split(",")[0];
@@ -70,7 +70,11 @@ export function recipeProblems(expected: RecipeCheck, r: RecipeLike, loose = fal
     if (named.length === 0) out.push(`ingrédient absent : ${name.source}`);
     else out.push(...named.map(wrong).sort((x, y) => x.length - y.length)[0]);
   }
-  const texts = [r.title ?? "", ...r.ingredients.map((i) => i.name), ...r.steps.map((s) => s.text)];
+  for (const note of expected.notes ?? []) {
+    if (!note.test(r.notes ?? "")) out.push(`note absente : ${note.source}`);
+    if (r.steps.some((s) => note.test(s.text))) out.push(`note parmi les étapes : ${note.source}`);
+  }
+  const texts = [r.title ?? "", ...r.ingredients.map((i) => i.name), ...r.steps.map((s) => s.text), r.notes ?? ""];
   const dirty = texts.find((t) => /&#?\w+;|<\/?[a-z]+[^>]*>|\uFFFD/i.test(t));
   if (dirty !== undefined) out.push(`texte mal nettoyé : « ${dirty.slice(0, 80)} »`);
   return out;
@@ -124,6 +128,7 @@ export function textExpectation(e: any): RecipeCheck {
     total: e.total,
     steps: e.steps,
     count: e.count,
+    notes: e.notes?.map((n: { re: string; flags: string }) => re(n)!),
     // Dans ces cas, une quantité nulle veut dire « non vérifiée ».
     ing: e.ing.map(([q, u, n]: [number | null, never, never]) => [q ?? "any", re(u), re(n)!] as const),
   };

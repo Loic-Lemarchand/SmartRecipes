@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picker_no_match">No recipe matches. Try other words or remove a tag.</string>
+    <string name="plan_recipe_add">Add to meal plan</string>
+    <string name="plan_recipe_planned">Planned: %1$s</string>
+    <string name="plan_recipe_planned_more">Planned: %1$s (+%2$d)</string>
+    <string name="plan_recipe_tomorrow">tomorrow</string>
+    <string name="plan_recipe_follows">Your shopping list follows the meal plan and updates by itself.</string>
+    <string name="plan_recipe_done">Done</string>
+</resources>

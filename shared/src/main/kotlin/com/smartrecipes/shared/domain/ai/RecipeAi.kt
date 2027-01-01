@@ -50,6 +50,12 @@ interface RecipeAi {
         history: List<AssistantExchange> = emptyList()
     ): AssistantReply
 
+    /**
+     * Atelier de la recette : avis de l'IA sur [recipe] ou changements proposés en réponse à
+     * [message] ; rien n'est appliqué ([RecipeRevisions.apply]).
+     */
+    suspend fun revise(recipe: Recipe, message: String, history: List<AssistantExchange> = emptyList()): RecipeRevision
+
     /** Étiquettes (filtres de la bibliothèque), régimes, cuisine ; [knownTags] : déjà employées, à reprendre. */
     suspend fun enrich(recipe: Recipe, knownTags: List<String> = emptyList()): RecipeEnrichment
 

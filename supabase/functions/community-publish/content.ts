@@ -1,6 +1,6 @@
 // functions/community-publish/content.ts
 // Copie figée d'une recette privée pour la communauté (community.md §3.1) : titre, temps, étiquettes,
-// ingrédients, étapes, source et origine. Jamais les notes personnelles, l'historique ni les chemins
+// ingrédients, étapes, notes de la recette, source et origine. Jamais les notes personnelles, l'historique ni les chemins
 // du bucket privé (la photo est copiée dans `community-images`).
 
 export interface PrivateRecipe {
@@ -9,6 +9,8 @@ export interface PrivateRecipe {
   origin: string;
   title: string;
   description: string | null;
+  /** Conseils, astuces, variantes, conservation : hors des étapes. */
+  notes: string | null;
   servings: number | null;
   prep_time: number | null;
   cook_time: number | null;
@@ -44,7 +46,7 @@ export interface PrivateStep {
 }
 
 /** Colonnes lues (les autres ne sont jamais copiées). */
-export const RECIPE_COLUMNS = "id, owner_id, origin, title, description, servings, prep_time, cook_time, " +
+export const RECIPE_COLUMNS = "id, owner_id, origin, title, description, notes, servings, prep_time, cook_time, " +
   "total_time, difficulty, cuisine, tags, diet_flags, language, source_url, source_name, image_path, thumb_path, image_credit, updated_at";
 export const INGREDIENT_COLUMNS = "position, group_name, quantity, quantity_max, unit, name, note";
 export const STEP_COLUMNS = "position, text, timer_seconds";
@@ -53,6 +55,7 @@ export interface PublicContent {
   format: 1;
   title: string;
   description: string | null;
+  notes: string | null;
   servings: number | null;
   prep_time: number | null;
   cook_time: number | null;
@@ -97,6 +100,7 @@ export function buildContent(recipe: PrivateRecipe, ingredients: PrivateIngredie
     format: 1,
     title: recipe.title.trim(),
     description: text(recipe.description),
+    notes: text(recipe.notes),
     servings: recipe.servings,
     prep_time: recipe.prep_time,
     cook_time: recipe.cook_time,

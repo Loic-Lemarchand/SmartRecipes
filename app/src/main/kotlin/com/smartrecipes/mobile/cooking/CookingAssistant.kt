@@ -313,7 +313,7 @@ private fun AssistantIntro(showSuggestions: Boolean, onSuggestion: (Suggestion, 
 }
 
 @Composable
-private fun AiAvatar() {
+internal fun AiAvatar() {
     val colors = MaterialTheme.colorScheme
     Surface(shape = CircleShape, color = colors.primaryContainer, modifier = Modifier.size(28.dp)) {
         Box(contentAlignment = Alignment.Center) {
@@ -330,22 +330,8 @@ private fun AiAvatar() {
 /** Une question (bulle à droite) et sa réponse (à gauche), ou l'attente, ou l'erreur. */
 @Composable
 private fun AssistantExchangeItem(message: AssistantMessage, actions: @Composable () -> Unit, onRetry: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            Surface(
-                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp),
-                color = colors.primary,
-                modifier = Modifier.widthIn(max = 300.dp)
-            ) {
-                Text(
-                    message.question,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onPrimary,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                )
-            }
-        }
+        QuestionBubble(message.question)
         Row(verticalAlignment = Alignment.Top) {
             AiAvatar()
             Column(Modifier.padding(start = 10.dp).weight(1f, fill = false)) {
@@ -366,8 +352,48 @@ private fun AssistantExchangeItem(message: AssistantMessage, actions: @Composabl
     }
 }
 
+/** Message de l'utilisateur, à droite. */
 @Composable
-private fun AssistantError(text: String, onRetry: () -> Unit) {
+internal fun QuestionBubble(text: String) {
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        Surface(
+            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp),
+            color = colors.primary,
+            modifier = Modifier.widthIn(max = 300.dp)
+        ) {
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onPrimary,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+            )
+        }
+    }
+}
+
+/** Réponse de l'IA, signalée comme telle. */
+@Composable
+internal fun AnswerBubble(text: String) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(topStart = 6.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp),
+        color = colors.surfaceContainerHigh
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+            Text(
+                stringResource(R.string.ai_answer_label),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+    }
+}
+
+@Composable
+internal fun AssistantError(text: String, onRetry: () -> Unit) {
     Column {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         TextButton(onClick = onRetry, contentPadding = PaddingValues(horizontal = 0.dp)) {
@@ -379,28 +405,14 @@ private fun AssistantError(text: String, onRetry: () -> Unit) {
 
 @Composable
 private fun AssistantAnswer(message: AssistantMessage, actions: @Composable () -> Unit) {
-    val colors = MaterialTheme.colorScheme
     val reply = message.reply ?: return
-    Surface(
-        shape = RoundedCornerShape(topStart = 6.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp),
-        color = colors.surfaceContainerHigh
-    ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-            Text(reply.answer, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
-            Text(
-                stringResource(R.string.ai_answer_label),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp)
-            )
-        }
-    }
+    AnswerBubble(reply.answer)
     actions()
     message.actionError?.let {
         Text(
             it.asString(),
             style = MaterialTheme.typography.bodySmall,
-            color = colors.error,
+            color = MaterialTheme.colorScheme.error,
             modifier = Modifier.padding(top = 6.dp)
         )
     }
@@ -560,7 +572,13 @@ private fun SubstituteDialog(
 }
 
 @Composable
-private fun AssistantInput(question: String, asking: Boolean, onQuestion: (String) -> Unit, onSend: () -> Unit) {
+internal fun AssistantInput(
+    question: String,
+    asking: Boolean,
+    onQuestion: (String) -> Unit,
+    onSend: () -> Unit,
+    placeholder: Int = R.string.assistant_placeholder
+) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -568,7 +586,7 @@ private fun AssistantInput(question: String, asking: Boolean, onQuestion: (Strin
         OutlinedTextField(
             value = question,
             onValueChange = onQuestion,
-            placeholder = { Text(stringResource(R.string.assistant_placeholder)) },
+            placeholder = { Text(stringResource(placeholder)) },
             maxLines = 3,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { onSend() }),

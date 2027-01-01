@@ -4,7 +4,7 @@
 
 import { parseHTML } from "linkedom";
 import type { JsonLdNode } from "./jsonld.ts";
-import { cleanText } from "./html.ts";
+import { cleanLines, cleanText } from "./html.ts";
 import { sameTitle } from "./several.ts";
 
 interface CardFormat {
@@ -13,6 +13,7 @@ interface CardFormat {
   ingredient: string;
   step: string;
   servings: string;
+  notes: string;
 }
 
 const FORMATS: readonly CardFormat[] = [
@@ -22,6 +23,7 @@ const FORMATS: readonly CardFormat[] = [
     ingredient: ".wprm-recipe-ingredient",
     step: ".wprm-recipe-instruction",
     servings: ".wprm-recipe-servings",
+    notes: ".wprm-recipe-notes",
   },
   { // Tasty Recipes
     card: ".tasty-recipes",
@@ -29,6 +31,7 @@ const FORMATS: readonly CardFormat[] = [
     ingredient: ".tasty-recipes-ingredients li",
     step: ".tasty-recipes-instructions li",
     servings: ".tasty-recipes-yield",
+    notes: ".tasty-recipes-notes",
   },
   { // Create (Mediavine)
     card: ".mv-create-card",
@@ -36,6 +39,7 @@ const FORMATS: readonly CardFormat[] = [
     ingredient: ".mv-create-ingredients li",
     step: ".mv-create-instructions li",
     servings: ".mv-create-yield",
+    notes: ".mv-create-notes",
   },
 ];
 
@@ -63,6 +67,7 @@ export function findCardRecipes(html: string): JsonLdNode[] {
         recipeInstructions,
         recipeYield: textOf(card.querySelector(format.servings)) || undefined,
         image: imageOf(card),
+        notes: cleanLines(card.querySelector(format.notes)?.innerHTML ?? ""),
       });
     }
   }
@@ -79,7 +84,11 @@ function imageOf(card: Element): string | undefined {
 export function withCards(described: JsonLdNode[], cards: JsonLdNode[]): JsonLdNode[] {
   const same = (a: JsonLdNode) => (b: JsonLdNode) => sameTitle(cleanText(String(a.name)), cleanText(String(b.name)));
   return [
-    ...cards.map((card) => described.find(same(card)) ?? card),
+    // Les notes ne sont que dans la fiche affichée : schema.org n'a pas de champ pour elles.
+    ...cards.map((card) => {
+      const full = described.find(same(card));
+      return full ? { ...full, notes: full.notes ?? card.notes } : card;
+    }),
     ...described.filter((d) => !cards.some(same(d))),
   ];
 }

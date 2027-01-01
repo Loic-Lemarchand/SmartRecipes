@@ -6,7 +6,6 @@ import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.ai.AiMessages
 import com.smartrecipes.mobile.ai.AiMode
 import com.smartrecipes.mobile.detail.AiResultsCache
-import com.smartrecipes.mobile.fridge.PantryPrefs
 import com.smartrecipes.mobile.household.SharedRecipeCache
 import com.smartrecipes.shared.domain.ai.RecipeAi
 import com.smartrecipes.shared.domain.ai.WeekNutrition
@@ -16,16 +15,12 @@ import com.smartrecipes.shared.domain.repository.PreferencesRepository
 import com.smartrecipes.shared.domain.repository.UserStateRepository
 import com.smartrecipes.shared.domain.suggestion.WeekPlanner
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
-import com.smartrecipes.shared.domain.usecase.shopping.EnsureShoppingList
-import com.smartrecipes.shared.domain.usecase.shopping.SyncPlanShopping
 import com.smartrecipes.shared.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,8 +29,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /** Un repas affiché : la recette (null si elle a été supprimée) et le nombre de personnes. */
 data class MealUi(
@@ -67,17 +60,15 @@ data class PlanningUiState(
  * Planning de la semaine : des recettes par jour, avec le nombre de personnes, puis « Créer la
  * liste de courses » qui fusionne leurs ingrédients (quantités cumulées). Ensuite la liste suit le
  * planning (2026-12-07) : un repas ajouté ou retiré, des portions changées, et seule la différence
- * est appliquée ([SyncPlanShopping]) ; ce qui est coché ou saisi à la main n'est pas touché.
+ * est appliquée ([PlanShoppingUpdater]) ; ce qui est coché ou saisi à la main n'est pas touché.
  */
 @HiltViewModel
 class PlanningViewModel @Inject constructor(
     private val observeLibrary: ObserveLibrary,
     private val store: WeekPlanStore,
-    private val ensureShoppingList: EnsureShoppingList,
-    private val syncPlanShopping: SyncPlanShopping,
+    private val shopping: PlanShoppingUpdater,
     private val nutritionCache: AiResultsCache,
     private val recipeAi: RecipeAi,
-    private val pantry: PantryPrefs,
     private val preferences: PreferencesRepository,
     private val userStates: UserStateRepository,
     private val sharedRecipes: SharedRecipeCache,
@@ -89,8 +80,6 @@ class PlanningViewModel @Inject constructor(
 
     private val monday = MutableStateFlow(WeekPlan.mondayOf(LocalDate.now()))
     private val ui = MutableStateFlow(PlanningUiState())
-    private val syncing = Mutex()
-    private var pendingSync: Job? = null
 
     init {
         // Repas prévus par la famille avec une recette qui n'est pas dans ma bibliothèque (S28).
@@ -99,6 +88,9 @@ class PlanningViewModel @Inject constructor(
                 val mine = library.mapTo(HashSet()) { it.id.toString() }
                 plan.days.values.flatten().map { it.recipeId }.filter { it !in mine }.toSet()
             }.collect { missing -> if (missing.isNotEmpty()) sharedRecipes.ensure(missing) }
+        }
+        viewModelScope.launch {
+            shopping.updated.collect { ui.update { it.copy(message = UiText.of(R.string.planning_list_updated)) } }
         }
     }
 
@@ -173,17 +165,17 @@ class PlanningViewModel @Inject constructor(
 
     fun add(day: LocalDate, recipes: List<Recipe>) {
         store.update { plan -> recipes.fold(plan) { acc, recipe -> acc.add(day, recipe) } }
-        planChanged(day)
+        shopping.changed(day)
     }
 
     fun remove(day: LocalDate, mealId: String) {
         store.update { it.remove(day, mealId) }
-        planChanged(day)
+        shopping.changed(day)
     }
 
     fun setServings(day: LocalDate, mealId: String, servings: Int) {
         store.update { it.setServings(day, mealId, servings) }
-        planChanged(day)
+        shopping.changed(day)
     }
 
     fun consumeMessage() = ui.update { it.copy(message = null) }
@@ -227,7 +219,7 @@ class PlanningViewModel @Inject constructor(
                 }
             }
             ui.update { it.copy(proposed = proposal.size) }
-            planChanged(week)
+            shopping.changed(week)
         }
     }
 
@@ -237,7 +229,7 @@ class PlanningViewModel @Inject constructor(
         beforeProposal = null
         store.update { it.copy(days = before) }
         ui.update { it.copy(proposed = 0) }
-        planChanged(monday.value)
+        shopping.changed(monday.value)
     }
 
     fun consumeProposed() = ui.update { it.copy(proposed = 0) }
@@ -248,10 +240,9 @@ class PlanningViewModel @Inject constructor(
     fun createShoppingList() {
         val s = state.value
         if (s.mealCount == 0 || s.creating) return
-        pendingSync?.cancel()
         ui.update { it.copy(creating = true) }
         viewModelScope.launch {
-            val ok = sync(s.monday)
+            val ok = shopping.sync(s.monday)
             ui.update {
                 if (ok) {
                     it.copy(creating = false, listCreated = true)
@@ -260,35 +251,5 @@ class PlanningViewModel @Inject constructor(
                 }
             }
         }
-    }
-
-    /** Liste qui suit le planning : mise à jour peu après le dernier changement (+/- répétés). */
-    private fun planChanged(day: LocalDate) {
-        val week = WeekPlan.mondayOf(day)
-        if (!store.plan.value.followsShopping(week)) return
-        pendingSync?.cancel()
-        pendingSync = viewModelScope.launch {
-            delay(SYNC_DELAY_MS)
-            if (sync(week)) ui.update { it.copy(message = UiText.of(R.string.planning_list_updated)) }
-        }
-    }
-
-    /** Applique à la liste la différence avec ce que le planning de [week] y avait mis. */
-    private suspend fun sync(week: LocalDate): Boolean = syncing.withLock {
-        val list = ensureShoppingList() ?: return@withLock false
-        val plan = store.plan.value
-        val selections = plan.selections(week, observeLibrary().first() + sharedRecipes.recipes.value.values)
-        val contribution = syncPlanShopping(
-            list,
-            plan.contribution(week, list.id),
-            selections,
-            pantry.skipped(selections)
-        )
-        store.update { it.withShopping(week, list.id, contribution) }
-        true
-    }
-
-    private companion object {
-        const val SYNC_DELAY_MS = 800L
     }
 }

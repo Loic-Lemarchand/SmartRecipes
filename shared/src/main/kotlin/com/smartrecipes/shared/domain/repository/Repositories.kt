@@ -62,6 +62,9 @@ interface UserStateRepository {
     /** États de toutes les recettes (favoris, réalisées). */
     fun observeAll(): Flow<List<UserRecipeState>>
     suspend fun setFavorite(recipeId: RecipeId, favorite: Boolean)
+
+    /** Épingle la recette « à faire » depuis [pinnedAt], ou la désépingle (null). */
+    suspend fun setPinned(recipeId: RecipeId, pinnedAt: java.time.Instant?)
     suspend fun setPersonalRating(recipeId: RecipeId, rating: Int?)
     suspend fun setPersonalNotes(recipeId: RecipeId, notes: String?)
     suspend fun markCooked(recipeId: RecipeId)

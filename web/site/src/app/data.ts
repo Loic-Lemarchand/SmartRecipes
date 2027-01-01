@@ -78,10 +78,12 @@ export interface RecipeState {
   cooking_step: number | null;
   cooking_servings: number | null;
   checked_ingredient_ids: string[];
+  /** Épinglée « à faire » depuis cette date ; null : pas épinglée. */
+  pinned_at: string | null;
 }
 
 export const STATE_COLUMNS =
-  "id,recipe_id,is_favorite,personal_rating,personal_notes,last_cooked_at,cooking_active,cooking_step,cooking_servings,checked_ingredient_ids";
+  "id,recipe_id,is_favorite,personal_rating,personal_notes,last_cooked_at,cooking_active,cooking_step,cooking_servings,checked_ingredient_ids,pinned_at";
 
 export interface Library {
   recipes: LibraryRecipe[];
@@ -110,6 +112,8 @@ export interface Step {
 
 export interface Recipe extends RecipeSummary {
   description: string | null;
+  /** Conseils, astuces, variantes, conservation : hors des étapes. */
+  notes: string | null;
   source_url: string | null;
   language: string | null;
   origin: string;
@@ -159,7 +163,7 @@ export async function loadLibrary(db: SupabaseClient): Promise<Library> {
 export async function getRecipe(db: SupabaseClient, id: string): Promise<Recipe | null> {
   const recipe = check(
     await db.from("recipes")
-      .select(`${SUMMARY},description,source_url,language,origin,difficulty,image_credit`)
+      .select(`${SUMMARY},description,notes,source_url,language,origin,difficulty,image_credit`)
       .eq("id", id).is("deleted_at", null).maybeSingle(),
   );
   if (!recipe) return null;
@@ -216,7 +220,7 @@ export async function saveRecipe(
     .filter((x) => x !== undefined) as (string | null)[];
 
   const row: Record<string, unknown> = {
-    id, owner_id: owner, title: r.title, description: r.description, servings: r.servings,
+    id, owner_id: owner, title: r.title, description: r.description, notes: r.notes, servings: r.servings,
     prep_time: r.prep_time, cook_time: r.cook_time, total_time: r.total_time, cuisine: r.cuisine, tags: r.tags,
     source_url: r.source_url, source_name: r.source_name, language: r.language, updated_at: stamp,
   };
@@ -362,6 +366,7 @@ export function aiRecipe(r: Recipe) {
 export interface ParsedRecipe {
   title?: string | null;
   description?: string | null;
+  notes?: string | null;
   servings?: number | null;
   prep_time?: number | null;
   cook_time?: number | null;

@@ -33,6 +33,8 @@ data class EditorUiState(
     val people: String = "",
     val ingredients: List<EditorLine> = emptyList(),
     val steps: List<EditorLine> = emptyList(),
+    /** Conseils, variantes, conservation : texte libre, hors des étapes. */
+    val notes: String = "",
     val ingredientInput: String = "",
     val stepInput: String = "",
     /** Étiquettes de la recette : ce sont les filtres de la bibliothèque. */
@@ -54,6 +56,7 @@ data class EditorUiState(
         people = people,
         ingredients = ingredients.map { it.text },
         steps = steps.map { it.text },
+        notes = notes.trim(),
         tags = tags,
         pending = listOf(ingredientInput, stepInput, tagInput).joinToString("").trim()
     )
@@ -82,6 +85,7 @@ data class EditorDraft(
     val people: String = "",
     val ingredients: List<String> = emptyList(),
     val steps: List<String> = emptyList(),
+    val notes: String = "",
     val tags: List<String> = emptyList(),
     val pending: String = ""
 )
@@ -130,6 +134,7 @@ class RecipeEditorViewModel @Inject constructor(
                             people = recipe.servings?.toString().orEmpty(),
                             ingredients = RecipeDraftMapper.ingredientLines(recipe.ingredients),
                             steps = RecipeDraftMapper.stepLines(recipe.steps),
+                            notes = recipe.notes.orEmpty(),
                             tags = TagVocabulary.clean(recipe.tags)
                         )
                         // Saisie retrouvée après l'arrêt du processus : elle remplace la recette chargée.
@@ -154,10 +159,12 @@ class RecipeEditorViewModel @Inject constructor(
         }
     }
 
-    // Bornes de la base : le titre s'arrête à 200 caractères, la description à 4 000.
+    // Bornes de la base : le titre s'arrête à 200 caractères, la description et les notes à 4 000.
     fun onTitleChanged(value: String) = _state.update { it.copy(title = value.take(TITLE_MAX)) }
 
     fun onDescriptionChanged(value: String) = _state.update { it.copy(description = value.take(DESCRIPTION_MAX)) }
+
+    fun onNotesChanged(value: String) = _state.update { it.copy(notes = value.take(NOTES_MAX)) }
 
     fun onPeopleChanged(value: String) = _state.update { it.copy(people = value.filter(Char::isDigit).take(3)) }
 
@@ -255,6 +262,7 @@ class RecipeEditorViewModel @Inject constructor(
         servings = s.people.toIntOrNull()?.takeIf { it in 1..MAX_PEOPLE },
         ingredients = RecipeDraftMapper.ingredients(s.ingredients, base.ingredients),
         steps = RecipeDraftMapper.steps(s.steps, base.steps),
+        notes = s.notes.trim().ifEmpty { null },
         tags = TagVocabulary.clean(s.tags)
     )
 
@@ -275,5 +283,6 @@ class RecipeEditorViewModel @Inject constructor(
         const val MAX_PEOPLE = 100
         const val TITLE_MAX = 200
         const val DESCRIPTION_MAX = 4000
+        const val NOTES_MAX = 4000
     }
 }

@@ -15,6 +15,7 @@ object ParsedRecipeMapper {
     fun toDomain(dto: ParsedRecipeDto): ParsedRecipe = ParsedRecipe(
         title = dto.title,
         description = dto.description,
+        notes = dto.notes?.trim()?.ifEmpty { null },
         servings = dto.servings,
         prepTimeMin = dto.prepTime,
         cookTimeMin = dto.cookTime,

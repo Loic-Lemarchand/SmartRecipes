@@ -5,6 +5,9 @@ import {
 import { Link } from "react-router-dom";
 import { lowerNoAccents } from "@shared/ingredients.ts";
 import {
+  haystack, matchesTags, matchesWords, searchWords, sortRecipes, type SortOrder, tagKey, tagsByFrequency,
+} from "@shared/library.ts";
+import {
   DEFAULT_PREFERENCES, getPreferences, loadLibrary, type Library, type LibraryRecipe, type Preferences, type RecipeState,
 } from "./data.ts";
 import { useSession } from "./session.tsx";
@@ -104,16 +107,34 @@ export function useShared(): Shared {
   return ctx;
 }
 
-/** Choix d'une recette par recherche dans le titre. */
+const SORTS: SortOrder[] = ["RECENT", "ALPHABETICAL", "MOST_COOKED", "FASTEST"];
+
+/** Choix d'une recette : recherche (titre, ingrédients, étiquettes), étiquettes à combiner et tri, comme l'application. */
 export function RecipePicker({ onPick, exclude = [] }: { onPick: (r: LibraryRecipe) => void; exclude?: string[] }) {
   const { t } = useText();
   const { recipes } = useShared();
   const [query, setQuery] = useState("");
+  const [tags, setTags] = useState<Set<string>>(new Set());
+  const [sort, setSort] = useState<SortOrder>("RECENT");
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
-  const found = recipes.status === "ready"
-    ? recipes.data.filter((r) => !exclude.includes(r.id) && matches(r.title, query)).slice(0, 8)
-    : [];
+  const all = recipes.status === "ready" ? recipes.data : null;
+  const prepared = useMemo(() => ({
+    texts: new Map((all ?? []).map((r) => [r.id, haystack(r)])),
+    tags: tagsByFrequency((all ?? []).map((r) => r.tags), Number.MAX_SAFE_INTEGER),
+  }), [all]);
+  const words = searchWords(query);
+  const found = sortRecipes(
+    (all ?? []).filter((r) =>
+      !exclude.includes(r.id) && matchesTags(r.tags, tags) && matchesWords(prepared.texts.get(r.id) ?? "", words)
+    ),
+    sort,
+  );
+  const toggle = (key: string) => setTags((current) => {
+    const next = new Set(current);
+    if (!next.delete(key)) next.add(key);
+    return next;
+  });
   return (
     <div className="picker">
       <input
@@ -125,18 +146,35 @@ export function RecipePicker({ onPick, exclude = [] }: { onPick: (r: LibraryReci
         onChange={(e) => setQuery(e.target.value)}
       />
       {recipes.status === "loading" && <Loading />}
-      {recipes.status === "ready" && (
-        found.length === 0
-          ? <p className="muted">{t("picker.none")}</p>
-          : (
-            <ul className="picker-list">
-              {found.map((r) => (
-                <li key={r.id}>
-                  <button type="button" onClick={() => onPick(r)}>{r.title}</button>
-                </li>
-              ))}
-            </ul>
-          )
+      {all && (
+        <>
+          <select value={sort} aria-label={t("recipes.sortBy")} onChange={(e) => setSort(e.target.value as SortOrder)}>
+            {SORTS.map((s) => <option key={s} value={s}>{t(`sort.${s}`)}</option>)}
+          </select>
+          {prepared.tags.length > 0 && (
+            <div className="chips picker-tags" role="group" aria-label={t("recipes.tags")}>
+              {prepared.tags.map((tag) => {
+                const on = tags.has(tagKey(tag));
+                return (
+                  <button key={tag} type="button" className={on ? "chip on" : "chip"} aria-pressed={on} onClick={() => toggle(tagKey(tag))}>
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {found.length === 0
+            ? <p className="muted">{t("picker.none")}</p>
+            : (
+              <ul className="picker-list">
+                {found.map((r) => (
+                  <li key={r.id}>
+                    <button type="button" onClick={() => onPick(r)}>{r.title}</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+        </>
       )}
     </div>
   );
@@ -214,4 +252,17 @@ export function useProgressive(total: number, step = 60): [number, (node: Elemen
     observer.current.observe(node);
   }, [step]);
   return [Math.min(count, total), sentinel];
+}
+
+/** Conseils, variantes et conservation d'une recette, sous ses étapes. */
+export function RecipeNotes({ notes }: { notes?: string | null }) {
+  const { t } = useText();
+  const text = notes?.trim();
+  if (!text) return null;
+  return (
+    <div className="recipe-notes">
+      <h2>{t("recipe.notes")}</h2>
+      <p className="notes-text">{text}</p>
+    </div>
+  );
 }

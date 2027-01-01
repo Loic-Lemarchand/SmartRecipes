@@ -8,6 +8,7 @@ import { ADVANCED_ACTIONS, handleRecipeAi, requireAdvancedAccess } from "./index
 import { AppError } from "../_shared/errors.ts";
 import { resetModelDiscovery, resetWorkingModes } from "../_shared/gemini.ts";
 import { extractImage, IMAGE_FALLBACK_MODELS, rankImageModels, resetImageModelDiscovery } from "../_shared/gemini-image.ts";
+import { validateRevise } from "./revise.ts";
 import { illustratePrompt, InputSchema, validateAsk, validateEnrich, validateKeywords } from "./tasks.ts";
 
 function fakeAdmin() {
@@ -395,4 +396,88 @@ Deno.test("IA avancée : politique « premium » — abonné accepté, non abonn
     AppError,
   );
   await requireAdvancedAccess("keywords", { admin: premiumAdmin({ data: false, error: null }), userId: "u" }, "premium");
+});
+
+// --- revise : atelier de la recette (avis et modifications en discutant) ---
+
+const NO_CHANGE = { title: null, servings: null, prep_min: null, cook_min: null };
+
+Deno.test("revise : avis seul, gamme standard, message, durées et échanges transmis", async () => {
+  const { http, calls } = gemini([
+    jsonAnswer({ answer: "• Bien équilibrée.\n• Peu sucrée.", proposal: null, suggestions: ["Ajoute du sucre", "Ajoute du sucre", "x".repeat(61)] }),
+  ]);
+  const out = await handleRecipeAi({
+    action: "revise",
+    recipe: { ...RECIPE, prep_min: 10, cook_min: 35 },
+    question: "Qu'en penses-tu ?",
+    history: [{ question: "Plus léger ?", answer: "Je propose moins de farine." }],
+  }, { admin: fakeAdmin(), userId: "u1", geminiHttp: http });
+  assert("proposal" in out);
+  assertEquals(out.answer, "• Bien équilibrée.\n• Peu sucrée.");
+  assertEquals(out.proposal, null);
+  assertEquals(out.suggestions, ["Ajoute du sucre"]);
+  assert(!calls[0].url.includes("lite"));
+  const prompt = JSON.stringify(calls[0].body);
+  for (const part of ["Qu'en penses-tu ?", "préparation 10, cuisson 35", "Plus léger ?", "3. 3 œufs"]) assert(prompt.includes(part), part);
+});
+
+Deno.test("revise : changements vérifiés, lignes recopiées et valeurs identiques retirées", () => {
+  const result = validateRevise(RECIPE)({
+    answer: "Je propose une version sans œufs.",
+    proposal: {
+      ...NO_CHANGE,
+      title: RECIPE.title,
+      servings: 6,
+      changes: [
+        { target: "ingredient", op: "edit", n: 3, text: " 150 g de  compote " },
+        { target: "ingredient", op: "edit", n: 1, text: "1 pot de yaourt" },
+        { target: "ingredient", op: "add", n: 0, text: "1 sachet de levure" },
+        { target: "step", op: "remove", n: 1, text: "ignoré" },
+      ],
+    },
+    suggestions: [],
+  });
+  assert(result.ok);
+  assertEquals(result.value.proposal, {
+    ...NO_CHANGE,
+    changes: [
+      { target: "ingredient", op: "edit", n: 3, text: "150 g de compote" },
+      { target: "ingredient", op: "add", n: 0, text: "1 sachet de levure" },
+      { target: "step", op: "remove", n: 1, text: "" },
+    ],
+  });
+});
+
+Deno.test("revise : un changement impossible refuse toute la proposition", () => {
+  const edit = { target: "ingredient", op: "edit", n: 1, text: "2 pots de yaourt" };
+  const removeAll = [1, 2, 3].map((n) => ({ target: "step", op: "remove", n, text: "" }));
+  const cases: [string, unknown[]][] = [
+    ["schema_change_n", [edit, { ...edit, n: 4 }]],
+    ["schema_change_n", [{ ...edit, n: 0 }]],
+    ["schema_change_twice", [edit, { ...edit, op: "remove" }]],
+    ["schema_change_text", [{ ...edit, text: " " }]],
+    ["schema_change_type", [{ ...edit, target: "title" }]],
+    ["schema_empty_recipe", removeAll],
+  ];
+  for (const [reason, changes] of cases) {
+    const result = validateRevise(RECIPE)({ answer: "Je propose…", proposal: { ...NO_CHANGE, changes }, suggestions: [] });
+    assertEquals(result, { ok: false, reason });
+  }
+});
+
+Deno.test("revise : proposition vide = simple réponse ; valeur hors bornes refusée", () => {
+  const validate = validateRevise(RECIPE);
+  const empty = validate({ answer: "Rien à changer.", proposal: { ...NO_CHANGE, changes: [] }, suggestions: null });
+  assertEquals(empty, { ok: true, value: { answer: "Rien à changer.", proposal: null, suggestions: [] } });
+  const bad = validate({ answer: "Pour 0 personne.", proposal: { ...NO_CHANGE, servings: 0, changes: [] }, suggestions: [] });
+  assertEquals(bad, { ok: false, reason: "schema_number" });
+});
+
+Deno.test("revise : réservé à l'IA avancée, message obligatoire", async () => {
+  assert(ADVANCED_ACTIONS.has("revise"));
+  await assertRejects(
+    () => requireAdvancedAccess("revise", { admin: premiumAdmin({ data: false, error: null }), userId: "u" }, "premium"),
+    AppError,
+  );
+  assert(!InputSchema.safeParse({ action: "revise", recipe: RECIPE }).success);
 });

@@ -55,6 +55,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      # Android simulé par Robolectric, lu sur Maven Central pendant les tests : gardé d'une fois sur l'autre,
+      # car Maven Central refuse par moments les téléchargements des machines de GitHub.
+      - uses: actions/cache@v5
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}-telephone
+
       - name: Tests et style du module partagé
         env:
           ORG_GRADLE_PROJECT_SUPABASE_URL: https://exemple.supabase.co
