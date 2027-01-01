@@ -138,6 +138,7 @@ fun RecipeDetailScreen(
     onOpenCommunityRecipe: (String) -> Unit = {},
     onShowLibraryTag: () -> Unit = {},
     onOpenCollection: (String) -> Unit = {},
+    onOpenPremium: () -> Unit = {},
     viewModel: RecipeDetailViewModel = hiltViewModel(),
     tagActions: TagActionsViewModel = hiltViewModel(),
     controls: KitchenControlsViewModel = hiltViewModel(),
@@ -180,6 +181,9 @@ fun RecipeDetailScreen(
     // Même modèle que le panneau de cuisine (même écran) : la conversation de la fiche y continue.
     val assistant: CookingAssistantViewModel = hiltViewModel()
     val assistantState by assistant.state.collectAsStateWithLifecycle()
+    val canSubscribe by viewModel.canSubscribe.collectAsStateWithLifecycle()
+    val workshop: RecipeWorkshopViewModel = hiltViewModel()
+    val workshopState by workshop.state.collectAsStateWithLifecycle()
     val favorite by viewModel.favorite.collectAsStateWithLifecycle()
     val photoBusy by viewModel.photoBusy.collectAsStateWithLifecycle()
     val freeImages by viewModel.freeImages.collectAsStateWithLifecycle()
@@ -363,6 +367,18 @@ fun RecipeDetailScreen(
                                 assistantState.messages.isNotEmpty(),
                             onOpen = { assistant.open(r.id.toString()) },
                             aboutRecipe = true,
+                            modifier = Modifier.offset(y = (-20).dp)
+                        )
+                    }
+                }
+                // Atelier (Mijote Premium) : sans abonnement, l'entrée mène à l'offre quand elle est ouverte.
+                if (heavyAi || canSubscribe) {
+                    item {
+                        WorkshopEntry(
+                            premium = !heavyAi,
+                            changes = workshopState.changeCount,
+                            hasConversation = workshopState.messages.isNotEmpty(),
+                            onOpen = { if (heavyAi) workshop.open(r) else onOpenPremium() },
                             modifier = Modifier.offset(y = (-20).dp)
                         )
                     }
@@ -674,6 +690,8 @@ fun RecipeDetailScreen(
             onServings = setServings
         )
     }
+
+    if (heavyAi && workshopState.open && !panelShown) RecipeWorkshopSheet(recipe = r, viewModel = workshop)
 
     // Recette en cours, en plein écran par-dessus la fiche.
     CookingPanel(recipe = r, controls = controls)

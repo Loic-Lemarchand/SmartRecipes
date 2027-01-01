@@ -5,6 +5,7 @@
     <string name="premium_subtitle">Advanced AI, on every recipe</string>
     <string name="premium_feature_illustrate">Illustrations generated for your recipes</string>
     <string name="premium_feature_assistant">A cooking assistant that answers on each step</string>
+    <string name="premium_feature_workshop">Your recipes reviewed and reworked by chatting with the AI</string>
     <string name="premium_feature_nutrition">Nutrition per serving and for the week</string>
     <string name="premium_feature_fridge">Fridge photo and recipes invented with what you have</string>
     <string name="premium_feature_tags">Tags suggested for your whole library</string>

@@ -513,7 +513,8 @@ fun SmartRecipesNavHost(
                                 navController.navigate(Routes.LIBRARY) { launchSingleTop = true }
                             }
                         },
-                        onOpenCollection = { id -> navController.navigate(Routes.collection(id)) }
+                        onOpenCollection = { id -> navController.navigate(Routes.collection(id)) },
+                        onOpenPremium = { navController.navigate(Routes.PREMIUM) { launchSingleTop = true } }
                     )
                 }
 

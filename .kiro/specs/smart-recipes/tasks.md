@@ -844,6 +844,12 @@
 - [ ] FR1. **[code fait]** (demandé le 2027-01-01) « Ajouter aux courses » depuis une recette, application et site :
   les ingrédients cochés (déjà à la maison) sont rangés dans Mon frigo, les autres partent dans la liste ; tout
   coché = tout au frigo. Suit le réglage « Mon frigo dans les courses ». Reste : essai sur le téléphone.
+- [ ] RV1. **[seul, 2026-12-31]** Atelier de la recette (demandé par le propriétaire : « une fonctionnalité de review de la
+  recette ou de modification d'une recette à partir d'une discussion. Évidemment fonctionnalité premium »). Sur la fiche,
+  « Avis et modifications avec l'IA » : discussion, changements montrés avant / après, annulables un par un, puis
+  enregistrés dans la recette (rétablissable juste après) ou dans une copie. Serveur : `recipe-ai` « revise »
+  (`docs/contrat-ia.md`), protégé comme l'IA avancée. Application : `RecipeRevisions` (partagé), `RecipeWorkshop.kt`.
+  `recipe-ai` v19 en production le 2026-12-31. Restes : **[propriétaire]** essai sur le téléphone ; site web.
 - [ ] UI1. **[propriétaire]** Refonte de l'interface du téléphone (demandée le 2026-12-13, branche
   `claude/project-thread-iyx4h6`, non fusionnée) : palette « papier » chaude, boutons pilule, barre d'onglets
   flottante, transitions, bibliothèque (en-tête d'accueil, cartes photo), fiche recette (photo haute, frise des
@@ -857,16 +863,16 @@
       éditeur, partage, fichier, livre PDF, Communauté, famille) et n'apparaissent pas pas à pas en cuisine ; « Mes
       notes » (`user_recipe_state.personal_notes`) restent privées. Import : analyse sans IA (`LocalRecipeNotes.kt` =
       `web/shared/localParse.ts`), fiches des sites et IA (`parse-recipe/notes.ts`, règle 6 de `prompt.ts`).
-      **Ordre en production** : migration `20270101170000_recipe_notes.sql`, puis `parse-recipe`, `community-publish` et
+      **Ordre en production** : migration `20270101225142_recipe_notes.sql`, puis `parse-recipe`, `community-publish` et
       `admin`, puis seulement l'application et le site (sans la colonne, leur synchronisation des recettes échoue).
       Ne pas déployer `recipe-ai` depuis cette branche (PR 22). Reste : les « Note : … » déjà rangées dans la
       description d'anciennes recettes y restent ; rien sur la montre.
-- [ ] EP1. **[code fait ; migration : propriétaire]** (demandé le 2027-01-01) Recettes épinglées « à faire » : bouton
+- [ ] EP1. **[code fait ; essai et fusion : propriétaire]** (demandé le 2027-01-01) Recettes épinglées « à faire » : bouton
       « Épingler » sur la fiche et dans la sélection, tableau « À faire » en tête de la bibliothèque, question « La
       désépingler ? » à « Terminer la recette » avec « Ne plus demander » (retient la réponse ; réglage de l'appareil dans
       les Réglages : demander, désépingler, garder). Application et site. Épingle synchronisée :
       `user_recipe_state.pinned_at`, Room version 6.
-      **Ordre en production** : migration `20270101180000_pinned_recipes.sql` (après celle de NR1), puis seulement
+      **Ordre en production** : migration `20270101225137_pinned_recipes.sql` (appliquée le 2027-01-01, avec NR1), puis
       l'application et le site. Reste : rien sur la montre (une recette terminée à la montre garde son épingle).
 - [ ] CS1. **[code fait ; déploiement : propriétaire]** (demandé le 2027-01-01, « Repas de fête, c'est absurde ») « Ce
       soir ? » logique, application, widget et site. Règles communes sans réseau (`TonightRules` =
