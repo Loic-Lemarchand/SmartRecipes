@@ -260,6 +260,8 @@ span.chip { cursor: default; }
 }
 .tile:hover { box-shadow: var(--shadow); }
 .picker { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .75rem; }
+.picker select { align-self: flex-start; }
+.picker .picker-tags { margin: 0; max-height: 5.2rem; overflow: auto; }
 .picker-list { list-style: none; padding: 0; margin: 0; max-height: 18rem; overflow: auto; }
 .picker-list button {
   width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: .55rem .4rem;

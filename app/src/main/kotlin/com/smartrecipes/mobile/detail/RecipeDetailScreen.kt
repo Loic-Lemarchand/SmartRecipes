@@ -96,6 +96,10 @@ import com.smartrecipes.mobile.files.RecipeFileActionsViewModel
 import com.smartrecipes.mobile.files.RecipeMoreMenu
 import com.smartrecipes.mobile.pinned.PinPill
 import com.smartrecipes.mobile.pinned.PinnedViewModel
+import com.smartrecipes.mobile.planning.PlanRecipeEntry
+import com.smartrecipes.mobile.planning.PlanRecipeSheet
+import com.smartrecipes.mobile.planning.PlanRecipeViewModel
+import com.smartrecipes.mobile.planning.planDayChoices
 import com.smartrecipes.mobile.pricing.CostDetailSheet
 import com.smartrecipes.mobile.pricing.RecipeCostLine
 import com.smartrecipes.mobile.pricing.formatEuro
@@ -121,6 +125,7 @@ import com.smartrecipes.shared.domain.normalization.IngredientText
 import com.smartrecipes.shared.domain.normalization.StepQuantities
 import com.smartrecipes.shared.domain.normalization.TimerDetector
 import com.smartrecipes.shared.kitchen.TimerMath
+import java.time.LocalDate
 
 private enum class DetailTab { INGREDIENTS, STEPS }
 
@@ -138,6 +143,7 @@ fun RecipeDetailScreen(
     controls: KitchenControlsViewModel = hiltViewModel(),
     community: RecipeCommunityViewModel = hiltViewModel(),
     fileActions: RecipeFileActionsViewModel = hiltViewModel(),
+    planner: PlanRecipeViewModel = hiltViewModel(),
     pins: PinnedViewModel = hiltViewModel()
 ) {
     val pinnedAt by pins.pinnedAt.collectAsStateWithLifecycle()
@@ -226,6 +232,8 @@ fun RecipeDetailScreen(
     }
     var photoSheet by remember { mutableStateOf(false) }
     var collectionsSheet by rememberSaveable { mutableStateOf(false) }
+    var planSheet by rememberSaveable { mutableStateOf(false) }
+    val weekPlan by planner.plan.collectAsStateWithLifecycle()
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), viewModel::onCaptureResult)
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let(viewModel::setPhoto)
@@ -339,6 +347,13 @@ fun RecipeDetailScreen(
                         onTag = tagActions::open,
                         enriching = enriching,
                         onSuggestTags = if (heavyAi) viewModel::suggestTags else null
+                    )
+                }
+                item {
+                    PlanRecipeEntry(
+                        choices = planDayChoices(weekPlan, r.id.toString(), LocalDate.now()),
+                        onOpen = { planSheet = true },
+                        modifier = Modifier.offset(y = (-20).dp)
                     )
                 }
                 if (heavyAi) {
@@ -575,6 +590,15 @@ fun RecipeDetailScreen(
 
     if (collectionsSheet) {
         RecipeCollectionsSheet(recipeId = r.id, onDismiss = { collectionsSheet = false })
+    }
+
+    if (planSheet) {
+        PlanRecipeSheet(
+            recipe = r,
+            servings = servings.takeIf { it > 0 },
+            onDismiss = { planSheet = false },
+            viewModel = planner
+        )
     }
 
     if (fileState.confirmDelete) {
