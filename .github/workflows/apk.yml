@@ -101,11 +101,12 @@ jobs:
           ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY: test
         run: bash ./gradlew :wear:testDebugUnitTest --tests '*WatchScreenshotTest*'
 
+      # 4 Go pour Gradle (2 Go dans gradle.properties) : les quatre APK construits ensemble en manquaient (2027-01-01).
       - name: Construire debug + localRelease
         env:
           ORG_GRADLE_PROJECT_SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL || 'https://gddlqvgzoyixfzxctmyq.supabase.co' }}
           ORG_GRADLE_PROJECT_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdkZGxxdmd6b3lpeGZ6eGN0bXlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzNTIyOTYsImV4cCI6MjEwNzkyODI5Nn0.RriWFQVyr7YLgfk6jmm8uDt77GQrxrX4XvZHvT9H58g' }}
-        run: bash ./gradlew :app:assembleDebug :app:assembleLocalRelease :wear:assembleDebug :wear:assembleLocalRelease -Papp.idSuffix=.cloud --stacktrace
+        run: bash ./gradlew -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" :app:assembleDebug :app:assembleLocalRelease :wear:assembleDebug :wear:assembleLocalRelease -Papp.idSuffix=.cloud --stacktrace
 
       - name: Renommer les APK
         id: apk
