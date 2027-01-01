@@ -1,6 +1,6 @@
 -- constraints.test.sql — contraintes métier recipes (design §3.2, §4.2).
 begin;
-select plan(5);
+select plan(6);
 
 insert into auth.users (id, aud, role, email)
 values ('11111111-1111-4111-8111-111111111111', 'authenticated', 'authenticated', 'a@t.dev')
@@ -42,6 +42,12 @@ select throws_ok(
      values ('aaaaaaa1-0000-4000-8000-000000000013',
              '11111111-1111-4111-8111-111111111111', 'CREATED', '   ')$$,
   '23514', null, 'title vide refusé');
+
+-- (6) notes de la recette trop longues refusées (recipes_notes_check).
+select throws_ok(
+  $$update public.recipes set notes = repeat('n', 4001), updated_at = now() + interval '1 min'
+     where id = 'aaaaaaa1-0000-4000-8000-000000000012'$$,
+  '23514', null, 'notes de plus de 4000 caractères refusées');
 
 select finish();
 rollback;

@@ -65,7 +65,8 @@ class LocalRecipeTextParserTest {
             r.steps.map { it.text }
         )
         assertTrue(r.description!!.contains("sucrée-salée"))
-        assertTrue(r.description!!.contains("Note : Se conserve"))
+        assertEquals("Se conserve 1 semaine au frigo.", r.notes)
+        assertFalse(r.description!!.contains("conserve"), "les notes ne sont plus dans la description")
         assertTrue("Calories" !in r.description!!, "la rubrique nutrition est ignorée")
         assertTrue(r.confidence < 0.6, "confiance basse : bandeau « vérifiez »")
     }

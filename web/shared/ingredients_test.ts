@@ -88,7 +88,7 @@ Deno.test("rayons", () => {
 
 Deno.test("bornes d'une recette", () => {
   const draft: RecipeDraft = {
-    title: "  " + "a".repeat(250), description: "", servings: 0, prep_time: 20, cook_time: 99_999, total_time: null,
+    title: "  " + "a".repeat(250), description: "", notes: "  " + "n".repeat(4100), servings: 0, prep_time: 20, cook_time: 99_999, total_time: null,
     cuisine: null, tags: ["x", "x", " "], source_url: "javascript:alert(1)", source_name: null, language: "fra",
     ingredients: [
       { name: " ", group_name: null, quantity: 1, quantity_max: null, unit: null, note: null, original_text: null },
@@ -99,6 +99,7 @@ Deno.test("bornes d'une recette", () => {
   const r = clampRecipe(draft, "Sans titre");
   assertEquals(r.title.length, 200);
   assertEquals(r.description, null);
+  assertEquals(r.notes?.length, 4000);
   assertEquals(r.servings, null);
   assertEquals(r.prep_time, 20);
   assertEquals(r.cook_time, null);

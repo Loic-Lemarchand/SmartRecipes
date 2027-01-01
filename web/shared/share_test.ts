@@ -6,6 +6,7 @@ const labels: RecipeLabels = {
   servings: (n) => `Pour ${n} personnes`,
   ingredients: "Ingrédients",
   steps: "Étapes",
+  notes: "Notes de la recette",
   source: (s) => `Source : ${s}`,
 };
 
@@ -19,6 +20,7 @@ const crepes: TextRecipe = {
     { position: 1, group_name: "Pâte", quantity: 2, unit: null, name: "œufs", note: null },
   ],
   steps: [{ position: 0, text: "Mélanger." }, { position: 1, text: "Cuire." }],
+  notes: null,
 };
 
 Deno.test("recette complète : portions, groupes, étapes numérotées, source", () => {
@@ -31,6 +33,11 @@ Deno.test("recette complète : portions, groupes, étapes numérotées, source",
   assertTrue(lines.includes("1. Mélanger."));
   assertTrue(lines.includes("2. Cuire."));
   assertEquals(lines[lines.length - 1], "Source : https://exemple.fr/crepes");
+});
+
+Deno.test("notes de la recette : après les étapes, avant la source, jamais numérotées", () => {
+  const text = recipeText({ ...crepes, notes: " Laisser reposer la pâte.\nVariante : au sarrasin " }, null, labels);
+  assertTrue(text.endsWith("2. Cuire.\n\nNotes de la recette\nLaisser reposer la pâte.\nVariante : au sarrasin\n\nSource : https://exemple.fr/crepes"), text);
 });
 
 Deno.test("quantités à l'échelle des portions choisies", () => {

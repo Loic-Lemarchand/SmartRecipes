@@ -20,10 +20,11 @@ object PlainTextShare {
         val servings: (Int) -> String,
         val ingredients: String,
         val steps: String,
+        val notes: String,
         val source: (String) -> String
     )
 
-    /** Titre, portions, ingrédients (à l'échelle de [servings]) par groupe, étapes numérotées, source. */
+    /** Titre, portions, ingrédients (à l'échelle de [servings]) par groupe, étapes numérotées, notes, source. */
     fun recipe(recipe: Recipe, servings: Int?, labels: RecipeLabels, system: UnitSystem = UnitSystem.METRIC): String {
         val wanted = servings?.takeIf { it > 0 } ?: recipe.servings
         val lines = mutableListOf(recipe.title.trim())
@@ -46,6 +47,11 @@ object PlainTextShare {
             lines += ""
             lines += labels.steps
             steps.forEachIndexed { index, text -> lines += "${index + 1}. $text" }
+        }
+        recipe.notes?.takeIf { it.isNotBlank() }?.let {
+            lines += ""
+            lines += labels.notes
+            lines += it.trim()
         }
         val source = recipe.sourceUrl?.takeIf { it.isNotBlank() } ?: recipe.sourceName?.takeIf { it.isNotBlank() }
         source?.let {

@@ -106,7 +106,8 @@ function recipeBlock(c: PublicContent): string {
     (c.description ? `Description : ${c.description.slice(0, 600)}\n` : "") +
     `Personnes : ${c.servings ?? "inconnu"}\nTemps : ${times || "inconnu"}\n` +
     `Ingrédients :\n${lines.join("\n")}\n` +
-    `Étapes :\n${c.steps.map((s, n) => `${n + 1}. ${s.text}`).join("\n")}\n</recette>`;
+    `Étapes :\n${c.steps.map((s, n) => `${n + 1}. ${s.text}`).join("\n")}\n` +
+    (c.notes ? `Notes :\n${c.notes}\n` : "") + `</recette>`;
 }
 
 export function reviewPrompt(content: PublicContent, candidates: FamilyCandidate[], locale: string): string {

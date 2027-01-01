@@ -21,7 +21,7 @@ Règles :
    Une liste d'ingrédients avec un titre, même sans étapes (description sous une vidéo :
    les étapes sont dans la vidéo), EST une recette : renvoie ses ingrédients et "steps": [].
    N'invente JAMAIS d'étape absente de la source.
-4. Conserve la langue de la source pour title, description, name, note, group et text.
+4. Conserve la langue de la source pour title, description, notes, name, note, group et text.
    "language" est le code ISO 639-1 de la source ("fr", "en"…).
 5. Ingrédients : un objet par ingrédient, dans l'ordre de la source.
    La quantité peut être écrite AVANT ou APRÈS le nom (« oranges – 3 » = 3 oranges) : repère le sens
@@ -29,6 +29,13 @@ Règles :
    sans quantité (« sel – ») a "quantity": null et "unit": null. « Une pincée de sel », « a pinch of salt » : "quantity": 1.
 6. Étapes : une action par étape, numérotées "order" à partir de 1. "timer_seconds" en secondes
    si une durée explicite, sinon omis.
+   "notes" : ce que l'auteur ajoute sans que ce soit une action à faire pour réaliser le plat : conseils,
+   astuces, variantes, remplacements possibles, conservation, accompagnement, remarques. Une ligne par
+   note (séparées par \\n), texte de la source sans l'intitulé « Astuce : » ni « Notes : » ; null s'il n'y
+   en a pas. Une note n'est JAMAIS une étape et n'est répétée ni dans "steps" ni dans "description", même
+   si la source la place au milieu de la préparation. Un geste ou une durée nécessaires (« laisser reposer
+   1 heure ») restent une étape. Ne sont pas des notes : les avis et commentaires des lecteurs, la note en
+   étoiles, la publicité, les appels à s'abonner.
 7. Temps en minutes entières. servings : entier.
 8. difficulty : "EASY", "MEDIUM" ou "HARD".
 9. ${tagRules(locale, knownTags)}

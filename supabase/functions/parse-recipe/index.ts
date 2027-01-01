@@ -17,6 +17,7 @@ import { extractOpenGraph, type OpenGraph } from "./opengraph.ts";
 import { completeRecipes, type JsonLdNode, jsonLdNodes } from "./jsonld.ts";
 import { findMicrodataRecipes } from "./microdata.ts";
 import { findCardRecipes, ingredientHeadings, withCards } from "./cards.ts";
+import { pageNotes } from "./notes.ts";
 import { mapDeterministic } from "./extract.ts";
 import { cleanText } from "./html.ts";
 import { plainText } from "./text.ts";
@@ -111,7 +112,7 @@ export async function handleParse(input: unknown, deps: ParseDeps): Promise<Pars
       }
       // La photo de la page n'est pas forcément celle de la recette choisie.
       const cover = inp.only ? { ...og, image: null } : og;
-      const recipe = applyOgFallbacks(mapDeterministic(node, cover, page.finalUrl, htmlLang(page.html)), cover, page.finalUrl, "URL");
+      const recipe = applyOgFallbacks(mapDeterministic(withNotes(node, recipes, page.html), cover, page.finalUrl, htmlLang(page.html)), cover, page.finalUrl, "URL");
       return { recipe: await tagDeterministic(recipe, inp, deps), extraction, quota: null };
     }
     return await readPage(page, og, nodes, inp, deps);
@@ -215,6 +216,15 @@ async function readPage(
     quota,
     diagnostics: outcome.trace,
   };
+}
+
+/** Notes de la fiche affichée ; sinon, sur une page d'une seule recette, sa rubrique « Conseils ». */
+function withNotes(node: JsonLdNode, recipes: JsonLdNode[], html: string): JsonLdNode {
+  const cards = findCardRecipes(html);
+  const card = cards.find((c) => sameTitle(nameOf(c), nameOf(node))) ?? (cards.length === 1 && recipes.length === 1 ? cards[0] : undefined);
+  const own = (card?.notes ?? []) as string[];
+  if (own.length > 0) return { ...node, notes: own };
+  return recipes.length === 1 && cards.length < 2 ? { ...node, notes: pageNotes(html) } : node;
 }
 
 const nameOf = (node: JsonLdNode): string => cleanText(String(node.name)).slice(0, 200);

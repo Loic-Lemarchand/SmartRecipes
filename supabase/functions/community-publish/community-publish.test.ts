@@ -21,6 +21,7 @@ function recipe(overrides: Partial<PrivateRecipe> = {}): PrivateRecipe {
     origin: "CREATED",
     title: "Crêpes de Mamie",
     description: null,
+    notes: null,
     servings: 4,
     prep_time: 10,
     cook_time: 15,

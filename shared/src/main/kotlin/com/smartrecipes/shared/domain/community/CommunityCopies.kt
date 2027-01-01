@@ -49,6 +49,7 @@ object CommunityCopies {
             sourceName = attribution(copy.authorPseudo, c.sourceName),
             title = c.title.trim(),
             description = c.description,
+            notes = c.notes,
             servings = c.servings,
             prepTimeMin = c.prepTimeMin,
             cookTimeMin = c.cookTimeMin,

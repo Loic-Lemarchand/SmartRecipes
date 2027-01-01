@@ -58,6 +58,7 @@ internal object ImageBatches {
     private fun join(a: ParsedRecipe, b: ParsedRecipe): ParsedRecipe = a.copy(
         title = a.title ?: b.title,
         description = a.description ?: b.description,
+        notes = listOfNotNull(a.notes, b.notes).flatMap { it.lines() }.distinct().joinToString("\n").ifBlank { null },
         servings = a.servings ?: b.servings,
         prepTimeMin = a.prepTimeMin ?: b.prepTimeMin,
         cookTimeMin = a.cookTimeMin ?: b.cookTimeMin,

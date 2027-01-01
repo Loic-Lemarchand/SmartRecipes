@@ -264,7 +264,9 @@ data class PublicContent(
     val steps: List<PublicStep>,
     val thumbPath: String?,
     /** Crédit de la photo libre (auteur, licence, lien), null pour une photo de l'auteur. */
-    val imageCredit: com.smartrecipes.shared.domain.model.ImageCredit? = null
+    val imageCredit: com.smartrecipes.shared.domain.model.ImageCredit? = null,
+    /** Notes de la recette (conseils, variantes), hors des étapes. */
+    val notes: String? = null
 )
 
 /** Fiche publique d'une variante. */

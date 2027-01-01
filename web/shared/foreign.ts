@@ -24,7 +24,7 @@ export function foreignText(r: ForeignRecipe): string {
   if (r.source?.trim()) out.push(`Source : ${r.source}`);
   out.push("", "Ingrédients", ...r.ingredients.map((i) => `- ${i}`), "", "Préparation");
   r.steps.forEach((s, i) => out.push(`${i + 1}. ${s}`));
-  if (r.notes?.trim()) out.push("", `Note : ${r.notes}`);
+  if (r.notes?.trim()) out.push("", "Notes", r.notes.trim());
   return out.join("\n").trim();
 }
 

@@ -37,6 +37,7 @@ interface Form {
   ingredientInput: string;
   steps: EditorLine[];
   stepInput: string;
+  notes: string;
 }
 
 /** Saisie pré-remplie par un import, passée à l'éditeur. */
@@ -50,7 +51,7 @@ function fromRecipe(r: Recipe, lang: Lang): Form {
     cook: num(r.cook_time), total: num(r.total_time), tags: [...r.tags], tagInput: "", sourceUrl: r.source_url ?? "",
     sourceName: r.source_name ?? "", language: r.language, cuisine: r.cuisine,
     ingredients: ingredientLines(r.ingredients, lang), ingredientInput: "",
-    steps: stepLines(r.steps), stepInput: "",
+    steps: stepLines(r.steps), stepInput: "", notes: r.notes ?? "",
   };
 }
 
@@ -71,13 +72,13 @@ export function fromParsed(p: ParsedRecipe, lang: Lang): ImportedForm {
     cook: num(p.cook_time), total: num(p.total_time), tags: [...(p.tags ?? [])], tagInput: "", sourceUrl: p.source_url ?? "",
     sourceName: p.source_name ?? "", language: p.language ?? null, cuisine: p.cuisine ?? null,
     ingredients, ingredientInput: "",
-    steps: [...(p.steps ?? [])].sort((a, b) => a.order - b.order).map((s) => line(s.text)), stepInput: "",
+    steps: [...(p.steps ?? [])].sort((a, b) => a.order - b.order).map((s) => line(s.text)), stepInput: "", notes: p.notes ?? "",
   };
 }
 
 const EMPTY: Form = {
   title: "", description: "", servings: "4", prep: "", cook: "", total: "", tags: [], tagInput: "", sourceUrl: "",
-  sourceName: "", language: null, cuisine: null, ingredients: [], ingredientInput: "", steps: [], stepInput: "",
+  sourceName: "", language: null, cuisine: null, ingredients: [], ingredientInput: "", steps: [], stepInput: "", notes: "",
 };
 
 function parseInteger(text: string): number | null {
@@ -104,7 +105,7 @@ function toDraft(f: Form, existing: Recipe | null, lang: Lang) {
   // Quantité modifiée dans la liste : les étapes qui la citent suivent.
   const steps = existing ? followSteps(written, existing, ingredients, lang) : written;
   const draft: RecipeDraft = {
-    title: f.title, description: f.description, servings: parseInteger(f.servings), prep_time: parseInteger(f.prep),
+    title: f.title, description: f.description, notes: f.notes, servings: parseInteger(f.servings), prep_time: parseInteger(f.prep),
     cook_time: parseInteger(f.cook), total_time: parseInteger(f.total), cuisine: f.cuisine, tags: f.tags,
     source_url: f.sourceUrl || null, source_name: f.sourceName || null, language: f.language,
     ingredients: ingredients.map(({ id: _id, ...rest }) => rest),
@@ -308,6 +309,12 @@ function Editor({ existing, initial, imported, localSource }: {
           setForm((f) => ({ ...f, steps: lines, stepInput: pending }));
         }}
       />
+
+      <label>
+        {t("edit.notes")}
+        <span className="muted small">{t("edit.notesHint")}</span>
+        <textarea rows={4} value={form.notes} maxLength={4000} onChange={(e) => set("notes", e.target.value)} />
+      </label>
 
       <TagEditor tags={form.tags} input={form.tagInput} known={known}
         onTags={(tags) => set("tags", tags)} onInput={(value) => set("tagInput", value)} />

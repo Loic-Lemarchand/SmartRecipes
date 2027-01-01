@@ -94,6 +94,8 @@ import com.smartrecipes.mobile.files.ExportSheet
 import com.smartrecipes.mobile.files.PlainTextShare
 import com.smartrecipes.mobile.files.RecipeFileActionsViewModel
 import com.smartrecipes.mobile.files.RecipeMoreMenu
+import com.smartrecipes.mobile.pinned.PinPill
+import com.smartrecipes.mobile.pinned.PinnedViewModel
 import com.smartrecipes.mobile.pricing.CostDetailSheet
 import com.smartrecipes.mobile.pricing.RecipeCostLine
 import com.smartrecipes.mobile.pricing.formatEuro
@@ -135,8 +137,10 @@ fun RecipeDetailScreen(
     tagActions: TagActionsViewModel = hiltViewModel(),
     controls: KitchenControlsViewModel = hiltViewModel(),
     community: RecipeCommunityViewModel = hiltViewModel(),
-    fileActions: RecipeFileActionsViewModel = hiltViewModel()
+    fileActions: RecipeFileActionsViewModel = hiltViewModel(),
+    pins: PinnedViewModel = hiltViewModel()
 ) {
+    val pinnedAt by pins.pinnedAt.collectAsStateWithLifecycle()
     val fileState by fileActions.state.collectAsStateWithLifecycle()
     val tagSheet by tagActions.sheet.collectAsStateWithLifecycle()
     val openedCollection by tagActions.opened.collectAsStateWithLifecycle()
@@ -269,6 +273,7 @@ fun RecipeDetailScreen(
             servings = { n -> res.getQuantityString(R.plurals.servings_long, n, n) },
             ingredients = res.getString(R.string.detail_tab_ingredients),
             steps = res.getString(R.string.share_steps),
+            notes = res.getString(R.string.recipe_notes),
             source = { s -> res.getString(R.string.detail_source, s) }
         )
         PlainTextShare.send(
@@ -449,6 +454,14 @@ fun RecipeDetailScreen(
                         )
                     }
                 }
+                r.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                    item {
+                        RecipeNotesCard(
+                            notes,
+                            modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp)
+                        )
+                    }
+                }
                 (r.sourceName ?: sourceHost(r.sourceUrl))?.let { source ->
                     item {
                         Text(
@@ -535,6 +548,15 @@ fun RecipeDetailScreen(
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
                     .padding(end = 16.dp, top = 8.dp)
+            )
+            // « À faire » (2027-01-01) : sous les boutons, avec son nom, pour qu'on le trouve.
+            PinPill(
+                pinned = r.id in pinnedAt,
+                onToggle = { pins.toggle(r.id) },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(end = 16.dp, top = 60.dp)
             )
         }
     }

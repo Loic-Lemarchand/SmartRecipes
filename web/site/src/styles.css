@@ -319,6 +319,20 @@ span.chip { cursor: default; }
 .tonight ul { list-style: none; padding: 0 0 .4rem; margin: 0; display: flex; gap: .9rem; overflow-x: auto; scroll-snap-type: x mandatory; }
 .tonight li { flex: 0 0 11rem; scroll-snap-align: start; }
 .tonight .thumb { aspect-ratio: 3 / 2; }
+.pinned { margin: 0 0 1.75rem; padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.pinned-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .7rem; }
+.pinned h2 { margin: 0; }
+.pinned ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 45%), 1fr)); }
+.pinned li { position: relative; }
+.pinned .thumb, .pinned .thumb:not(:has(img)) { aspect-ratio: 3 / 2; }
+.pinned .unpin {
+  position: absolute; top: .4rem; right: .4rem; width: 2.75rem; height: 2.75rem; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); font-size: 1.1rem; line-height: 1;
+}
+.pinned > .link-btn { margin-top: .7rem; }
+.btn.pin.on { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); }
+.modal-body label.never { flex-direction: row; align-items: flex-start; margin: 0; }
+.modal-body label.never input { flex: none; width: 1.1rem; height: 1.1rem; margin: .25rem 0 0; padding: 0; border: 0; accent-color: var(--primary); }
 .sentinel { height: 1px; }
 .library.selecting { padding-bottom: 5rem; }
 .selection-bar {

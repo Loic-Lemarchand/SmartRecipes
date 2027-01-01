@@ -120,6 +120,7 @@ export interface PublicIngredient {
 export interface PublicContent {
   title: string;
   description: string | null;
+  notes: string | null;
   servings: number | null;
   prep_time: number | null;
   cook_time: number | null;
@@ -185,6 +186,7 @@ export function publicContent(raw: unknown, fallbackTitle: string): PublicConten
   return {
     title: text(obj.title) ?? fallbackTitle,
     description: text(obj.description),
+    notes: text(obj.notes),
     servings: int("servings"),
     prep_time: int("prep_time"),
     cook_time: int("cook_time"),

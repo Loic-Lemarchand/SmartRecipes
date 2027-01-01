@@ -22,7 +22,9 @@ data class ParsedRecipe(
     val steps: List<ParsedStep>,
     val confidence: Double,
     /** Régimes certains d'après l'IA (végétarien…), vides pour une extraction déterministe. */
-    val dietFlags: Set<DietFlag> = emptySet()
+    val dietFlags: Set<DietFlag> = emptySet(),
+    /** Conseils, astuces, variantes, conservation : hors des étapes, une ligne par note. */
+    val notes: String? = null
 )
 
 /** Ingrédient brut : texte complet et champs partiellement extraits. */

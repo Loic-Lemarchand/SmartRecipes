@@ -19,6 +19,8 @@ export interface LocalIngredient {
 export interface LocalRecipe {
   title: string | null;
   description: string | null;
+  /** Conseils, astuces, variantes, conservation : une ligne par note, jamais une étape. */
+  notes: string | null;
   servings: number | null;
   prep_time: number | null;
   cook_time: number | null;
@@ -80,7 +82,17 @@ for (
   ]
 ) HEADINGS.set(k, "STEPS");
 for (const k of ["description", "a propos", "about", "introduction", "intro"]) HEADINGS.set(k, "DESCRIPTION");
-for (const k of ["notes", "note", "conseils", "conseil", "astuces", "astuce", "tips", "remarques"]) HEADINGS.set(k, "NOTES");
+/** Rubriques de notes dont l'intitulé n'apprend rien ; les autres (« Conservation ») le gardent. */
+const PLAIN_NOTES = new Set([
+  "notes", "note", "conseils", "conseil", "astuces", "astuce", "tips", "tip", "remarques", "remarque", "nota bene", "nb",
+  "notes de la recette", "notes de recette", "recipe notes", "recipe tips", "cook's notes", "chef's tips", "chef's notes",
+  "conseil du chef", "conseils du chef", "le conseil du chef", "astuce du chef", "astuces du chef", "l'astuce du chef",
+  "l'astuce", "trucs et astuces", "conseils et astuces", "astuces et conseils", "notes et conseils", "notes et astuces",
+  "petits conseils", "petites astuces", "mes conseils", "mes astuces", "nos conseils", "nos astuces", "bon a savoir",
+  "le petit plus", "tips and tricks", "expert tips",
+]);
+for (const k of PLAIN_NOTES) HEADINGS.set(k, "NOTES");
+for (const k of ["conservation", "variante", "variantes", "variations", "storage", "how to store"]) HEADINGS.set(k, "NOTES");
 for (
   const k of [
     "nutrition", "valeurs nutritionnelles", "informations nutritionnelles", "nutrition facts", "equipement", "equipment",
@@ -97,6 +109,23 @@ const NUMBER = /\d{1,3}/u;
 const DURATION_SRC = String.raw`(\d{1,3})\s*(?:h|heures?|hours?|hrs?)\s*(\d{1,2})?|(\d{1,4})\s*(?:min|minutes?|mn)`;
 const DURATION = new RegExp(DURATION_SRC, "iu");
 const INLINE_DESCRIPTION = /^(?:description|résumé|resume|summary|à propos|a propos)\s*:\s*(.+)$/iu;
+/** « Astuce : … », « Conseil du chef : … », « NB : … » sur une ligne, où qu'elle soit dans la recette. */
+const INLINE_NOTE = new RegExp(
+  String.raw`^(?:notes?|n\.?b\.?|nota(?: bene)?|remarques?|` +
+    String.raw`(?:petite?s?\s|mes\s|mon\s|notre\s|nos\s|les?\s|la\s|l['’])*(?:conseils?|astuces?)` +
+    String.raw`(?:\s(?:du|de|des)\s[\p{L}\s'’]{1,25})?|` +
+    String.raw`(?:chef['’]?s?\s|cook['’]?s?\s|recipe\s|pro\s)?(?:tips?|notes?)|bon à savoir|` +
+    String.raw`variantes?|variations?|conservation|storage)\s*:[\s*_]*(.+)$`,
+  "iu",
+);
+/** L'intitulé fait partie de la note : « Conservation : 3 jours au frais ». */
+const KEPT_LABEL = /^(?:variant|variation|conservation|storage)/iu;
+/** « Note : 4,5/5 » : la note des internautes, pas un conseil. */
+const RATING = /^\d(?:[.,]\d+)?\s*(?:\/|sur\b|étoile|star|★|\(|$)/iu;
+const NOTE_BULLET = /^(?:[-–—•*·▪●]+|\d{1,2}\s*[.)](?=\s))\s*/u;
+/** Dans les notes, seules ces métadonnées sont lues : « Pour 8 personnes, doubler » est un conseil. */
+const META_IN_NOTES = /^(?:source|url|lien|tags|cat[ée]gor(?:ies?|y)|mots-cl[ée]s)\s*:/iu;
+const LEADING_NUMBER = /^(\d{1,2})\s*[.)]/u;
 const SERVINGS_PHRASE = /^(?:pour|serves|recette pour|makes|yields?)\s+(\d{1,3})\b/iu;
 const SERVINGS_ALONE = /^\(?(\d{1,3})\s*(?:personnes?|pers\.?|portions?|parts?|people|servings?)\s*\)?[.!]?$/iu;
 const TIME_PHRASE = new RegExp(
@@ -267,6 +296,11 @@ interface Draft {
   tags: string[];
   intro: string[];
   notes: string[];
+  /** Intitulé à écrire devant la prochaine note (« Conservation »). */
+  noteLabel: string | null;
+  /** La dernière ligne lue est une note isolée, que la suivante peut prolonger. */
+  noteOpen: boolean;
+  notesNumbered: boolean;
   ingredients: LocalIngredient[];
   steps: string[];
   sawHeading: boolean;
@@ -280,7 +314,7 @@ interface Draft {
 function emptyDraft(): Draft {
   return {
     title: null, servings: null, prep: null, cook: null, total: null, source: null, cuisine: null, tags: [], intro: [],
-    notes: [], ingredients: [], steps: [], sawHeading: false, section: "INTRO", group: null, stepsNumbered: false,
+    notes: [], noteLabel: null, noteOpen: false, notesNumbered: false, ingredients: [], steps: [], sawHeading: false, section: "INTRO", group: null, stepsNumbered: false,
     ingredientsFromHeading: false, stepsFromHeading: false,
   };
 }
@@ -307,7 +341,8 @@ export function analyzeLocally(text: string): LocalAnalysis | null {
   const title = d.title !== null ? cleanTitle(d.title) : null;
   const recipe: LocalRecipe = {
     title: title && title.trim() ? title : null,
-    description: [...d.intro, ...d.notes.map((n) => `Note : ${n}`)].join("\n").trim() ? [...d.intro, ...d.notes.map((n) => `Note : ${n}`)].join("\n") : null,
+    description: d.intro.join("\n").trim() ? d.intro.join("\n") : null,
+    notes: d.notes.join("\n") || null,
     servings: d.servings,
     prep_time: d.prep,
     cook_time: d.cook,
@@ -363,6 +398,8 @@ function readLine(d: Draft, line: string): void {
     d.section = heading;
     d.group = null;
     d.sawHeading = true;
+    d.noteOpen = false;
+    if (heading === "NOTES") openNotes(d, line);
     if (heading === "STEPS") d.stepsFromHeading = true;
     if (heading === "INGREDIENTS") d.ingredientsFromHeading = true;
     if (d.servings === null) d.servings = servingsIn(line);
@@ -373,7 +410,10 @@ function readLine(d: Draft, line: string): void {
     d.intro.push(inline[1].trim());
     return;
   }
-  if (d.section !== "STEPS" && d.section !== "IGNORED" && readMeta(line, d)) return;
+  if (readNote(d, line)) return;
+  if (d.section === "NOTES" && resumesSteps(d, line)) d.section = "STEPS";
+  const metadata = d.section === "NOTES" ? META_IN_NOTES.test(line) : d.section !== "STEPS" && d.section !== "IGNORED";
+  if (metadata && readMeta(line, d)) return;
   switch (d.section) {
     case "INTRO":
       if (d.title !== null) d.intro.push(line);
@@ -390,11 +430,57 @@ function readLine(d: Draft, line: string): void {
       d.intro.push(line);
       break;
     case "NOTES":
-      d.notes.push(line);
+      addNoteLine(d, line);
       break;
     case "IGNORED":
       break;
   }
+}
+
+/** Rubrique de notes ; un intitulé parlant (« Conservation ») est gardé devant la première note. */
+function openNotes(d: Draft, heading: string): void {
+  const title = removeSuffix(heading, ":").trim();
+  d.noteLabel = PLAIN_NOTES.has(headingKey(title)) ? null : title;
+  d.notesNumbered = false;
+}
+
+/** « Astuce : … » au milieu de la recette, même entre deux étapes, et sa suite coupée par la mise en page. */
+function readNote(d: Draft, line: string): boolean {
+  if (d.section === "IGNORED" || d.title === null) return false;
+  const item = line.replace(NOTE_BULLET, "");
+  const inline = INLINE_NOTE.exec(item);
+  if (inline) {
+    const before = d.notes.length;
+    addNoteLine(d, capitalize(KEPT_LABEL.test(item) ? item : inline[1]));
+    d.noteOpen = d.section !== "NOTES" && d.notes.length > before;
+    return true;
+  }
+  if (!d.noteOpen) return false;
+  const last = d.notes[d.notes.length - 1];
+  d.noteOpen = !has(BULLET, line) && isWrapped(last, line);
+  if (d.noteOpen) d.notes[d.notes.length - 1] = join(last, line);
+  return d.noteOpen;
+}
+
+function addNoteLine(d: Draft, line: string): void {
+  const bulleted = has(NOTE_BULLET, line);
+  const item = line.replace(NOTE_BULLET, "").trim();
+  if (!item || RATING.test(item)) return;
+  if (LEADING_NUMBER.test(line)) d.notesNumbered = true;
+  const last = d.notes.at(-1);
+  if (last !== undefined && !bulleted && d.noteLabel === null && isWrapped(last, item)) {
+    d.notes[d.notes.length - 1] = join(last, item);
+    return;
+  }
+  const note = d.noteLabel === null ? item : `${d.noteLabel} : ${item}`;
+  d.noteLabel = null;
+  if (!d.notes.includes(note)) d.notes.push(note);
+}
+
+/** Encadré « Astuce » entre les étapes 3 et 4 : « 4. … » reprend la préparation. */
+function resumesSteps(d: Draft, line: string): boolean {
+  const number = int(LEADING_NUMBER.exec(line)?.[1]);
+  return d.stepsNumbered && !d.notesNumbered && d.steps.length > 0 && number === d.steps.length + 1;
 }
 
 function ingredient(text: string, group: string | null): LocalIngredient {
@@ -614,9 +700,13 @@ function looksLikeIngredient(text: string): boolean {
     (LEADING_DIGIT.test(text) || text.length <= MAX_WORD_QUANTITY_LINE);
 }
 
+function headingKey(line: string): string {
+  return removeSuffix(lowerNoAccents(line).replaceAll("’", "'").trim(), ":").trim();
+}
+
 function headingOf(line: string): Section | null {
   if (line.length > MAX_HEADING + 20) return null;
-  let key = removeSuffix(lowerNoAccents(line).trim(), ":").trim();
+  let key = headingKey(line);
   key = key.replace(/\s*\(.*\)$/u, "").replace(/\s+(?:pour|for)\s+.*$/u, "").replace(/\s+[-–—]\s+.*$/u, "").trim();
   key = removeSuffix(key, ":").trim();
   if (key.length > MAX_HEADING) return null;
@@ -652,7 +742,8 @@ export function isIngredientLine(line: string): boolean {
 /** Ligne qui n'est pas un titre : rubrique, « Pour 4 personnes », durée, pseudo, décoration. */
 export function isDetail(line: string): boolean {
   const text = clean(line);
-  return text === null || headingOf(text) !== null || matchEntire(HANDLE, text) !== null || readMeta(text, emptyDraft());
+  return text === null || headingOf(text) !== null || matchEntire(HANDLE, text) !== null ||
+    INLINE_NOTE.test(text) || readMeta(text, emptyDraft());
 }
 
 function cleanTitle(title: string): string {

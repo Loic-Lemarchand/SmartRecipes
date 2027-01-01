@@ -9,7 +9,7 @@ import com.smartrecipes.shared.domain.repository.RecipeRepository
 
 /**
  * Recette analysée sur l'appareil, relue par l'IA ([ai]) : titre, ingrédients et étapes de l'IA,
- * ainsi que sa description, ses personnes, ses temps et sa langue quand elle les donne ; photo,
+ * ainsi que sa description, ses notes, ses personnes, ses temps et sa langue quand elle les donne ; photo,
  * visibilité, source et historique gardés ; difficulté et cuisine complétées seulement si elles
  * manquent ; étiquettes et régimes ajoutés sans rien retirer. Le titre lu sur le téléphone est
  * souvent faux (première ligne du texte) : celui de l'IA le remplace (demandé le 2026-12-03).
@@ -17,6 +17,7 @@ import com.smartrecipes.shared.domain.repository.RecipeRepository
 fun Recipe.withAiReading(ai: Recipe): Recipe = copy(
     title = ai.title.trim().ifBlank { title },
     description = ai.description ?: description,
+    notes = ai.notes ?: notes,
     servings = ai.servings ?: servings,
     prepTimeMin = ai.prepTimeMin ?: prepTimeMin,
     cookTimeMin = ai.cookTimeMin ?: cookTimeMin,

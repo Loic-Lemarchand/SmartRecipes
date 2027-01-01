@@ -42,7 +42,8 @@ class RecipeArchiveTest {
             Step(UUID.randomUUID(), 1, "Cuire 2 minutes.", 120),
             Step(UUID.randomUUID(), 0, "Mélanger.", null)
         ),
-        cookedCount = 7, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH
+        cookedCount = 7, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH,
+        notes = "Servir tiède.\nVariante : au sarrasin"
     )
 
     private fun archive(vararg recipes: SharedRecipe): ByteArray =
@@ -71,6 +72,7 @@ class RecipeArchiveTest {
         )
         val back = read(bytes)
         assertEquals(listOf("Crêpes de Mamie", "Tarte"), back.map { it.recipe.title })
+        assertEquals("Servir tiède.\nVariante : au sarrasin", back[0].recipe.notes)
         assertArrayEquals(photo, back[0].photo)
         assertNull(back[1].photo)
         val crepes = back[0].recipe

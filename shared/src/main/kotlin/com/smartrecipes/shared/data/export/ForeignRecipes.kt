@@ -34,7 +34,8 @@ data class ForeignRecipe(
         steps.forEachIndexed { i, step -> appendLine("${i + 1}. $step") }
         notes?.takeIf { it.isNotBlank() }?.let {
             appendLine()
-            appendLine("Note : $it")
+            appendLine("Notes")
+            appendLine(it.trim())
         }
     }.trim()
 }

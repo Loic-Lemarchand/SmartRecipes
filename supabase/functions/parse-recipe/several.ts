@@ -85,6 +85,8 @@ const WHAT_COUNTS = `Une recette distincte est un plat à part entière, avec so
 export const SEVERAL_RULES = `14. "recipes_found" : la liste de TOUTES les recettes distinctes de la source, dans l'ordre.
    ${WHAT_COUNTS}
    Si la page contient elle-même une seule recette, les liens vers d'autres recettes ne comptent pas.
+   Si la page parle d'autre chose (voyage, restaurant, produit), les liens vers des recettes autour de son
+   texte ne comptent pas non plus : "recipes_found": []. Un lien ne compte que si la page est une liste de recettes.
    - Zéro ou une recette : remplis normalement les autres champs.
    - Plusieurs recettes : n'en extrais AUCUNE ; "title": null, "ingredients": [], "steps": [],
      "tags": [], "diet_flags": [], les autres champs null et "confidence": 0.`;

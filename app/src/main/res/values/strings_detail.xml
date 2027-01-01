@@ -109,5 +109,7 @@
     <string name="personal_notes_hint">Tips, changes, what to try next time…</string>
     <string name="personal_rating_star">%1$d out of 5</string>
     <string name="open_source_page">Open the original page</string>
+    <string name="recipe_notes">Recipe notes</string>
+    <string name="recipe_notes_hint">Tips, variations, storage… They are not part of the steps.</string>
     <string name="share_steps">Steps</string>
 </resources>

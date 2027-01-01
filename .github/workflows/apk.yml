@@ -36,6 +36,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      # Android simulé par Robolectric, lu sur Maven Central pendant les tests : gardé d'une fois sur l'autre,
+      # car Maven Central refuse par moments les téléchargements des machines de GitHub.
+      - uses: actions/cache@v5
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}-tests
+
       - name: Tests unitaires, ktlint, detekt
         env:
           ORG_GRADLE_PROJECT_SUPABASE_URL: https://exemple.supabase.co
@@ -63,6 +70,13 @@ jobs:
           java-version: "17"
 
       - uses: gradle/actions/setup-gradle@v5
+
+      # Android simulé par Robolectric, lu sur Maven Central pendant les tests : gardé d'une fois sur l'autre,
+      # car Maven Central refuse par moments les téléchargements des machines de GitHub.
+      - uses: actions/cache@v5
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}-ecrans
 
       - name: Vérifier les secrets Supabase
         env:
@@ -107,6 +121,10 @@ jobs:
           if [ -d wear/build/screenshots ]; then
             (cd wear/build/screenshots && zip -qr "$GITHUB_WORKSPACE/out/ecrans-montre-${sha}.zip" .)
           fi
+          # Nouvelle version de la base du téléphone : schéma Room écrit par la compilation, à ajouter au dépôt.
+          git status --porcelain --untracked-files=all shared/schemas | awk '{print $2}' | while read -r schema; do
+            cp "$schema" "out/schema-room-$(basename "$schema")"
+          done
           echo "tag=apk-${slug}-${sha}" >> "$GITHUB_OUTPUT"
           ls -l out
 
