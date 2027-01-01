@@ -175,6 +175,7 @@ fun RecipeDetailScreen(
     val freeImages by viewModel.freeImages.collectAsStateWithLifecycle()
     val illustrating by viewModel.illustrating.collectAsStateWithLifecycle()
     val addingToShopping by viewModel.addingToShopping.collectAsStateWithLifecycle()
+    val useFridge by viewModel.useFridge.collectAsStateWithLifecycle()
     val nutrition by viewModel.nutrition.collectAsStateWithLifecycle()
     val enriching by viewModel.enriching.collectAsStateWithLifecycle()
     val analyzedLocally by viewModel.analyzedLocally.collectAsStateWithLifecycle()
@@ -406,6 +407,7 @@ fun RecipeDetailScreen(
                         AddToShoppingButton(
                             haveCount = checked.count { it },
                             adding = addingToShopping,
+                            useFridge = useFridge,
                             onClick = {
                                 val have = r.ingredients
                                     .filterIndexed { index, _ -> checked.getOrElse(index) { false } }

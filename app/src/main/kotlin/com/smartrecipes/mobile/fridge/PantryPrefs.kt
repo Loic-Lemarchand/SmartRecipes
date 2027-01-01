@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.first
 
 /**
  * « Mon frigo dans les courses » (2026-12-07) : réglage de l'appareil, actif par défaut. Actif, ce
- * qui est dans Mon frigo ne part pas dans la liste, et les articles cochés y sont rangés quand on
- * vide la liste ([Pantry]).
+ * qui est dans Mon frigo ne part pas dans la liste, et y sont rangés ([Pantry]) les articles cochés
+ * quand on vide la liste et les ingrédients cochés d'une recette quand on l'ajoute aux courses.
  */
 @Singleton
 class PantryPrefs @Inject constructor(
@@ -58,3 +58,7 @@ class PantryPrefs @Inject constructor(
 /** [message] suivi de « N déjà dans Mon frigo » quand des ingrédients n'ont pas été ajoutés. */
 fun withFridgeNote(message: UiText, skipped: Int): UiText =
     if (skipped == 0) message else UiText.Joined(listOf(message, UiText.Plural(R.plurals.pantry_skipped, skipped)), " ")
+
+/** [message] suivi de « N articles rangés dans Mon frigo » quand des aliments y sont entrés. */
+fun withStoredNote(message: UiText, stored: Int): UiText =
+    if (stored == 0) message else UiText.Joined(listOf(message, UiText.Plural(R.plurals.pantry_stored, stored)), " ")

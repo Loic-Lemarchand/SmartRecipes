@@ -193,15 +193,23 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
   const addShopping = async () => {
     if (adding) return;
     const selection = recipeSelection({ id: r.id, servings: r.servings, ingredients }, have, wanted ?? 0);
+    /** Ingrédients cochés (déjà chez soi) rangés dans Mon frigo ; un échec n'annule pas l'ajout aux courses. */
+    const storeOwned = async (): Promise<string> => {
+      const owned = ingredients.filter((i) => have.has(i.id)).map((i) => i.name);
+      const stored = await fridge.store(owned).catch(() => 0);
+      return stored > 0 ? ` ${tn("pantry.stored", stored)}` : "";
+    };
+    setAdding(true);
     if (!selection) {
-      setToast({ text: t("detail.shoppingAllChecked") });
+      setToast({ text: t("detail.shoppingAllChecked") + await storeOwned() });
+      setAdding(false);
       return;
     }
-    setAdding(true);
     try {
       const skipped = fridge.skipped([selection]);
       const { list, count } = await addToShopping(db, user.id, selection, t("detail.defaultList"), skipped);
-      const note = skipped.size > 0 ? ` ${tn("pantry.skipped", skipped.size)}` : "";
+      // Après le calcul de `skipped` : « lait » coché ne doit pas écarter « lait de coco ».
+      const note = (skipped.size > 0 ? ` ${tn("pantry.skipped", skipped.size)}` : "") + await storeOwned();
       setToast(count === 0
         ? { text: t("detail.shoppingNothing", { list }) + note }
         : { text: tn("detail.shoppingAdded", count, { list }) + note, action: { label: t("detail.shoppingOpen"), to: "/app/list" } });
@@ -445,7 +453,9 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
           ))}
           {r.ingredients.length > 0 && (
             <div className="shopping-add">
-              <p className="muted small">{have.size > 0 ? t("detail.shoppingHintChecked") : t("detail.shoppingHint")}</p>
+              <p className="muted small">{t(
+                have.size === 0 ? "detail.shoppingHint" : fridge.enabled ? "detail.shoppingHintFridge" : "detail.shoppingHintChecked",
+              )}</p>
               <button className="btn primary small" type="button" disabled={adding} onClick={addShopping}>
                 🛒 {t("detail.shoppingAdd")}
               </button>

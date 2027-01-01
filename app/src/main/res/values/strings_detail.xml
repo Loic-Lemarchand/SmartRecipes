@@ -94,6 +94,7 @@
     <string name="detail_shopping_add">Add to shopping list</string>
     <string name="detail_shopping_hint">Tick what you already have: the rest goes to the shopping list.</string>
     <string name="detail_shopping_hint_checked">Ticked ingredients (already at home) are not added.</string>
+    <string name="detail_shopping_hint_fridge">Ticked ingredients (already at home) go to My fridge, not to the list.</string>
     <string name="detail_shopping_all_checked">Everything is ticked: nothing to add to the shopping list.</string>
     <string name="detail_shopping_nothing">Nothing to add to “%1$s”.</string>
     <plurals name="detail_shopping_added">
