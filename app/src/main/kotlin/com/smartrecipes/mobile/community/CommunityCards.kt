@@ -159,12 +159,7 @@ fun CommunityTile(
 
 /** Grande carte « à la une » : la photo entière, titre et auteur posés dessus sur un dégradé sombre. */
 @Composable
-fun CommunityHeroCard(
-    card: CommunityCard,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    reason: String? = null
-) {
+fun CommunityHeroCard(card: CommunityCard, onClick: () -> Unit, modifier: Modifier = Modifier, reason: String? = null) {
     Box(
         modifier
             .width(HERO_WIDTH)

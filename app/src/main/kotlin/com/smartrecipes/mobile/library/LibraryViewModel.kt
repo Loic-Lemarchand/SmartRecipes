@@ -213,9 +213,10 @@ class LibraryViewModel @Inject constructor(
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private val tonightInput = combine(observeLibrary(), userStates.observeAll(), householdDiets) { all, states, diets ->
-        Triple(all, states, diets)
-    }
+    private val tonightInput =
+        combine(observeLibrary(), userStates.observeAll(), householdDiets) { all, states, diets ->
+            Triple(all, states, diets)
+        }
 
     /** Écran affiché : demande le choix du jour à l'IA, une fois la bibliothèque arrivée sur le téléphone. */
     fun refreshTonight() {
