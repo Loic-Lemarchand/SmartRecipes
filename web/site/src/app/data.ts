@@ -78,10 +78,12 @@ export interface RecipeState {
   cooking_step: number | null;
   cooking_servings: number | null;
   checked_ingredient_ids: string[];
+  /** Épinglée « à faire » depuis cette date ; null : pas épinglée. */
+  pinned_at: string | null;
 }
 
 export const STATE_COLUMNS =
-  "id,recipe_id,is_favorite,personal_rating,personal_notes,last_cooked_at,cooking_active,cooking_step,cooking_servings,checked_ingredient_ids";
+  "id,recipe_id,is_favorite,personal_rating,personal_notes,last_cooked_at,cooking_active,cooking_step,cooking_servings,checked_ingredient_ids,pinned_at";
 
 export interface Library {
   recipes: LibraryRecipe[];

@@ -1,7 +1,7 @@
 // Mêmes cas que DietRulesTest, CookAgainTest, IngredientDisplayTest et les tests de la bibliothèque.
 import { deepStrictEqual, strictEqual as assertEquals } from "node:assert";
 import {
-  cleanTags, collapsedCount, contradicts, cookAgain, fold, haystack, matchesTags, matchesWords, normalizeTag, safeFlags,
+  cleanTags, collapsedCount, contradicts, cookAgain, fold, haystack, matchesTags, matchesWords, normalizeTag, pinnedBoard, safeFlags,
   searchWords, sortRecipes, tagChips, tagKey, tagsByFrequency, totalMinutes, withoutEnrichment, type CookAgainRecipe, type RecipeState,
 } from "./library.ts";
 import { ingredientLine, readIngredient } from "./ingredients.ts";
@@ -137,4 +137,12 @@ Deno.test("fiche : annuler retire les ajouts de l'IA et garde le reste", () => {
   deepStrictEqual(withoutEnrichment({ ...after, tags: [...after.tags, "mamie"] }, before, after), {
     tags: ["dessert", "mamie"], diet_flags: [], cuisine: null, difficulty: "EASY",
   });
+});
+
+Deno.test("à faire : seules les épinglées, la dernière épinglée d'abord", () => {
+  const [soup, tart, curry] = [recipe("Soupe"), recipe("Tarte"), recipe("Curry")];
+  const pin = (r: R, at: string | null) => ({ recipe_id: r.id, pinned_at: at });
+  // Dates de Postgres (+00:00) et du navigateur (Z) mélangées.
+  const states = [pin(soup, "2027-01-01T10:00:00+00:00"), pin(tart, null), pin(curry, "2027-01-01T11:00:00.000Z")];
+  deepStrictEqual(pinnedBoard([soup, tart, curry], states).map((r) => r.title), ["Curry", "Soupe"]);
 });

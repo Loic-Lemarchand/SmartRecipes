@@ -33,7 +33,8 @@ object DatabaseModule {
                 SmartRecipesDatabase.MIGRATION_1_2,
                 SmartRecipesDatabase.MIGRATION_2_3,
                 SmartRecipesDatabase.MIGRATION_3_4,
-                SmartRecipesDatabase.MIGRATION_4_5
+                SmartRecipesDatabase.MIGRATION_4_5,
+                SmartRecipesDatabase.MIGRATION_5_6
             )
             .build()
 

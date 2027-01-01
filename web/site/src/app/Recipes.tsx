@@ -23,7 +23,8 @@ import {
 import { Assistant, CookingPanel } from "./Cooking.tsx";
 import { useKitchen } from "./kitchen.tsx";
 import { useFridge } from "./fridgeStore.ts";
-import { readDevice, readPriceAdjust, readUserPrices, writeUserPrice } from "./local.ts";
+import { readAfterCooking, readDevice, readPriceAdjust, readUserPrices, writeAfterCooking, writeUserPrice } from "./local.ts";
+import { UnpinDialog } from "./Pinned.tsx";
 import { canEncodeWebp, fromBase64, fromFile, fromSvg, fromUrl, PhotoError } from "./photos.ts";
 import {
   aiError, NutritionCard, RecipeTags, CommunityCard, type CommunityUi, CostDialog, costLine, creditText, FreeImageDialog,
@@ -113,6 +114,7 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
   const [userPrices, setUserPrices] = useState(readUserPrices);
   const fridge = useFridge();
   const [costOpen, setCostOpen] = useState(false);
+  const [askUnpin, setAskUnpin] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [freeOpen, setFreeOpen] = useState(false);
   const [photoBusy, setPhotoBusy] = useState<null | "photo" | "drawing">(null);
@@ -170,7 +172,7 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
     nutrition.status === "ready" ? t("detail.kcal", { n: nutrition.value.kcal }) : null].filter(Boolean).join(" · ");
 
   // --- État personnel ---
-  const patch = async (columns: Partial<Pick<RecipeState, "is_favorite" | "personal_rating" | "personal_notes">>) => {
+  const patch = async (columns: Partial<Pick<RecipeState, "is_favorite" | "personal_rating" | "personal_notes" | "pinned_at">>) => {
     const previous = state;
     setState((s) => ({ ...(s ?? emptyState(r.id)), ...columns }));
     try {
@@ -346,6 +348,7 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
   };
 
   const favorite = state?.is_favorite === true;
+  const pinned = !!state?.pinned_at;
   const sessionServings = cookingHere ? kitchen.session?.servings ?? wanted : wanted;
   const cookLine = (i: Ingredient) => {
     const q = quantityText(i, { ...options, requestedServings: sessionServings });
@@ -356,9 +359,14 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
     ? Math.min(state.cooking_step, Math.max(r.steps.length - 1, 0))
     : null;
   const startCooking = (step: number, servingsAt: number | null) => kitchen.start(r.id, r.title, step, servingsAt);
-  const cookFinished = (message: string) => {
+  const cookFinished = (message: string, cooked: boolean) => {
     setToast({ text: message });
     setState((s) => (s ? { ...s, cooking_active: false, cooking_step: null, cooking_servings: null } : s));
+    if (cooked && pinned) {
+      const choice = readAfterCooking();
+      if (choice === "ASK") setAskUnpin(true);
+      else if (choice === "UNPIN") void patch({ pinned_at: null });
+    }
     reload();
   };
   return (
@@ -389,6 +397,10 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
           </dl>
           {r.description && <p className="lead">{r.description}</p>}
           <div className="btn-row">
+            <button className={pinned ? "btn ghost small pin on" : "btn ghost small pin"} type="button" aria-pressed={pinned}
+              onClick={() => patch({ pinned_at: pinned ? null : new Date().toISOString() })}>
+              📌 {pinned ? t("pinned.on") : t("pinned.pin")}
+            </button>
             <button className={favorite ? "btn ghost small fav on" : "btn ghost small fav"} type="button" aria-pressed={favorite}
               onClick={() => patch({ is_favorite: !favorite })}>
               {favorite ? "♥ " + t("detail.favoriteRemove") : "♡ " + t("detail.favoriteAdd")}
@@ -547,6 +559,14 @@ function RecipeSheet({ recipe, photo, initialState, reload }: {
           stepText={(s) => stepWithQuantities(s.text, r.ingredients, { ...options, requestedServings: sessionServings })} onFinished={cookFinished}
           onRecipeChanged={reload} />
       )}
+      {askUnpin && (
+        <UnpinDialog title={r.title} onDismiss={() => setAskUnpin(false)}
+          onAnswer={(unpin, remember) => {
+            setAskUnpin(false);
+            if (remember) writeAfterCooking(unpin ? "UNPIN" : "KEEP");
+            if (unpin) void patch({ pinned_at: null });
+          }} />
+      )}
       <Toast message={toast} onDone={clearToast} />
     </article>
   );
@@ -556,6 +576,7 @@ function emptyState(recipeId: string): RecipeState {
   return {
     id: "", recipe_id: recipeId, is_favorite: false, personal_rating: null, personal_notes: null, last_cooked_at: null,
     cooking_active: false, cooking_step: null, cooking_servings: null, checked_ingredient_ids: [],
+    pinned_at: null,
   };
 }
 

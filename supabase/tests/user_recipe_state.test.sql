@@ -2,7 +2,7 @@
 -- n'écrase jamais une ligne existante (design §7.2).
 -- Ids de test au préfixe …9 : seed.sql (appliqué par supabase start / db reset) utilise …1.
 begin;
-select plan(2);
+select plan(3);
 
 insert into auth.users (id, aud, role, email)
 values ('11111111-1111-4111-8111-111111111111', 'authenticated', 'authenticated', 'a@t.dev')
@@ -36,6 +36,14 @@ select is(
   (select personal_rating from public.user_recipe_state
     where recipe_id = 'aaaaaaa9-0000-4000-8000-000000000001'),
   5::smallint, 'personal_rating conservée');
+
+-- Épingle « à faire » : écrite seule, sans toucher au reste.
+update public.user_recipe_state set pinned_at = '2027-01-01T18:00:00Z', updated_at = now() + interval '1 second'
+ where recipe_id = 'aaaaaaa9-0000-4000-8000-000000000001';
+select results_eq(
+  $$ select pinned_at, personal_notes from public.user_recipe_state
+      where recipe_id = 'aaaaaaa9-0000-4000-8000-000000000001' $$,
+  $$ values ('2027-01-01T18:00:00Z'::timestamptz, 'mes notes') $$, 'recette épinglée, notes conservées');
 
 select finish();
 rollback;

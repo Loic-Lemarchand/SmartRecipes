@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pinned recipes ("to cook" board, 2027-01-01). -->
+    <string name="pinned_title">To cook</string>
+    <string name="pinned_pin">Pin</string>
+    <string name="pinned_on">Pinned</string>
+    <string name="pinned_unpin">Unpin</string>
+    <string name="pinned_keep">Keep pinned</string>
+    <string name="pinned_unpin_named">Unpin “%1$s”</string>
+    <string name="pinned_unpinned">“%1$s” is no longer pinned.</string>
+    <string name="pinned_show_all">Show all %1$d</string>
+    <string name="pinned_show_less">Show less</string>
+    <plurals name="pinned_added">
+        <item quantity="one">%1$d recipe pinned.</item>
+        <item quantity="other">%1$d recipes pinned.</item>
+    </plurals>
+    <string name="pinned_ask_title">Recipe done! Unpin it?</string>
+    <string name="pinned_ask_detail">“%1$s” is pinned in “To cook”.</string>
+    <string name="pinned_ask_never">Don’t ask again</string>
+    <string name="pinned_ask_never_detail">Your answer will be reused. You can change it in Settings.</string>
+    <string name="account_section_pinned">Pinned recipes</string>
+    <string name="pinned_setting">When a pinned recipe is done</string>
+    <string name="pinned_setting_ask">Ask me whether to unpin it</string>
+    <string name="pinned_setting_unpin">Always unpin it</string>
+    <string name="pinned_setting_keep">Always keep it pinned</string>
+</resources>

@@ -864,6 +864,13 @@
 > Conception : `site-web.md` (décisions du propriétaire du 2026-12-08). Mise en ligne : `docs/site-web.md`.
 > Code : `web/` (Vite + React + TypeScript, Deno en local). Remplace N8 (lien d'invitation https).
 
+- [ ] EP1. **[code fait ; migration : propriétaire]** (demandé le 2027-01-01) Recettes épinglées « à faire » : bouton
+      « Épingler » sur la fiche et dans la sélection, tableau « À faire » en tête de la bibliothèque, question « La
+      désépingler ? » à « Terminer la recette » avec « Ne plus demander » (retient la réponse ; réglage de l'appareil dans
+      les Réglages : demander, désépingler, garder). Application et site. Épingle synchronisée :
+      `user_recipe_state.pinned_at`, Room version 6.
+      **Ordre en production** : migration `20270101180000_pinned_recipes.sql` (après celle de NR1), puis seulement
+      l'application et le site. Reste : rien sur la montre (une recette terminée à la montre garde son épingle).
 - [x] W1. (fait le 2026-12-08) Fondations `web/` (deux sites, client Supabase commun, polices et logo de
       l'application, en-têtes de sécurité Cloudflare) ; site public : accueil FR/EN, `/join/<code>`, pages
       légales reprises de `docs/site/` à la compilation. Tests Deno : `web/shared/invitation_test.ts` (4).
