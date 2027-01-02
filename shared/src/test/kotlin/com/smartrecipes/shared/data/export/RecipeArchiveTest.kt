@@ -194,7 +194,7 @@ class RecipeArchiveTest {
     fun `nom du fichier`() {
         assertEquals("Crêpes - Mamie.smartrecipes", RecipeArchive.fileName(listOf("Crêpes - Mamie?")))
         assertEquals("Tarte a b.smartrecipes", RecipeArchive.fileName(listOf("Tarte a/b")))
-        assertEquals("Recettes Mijote (3).smartrecipes", RecipeArchive.fileName(listOf("a", "b", "c")))
+        assertEquals("Recettes Faitout (3).smartrecipes", RecipeArchive.fileName(listOf("a", "b", "c")))
         assertEquals("Recettes.smartrecipes", RecipeArchive.fileName(listOf("///")))
     }
 }

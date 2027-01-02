@@ -1,4 +1,4 @@
-# Mijote — réglages de production avant le lancement
+# Faitout — réglages de production avant le lancement
 
 > **Rappel** : à reprendre dès qu'une première version est prête à publier (test fermé ou
 > production). Les étapes générales de publication sont dans [`release.md`](release.md) ; ce

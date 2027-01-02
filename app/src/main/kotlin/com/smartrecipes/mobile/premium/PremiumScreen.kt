@@ -48,7 +48,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /**
- * Écran « Mijote Premium » (offre-payante.md §2) : ce que l'abonnement apporte, les deux formules
+ * Écran « Faitout Premium » (offre-payante.md §2) : ce que l'abonnement apporte, les deux formules
  * (prix lus chez Google Play), l'information sur le renouvellement exigée avant l'achat, et la
  * gestion de l'abonnement une fois abonné.
  */

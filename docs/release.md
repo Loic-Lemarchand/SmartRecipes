@@ -1,4 +1,4 @@
-# Mijote — publication sur Google Play (France, EN + FR)
+# Faitout — publication sur Google Play (France, EN + FR)
 
 > ⚠️ **Brouillon, pas un avis juridique.** Les pages légales (`docs/site/`) et les réponses aux
 > déclarations Google Play ci-dessous sont des propositions à vérifier par vous-même. Faites-les
@@ -37,17 +37,22 @@ Ordre conseillé : §1 → §2 → §3 → §4 → §5 → §6 → §7 → §8 �
 6. ⬜ Activer la double authentification sur ce compte, et un transfert vers votre boîte
    habituelle pour ne rater ni signalement ni demande de suppression (délai de réponse : un mois).
 
-## 3. Nom « Mijote »
+## 3. Nom « Faitout »
 
 7. ⬜ Vérifier que le nom n'est pas déjà une marque déposée pour des logiciels / applications
    (classes de Nice **9** et **42**, éventuellement 43) :
-   - France : [data.inpi.fr](https://data.inpi.fr) (recherche « Mijote », « Smart Recipes ») ;
+   - France : [data.inpi.fr](https://data.inpi.fr) (recherche « Faitout », « Smart Recipes ») ;
    - Union européenne : [EUIPO eSearch](https://euipo.europa.eu/eSearch/) et
      [TMview](https://www.tmdn.org/tmview/) (couvre aussi les marques nationales) ;
-   - Google Play : rechercher « Mijote » sur le Play Store (titres proches = risque de
+   - Google Play : rechercher « Faitout » sur le Play Store (titres proches = risque de
      confusion et de refus pour « usurpation »).
 8. ➖ Si le nom est pris : changer le titre de la fiche (le nom affiché) suffit ; l'id
-   `io.github.loic_lemarchand.mijote` n'a pas besoin de changer.
+   `io.github.loic_lemarchand.faitout` n'a pas besoin de changer.
+
+   > État au 2027-01-02 : « Mijote » est déposé par un tiers (INPI n° 5300512, classes 9 et 42), d'où
+   > « Faitout », choisi par le propriétaire. À l'INPI, rien en classes 9 ni 42 pour « Faitout », mais
+   > FAITOUT (n° 5053822, classes 25 et 43) et FAITOUT LOCAL (n° 4306561, classe 43 entre autres). Reste à
+   > chercher « fait-tout », EUIPO et TMview, et à prendre l'avis d'un conseil avant de déposer et publier.
 
 ## 4. Pages légales sur GitHub Pages
 
@@ -167,7 +172,7 @@ Les pages sources sont dans `docs/site/` ; la copie embarquée dans l'applicatio
 ## 8. Connexion Google pour le nouvel identifiant
 
 27. ⬜ Google Cloud Console → API et services → Identifiants → **nouveau client OAuth de type
-    Android** : package `io.github.loic_lemarchand.mijote`, avec **une entrée par
+    Android** : package `io.github.loic_lemarchand.faitout`, avec **une entrée par
     empreinte SHA-1** :
     - debug (`.\gradlew.bat :app:signingReport`) ;
     - clé d'envoi (`keytool -list -v -keystore smartrecipes-upload.keystore -alias upload`) ;
@@ -175,7 +180,7 @@ Les pages sources sont dans `docs/site/` ; la copie embarquée dans l'applicatio
       Signature de l'application, après le premier envoi).
 28. ⬜ Le client **Web** (ID et secret dans Supabase → Authentication → Providers → Google) ne
     change pas.
-29. ⬜ Écran de consentement OAuth : nom « Mijote », adresse d'assistance = adresse du §2,
+29. ⬜ Écran de consentement OAuth : nom « Faitout », adresse d'assistance = adresse du §2,
     liens vers la politique de confidentialité et la page d'accueil (§4), puis **publier en
     production** (en mode « Test », seuls les utilisateurs listés peuvent se connecter).
 
@@ -189,7 +194,7 @@ Les pages sources sont dans `docs/site/` ; la copie embarquée dans l'applicatio
 
     Fichiers : `app/build/outputs/bundle/release/app-release.aab` et
     `wear/build/outputs/bundle/release/wear-release.aab`.
-31. ⬜ Play Console → Créer une application : nom « Mijote », langue par défaut
+31. ⬜ Play Console → Créer une application : nom « Faitout », langue par défaut
     **français (France)**, Application, **Gratuite**.
 32. ⬜ Montre : Tester et publier → Paramètres avancés → **Facteurs de forme → ajouter Wear OS**,
     puis envoyer le bundle montre dans la même fiche (piste dédiée Wear OS), avec des captures
@@ -275,14 +280,14 @@ d'emoji, de majuscules en série, de « gratuit » ni de « n° 1 » dans le tit
 
 ### Français (langue par défaut)
 
-**Titre** : `Mijote : mes recettes`
+**Titre** : `Faitout : mes recettes`
 
 **Description courte** : `Importez, rangez et cuisinez vos recettes pas à pas, sur téléphone et montre.`
 
 **Description complète** :
 
 ```text
-Mijote rassemble toutes vos recettes au même endroit et vous accompagne jusqu'au plat, sur votre téléphone, votre montre Wear OS et votre ordinateur.
+Faitout rassemble toutes vos recettes au même endroit et vous accompagne jusqu'au plat, sur votre téléphone, votre montre Wear OS et votre ordinateur.
 
 IMPORTEZ EN UN GESTE
 • Collez un lien, un texte, une vidéo de recette ou prenez une photo d'un livre : la recette est mise en forme automatiquement (ingrédients, étapes, temps).
@@ -317,7 +322,7 @@ PARTAGEZ AVEC LA COMMUNAUTÉ
 • Chaque recette est relue par une IA puis vérifiée par des membres avant d'être visible de tous.
 
 AUSSI SUR ORDINATEUR
-• Retrouvez votre compte sur le site de Mijote : bibliothèque, éditeur, courses, planning et mode cuisine.
+• Retrouvez votre compte sur le site de Faitout : bibliothèque, éditeur, courses, planning et mode cuisine.
 
 SANS COMPTE POUR COMMENCER
 • Utilisez l'application tout de suite, sans inscription. Créez un compte (e-mail ou Google) quand vous voulez partager en famille, publier dans la communauté ou associer votre montre : vos recettes vous suivent.
@@ -334,14 +339,14 @@ Photos libres fournies via Openverse et Wikimedia Commons, créditées à leurs 
 
 ### English
 
-**Title**: `Mijote: Recipe Keeper`
+**Title**: `Faitout: Recipe Keeper`
 
 **Short description**: `Import, organise and cook your recipes step by step, on your phone and watch.`
 
 **Full description**:
 
 ```text
-Mijote keeps all your recipes in one place and guides you all the way to the plate, on your phone, your Wear OS watch and your computer.
+Faitout keeps all your recipes in one place and guides you all the way to the plate, on your phone, your Wear OS watch and your computer.
 
 IMPORT IN ONE GESTURE
 • Paste a link, a text or a recipe video, or take a photo of a cookbook: the recipe is formatted automatically (ingredients, steps, times).
@@ -376,7 +381,7 @@ SHARE WITH THE COMMUNITY
 • Every recipe is reviewed by an AI, then verified by members before everyone can see it.
 
 ALSO ON YOUR COMPUTER
-• Find your account on the Mijote website: library, editor, shopping, meal plan and cooking mode.
+• Find your account on the Faitout website: library, editor, shopping, meal plan and cooking mode.
 
 NO ACCOUNT NEEDED TO START
 • Use the app right away, without signing up. Create an account (e-mail or Google) when you want to share with your family, publish in the community or link your watch: your recipes come with you.
@@ -409,7 +414,7 @@ Free photos provided through Openverse and Wikimedia Commons, credited to their 
 45. ⬜ Intégrer **Google Play Billing** (bibliothèque Play Billing ; abonnements ou achat unique),
     vérification des achats côté serveur. Commencé le 2026-12-14 (abonnement mensuel + annuel, coupé par
     défaut) : voir `.kiro/specs/smart-recipes/offre-payante.md`, §4 pour la mise en route.
-46. ⬜ (brouillon du 2026-12-14 : `docs/brouillons/cgv-mijote-premium.md`, avec les points à trancher par le juriste et le texte « Achats » de la politique) Rédiger des **CGV** (conditions générales de vente) : prix, durée, renouvellement,
+46. ⬜ (brouillon du 2026-12-14 : `docs/brouillons/cgv-faitout-premium.md`, avec les points à trancher par le juriste et le texte « Achats » de la politique) Rédiger des **CGV** (conditions générales de vente) : prix, durée, renouvellement,
     résiliation, et **renonciation expresse au droit de rétractation** pour un contenu numérique
     fourni immédiatement (art. L221-28 du Code de la consommation : case à cocher avant l'achat
     + confirmation sur support durable).

@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** État de l'écran « Mijote Premium ». */
+/** État de l'écran « Faitout Premium ». */
 data class PremiumUiState(
     val loading: Boolean = true,
     val plans: List<PremiumPlans.Plan> = emptyList(),

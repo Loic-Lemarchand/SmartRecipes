@@ -23,17 +23,17 @@ android {
 
     defaultConfig {
         // Identifiant Play définitif (2026-11-07) : basé sur le domaine GitHub Pages du propriétaire.
-        applicationId = "io.github.loic_lemarchand.mijote"
+        applicationId = "io.github.loic_lemarchand.faitout"
         minSdk = 26
         targetSdk = 36
         versionCode = providers.gradleProperty("app.versionCode").get().toInt()
         versionName = providers.gradleProperty("app.versionName").get()
         // Builds faits dans le cloud (clé de debug différente du PC) : -Papp.idSuffix=.cloud les installe
-        // à côté de la version du PC, sous le nom « Mijote (cloud) ». Jamais pour une publication.
+        // à côté de la version du PC, sous le nom « Faitout (cloud) ». Jamais pour une publication.
         manifestPlaceholders["appLabel"] = "@string/app_name"
         providers.gradleProperty("app.idSuffix").orNull?.takeIf { it.isNotBlank() }?.let { suffix ->
             applicationIdSuffix = suffix
-            manifestPlaceholders["appLabel"] = "Mijote (cloud)"
+            manifestPlaceholders["appLabel"] = "Faitout (cloud)"
         }
     }
 

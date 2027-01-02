@@ -1,5 +1,5 @@
 // functions/recipe-ai/revise.ts
-// Atelier de la recette (demandé par Loïc le 2026-12-31, Mijote Premium) : l'utilisateur discute de sa
+// Atelier de la recette (demandé par Loïc le 2026-12-31, Faitout Premium) : l'utilisateur discute de sa
 // recette ; l'IA donne son avis ou propose des changements, que l'application montre avant d'enregistrer.
 //
 // L'IA ne renvoie jamais la recette entière, seulement les lignes à changer : une ligne oubliée reste

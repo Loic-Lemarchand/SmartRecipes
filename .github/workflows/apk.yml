@@ -1,7 +1,7 @@
 # Construit les APK de test (debug + localRelease) sans le PC, et les publie comme pré-version GitHub.
 # Déclencheurs : chaque push sur main ; un push sur n'importe quelle branche dont le message de commit
 # contient « [apk] » ; ou le bouton « Run workflow » (onglet Actions, au choix de la branche).
-# Les APK portent le suffixe .cloud (« Mijote (cloud) ») et sont signés avec tools/ci/debug.keystore,
+# Les APK portent le suffixe .cloud (« Faitout (cloud) ») et sont signés avec tools/ci/debug.keystore,
 # clé de debug commune à tous les builds de la CI : chaque nouvel APK s'installe par-dessus le précédent.
 # URL et clé anon de production (publiques par nature, déjà dans l'APK et le site ; accord du propriétaire le
 # 2026-12-21) en valeur par défaut ; un secret ou une variable SUPABASE_URL / SUPABASE_ANON_KEY l'emporte.
@@ -114,11 +114,11 @@ jobs:
           slug=$(echo "${GITHUB_REF_NAME}" | sed 's#.*/##; s#[^A-Za-z0-9._-]#-#g')
           sha=$(git rev-parse --short HEAD)
           mkdir -p out
-          cp app/build/outputs/apk/debug/app-debug.apk "out/mijote-${slug}-${sha}-debug.apk"
-          cp app/build/outputs/apk/localRelease/app-localRelease.apk "out/mijote-${slug}-${sha}-localRelease.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "out/faitout-${slug}-${sha}-debug.apk"
+          cp app/build/outputs/apk/localRelease/app-localRelease.apk "out/faitout-${slug}-${sha}-localRelease.apk"
           # Montre : même identifiant et même clé que le téléphone (sinon la Data Layer ne les relie pas).
-          cp wear/build/outputs/apk/debug/wear-debug.apk "out/mijote-montre-${slug}-${sha}-debug.apk"
-          cp wear/build/outputs/apk/localRelease/wear-localRelease.apk "out/mijote-montre-${slug}-${sha}-localRelease.apk"
+          cp wear/build/outputs/apk/debug/wear-debug.apk "out/faitout-montre-${slug}-${sha}-debug.apk"
+          cp wear/build/outputs/apk/localRelease/wear-localRelease.apk "out/faitout-montre-${slug}-${sha}-localRelease.apk"
           if [ -d wear/build/screenshots ]; then
             (cd wear/build/screenshots && zip -qr "$GITHUB_WORKSPACE/out/ecrans-montre-${sha}.zip" .)
           fi
@@ -151,5 +151,5 @@ jobs:
           gh release create "${{ steps.apk.outputs.tag }}" out/* \
             --target "${GITHUB_SHA}" --prerelease \
             --title "APK de test ${GITHUB_REF_NAME} ($(git rev-parse --short HEAD))" \
-            --notes "Build CI de ${GITHUB_REF_NAME} @ ${GITHUB_SHA}. Mijote (cloud), à installer à côté de la version du PC."
+            --notes "Build CI de ${GITHUB_REF_NAME} @ ${GITHUB_SHA}. Faitout (cloud), à installer à côté de la version du PC."
           echo "APK publiés : ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${{ steps.apk.outputs.tag }}" >> "$GITHUB_STEP_SUMMARY"

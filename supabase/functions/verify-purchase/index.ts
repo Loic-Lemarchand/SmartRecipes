@@ -1,5 +1,5 @@
 // functions/verify-purchase/index.ts
-// Vérifie un abonnement « Mijote Premium » auprès de Google Play et ouvre le droit (offre-payante.md §3).
+// Vérifie un abonnement « Faitout Premium » auprès de Google Play et ouvre le droit (offre-payante.md §3).
 // Entrée : { "productId": string, "purchaseToken": string } avec le jeton Supabase de l'utilisateur.
 // Sortie : { "premium": bool, "state": string, "expiresAt": string|null }.
 //
@@ -22,7 +22,7 @@ import {
   toRow,
 } from "./play.ts";
 
-const DEFAULT_PACKAGE = "io.github.loic_lemarchand.mijote";
+const DEFAULT_PACKAGE = "io.github.loic_lemarchand.faitout";
 
 const InputSchema = z.object({
   productId: z.string().min(1).max(100),

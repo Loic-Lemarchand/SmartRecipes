@@ -1,5 +1,5 @@
 // functions/_shared/actions.ts
-// Catalogue unique des « actions » que l'IA peut proposer sous une réponse et que Mijote affiche
+// Catalogue unique des « actions » que l'IA peut proposer sous une réponse et que Faitout affiche
 // en un geste (lancer un minuteur…). Contrat complet : docs/contrat-ia.md.
 //
 // Principe : l'application annonce dans sa requête les types qu'elle sait afficher (`accepts`) ;

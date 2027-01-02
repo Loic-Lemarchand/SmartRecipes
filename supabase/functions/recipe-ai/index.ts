@@ -95,7 +95,7 @@ async function imageAllowed(deps: RecipeAiDeps): Promise<boolean> {
  * admin ») : illustrations, assistant de cuisine, atelier de la recette, étiquettes proposées, nutrition, photo du frigo et
  * recette inventée sont vérifiés ICI, côté serveur ; l'interface ne fait que les masquer.
  * Accès selon AI_ADVANCED_ACCESS : « accounts » (défaut, comptes connectés, jamais les invités),
- * « admins » (administrateurs seulement), « premium » (abonnés Mijote Premium, offre-payante.md :
+ * « admins » (administrateurs seulement), « premium » (abonnés Faitout Premium, offre-payante.md :
  * `has_premium`, administrateurs compris), « everyone ». Un administrateur y a toujours droit.
  * Les mots-clés de photo libre restent ouverts à tous (fonction de base).
  */

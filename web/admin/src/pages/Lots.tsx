@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   checkContent, DIET_FLAGS, DIFFICULTIES, ingredientsFromText, ingredientsToText, type LotFamily, type LotFile,
   type LotStatus, pickFamily, type PublicContent, sourceKey, stepsFromText, stepsToText,
+  isLotFormat, LOT_FORMAT,
 } from "@shared/lot.ts";
 import { api, errorText, type FamilyCandidate } from "../api.ts";
 import { Badge, fmtDate, Panel } from "../ui.tsx";
@@ -78,7 +79,7 @@ async function readEntries(dir: FileSystemDirectoryHandle): Promise<Entry[]> {
     if (handle.kind !== "file" || !handle.name.endsWith(".json")) continue;
     try {
       const file = JSON.parse(await (await (handle as FileSystemFileHandle).getFile()).text()) as LotFile;
-      if (file.format === "mijote-lot/1") entries.push({ name: handle.name, file });
+      if (isLotFormat(file.format)) entries.push({ name: handle.name, file: { ...file, format: LOT_FORMAT } });
     } catch { /* fichier illisible : ignoré */ }
   }
   return entries.sort((a, b) =>
@@ -139,7 +140,7 @@ export function Lots() {
   const open = async () => {
     setError(null);
     try {
-      const handle = await picker()!({ id: "mijote-lot", mode: "readwrite" });
+      const handle = await picker()!({ id: "faitout-lot", mode: "readwrite" });
       const list = await readEntries(handle);
       if (list.length === 0) throw new Error("Aucune recette : choisis le dossier du lot (celui qui contient « recettes »).");
       setDir(handle);

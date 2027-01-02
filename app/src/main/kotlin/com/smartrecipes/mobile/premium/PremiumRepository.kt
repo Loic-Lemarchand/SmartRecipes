@@ -19,7 +19,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Droit « Mijote Premium » du compte connecté, tel que le serveur le voit (`my_premium`). */
+/** Droit « Faitout Premium » du compte connecté, tel que le serveur le voit (`my_premium`). */
 data class PremiumStatus(
     val premium: Boolean,
     val state: String? = null,
@@ -35,7 +35,7 @@ data class PremiumStatus(
 sealed interface VerifyOutcome {
     data class Done(val status: PremiumStatus) : VerifyOutcome
 
-    /** Achat refusé (jeton inconnu, autre compte Mijote, produit non vendu) : rien à réessayer. */
+    /** Achat refusé (jeton inconnu, autre compte Faitout, produit non vendu) : rien à réessayer. */
     data class Refused(val reason: String?) : VerifyOutcome
 
     /** Réseau ou Google indisponible : l'achat sera revérifié au prochain démarrage. */

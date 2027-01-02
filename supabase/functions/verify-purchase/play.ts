@@ -65,7 +65,7 @@ export type CheckFailure = "unknown_product" | "other_account";
 
 /**
  * Traduit la réponse de Google. Refuse un produit hors de [allowedProducts] et un achat rattaché à un
- * autre compte Mijote (identifiant obfusqué différent de [expectedAccount]). Un achat sans identifiant
+ * autre compte Faitout (identifiant obfusqué différent de [expectedAccount]). Un achat sans identifiant
  * (ancien, ou fait hors de l'application) est accepté : le jeton reste lié au premier compte qui
  * le présente (contrôle fait en base par l'appelant).
  */
@@ -109,8 +109,8 @@ export function needsAcknowledge(row: PurchaseRow): boolean {
   return !row.acknowledged && (row.state === "active" || row.state === "grace");
 }
 
-/** Produits vendus : secret PLAY_PRODUCT_IDS (liste séparée par des virgules), défaut « mijote_premium ». */
+/** Produits vendus : secret PLAY_PRODUCT_IDS (liste séparée par des virgules), défaut « faitout_premium ». */
 export function allowedProducts(raw: string | undefined): Set<string> {
   const ids = (raw ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  return new Set(ids.length ? ids : ["mijote_premium"]);
+  return new Set(ids.length ? ids : ["faitout_premium"]);
 }

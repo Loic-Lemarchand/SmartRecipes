@@ -371,7 +371,7 @@ fun RecipeDetailScreen(
                         )
                     }
                 }
-                // Atelier (Mijote Premium) : sans abonnement, l'entrée mène à l'offre quand elle est ouverte.
+                // Atelier (Faitout Premium) : sans abonnement, l'entrée mène à l'offre quand elle est ouverte.
                 if (heavyAi || canSubscribe) {
                     item {
                         WorkshopEntry(

@@ -171,7 +171,7 @@ class AccountViewModel @Inject constructor(
     val wantedHeavyAi: StateFlow<Boolean> = aiMode.wantedHeavyAi
     val aiEntitled: StateFlow<Boolean> = aiMode.entitled
 
-    /** Offre payante active et pas encore abonné : la ligne « Mijote Premium » propose l'offre. */
+    /** Offre payante active et pas encore abonné : la ligne « Faitout Premium » propose l'offre. */
     val canSubscribe: StateFlow<Boolean> = aiMode.canSubscribe
 
     fun setHeavyAiTask(enabled: Boolean) = aiMode.setHeavyAiTask(enabled)

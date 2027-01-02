@@ -120,7 +120,7 @@ function previewOf(source: CuissonSource, input: string): string | null {
   return (local ?? first ?? "").slice(0, PREVIEW_MAX) || null;
 }
 
-const storageKey = (uid: string) => `mijote.cuissons.${uid}`;
+const storageKey = (uid: string) => `faitout.cuissons.${uid}`;
 
 function readStored(uid: string): Cuisson[] {
   try {

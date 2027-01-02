@@ -3,7 +3,7 @@
 import type { SortOrder } from "@shared/library.ts";
 import { clampAdjust } from "@shared/pricing.ts";
 
-const KEY = "mijote.device";
+const KEY = "faitout.device";
 
 export interface DeviceSettings {
   layout: "GRID" | "LIST";
@@ -41,8 +41,8 @@ export function writeDevice(patch: Partial<DeviceSettings>): DeviceSettings {
 
 // Prix saisis (« Je paie plutôt… ») et « Mes prix par rapport à la moyenne » : gardés sur l'appareil,
 // comme dans l'application (euros par unité du catalogue, par clé d'ingrédient).
-const PRICES = "mijote.prices";
-const ADJUST = "mijote.priceAdjust";
+const PRICES = "faitout.prices";
+const ADJUST = "faitout.priceAdjust";
 
 export function readUserPrices(): Record<string, number> {
   try {
@@ -83,7 +83,7 @@ export function writePriceAdjust(percent: number): number {
 }
 
 // Ordre des rayons de « mon magasin » (AisleOrder de l'application) : gardé sur l'appareil.
-const AISLE_ORDER = "mijote.aisleOrder";
+const AISLE_ORDER = "faitout.aisleOrder";
 
 export function readAisleOrder(): string[] {
   try {
@@ -104,7 +104,7 @@ export function writeAisleOrder(order: string[] | null) {
 }
 
 // « Mon frigo dans les courses » (PantryPrefs de l'application) : réglage de l'appareil, actif par défaut.
-const USE_FRIDGE = "mijote.useFridge";
+const USE_FRIDGE = "faitout.useFridge";
 
 export function readUseFridge(): boolean {
   return localStorage.getItem(USE_FRIDGE) !== "false";
@@ -119,7 +119,7 @@ export function writeUseFridge(value: boolean) {
 }
 
 // Recette épinglée terminée (PinnedRecipes de l'application) : demander, désépingler ou garder.
-const AFTER_COOKING = "mijote.afterCooking";
+const AFTER_COOKING = "faitout.afterCooking";
 export const AFTER_COOKING_CHOICES = ["ASK", "UNPIN", "KEEP"] as const;
 export type AfterCooking = typeof AFTER_COOKING_CHOICES[number];
 
@@ -143,8 +143,8 @@ export function writeAfterCooking(value: AfterCooking): AfterCooking {
 
 // Communauté : auteurs masqués (BlockedAuthors, pseudos en minuscules) et règles acceptées
 // (CommunityRules), sur cet appareil comme dans l'application.
-const BLOCKED = "mijote.blockedAuthors";
-const RULES = "mijote.communityRules";
+const BLOCKED = "faitout.blockedAuthors";
+const RULES = "faitout.communityRules";
 
 export function readBlocked(): Set<string> {
   try {

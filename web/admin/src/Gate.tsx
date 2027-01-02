@@ -32,7 +32,7 @@ async function nextStep(): Promise<Step> {
   }
   const { data: enrolled, error: enrollError } = await supabase.auth.mfa.enroll({
     factorType: "totp",
-    friendlyName: "Console Mijote",
+    friendlyName: "Console Faitout",
   });
   if (enrollError) throw enrollError;
   return { kind: "enroll", factorId: enrolled.id, qr: enrolled.totp.qr_code, secret: enrolled.totp.secret };

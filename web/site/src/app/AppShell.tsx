@@ -83,7 +83,7 @@ function AppTabs() {
     ["fridge", t("nav.fridge")], ["plan", t("nav.plan")], ["community", t("nav.community")], ["family", t("nav.family")], ["account", t("nav.account")],
   ] as const;
   return (
-    <nav className="tabs" aria-label="Mijote">
+    <nav className="tabs" aria-label="Faitout">
       <div className="wrap">
         {tabs.map(([path, label]) => (
           <NavLink key={path} to={`/app/${path}`} className={({ isActive }) => (isActive ? "active" : undefined)}>

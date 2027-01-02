@@ -22,7 +22,7 @@ android {
 
     defaultConfig {
         // Même identifiant que le téléphone (Data Layer) ; code de version = téléphone + 1.
-        applicationId = "io.github.loic_lemarchand.mijote"
+        applicationId = "io.github.loic_lemarchand.faitout"
         minSdk = 30
         targetSdk = 36
         versionCode = providers.gradleProperty("app.versionCode").get().toInt() + 1
@@ -32,7 +32,7 @@ android {
         manifestPlaceholders["appLabel"] = "@string/app_name"
         providers.gradleProperty("app.idSuffix").orNull?.takeIf { it.isNotBlank() }?.let { suffix ->
             applicationIdSuffix = suffix
-            manifestPlaceholders["appLabel"] = "Mijote (cloud)"
+            manifestPlaceholders["appLabel"] = "Faitout (cloud)"
         }
     }
 

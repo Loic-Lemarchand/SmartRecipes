@@ -40,7 +40,7 @@ class HomeActions(
 @Composable
 fun HomeScreen(library: WatchLibrary, kitchen: KitchenState, leftToBuy: Int?, actions: HomeActions) = WatchList {
     item(key = "title", contentType = "title") {
-        Text("Mijote", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Text("Faitout", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     }
     val session = kitchen.session
     if (session != null) {

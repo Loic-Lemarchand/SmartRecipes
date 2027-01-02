@@ -1,6 +1,6 @@
 package com.smartrecipes.shared.config
 
-/** Adresses du site public de Mijote (Cloudflare Pages, `web/site`). */
+/** Adresses du site public de Faitout (Cloudflare Pages, `web/site`). */
 object SiteLinks {
     const val SITE = "https://smartrecipes.pages.dev"
 

@@ -8,7 +8,7 @@ set -u
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/../.."
 IMAGE=supabase/postgres:17.12.0.006
-NAME=mijote-db
+NAME=faitout-db
 psqlf() { docker cp "$2" "$NAME:/tmp/f.sql" >/dev/null && docker exec "$NAME" psql -U "$1" -d postgres -v ON_ERROR_STOP=1 -qtAX -f /tmp/f.sql 2>&1; }
 
 if [ "${1:-}" != "tests" ]; then

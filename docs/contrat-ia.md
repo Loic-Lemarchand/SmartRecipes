@@ -1,7 +1,7 @@
 # Contrat des réponses IA « actionnables »
 
 Décidé avec le propriétaire le 2026-12-19 (tâche AI1). Ce document décrit comment une fonction IA
-renvoie à Mijote des **actions** : des gestes que l'application propose en un toucher sous une
+renvoie à Faitout des **actions** : des gestes que l'application propose en un toucher sous une
 réponse (lancer un minuteur, ajouter aux courses…).
 
 ## Principe
@@ -72,7 +72,7 @@ conservation ni pour une durée donnée à titre d'information.
 ## Atelier de la recette (`recipe-ai`, action `revise`, 2026-12-31)
 
 Depuis la fiche, l'utilisateur discute de sa recette : l'IA donne un avis ou propose des changements.
-Réservé à l'IA avancée (`ADVANCED_ACTIONS`, donc Mijote Premium avec `AI_ADVANCED_ACCESS=premium`). Une
+Réservé à l'IA avancée (`ADVANCED_ACTIONS`, donc Faitout Premium avec `AI_ADVANCED_ACCESS=premium`). Une
 unité de quota par message, modèle « standard ». Code : `supabase/functions/recipe-ai/revise.ts`.
 
 Requête : comme `ask`, sans `step_index` ni `accepts` ; `question` porte le message (500 car.), `recipe` est le

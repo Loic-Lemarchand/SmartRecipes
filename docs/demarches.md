@@ -1,4 +1,4 @@
-# Mijote — démarches et actions restantes (vue d'ensemble)
+# Faitout — démarches et actions restantes (vue d'ensemble)
 
 > Mis à jour le 2026-12-14, à la demande du propriétaire : séparer clairement ce que **Loïc** fait (et
 > ce qu'il peut faire **dès maintenant**) de ce que **Claude** fait. Le détail de chaque étape reste dans
@@ -17,7 +17,7 @@ Pour une première sortie **gratuite** :
 4. **Essayer les APK** sur le téléphone (P1, et P14 à deux téléphones pour les familles).
 5. **Relire et publier le lot-01** des recettes de L'Académie du Goût depuis la console (P12).
 6. **Cloudflare Access** devant la console d'administration (P15).
-7. Vérifier que « Mijote » n'est pas une marque déposée (INPI, EUIPO) — `release.md` n° 7.
+7. Vérifier que « Faitout » n'est pas une marque déposée (INPI, EUIPO) — `release.md` n° 7.
 
 Pour l'offre payante, à lancer dès maintenant car c'est le plus long :
 
@@ -26,7 +26,7 @@ Pour l'offre payante, à lancer dès maintenant car c'est le plus long :
    adresse professionnelle qui sera publique à la place de votre domicile : registre des entreprises (SIRET),
    mentions légales du site et de l'application, fiche Google Play (statut « professionnel » DSA, adresse et
    téléphone publics). Le contrat de domiciliation est demandé **avant** la déclaration de la micro-entreprise.
-9. **Prix** des deux formules Mijote Premium (mensuel, annuel) et essai gratuit ou non : à décider (P6).
+9. **Prix** des deux formules Faitout Premium (mensuel, annuel) et essai gratuit ou non : à décider (P6).
 
 ## B. Loïc — plus tard (dépend d'une étape précédente)
 
@@ -43,7 +43,7 @@ Offre payante, dans cet ordre :
 2. Play Console : **profil marchand** et compte bancaire (n° 43), statut **professionnel DSA** avec l'adresse
    de domiciliation (n° 44).
 3. **Médiateur de la consommation** (n° 47) ; **relecture juriste** des CGV et pages légales (n° 49).
-4. Créer l'abonnement `mijote_premium` dans Play Console, le compte de service Google, les secrets Supabase,
+4. Créer l'abonnement `faitout_premium` dans Play Console, le compte de service Google, les secrets Supabase,
    puis essai avec un testeur de licence — `offre-payante.md` §4.
 5. Feu vert pour : appliquer la migration, déployer `verify-purchase` et `recipe-ai`, activer l'offre.
 
@@ -52,7 +52,7 @@ Décisions sans urgence : licence ODbL du fichier des prix (P10), recette de tes
 
 ## C. Claude — sans vous
 
-- **Mijote Premium** (B1) : faire compiler et tester sur votre PC (en cours, PR 3) ; notifications Google
+- **Faitout Premium** (B1) : faire compiler et tester sur votre PC (en cours, PR 3) ; notifications Google
   en temps réel (résiliations, remboursements) ; état de l'abonnement sur le site.
 - **Pages légales** : corriger l'hébergeur (Cloudflare Pages, pas GitHub), ajouter familles, groupes et espace
   web à la politique ; préparer la place du nom, du SIRET et de l'adresse de domiciliation.

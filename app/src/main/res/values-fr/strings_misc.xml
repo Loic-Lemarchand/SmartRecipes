@@ -38,7 +38,7 @@
     <string name="login_account_exists">Un compte existe déjà avec cette adresse. Touchez « Se connecter » avec son mot de passe, ou « Mot de passe oublié ? » si vous ne l’avez plus.</string>
     <string name="login_google_account">Cette adresse correspond à un compte créé avec Google, qui n’a pas de mot de passe. Touchez « Continuer avec Google » pour vous connecter ; vous pourrez ensuite ajouter un mot de passe.</string>
     <string name="sign_in_google_linked_title">Compte Google relié</string>
-    <string name="sign_in_google_linked_text">Votre compte Google a la même adresse que votre compte Mijote : ils ne font plus qu’un. La prochaine fois, connectez-vous avec Google ou avec votre mot de passe.</string>
+    <string name="sign_in_google_linked_text">Votre compte Google a la même adresse que votre compte Faitout : ils ne font plus qu’un. La prochaine fois, connectez-vous avec Google ou avec votre mot de passe.</string>
     <string name="sign_in_ok">Compris</string>
     <string name="sign_in_offer_password_title">Ajouter un mot de passe ?</string>
     <string name="sign_in_offer_password_text">Ce compte a été créé avec Google. Ajoutez un mot de passe pour pouvoir aussi vous connecter avec votre adresse e-mail.</string>
@@ -59,7 +59,7 @@
     <string name="devices_load_failed">Impossible de charger les appareils. Vérifiez votre connexion.</string>
     <string name="devices_revoke_failed">La montre n’a pas pu être déconnectée. Réessayez.</string>
     <string name="devices_none">Aucune montre connectée</string>
-    <string name="devices_none_detail">Ouvrez Mijote sur votre montre Wear OS : elle se connecte via ce téléphone.</string>
+    <string name="devices_none_detail">Ouvrez Faitout sur votre montre Wear OS : elle se connecte via ce téléphone.</string>
     <string name="devices_last_seen">Vue le %1$s</string>
     <string name="devices_disconnect">Déconnecter</string>
     <string name="tab_recipes">Recettes</string>

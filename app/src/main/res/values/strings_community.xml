@@ -180,7 +180,7 @@
     <string name="variants_none">No public recipe for this dish yet.</string>
     <string name="variants_related">Similar dishes</string>
     <string name="community_hint_title">How does the Community work?</string>
-    <string name="community_hint_text">Members share their recipes here. Each one is first read by AI; the “Verified” badge means it was also approved by the community or by the Mijote team.</string>
+    <string name="community_hint_text">Members share their recipes here. Each one is first read by AI; the “Verified” badge means it was also approved by the community or by the Faitout team.</string>
     <string name="community_hint_search">Search at the top by name, ingredient or tag; the chips filter by diet, time or rating.</string>
     <string name="community_hint_discover">Without a search, the page shows picks for you, trending recipes, then every category.</string>
     <string name="community_hint_verified">Unverified recipes may still contain mistakes: the “Unverified” chip adds them to the results.</string>
@@ -215,7 +215,7 @@
     <string name="community_card_subtitle">Your recipe stays private: a copy is published.</string>
     <string name="publish_open_public">See the public page</string>
     <string name="public_share">Share</string>
-    <string name="public_share_text">%1$s, a recipe from the Mijote community: %2$s</string>
+    <string name="public_share_text">%1$s, a recipe from the Faitout community: %2$s</string>
     <string name="public_reported">Already reported</string>
     <string name="public_rate_it">Rate this recipe</string>
     <string name="public_other_versions">Other versions of this dish</string>

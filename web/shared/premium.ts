@@ -1,4 +1,4 @@
-// Offre payante « Mijote Premium » sur le site (offre-payante.md) : le site montre l'état de
+// Offre payante « Faitout Premium » sur le site (offre-payante.md) : le site montre l'état de
 // l'abonnement, l'achat et la gestion restent dans l'application Android (Google Play).
 // Mêmes règles que PremiumRepository / PremiumScreen de l'application.
 
@@ -9,8 +9,8 @@
 export const PREMIUM_BILLING = false;
 
 /** Produit Google Play et paquet de l'application (PremiumPlans.PRODUCT_ID, applicationId). */
-export const PREMIUM_PRODUCT_ID = "mijote_premium";
-export const APP_PACKAGE = "io.github.loic_lemarchand.mijote";
+export const PREMIUM_PRODUCT_ID = "faitout_premium";
+export const APP_PACKAGE = "io.github.loic_lemarchand.faitout";
 
 /** Page Google Play « Abonnements » de l'offre (même adresse que le bouton « Gérer » de l'application). */
 export const PLAY_MANAGE_URL =
@@ -44,7 +44,7 @@ export function parseMyPremium(data: unknown): PremiumStatus {
   };
 }
 
-/** Ce que la ligne « Mijote Premium » du compte affiche. */
+/** Ce que la ligne « Faitout Premium » du compte affiche. */
 export type PremiumView =
   /** Rien : offre pas encore vendue et aucun abonnement connu. */
   | { kind: "hidden" }

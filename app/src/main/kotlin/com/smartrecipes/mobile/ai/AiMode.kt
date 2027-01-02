@@ -65,7 +65,7 @@ class AiMode @Inject constructor(
 
     /**
      * Droit à l'IA avancée : un compte connecté ; avec l'offre payante ([FeatureFlags.PREMIUM_BILLING]),
-     * un compte abonné à Mijote Premium (droit lu sur le serveur, administrateurs compris).
+     * un compte abonné à Faitout Premium (droit lu sur le serveur, administrateurs compris).
      */
     val entitled: StateFlow<Boolean> = combine(account, premium.status) { isAccount, status ->
         isAccount && (!FeatureFlags.PREMIUM_BILLING || status.premium)

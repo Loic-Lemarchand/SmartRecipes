@@ -26,8 +26,8 @@
     <string name="household_invite_title">Invite to “%1$s”</string>
     <string name="household_invite_detail">This code works for one person and stays valid for 7 days.</string>
     <string name="household_invite_share">Share</string>
-    <string name="household_invite_message_family">Join my family “%1$s” on Mijote to share the shopping list and the meal plan. In the app: Settings › Family and groups › Join with a code, then enter %2$s. Or open this link on your phone: %3$s</string>
-    <string name="household_invite_message_group">Join my group “%1$s” on Mijote to share our recipes. In the app: Settings › Family and groups › Join with a code, then enter %2$s. Or open this link on your phone: %3$s</string>
+    <string name="household_invite_message_family">Join my family “%1$s” on Faitout to share the shopping list and the meal plan. In the app: Settings › Family and groups › Join with a code, then enter %2$s. Or open this link on your phone: %3$s</string>
+    <string name="household_invite_message_group">Join my group “%1$s” on Faitout to share our recipes. In the app: Settings › Family and groups › Join with a code, then enter %2$s. Or open this link on your phone: %3$s</string>
     <string name="household_join">Join with a code</string>
     <string name="household_join_detail">Enter the code you received (8 characters).</string>
     <string name="household_code">Invitation code</string>

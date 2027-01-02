@@ -26,7 +26,7 @@ Tâche utilisateur visée : « Je veux qu'on fasse les courses à deux sans s'en
 1. **Créer** : Compte › Mon foyer › « Partager avec mon foyer ». Le foyer est créé, la liste de courses
    actuelle de l'utilisateur devient la liste du foyer, son planning devient le planning du foyer.
 2. **Inviter** : « Inviter quelqu'un » → code de 8 caractères (`K7QM-4TZP`, sans 0/O/1/I), valable 7 jours,
-   à usage unique, envoyé par la feuille de partage Android avec un texte (« Rejoins mon foyer sur Mijote :
+   à usage unique, envoyé par la feuille de partage Android avec un texte (« Rejoins mon foyer sur Faitout :
    code K7QM-4TZP »). Lien direct `https://…/foyer/K7QM4TZP` seulement si un domaine App Links existe
    **(à valider)**.
 3. **Rejoindre** : Compte › Mon foyer › « J'ai un code ». Message d'avertissement avant d'accepter :
@@ -359,11 +359,11 @@ l'offre, invitation par lien (App Links : domaine à choisir), boîte de dialogu
 2. À faire : essai à deux appareils avec deux comptes (tasks.md P14).
 
 ### 13.5 Lien `https://` d'invitation (N8, proposition — au propriétaire de choisir)
-Un lien `https://` ouvre l'application (App Links) ou, sans elle, une page « Installer Mijote ». Il faut un
+Un lien `https://` ouvre l'application (App Links) ou, sans elle, une page « Installer Faitout ». Il faut un
 domaine qui sert `/.well-known/assetlinks.json` (empreinte de la clé de signature) et une petite page.
-1. **Sous-domaine gratuit** (Cloudflare Pages `mijote.pages.dev`, ou Netlify) : 0 €, en place en une heure ;
+1. **Sous-domaine gratuit** (Cloudflare Pages `faitout.pages.dev`, ou Netlify) : 0 €, en place en une heure ;
    nom moins rassurant, et lié au service choisi.
-2. **Domaine à soi** (`mijote.app` ou `mijote.fr`, environ 10 à 20 € par an) : plus net, réutilisable pour
+2. **Domaine à soi** (`faitout.app` ou `faitout.fr`, environ 10 à 20 € par an) : plus net, réutilisable pour
    la politique de confidentialité et la fiche Play Store ; demande un achat (accord du propriétaire).
 3. **Rien pour l'instant** : le code `ABCD-EFGH` et le lien `smartrecipes://` suffisent tant que tout le monde
    a déjà l'application (test fermé).

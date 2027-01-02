@@ -38,7 +38,7 @@
     <string name="login_account_exists">An account already exists for this address. Tap “Sign in” with its password, or “Forgot password?” if you no longer have it.</string>
     <string name="login_google_account">This address belongs to an account created with Google, which has no password. Tap “Continue with Google” to sign in; you can then add a password.</string>
     <string name="sign_in_google_linked_title">Google account linked</string>
-    <string name="sign_in_google_linked_text">Your Google account uses the same address as your Mijote account: they are now one account. Next time, sign in with Google or with your password.</string>
+    <string name="sign_in_google_linked_text">Your Google account uses the same address as your Faitout account: they are now one account. Next time, sign in with Google or with your password.</string>
     <string name="sign_in_ok">Got it</string>
     <string name="sign_in_offer_password_title">Add a password?</string>
     <string name="sign_in_offer_password_text">This account was created with Google. Add a password to also sign in with your email address.</string>
@@ -59,7 +59,7 @@
     <string name="devices_load_failed">Couldn’t load the devices. Check your connection.</string>
     <string name="devices_revoke_failed">The watch couldn’t be disconnected. Try again.</string>
     <string name="devices_none">No watch connected</string>
-    <string name="devices_none_detail">Open Mijote on your Wear OS watch: it connects through this phone.</string>
+    <string name="devices_none_detail">Open Faitout on your Wear OS watch: it connects through this phone.</string>
     <string name="devices_last_seen">Last seen %1$s</string>
     <string name="devices_disconnect">Disconnect</string>
     <string name="tab_recipes">Recipes</string>

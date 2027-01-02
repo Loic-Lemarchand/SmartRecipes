@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <plurals name="share_text">
-        <item quantity="one">A recipe for you! Open the file with the Mijote app to add it.</item>
-        <item quantity="other">%d recipes for you! Open the file with the Mijote app to add them.</item>
+        <item quantity="one">A recipe for you! Open the file with the Faitout app to add it.</item>
+        <item quantity="other">%d recipes for you! Open the file with the Faitout app to add them.</item>
     </plurals>
-    <string name="file_not_recipes">This isn’t a Mijote recipe file.</string>
-    <string name="file_newer_version">This file comes from a newer version of Mijote. Update the app.</string>
+    <string name="file_not_recipes">This isn’t a Faitout recipe file.</string>
+    <string name="file_newer_version">This file comes from a newer version of Faitout. Update the app.</string>
     <string name="file_too_large">This file is too large.</string>
     <string name="file_empty">This file contains no recipes.</string>
     <string name="file_unreadable">This file couldn’t be opened.</string>
@@ -38,7 +38,7 @@
         <item quantity="one">Recipe ready to share</item>
         <item quantity="other">%d recipes ready to share</item>
     </plurals>
-    <string name="export_detail">The file stays private: it isn’t published. Whoever receives it opens it with Mijote to add the recipes, with their photos, to their library.</string>
+    <string name="export_detail">The file stays private: it isn’t published. Whoever receives it opens it with Faitout to add the recipes, with their photos, to their library.</string>
     <plurals name="export_missing_photos">
         <item quantity="one">A photo couldn’t be added (offline?).</item>
         <item quantity="other">%d photos couldn’t be added (offline?).</item>
@@ -52,8 +52,8 @@
     <string name="share_notified">You’ll be notified when it’s ready.</string>
     <string name="open">Open</string>
     <string name="share_sign_in_first">Sign in first</string>
-    <string name="share_sign_in_detail">Open Mijote and sign in, then share the recipe again.</string>
-    <string name="share_open_app">Open Mijote</string>
+    <string name="share_sign_in_detail">Open Faitout and sign in, then share the recipe again.</string>
+    <string name="share_open_app">Open Faitout</string>
     <string name="share_import_failed">Couldn’t import</string>
     <string name="share_chooser_one">Share the recipe</string>
     <string name="share_chooser_many">Share the recipes</string>

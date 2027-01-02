@@ -61,7 +61,7 @@ select pg_temp.as_user('b5000000-0000-4000-8000-00000000000b');
 select throws_ok($$select public.create_household_invitation((select v::uuid from t where k = 'fam'))$$,
   'P0001', 'not_member', 'pas d''invitation sans être membre');
 select is(public.accept_household_invitation(
-    'https://mijote.app/rejoindre/' || lower(substr((select v from t where k = 'code'), 1, 4)) || '-'
+    'https://faitout.app/rejoindre/' || lower(substr((select v from t where k = 'code'), 1, 4)) || '-'
     || lower(substr((select v from t where k = 'code'), 5))) ->> 'status',
   'OK', 'Bob rejoint par lien');
 select is(public.my_family_id()::text, (select v from t where k = 'fam'), 'famille de Bob');

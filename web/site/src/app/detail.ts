@@ -245,7 +245,7 @@ function nutritionBasis(recipe: CachedRecipe): string | null {
  */
 export function cachedNutrition(recipe: CachedRecipe): Nutrition | null {
   try {
-    const raw = localStorage.getItem(`mijote.nutrition.${recipe.id}`);
+    const raw = localStorage.getItem(`faitout.nutrition.${recipe.id}`);
     const stored = raw ? JSON.parse(raw) as { updatedAt: string; basis?: string | null; value: Nutrition } : null;
     if (!stored) return null;
     const sameDate = stored.updatedAt === recipe.updated_at;
@@ -261,7 +261,7 @@ export function cachedNutrition(recipe: CachedRecipe): Nutrition | null {
 
 export function keepNutrition(recipe: CachedRecipe, value: Nutrition) {
   try {
-    localStorage.setItem(`mijote.nutrition.${recipe.id}`, JSON.stringify({ updatedAt: recipe.updated_at, basis: nutritionBasis(recipe), value }));
+    localStorage.setItem(`faitout.nutrition.${recipe.id}`, JSON.stringify({ updatedAt: recipe.updated_at, basis: nutritionBasis(recipe), value }));
   } catch {
     // Stockage refusé : l'estimation vaut pour cette visite.
   }

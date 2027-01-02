@@ -127,6 +127,7 @@ export interface SourceRecipe {
   url?: string | null;
   author?: { name?: string } | null;
   recipeCategory?: string | string[] | null;
+  /** Clé écrite par l'outil d'extraction (hors dépôt), d'avant le changement de nom en Faitout. */
   "x-mijote"?: { extractedAt?: string } | null;
 }
 
@@ -149,7 +150,7 @@ export function buildLotFile(d: Draft, src: SourceRecipe, image: string | null):
   );
   const category = Array.isArray(src.recipeCategory) ? src.recipeCategory[0] : src.recipeCategory ?? null;
   return {
-    format: "mijote-lot/1",
+    format: "faitout-lot/1",
     source: { id: d.id, url: src.url ?? null, chef, category, title: src.name, image },
     content: {
       format: 1,

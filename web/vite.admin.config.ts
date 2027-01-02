@@ -1,4 +1,4 @@
-// Administration de Mijote (site-web.md §5) : site séparé, jamais lié depuis le site public.
+// Administration de Faitout (site-web.md §5) : site séparé, jamais lié depuis le site public.
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";

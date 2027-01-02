@@ -189,7 +189,7 @@
     <string name="variants_none">Aucune recette publique de ce plat pour l’instant.</string>
     <string name="variants_related">Plats proches</string>
     <string name="community_hint_title">Comment fonctionne la Communauté ?</string>
-    <string name="community_hint_text">Les membres y partagent leurs recettes. Chacune est d’abord relue par l’IA ; le badge « Vérifiée » veut dire qu’elle a aussi été validée par la communauté ou par l’équipe Mijote.</string>
+    <string name="community_hint_text">Les membres y partagent leurs recettes. Chacune est d’abord relue par l’IA ; le badge « Vérifiée » veut dire qu’elle a aussi été validée par la communauté ou par l’équipe Faitout.</string>
     <string name="community_hint_search">Cherchez en haut par nom, ingrédient ou étiquette ; les pastilles filtrent par régime, temps ou note.</string>
     <string name="community_hint_discover">Sans recherche, la page montre une sélection pour vous, les recettes du moment, puis toutes les catégories.</string>
     <string name="community_hint_verified">Les recettes non vérifiées peuvent encore contenir des erreurs : la pastille « Non vérifiées » les ajoute aux résultats.</string>
@@ -225,7 +225,7 @@
     <string name="community_card_subtitle">Votre recette reste privée : c’est une copie qui est publiée.</string>
     <string name="publish_open_public">Voir la fiche publique</string>
     <string name="public_share">Partager</string>
-    <string name="public_share_text">%1$s, une recette de la communauté Mijote : %2$s</string>
+    <string name="public_share_text">%1$s, une recette de la communauté Faitout : %2$s</string>
     <string name="public_reported">Déjà signalée</string>
     <string name="public_rate_it">Noter cette recette</string>
     <string name="public_other_versions">Autres versions de ce plat</string>

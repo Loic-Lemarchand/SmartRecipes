@@ -89,7 +89,7 @@ Deno.test("archive compressée (comme ZipOutputStream) lue", async () => {
 
 Deno.test("nom du fichier", () => {
   assertEquals(fileName(["Tarte : pommes/poires"], "fr"), "Tarte pommes poires.smartrecipes");
-  assertEquals(fileName(["a", "b", "c"], "fr"), "Recettes Mijote (3).smartrecipes");
-  assertEquals(fileName(["a", "b"], "en"), "Mijote recipes (2).smartrecipes");
+  assertEquals(fileName(["a", "b", "c"], "fr"), "Recettes Faitout (3).smartrecipes");
+  assertEquals(fileName(["a", "b"], "en"), "Faitout recipes (2).smartrecipes");
   assertEquals(fileName(["///"], "fr"), "Recettes.smartrecipes");
 });

@@ -2,7 +2,7 @@
 <resources>
     <string name="account_title">Réglages</string>
     <string name="account_signed_in">Connecté</string>
-    <string name="account_default_name">Compte Mijote</string>
+    <string name="account_default_name">Compte Faitout</string>
     <string name="account_section_community">Communauté</string>
     <string name="account_pseudo">Pseudo public</string>
     <string name="account_pseudo_none">Pas encore choisi · demandé à la première publication</string>
@@ -22,7 +22,7 @@
     <string name="account_google_linked">Compte Google lié</string>
     <string name="account_google_linked_detail">« Continuer avec Google » ouvre ce compte</string>
     <string name="account_google_linked_toast">Compte Google lié. « Continuer avec Google » ouvre désormais ce compte.</string>
-    <string name="account_google_link_already_used">Ce compte Google sert déjà à un autre compte Mijote.</string>
+    <string name="account_google_link_already_used">Ce compte Google sert déjà à un autre compte Faitout.</string>
     <string name="account_google_link_unavailable">La liaison d’un compte Google n’est pas encore disponible. Réessayez plus tard.</string>
     <string name="account_google_link_failed">Le compte Google n’a pas pu être lié. Vérifiez votre connexion et réessayez.</string>
     <string name="account_password_add">Ajouter un mot de passe</string>
@@ -42,7 +42,7 @@
     <string name="account_required_report">Signaler une recette demande un compte gratuit.</string>
     <string name="account_required_review">Vérifier les recettes de la communauté demande un compte gratuit.</string>
     <string name="account_required_watch">La montre et vos autres appareils se synchronisent grâce à un compte gratuit. Vos recettes de ce téléphone vous suivent.</string>
-    <string name="guest_title">Vous utilisez Mijote sans compte</string>
+    <string name="guest_title">Vous utilisez Faitout sans compte</string>
     <string name="guest_detail">Tout fonctionne sur ce téléphone. Un compte gratuit ajoute la synchronisation avec vos autres appareils et la montre, la publication dans la communauté et plus d’IA chaque jour (20 au lieu de 5). Vos recettes vous suivent.</string>
     <string name="guest_create">Créer un compte</string>
     <!-- Mon foyer : régimes et allergies (2026-12-07) -->

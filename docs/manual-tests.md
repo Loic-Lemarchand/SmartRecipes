@@ -1,4 +1,4 @@
-# Mijote — essais à la main avant une publication
+# Faitout — essais à la main avant une publication
 
 Liste de contrôle à suivre sur un vrai téléphone (et la montre) avant chaque envoi sur Google Play
 (test fermé ou production). Les tests automatiques (`./gradlew assembleDebug check`, `deno test`,
@@ -30,7 +30,7 @@ de chaque ligne (✅, ❌ + ce qui s'est passé).
 ## 2. Importer
 
 8. ⬜ Lien d'un site de recettes (Marmiton…) : recette complète en moins de 10 s (budget), photo.
-9. ⬜ « Partager → Mijote » depuis Chrome : carte « en cuisson », retour à Chrome.
+9. ⬜ « Partager → Faitout » depuis Chrome : carte « en cuisson », retour à Chrome.
 10. ⬜ Photo d'une fiche papier (texte net : lu sur le téléphone ; manuscrit : lu par l'IA).
 11. ⬜ Vidéo YouTube (description et sous-titres) ; vidéo partagée depuis la galerie.
 12. ⬜ Application fermée pendant l'analyse : la notification arrive, une seule recette créée.
@@ -54,7 +54,7 @@ de chaque ligne (✅, ❌ + ce qui s'est passé).
 21. ⬜ Mains libres : « suivant », « retour », « répète », « minuteur ».
 22. ⬜ Montre : connexion automatique depuis le téléphone, recettes synchronisées, cuisine lancée
     sur le téléphone suivie sur la montre (étape, minuteurs), et l'inverse.
-23. ⬜ Tuile « Cuisine en cours » et complication « Minuteur Mijote ».
+23. ⬜ Tuile « Cuisine en cours » et complication « Minuteur Faitout ».
 24. ⬜ Montre seule (téléphone éteint) : recettes, favoris, courses, cuisine.
 
 ## 5. Courses, planning, foyer

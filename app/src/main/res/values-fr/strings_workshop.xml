@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Atelier de la recette : avis et modifications en discutant (Mijote Premium) -->
+    <!-- Atelier de la recette : avis et modifications en discutant (Faitout Premium) -->
     <string name="workshop_entry">Avis et modifications avec l’IA</string>
     <string name="workshop_entry_resume">Reprendre la relecture de la recette</string>
-    <string name="workshop_premium">Mijote Premium</string>
+    <string name="workshop_premium">Faitout Premium</string>
     <string name="workshop_title">Améliorer la recette</string>
     <string name="workshop_intro">Demandez un avis, ou dites ce que vous voulez changer. Vous voyez chaque changement avant, et rien n’est enregistré sans vous.</string>
     <string name="workshop_placeholder">Rends-la moins sucrée</string>

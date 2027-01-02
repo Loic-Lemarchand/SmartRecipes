@@ -132,7 +132,7 @@ function fingerprint(f: Form): string {
 }
 
 // Saisie gardée dans l'onglet (EditorDraftStore) : un rechargement ne la perd pas.
-const draftKey = (id: string | undefined) => `mijote.editor.${id ?? "new"}`;
+const draftKey = (id: string | undefined) => `faitout.editor.${id ?? "new"}`;
 
 function readDraft(id: string | undefined): Form | null {
   try {

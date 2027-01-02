@@ -74,7 +74,7 @@ export function Cookbook() {
       <section className="book-page book-cover">
         <h1>{book.title}</h1>
         <p>{tn("book.recipes", book.recipes.length)}</p>
-        <p className="muted">Mijote</p>
+        <p className="muted">Faitout</p>
       </section>
       {book.recipes.map((r) => {
         const photo = book.photos[r.image_path ?? r.thumb_path ?? ""];

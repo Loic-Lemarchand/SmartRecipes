@@ -95,7 +95,7 @@ class WatchCookingNotifier @Inject constructor(
             session.stepCount
         )
         val builder = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_mijote)
+            .setSmallIcon(R.drawable.ic_stat_faitout)
             .setContentTitle(session.title)
             .setContentText(step)
             .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(step, stepText).joinToString("\n")))
@@ -108,7 +108,7 @@ class WatchCookingNotifier @Inject constructor(
             .apply { if (newRecipe) setFullScreenIntent(open, true) }
         // Activité en cours : une icône sur le cadran ramène à l'étape d'un toucher.
         OngoingActivity.Builder(context, NOTIFICATION_ID, builder)
-            .setStaticIcon(R.drawable.ic_stat_mijote)
+            .setStaticIcon(R.drawable.ic_stat_faitout)
             .setTouchIntent(open)
             .setStatus(Status.Builder().addTemplate(step).build())
             .build()

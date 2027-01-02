@@ -26,8 +26,8 @@
     <string name="household_invite_title">Inviter dans « %1$s »</string>
     <string name="household_invite_detail">Ce code sert à une seule personne et reste valable 7 jours.</string>
     <string name="household_invite_share">Partager</string>
-    <string name="household_invite_message_family">Rejoins ma famille « %1$s » sur Mijote pour partager la liste de courses et le planning. Dans l’appli : Réglages › Famille et groupes › Rejoindre avec un code, puis saisis %2$s. Ou ouvre ce lien sur ton téléphone : %3$s</string>
-    <string name="household_invite_message_group">Rejoins mon groupe « %1$s » sur Mijote pour partager nos recettes. Dans l’appli : Réglages › Famille et groupes › Rejoindre avec un code, puis saisis %2$s. Ou ouvre ce lien sur ton téléphone : %3$s</string>
+    <string name="household_invite_message_family">Rejoins ma famille « %1$s » sur Faitout pour partager la liste de courses et le planning. Dans l’appli : Réglages › Famille et groupes › Rejoindre avec un code, puis saisis %2$s. Ou ouvre ce lien sur ton téléphone : %3$s</string>
+    <string name="household_invite_message_group">Rejoins mon groupe « %1$s » sur Faitout pour partager nos recettes. Dans l’appli : Réglages › Famille et groupes › Rejoindre avec un code, puis saisis %2$s. Ou ouvre ce lien sur ton téléphone : %3$s</string>
     <string name="household_join">Rejoindre avec un code</string>
     <string name="household_join_detail">Saisissez le code reçu (8 caractères).</string>
     <string name="household_code">Code d’invitation</string>

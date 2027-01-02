@@ -120,7 +120,7 @@ function notify(title: string, body: string, tag: string) {
 export function KitchenProvider({ children }: { children: ReactNode }) {
   const { db, user } = useSession();
   const { t } = useText();
-  const key = `mijote.kitchen.${user.id}`;
+  const key = `faitout.kitchen.${user.id}`;
   const [stored, setStored] = useState<Stored>(() => read(key));
   const [panelOpen, setPanelOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
