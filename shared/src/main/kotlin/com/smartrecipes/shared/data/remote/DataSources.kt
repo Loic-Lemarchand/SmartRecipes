@@ -5,6 +5,8 @@ import com.smartrecipes.shared.data.remote.dto.ParseRequestDto
 import com.smartrecipes.shared.data.remote.dto.ParseResponseDto
 import com.smartrecipes.shared.data.remote.dto.RecipeAiRequestDto
 import com.smartrecipes.shared.data.remote.dto.RecipeAiResponseDto
+import com.smartrecipes.shared.data.remote.dto.SuggestRequestDto
+import com.smartrecipes.shared.data.remote.dto.SuggestResponseDto
 import com.smartrecipes.shared.data.remote.dto.TidyRequestDto
 import com.smartrecipes.shared.data.remote.dto.TidyResponseDto
 import com.smartrecipes.shared.domain.ai.AiQuotaMeter
@@ -165,6 +167,26 @@ class FunctionsDataSource(
                 AppLogger.warn(
                     "tidy_failed http=${result.status} code=${result.error?.error} hint=${result.error?.hint}"
                 )
+                null
+            }
+            FunctionCallResult.Network -> null
+        }
+    }
+
+    /**
+     * Appelle `suggest` (« Ce soir ? », semaine du planning, Communauté : choix de l'IA).
+     * Null en cas d'échec (pas de compte, quota,
+     * réseau…) : les règles locales suffisent. Seuls des codes sont journalisés.
+     */
+    suspend fun suggest(request: SuggestRequestDto): SuggestResponseDto? {
+        val body = json.encodeToJsonElement(SuggestRequestDto.serializer(), request).jsonObject
+        return when (val result = call("suggest", body)) {
+            is FunctionCallResult.Ok -> decodeOrNull(SuggestResponseDto.serializer(), result.body)?.also {
+                AppLogger.info("suggest_ok kind=${request.kind} picks=${it.picks.size} trace=${it.diagnostics}")
+                quota?.onCall()
+            }
+            is FunctionCallResult.Failed -> {
+                AppLogger.warn("suggest_failed kind=${request.kind} http=${result.status} code=${result.error?.error}")
                 null
             }
             FunctionCallResult.Network -> null

@@ -94,5 +94,6 @@
     <string name="library_downloading">Retrieving your recipes…</string>
     <string name="library_downloading_detail">They are coming from your account. This only takes a few moments.</string>
     <string name="library_all_recipes">All my recipes</string>
+    <string name="tonight_by_ai">Picked by AI for tonight, from your recipes and the Community</string>
     <string name="cook_again_subtitle">Ideas based on your habits</string>
 </resources>

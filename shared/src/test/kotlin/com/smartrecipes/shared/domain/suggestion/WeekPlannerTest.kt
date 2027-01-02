@@ -23,19 +23,23 @@ class WeekPlannerTest {
     private val monday = LocalDate.of(2026, 12, 7)
     private val week = (0L..6L).map(monday::plusDays)
 
-    private fun recipe(title: String, tags: List<String> = emptyList(), ingredients: List<String> = listOf("sel")) =
-        Recipe(
-            id = UUID.randomUUID(), ownerId = UUID.randomUUID(), visibility = Visibility.PRIVATE,
-            origin = Origin.CREATED, forkedFromId = null, sourceUrl = null, sourceName = null, title = title,
-            description = null, servings = 4, prepTimeMin = null, cookTimeMin = null, totalTimeMin = null,
-            difficulty = Difficulty.EASY, cuisine = null, imagePath = null, thumbPath = null, tags = tags,
-            dietFlags = emptySet(), language = "fr",
-            ingredients = ingredients.mapIndexed { i, n ->
-                Ingredient(UUID.randomUUID(), i, null, 1.0, null, null, n, null, null)
-            },
-            steps = listOf(Step(UUID.randomUUID(), 0, "Cuire.", null)),
-            cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH
-        )
+    private fun recipe(
+        title: String,
+        tags: List<String> = emptyList(),
+        ingredients: List<String> = listOf("sel"),
+        minutes: Int? = null
+    ) = Recipe(
+        id = UUID.randomUUID(), ownerId = UUID.randomUUID(), visibility = Visibility.PRIVATE,
+        origin = Origin.CREATED, forkedFromId = null, sourceUrl = null, sourceName = null, title = title,
+        description = null, servings = 4, prepTimeMin = null, cookTimeMin = null, totalTimeMin = minutes,
+        difficulty = Difficulty.EASY, cuisine = null, imagePath = null, thumbPath = null, tags = tags,
+        dietFlags = emptySet(), language = "fr",
+        ingredients = ingredients.mapIndexed { i, n ->
+            Ingredient(UUID.randomUUID(), i, null, 1.0, null, null, n, null, null)
+        },
+        steps = listOf(Step(UUID.randomUUID(), 0, "Cuire.", null)),
+        cookedCount = 0, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH
+    )
 
     private fun favorite(recipe: Recipe) = UserRecipeState(
         id = UUID.randomUUID(), ownerId = UUID.randomUUID(), recipeId = recipe.id, isFavorite = true,
@@ -91,6 +95,42 @@ class WeekPlannerTest {
         val tags = result.values.map { it.tags.first() }
         assertTrue("poisson" in tags)
         assertFalse(tags[0] == tags[1])
+    }
+
+    @Test
+    fun `plat de fete ecarte, plat long garde pour le week-end, copies une seule fois`() {
+        val noel = recipe("Assiette de Noël", tags = listOf("plat", "fête"))
+        val stew = recipe("Bourguignon", tags = listOf("plat"), minutes = 140)
+        val curries = (1..3).map { recipe("Curry", tags = listOf("plat")) }
+        val result = plan(curries + noel + stew)
+        assertEquals(setOf("Curry", "Bourguignon"), result.values.map { it.title }.toSet())
+        assertEquals(2, result.size)
+        assertTrue(result.entries.single { it.value.id == stew.id }.key >= monday.plusDays(4))
+    }
+
+    @Test
+    fun `choix de l IA garde s il convient, les regles completent`() {
+        val dishes = (1..4).map { recipe("Plat $it") }
+        val stew = recipe("Bourguignon", tags = listOf("plat"), minutes = 140)
+        val days = week.take(3)
+        val chosen = mapOf(days[0] to stew.id, days[1] to dishes[2].id)
+        val result = WeekPlanner.propose(
+            dishes + stew, emptyList(), emptyList(), emptySet(), days, { null }, now, monday, chosen, listOf("plat 1")
+        )
+        assertEquals(days, result.keys.toList())
+        assertEquals(dishes[2].id, result[days[1]]?.id)
+        assertEquals(setOf("Plat 2", "Plat 3", "Plat 4"), result.values.map { it.title }.toSet())
+        val candidates = WeekPlanner.candidates(
+            library = dishes + stew,
+            states = emptyList(),
+            fridge = emptyList(),
+            household = emptySet(),
+            emptyDays = days,
+            now = now,
+            today = monday,
+            planned = listOf("plat 1")
+        )
+        assertEquals(setOf("Plat 2", "Plat 3", "Plat 4"), candidates.map { it.title }.toSet())
     }
 
     @Test

@@ -13,6 +13,7 @@ import com.smartrecipes.shared.domain.model.ImportException
 import com.smartrecipes.shared.domain.model.Recipe
 import com.smartrecipes.shared.domain.repository.PreferencesRepository
 import com.smartrecipes.shared.domain.repository.UserStateRepository
+import com.smartrecipes.shared.domain.suggestion.PlannedDish
 import com.smartrecipes.shared.domain.suggestion.WeekPlanner
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
 import com.smartrecipes.shared.i18n.UiText
@@ -51,7 +52,11 @@ data class PlanningUiState(
     /** La liste de courses de cette semaine existe et suit le planning. */
     val followsShopping: Boolean = false,
     /** Repas ajoutés par « Proposer la semaine » (message avec « Annuler »). */
-    val proposed: Int = 0
+    val proposed: Int = 0,
+    /** Ces repas ont été choisis par l'IA. */
+    val proposedByAi: Boolean = false,
+    /** L'IA choisit les repas. */
+    val proposing: Boolean = false
 ) {
     val mealCount: Int get() = days.sumOf { day -> day.meals.count { it.recipe != null } }
 }
@@ -72,6 +77,7 @@ class PlanningViewModel @Inject constructor(
     private val preferences: PreferencesRepository,
     private val userStates: UserStateRepository,
     private val sharedRecipes: SharedRecipeCache,
+    private val weekIdeas: WeekIdeas,
     aiMode: AiMode
 ) : ViewModel() {
 
@@ -182,7 +188,8 @@ class PlanningViewModel @Inject constructor(
 
     /**
      * « Proposer la semaine » : les jours vides (à partir d'aujourd'hui) reçoivent un plat de la
-     * bibliothèque ([WeekPlanner]), pour le nombre de personnes du foyer. Annulable.
+     * bibliothèque, choisi par l'IA ([WeekIdeas]) puis vérifié par les règles ([WeekPlanner]), pour
+     * le nombre de personnes du foyer. Annulable.
      */
     fun proposeWeek() {
         val week = monday.value
@@ -193,35 +200,72 @@ class PlanningViewModel @Inject constructor(
             ui.update { it.copy(message = UiText.of(R.string.planning_week_full)) }
             return
         }
+        if (ui.value.proposing) return
+        ui.update { it.copy(proposing = true) }
         viewModelScope.launch {
-            val prefs = preferences.observePreferences().first()
-            val proposal = WeekPlanner.propose(
-                library = observeLibrary().first(),
-                states = userStates.observeAll().first(),
-                fridge = prefs.fridgeItems,
-                household = prefs.dietFlags,
-                emptyDays = empty,
-                previousDay = { day ->
-                    plan.meals(day.minusDays(1)).firstOrNull()?.recipeId
-                        ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-                },
-                now = Instant.now(),
-                today = today
-            )
-            if (proposal.isEmpty()) {
-                ui.update { it.copy(message = UiText.of(R.string.planning_propose_none)) }
-                return@launch
+            try {
+                propose(week, today, empty)
+            } finally {
+                ui.update { it.copy(proposing = false) }
             }
-            beforeProposal = store.plan.value.days
-            store.update { current ->
-                proposal.entries.fold(current) { acc, (day, recipe) ->
-                    acc.add(day, recipe, servings = prefs.defaultServings.takeIf { it > 0 })
-                }
-            }
-            ui.update { it.copy(proposed = proposal.size) }
-            shopping.changed(week)
         }
     }
+
+    private suspend fun propose(week: LocalDate, today: LocalDate, empty: List<LocalDate>) {
+        val now = Instant.now()
+        val plan = store.plan.value
+        val prefs = preferences.observePreferences().first()
+        val library = observeLibrary().first()
+        val states = userStates.observeAll().first()
+        // Les repas de la veille du lundi au lendemain du dimanche comptent pour varier.
+        val planned = (-1L..7L).map(week::plusDays).flatMap { day ->
+            plan.meals(day).map { PlannedDish(day, titleOf(it, library)) }
+        }
+        val titles = planned.map { it.title }
+        val candidates = WeekPlanner.candidates(
+            library = library,
+            states = states,
+            fridge = prefs.fridgeItems,
+            household = prefs.dietFlags,
+            emptyDays = empty,
+            now = now,
+            today = today,
+            planned = titles
+        )
+        val chosen = weekIdeas.pick(candidates, library, states, empty, planned, prefs.fridgeItems, now, today)
+        val all = WeekPlanner.propose(
+            library = library,
+            states = states,
+            fridge = prefs.fridgeItems,
+            household = prefs.dietFlags,
+            emptyDays = empty,
+            previousDay = { day ->
+                plan.meals(day.minusDays(1)).firstOrNull()?.recipeId
+                    ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+            },
+            now = now,
+            today = today,
+            chosen = chosen,
+            planned = titles
+        )
+        // Un repas ajouté à la main pendant la réponse de l'IA garde son jour.
+        val proposal = all.filterKeys { store.plan.value.meals(it).isEmpty() }
+        if (proposal.isEmpty()) {
+            ui.update { it.copy(message = UiText.of(R.string.planning_propose_none)) }
+            return
+        }
+        beforeProposal = store.plan.value.days
+        store.update { current ->
+            proposal.entries.fold(current) { acc, (day, recipe) ->
+                acc.add(day, recipe, servings = prefs.defaultServings.takeIf { it > 0 })
+            }
+        }
+        ui.update { it.copy(proposed = proposal.size, proposedByAi = chosen.isNotEmpty()) }
+        shopping.changed(week)
+    }
+
+    private fun titleOf(meal: PlannedMeal, library: List<Recipe>): String =
+        meal.title.ifBlank { library.firstOrNull { it.id.toString() == meal.recipeId }?.title.orEmpty() }
 
     /** Annule la dernière proposition (les repas ajoutés à la main depuis sont gardés). */
     fun undoProposal() {

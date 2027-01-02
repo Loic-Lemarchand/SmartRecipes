@@ -88,6 +88,10 @@
         <item quantity="one">%d meal suggested from your library</item>
         <item quantity="other">%d meals suggested from your library</item>
     </plurals>
+    <plurals name="planning_proposed_ai">
+        <item quantity="one">%d meal picked by AI from your library</item>
+        <item quantity="other">%d meals picked by AI from your library</item>
+    </plurals>
     <!-- Batch cooking (2026-12-07) -->
     <string name="batch_title">Batch cooking</string>
     <string name="batch_empty">Add recipes to the week to prepare a session.</string>

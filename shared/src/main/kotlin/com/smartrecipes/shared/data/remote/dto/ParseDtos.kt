@@ -136,3 +136,51 @@ data class TidyResponseDto(
     @SerialName("groups") val groups: List<TidyGroupDto>,
     @SerialName("diagnostics") val diagnostics: String? = null
 )
+
+/** Recette proposée au choix de `suggest` : repère court, jamais d'identifiant. */
+@Serializable
+data class SuggestCandidateDto(
+    @SerialName("ref") val ref: String,
+    @SerialName("title") val title: String,
+    @SerialName("tags") val tags: List<String>,
+    @SerialName("minutes") val minutes: Int? = null,
+    @SerialName("favorite") val favorite: Boolean = false,
+    @SerialName("rating") val rating: Int? = null,
+    @SerialName("cooked_count") val cookedCount: Int = 0,
+    @SerialName("days_since_cooked") val daysSinceCooked: Int? = null,
+    @SerialName("community") val community: Boolean = false,
+    @SerialName("owned") val owned: Boolean = false
+)
+
+/** Repas déjà prévu dans la semaine. */
+@Serializable
+data class PlannedDishDto(@SerialName("day") val day: String, @SerialName("title") val title: String)
+
+/** Demande à `suggest` ; [kind] : « tonight », « week » ou « community ». */
+@Serializable
+data class SuggestRequestDto(
+    @SerialName("kind") val kind: String,
+    /** Jour de l'appareil, AAAA-MM-JJ. */
+    @SerialName("date") val date: String,
+    @SerialName("candidates") val candidates: List<SuggestCandidateDto>,
+    /** Titres cuisinés ces derniers jours, pour varier. */
+    @SerialName("recent") val recent: List<String>,
+    @SerialName("days") val days: List<String> = emptyList(),
+    @SerialName("planned") val planned: List<PlannedDishDto> = emptyList(),
+    @SerialName("fridge") val fridge: List<String> = emptyList(),
+    @SerialName("likes") val likes: List<String> = emptyList(),
+    @SerialName("locale") val locale: String = "fr"
+)
+
+@Serializable
+data class SuggestPickDto(
+    @SerialName("ref") val ref: String,
+    @SerialName("reason") val reason: String,
+    @SerialName("slot") val slot: String? = null
+)
+
+@Serializable
+data class SuggestResponseDto(
+    @SerialName("picks") val picks: List<SuggestPickDto>,
+    @SerialName("diagnostics") val diagnostics: String? = null
+)
