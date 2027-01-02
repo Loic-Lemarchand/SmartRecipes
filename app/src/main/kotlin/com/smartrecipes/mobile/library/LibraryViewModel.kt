@@ -20,8 +20,6 @@ import com.smartrecipes.shared.domain.repository.CookingJobRepository
 import com.smartrecipes.shared.domain.repository.PreferencesRepository
 import com.smartrecipes.shared.domain.repository.RecipeRepository
 import com.smartrecipes.shared.domain.repository.UserStateRepository
-import com.smartrecipes.shared.domain.suggestion.CookAgain
-import com.smartrecipes.shared.domain.suggestion.CookAgainSuggestion
 import com.smartrecipes.shared.domain.suggestion.PinnedBoard
 import com.smartrecipes.shared.domain.usecase.collection.CreateCollection
 import com.smartrecipes.shared.domain.usecase.collection.CreateCollectionWithRecipes
@@ -35,6 +33,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -159,7 +158,8 @@ class LibraryViewModel @Inject constructor(
     preferences: PreferencesRepository,
     private val createWithRecipes: CreateCollectionWithRecipes,
     tagRequest: LibraryTagRequest,
-    syncStatus: SyncStatusStore
+    syncStatus: SyncStatusStore,
+    private val tonight: TonightIdeas
 ) : ViewModel() {
 
     private val _createdCollection = MutableStateFlow<CreatedCollection?>(null)
@@ -185,24 +185,54 @@ class LibraryViewModel @Inject constructor(
         _createdCollection.value = null
     }
 
+    private val householdDiets = preferences.observePreferences().map { it.dietFlags }.distinctUntilChanged()
+
     /**
-     * « Ce soir ? » (2026-12-07) : recettes appréciées à refaire et recettes jamais cuisinées,
-     * tirées de la bibliothèque ([CookAgain]). Affichées en tête, sans recherche ni filtre.
+     * « Ce soir ? » : ce que l'IA a choisi aujourd'hui dans la bibliothèque et la Communauté
+     * ([TonightIdeas], 2027-01-01), sinon les règles seules. Affiché en tête, sans recherche ni filtre.
      */
-    val cookAgain: StateFlow<List<CookAgainSuggestion>> =
-        combine(observeLibrary(), userStates.observeAll()) { all, states ->
+    val tonightIdeas: StateFlow<List<TonightIdea>> =
+        combine(
+            observeLibrary(),
+            userStates.observeAll(),
+            householdDiets,
+            tonight.saved
+        ) { all, states, diets, saved ->
             // Épinglées : déjà dans « À faire », juste au-dessus.
-            val pinned = PinnedBoard.of(all, states).toSet()
-            CookAgain.suggest(all.filter { it !in pinned }, states, Instant.now(), LocalDate.now())
+            TonightList.of(
+                saved = saved,
+                user = tonight.user(),
+                library = all,
+                states = states,
+                household = diets,
+                now = Instant.now(),
+                today = LocalDate.now(),
+                pinned = PinnedBoard.of(all, states)
+            )
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val tonightInput =
+        combine(observeLibrary(), userStates.observeAll(), householdDiets) { all, states, diets ->
+            Triple(all, states, diets)
+        }
+
+    /** Écran affiché : demande le choix du jour à l'IA, une fois la bibliothèque arrivée sur le téléphone. */
+    fun refreshTonight() {
+        if (tonightJob?.isActive == true) return
+        tonightJob = viewModelScope.launch(Dispatchers.Default) {
+            val (all, states, diets) = tonightInput.first { it.first.isNotEmpty() }
+            tonight.refresh(all, states, diets, PinnedBoard.of(all, states))
+        }
+    }
+
+    private var tonightJob: Job? = null
 
     private val settings = MutableStateFlow(
         LibrarySettings(sort = prefs.sort, layout = prefs.layout, householdOnly = prefs.householdOnly)
     )
 
-    private val householdDiets = preferences.observePreferences().map { it.dietFlags }.distinctUntilChanged()
     private val tagging = MutableStateFlow<TaggingProgress?>(null)
 
     /**

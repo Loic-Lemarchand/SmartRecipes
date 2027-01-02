@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.smartrecipes.mobile.R
+import com.smartrecipes.mobile.photos.communityImage
 import com.smartrecipes.mobile.ui.components.GlassPill
 import com.smartrecipes.mobile.ui.components.RecipeThumb
 import com.smartrecipes.mobile.ui.components.springyClickable
@@ -34,14 +35,20 @@ import com.smartrecipes.shared.domain.suggestion.CookAgainReason
 import com.smartrecipes.shared.domain.suggestion.CookAgainSuggestion
 
 /**
- * « Ce soir ? » en tête de la bibliothèque : recettes à refaire et recettes jamais cuisinées
- * ([com.smartrecipes.shared.domain.suggestion.CookAgain]), en une rangée qui défile.
+ * « Ce soir ? » en tête de la bibliothèque, en une rangée qui défile : le choix de l'IA du jour dans la
+ * bibliothèque et la Communauté ([TonightIdeas]), sinon les règles seules.
  */
 @Composable
-fun CookAgainRow(suggestions: List<CookAgainSuggestion>, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+fun TonightRow(
+    ideas: List<TonightIdea>,
+    onOpen: (String) -> Unit,
+    onOpenCommunity: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
     // Encadré teinté (retour du propriétaire, 2026-12-14) : « Ce soir ? » se détache nettement de la
     // bibliothèque qui suit, sous son propre titre « Toutes mes recettes ».
     val brand = SmartRecipesTheme.brand
+    val byAi = ideas.any { it.reason != null }
     Column(
         modifier
             .fillMaxWidth()
@@ -54,7 +61,7 @@ fun CookAgainRow(suggestions: List<CookAgainSuggestion>, onOpen: (String) -> Uni
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.cook_again_title), style = MaterialTheme.typography.titleLarge)
             Text(
-                stringResource(R.string.cook_again_subtitle),
+                stringResource(if (byAi) R.string.tonight_by_ai else R.string.cook_again_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -63,17 +70,44 @@ fun CookAgainRow(suggestions: List<CookAgainSuggestion>, onOpen: (String) -> Uni
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(horizontal = 16.dp)
         ) {
-            items(suggestions, key = { it.recipe.id.toString() }) { suggestion ->
-                SuggestionCard(suggestion, onClick = { onOpen(suggestion.recipe.id.toString()) })
+            items(ideas, key = { it.key }) { idea ->
+                val suggestion = idea.suggestion
+                val dish = idea.dish
+                if (suggestion != null) {
+                    val recipe = suggestion.recipe
+                    IdeaCard(
+                        seed = recipe.id.toString(),
+                        title = recipe.title,
+                        imagePath = recipe.thumbPath ?: recipe.imagePath,
+                        pill = reasonText(suggestion),
+                        reason = idea.reason,
+                        onClick = { onOpen(recipe.id.toString()) }
+                    )
+                } else if (dish != null) {
+                    IdeaCard(
+                        seed = dish.variantId,
+                        title = dish.title,
+                        imagePath = communityImage(dish.imagePath),
+                        pill = stringResource(R.string.community_title),
+                        reason = idea.reason,
+                        onClick = { onOpenCommunity(dish.variantId) }
+                    )
+                }
             }
         }
     }
 }
 
-/** Carte « Ce soir ? » (refonte 2026-12-13) : photo large, raison en pastille, titre dessous. */
+/** Carte « Ce soir ? » (refonte 2026-12-13) : photo large, habitude ou origine en pastille, titre, raison de l'IA. */
 @Composable
-private fun SuggestionCard(suggestion: CookAgainSuggestion, onClick: () -> Unit) {
-    val recipe = suggestion.recipe
+private fun IdeaCard(
+    seed: String,
+    title: String,
+    imagePath: String?,
+    pill: String,
+    reason: String?,
+    onClick: () -> Unit
+) {
     Column(
         modifier = Modifier
             .width(CARD_WIDTH)
@@ -82,24 +116,31 @@ private fun SuggestionCard(suggestion: CookAgainSuggestion, onClick: () -> Unit)
     ) {
         Box(Modifier.fillMaxWidth().height(CARD_IMAGE_HEIGHT)) {
             RecipeThumb(
-                seed = recipe.id.toString(),
+                seed = seed,
                 modifier = Modifier.fillMaxSize(),
                 iconSize = 36.dp,
                 cornerRadius = 20.dp,
-                imagePath = recipe.thumbPath ?: recipe.imagePath
+                imagePath = imagePath
             )
-            GlassPill(
-                reasonText(suggestion),
-                modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)
-            )
+            GlassPill(pill, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
         }
         Text(
-            recipe.title,
+            title,
             style = MaterialTheme.typography.titleSmall,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
+        if (!reason.isNullOrBlank()) {
+            Text(
+                reason,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
     }
 }
 

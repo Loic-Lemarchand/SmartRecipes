@@ -76,6 +76,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.collections.CollectionEditorDialog
@@ -118,6 +120,7 @@ fun LibraryScreen(
     onOpenKitchen: (String) -> Unit = {},
     onOpenFridge: () -> Unit = {},
     onOpenCollection: (String) -> Unit = {},
+    onOpenCommunityRecipe: (String) -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel(),
     actions: LibraryActionsViewModel = hiltViewModel(),
     pins: PinnedViewModel = hiltViewModel()
@@ -125,7 +128,7 @@ fun LibraryScreen(
     val board by pins.board.collectAsStateWithLifecycle()
     val pinnedAt by pins.pinnedAt.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val cookAgain by viewModel.cookAgain.collectAsStateWithLifecycle()
+    val tonight by viewModel.tonightIdeas.collectAsStateWithLifecycle()
     // Texte du champ tenu par Compose : chaque lettre s'affiche aussitôt, le filtrage suit en arrière-plan.
     var searchText by rememberSaveable { mutableStateOf(viewModel.query.value) }
     val selection by actions.state.collectAsStateWithLifecycle()
@@ -164,6 +167,7 @@ fun LibraryScreen(
         }
     }
 
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshTonight() }
     LaunchedEffect(state.recipes) { actions.onDisplayed(state.recipes) }
     LaunchedEffect(selection.message) {
         selection.message?.let {
@@ -349,12 +353,12 @@ fun LibraryScreen(
                         PinnedBoardCard(board, onOpen = { onOpenRecipe(it.id.toString()) }, onUnpin = unpin)
                     }
                 }
-                if (browsing && cookAgain.isNotEmpty()) {
+                if (browsing && tonight.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        CookAgainRow(suggestions = cookAgain, onOpen = onOpenRecipe)
+                        TonightRow(tonight, onOpen = onOpenRecipe, onOpenCommunity = onOpenCommunityRecipe)
                     }
                 }
-                if (browsing && (board.isNotEmpty() || cookAgain.isNotEmpty())) {
+                if (browsing && (board.isNotEmpty() || tonight.isNotEmpty())) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         SectionHeader(
                             stringResource(R.string.library_all_recipes),

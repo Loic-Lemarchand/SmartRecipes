@@ -2,6 +2,7 @@
 // de la bibliothèque, filtre « Pour mon foyer », IA avancée (activée par défaut).
 import type { SortOrder } from "@shared/library.ts";
 import { clampAdjust } from "@shared/pricing.ts";
+import type { SavedCommunityPicks, SavedTonight } from "@shared/tonight.ts";
 
 const KEY = "faitout.device";
 
@@ -137,6 +138,50 @@ export function writeAfterCooking(value: AfterCooking): AfterCooking {
     localStorage.setItem(AFTER_COOKING, value);
   } catch {
     // Stockage refusé : la question sera reposée.
+  }
+  return value;
+}
+
+// « Ce soir ? » choisi par l'IA (TonightIdeas de l'application) : gardé pour la journée.
+const TONIGHT = "faitout.tonight";
+
+export function readTonight(): SavedTonight | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TONIGHT) ?? "null") as Partial<SavedTonight> | null;
+    return raw && typeof raw.day === "string" && typeof raw.user === "string" && Array.isArray(raw.ideas)
+      ? { day: raw.day, user: raw.user, locale: String(raw.locale ?? ""), at: Number(raw.at) || 0, ideas: raw.ideas }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeTonight(value: SavedTonight): SavedTonight {
+  try {
+    localStorage.setItem(TONIGHT, JSON.stringify(value));
+  } catch {
+    // Stockage refusé : le choix vaut pour cette visite.
+  }
+  return value;
+}
+
+// Communauté choisie par l'IA (CommunityIdeas de l'application) : gardée pour la semaine.
+const COMMUNITY_PICKS = "faitout.communityPicks";
+
+export function readCommunityPicks(): SavedCommunityPicks | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(COMMUNITY_PICKS) ?? "null") as SavedCommunityPicks | null;
+    return raw && typeof raw.week === "string" && Array.isArray(raw.forYou) && Array.isArray(raw.thisWeek) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCommunityPicks(value: SavedCommunityPicks): SavedCommunityPicks {
+  try {
+    localStorage.setItem(COMMUNITY_PICKS, JSON.stringify(value));
+  } catch {
+    // Stockage refusé : le choix vaut pour cette visite.
   }
   return value;
 }

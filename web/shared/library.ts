@@ -2,6 +2,7 @@
 // (TagVocabulary), régimes contredits par les ingrédients (DietRules) et « Ce soir ? » (CookAgain).
 // Tests : library_test.ts (mêmes cas que les tests Kotlin).
 import { lowerNoAccents } from "./ingredients.ts";
+import { suitsTonight } from "./tonight.ts";
 
 // ---------------------------------------------------------------------------------------------
 // Recherche
@@ -256,6 +257,12 @@ export interface CookAgainRecipe {
   created_at: string;
   /** La recette a au moins un ingrédient ou une étape. */
   hasContent: boolean;
+  title: string;
+  tags: string[];
+  ingredientNames: string[];
+  total_time: number | null;
+  prep_time: number | null;
+  cook_time: number | null;
 }
 
 export interface RecipeState {
@@ -304,25 +311,52 @@ function daysBetween(from: string, now: number): number {
   return Math.trunc((now - Date.parse(from)) / DAY_MS);
 }
 
-/** Propositions « Ce soir ? » : recettes appréciées à refaire, puis une ou deux jamais cuisinées. */
-export function cookAgain<R extends CookAgainRecipe>(
+/** Ingrédients principaux (mêmes que WeekPlanner) : deux plats de suite n'ont pas le même. */
+const MAIN_INGREDIENTS = new Set(
+  ["poulet", "bœuf", "porc", "agneau", "canard", "poisson", "fruits de mer", "pâtes", "riz", "légumineuses"].map(tagKey),
+);
+export const mainIngredients = (tags: string[]) => new Set(tags.map(tagKey).filter((t) => MAIN_INGREDIENTS.has(t)));
+
+/** Moins fort qu'un favori : un favori passe même s'il ressemble au plat précédent. */
+const SAME_MAIN_PENALTY = 1.5;
+
+interface Scored<R> {
+  suggestion: CookAgainSuggestion<R>;
+  score: number;
+  title: string;
+  mains: Set<string>;
+}
+
+/** Ce qui convient à ce soir et au foyer, chaque plat une fois : [à refaire, jamais cuisinées], le mieux classé d'abord. */
+function ranked<R extends CookAgainRecipe>(
   recipes: R[],
   states: RecipeState[],
   now: number,
   today: string,
-  limit = 6,
-): CookAgainSuggestion<R>[] {
-  if (limit <= 0) return [];
+  household: DietFlag[],
+): [Scored<R>[], Scored<R>[]] {
   const stateOf = new Map(states.map((s) => [s.recipe_id, s]));
-  const again: [CookAgainSuggestion<R>, number][] = [];
-  const never: [CookAgainSuggestion<R>, number][] = [];
+  const daysSince = (r: R) => {
+    const last = stateOf.get(r.id)?.last_cooked_at ?? null;
+    return last === null ? null : daysBetween(last, now);
+  };
+  // Un plat fait récemment écarte aussi ses copies.
+  const recent = new Set(
+    recipes.filter((r) => (daysSince(r) ?? MIN_DAYS_SINCE_COOKED) < MIN_DAYS_SINCE_COOKED).map((r) => tagKey(r.title)),
+  );
+  const again: Scored<R>[] = [];
+  const never: Scored<R>[] = [];
   for (const recipe of recipes) {
-    if (!recipe.hasContent) continue;
+    const title = tagKey(recipe.title);
+    if (!recipe.hasContent || recent.has(title)) continue;
+    if (!suitsTonight(recipe.title, recipe.tags, totalMinutes(recipe), today)) continue;
+    if (dietConflicts(recipe.ingredientNames, household).length > 0) continue;
     const state = stateOf.get(recipe.id);
-    const lastCooked = state?.last_cooked_at ?? null;
-    if (lastCooked !== null || recipe.cooked_count > 0) {
-      const days = lastCooked !== null ? daysBetween(lastCooked, now) : null;
-      if (days !== null && days < MIN_DAYS_SINCE_COOKED) continue;
+    const days = daysSince(recipe);
+    const entry = (reason: CookAgainReason, score: number): Scored<R> => ({
+      suggestion: { recipe, reason, daysSinceCooked: days }, score, title, mains: mainIngredients(recipe.tags),
+    });
+    if (days !== null || recipe.cooked_count > 0) {
       const reason: CookAgainReason = state?.is_favorite
         ? "FAVORITE"
         : (state?.personal_rating ?? 0) >= GOOD_RATING ? "LIKED" : "AGAIN";
@@ -330,16 +364,55 @@ export function cookAgain<R extends CookAgainRecipe>(
       const rating = (state?.personal_rating ?? 3) - 3;
       const habit = Math.min(recipe.cooked_count, 3) * 0.2;
       const waited = Math.min(days ?? LONG_AGO_DAYS, LONG_AGO_DAYS) / LONG_AGO_DAYS;
-      again.push([{ recipe, reason, daysSinceCooked: days }, favorite + rating + habit + waited + shuffle(recipe.id, today) / 2]);
+      again.push(entry(reason, favorite + rating + habit + waited + shuffle(recipe.id, today) / 2));
     } else if (daysBetween(recipe.created_at, now) >= MIN_DAYS_SAVED) {
-      const favorite = state?.is_favorite ? 1 : 0;
-      never.push([{ recipe, reason: "NEVER_COOKED", daysSinceCooked: null }, favorite + shuffle(recipe.id, today)]);
+      never.push(entry("NEVER_COOKED", (state?.is_favorite ? 1 : 0) + shuffle(recipe.id, today)));
     }
   }
-  const byScore = (a: [unknown, number], b: [unknown, number]) => b[1] - a[1];
-  const neverSorted = [...never].sort(byScore);
-  const neverPart = neverSorted.slice(0, Math.min(MAX_NEVER_COOKED, Math.trunc(limit / 2)));
-  const againPart = [...again].sort(byScore).slice(0, limit - neverPart.length);
-  const extra = neverSorted.slice(neverPart.length).slice(0, Math.max(0, limit - againPart.length - neverPart.length));
-  return [...againPart, ...neverPart, ...extra].map(([s]) => s);
+  const once = (list: Scored<R>[], known: Set<string>) =>
+    list.sort((a, b) => b.score - a.score).filter((s) => !known.has(s.title) && known.add(s.title));
+  const known = new Set<string>();
+  const best = once(again, known);
+  return [best, once(never, known)];
+}
+
+/** Ajoute à `chosen` `count` recettes de `from`, sans répéter l'ingrédient principal si possible. */
+function pickVaried<R>(from: Scored<R>[], count: number, chosen: Scored<R>[]) {
+  const left = [...from];
+  for (let n = 0; n < count && left.length > 0; n++) {
+    const value = (c: Scored<R>) =>
+      c.score - SAME_MAIN_PENALTY * chosen.filter((o) => [...o.mains].some((m) => c.mains.has(m))).length;
+    let best = 0;
+    for (let i = 1; i < left.length; i++) if (value(left[i]) > value(left[best])) best = i;
+    chosen.push(...left.splice(best, 1));
+  }
+}
+
+/** Propositions « Ce soir ? » : recettes appréciées à refaire, puis une ou deux jamais cuisinées. */
+export function cookAgain<R extends CookAgainRecipe>(
+  recipes: R[],
+  states: RecipeState[],
+  now: number,
+  today: string,
+  limit = 6,
+  household: DietFlag[] = [],
+): CookAgainSuggestion<R>[] {
+  if (limit <= 0) return [];
+  const [again, never] = ranked(recipes, states, now, today, household);
+  const neverCount = Math.min(MAX_NEVER_COOKED, Math.trunc(limit / 2), never.length);
+  const chosen: Scored<R>[] = [];
+  pickVaried(again, limit - neverCount, chosen);
+  pickVaried(never, limit - chosen.length, chosen);
+  return chosen.map((s) => s.suggestion);
+}
+
+/** Tout ce qui convient à ce soir, le plus apprécié d'abord : le choix de l'IA part de là. */
+export function tonightCandidates<R extends CookAgainRecipe>(
+  recipes: R[],
+  states: RecipeState[],
+  now: number,
+  today: string,
+  household: DietFlag[] = [],
+): CookAgainSuggestion<R>[] {
+  return ranked(recipes, states, now, today, household).flat().map((s) => s.suggestion);
 }

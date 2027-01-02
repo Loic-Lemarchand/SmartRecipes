@@ -195,6 +195,8 @@
     <!-- Community redesign (2026-12-19) -->
     <string name="community_tagline">Shared by other cooks</string>
     <string name="community_for_you_detail">Picked from your recipes</string>
+    <string name="community_for_you_ai">Picked by AI from your recipes</string>
+    <string name="community_this_week_ai">Picked by AI for your dinners: in season, varied</string>
     <string name="community_browse">Browse</string>
     <string name="community_review_invite_title">Help check recipes</string>
     <plurals name="community_review_invite">

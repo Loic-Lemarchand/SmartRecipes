@@ -6,13 +6,20 @@ import { Link } from "react-router-dom";
 import {
   type CategoryRow, type CommunityCard, type CommunityError, type DiscoverFeed, feedWithoutBlocked, rowsWithoutBlocked, withoutBlocked,
 } from "@shared/community.ts";
+import { type DietFlag, DIET_FLAGS } from "@shared/library.ts";
+import {
+  type CommunityIdea, communityIdeas, communityRequest, communityRow, communityWeekCandidates, likedTitles, needsCommunityPick, type Pick,
+  recentTitles,
+} from "@shared/tonight.ts";
 import {
   browse, CommunityFailure, type CommunityMe, discover, filtersEmpty, me as loadMe, NO_FILTERS, publicImageUrl, search, type SearchFilters,
 } from "./communityData.ts";
-import { readBlocked, writeBlocked } from "./local.ts";
+import { callFunction } from "./data.ts";
+import { readBlocked, readCommunityPicks, readDevice, writeBlocked, writeCommunityPicks } from "./local.ts";
+import { isoDay, mondayOf } from "./Planning.tsx";
 import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
-import { Loading, minutes } from "./ui.tsx";
+import { Loading, minutes, useShared } from "./ui.tsx";
 
 const QUICK_MINUTES = 30;
 const GOOD_STARS = 4;
@@ -137,10 +144,66 @@ function SearchPane({ blocked }: { blocked: Set<string> }) {
   );
 }
 
+/** En dessous, la sélection du serveur suffit. */
+const MIN_CANDIDATES = 4;
+
+interface AiRows {
+  forYou: CommunityIdea[];
+  thisWeek: CommunityIdea[];
+}
+
+/**
+ * « Pour vous » et « Cette semaine » choisis par l'IA (CommunityIdeas de l'application), une fois par semaine,
+ * si l'IA avancée est activée ; null : la sélection du serveur.
+ */
+function useAiRows(blocked: Set<string>): AiRows | null {
+  const { db, user } = useSession();
+  const { lang } = useText();
+  const { library, prefs } = useShared();
+  const [rows, setRows] = useState<AiRows | null>(null);
+  const ready = library.status === "ready";
+  const week = isoDay(mondayOf(new Date()));
+  useEffect(() => {
+    if (!ready || !readDevice().heavyAi) return;
+    let alive = true;
+    (async () => {
+      const cards = withoutBlocked(await search(db, NO_FILTERS, 100), blocked);
+      let saved = readCommunityPicks();
+      if (needsCommunityPick(saved, week, user.id, lang, Date.now())) {
+        const keep = (picks: Pick[], candidates: CommunityCard[]) => writeCommunityPicks({
+          week, user: user.id, locale: lang, at: Date.now(),
+          forYou: communityRow(picks, "you", candidates, week), thisWeek: communityRow(picks, "week", candidates, week),
+        });
+        // Noté avant l'appel : un autre onglet ou un nouveau rendu ne redemande pas.
+        saved = keep([], []);
+        const { recipes, states } = library.data;
+        const own = recipes.map((r) => r.title);
+        const household = prefs.diet_flags.filter((f): f is DietFlag => (DIET_FLAGS as readonly string[]).includes(f));
+        const candidates = communityWeekCandidates(cards, own, household, week);
+        if (candidates.length < MIN_CANDIDATES) return;
+        const request = communityRequest(
+          candidates, own, likedTitles(recipes, states), recentTitles(recipes, states, Date.now()), week, lang,
+        );
+        const result = await callFunction<{ picks?: Pick[] }>(db, "suggest", request);
+        saved = keep(result?.picks ?? [], candidates);
+      }
+      if (alive && saved) setRows({ forYou: communityIdeas(saved.forYou, cards), thisWeek: communityIdeas(saved.thisWeek, cards) });
+    })().catch(() => {
+      // IA indisponible, quota, réseau : la sélection du serveur reste, nouvel essai dans une heure.
+    });
+    return () => {
+      alive = false;
+    };
+    // deno-lint-ignore react-hooks/exhaustive-deps
+  }, [ready, db, user.id, lang, week, blocked]);
+  return rows;
+}
+
 function DiscoverPane({ blocked }: { blocked: Set<string> }) {
   const { t } = useText();
   const { db } = useSession();
   const [feed, setFeed] = useState<DiscoverFeed | null>(null);
+  const ai = useAiRows(blocked);
   const [profile, setProfile] = useState<CommunityMe | null>(null);
   const [error, setError] = useState<CommunityError | null>(null);
   const [tick, setTick] = useState(0);
@@ -158,11 +221,19 @@ function DiscoverPane({ blocked }: { blocked: Set<string> }) {
   if (error) return <ErrorNotice error={error} onRetry={() => setTick((n) => n + 1)} />;
   if (!feed) return <Loading />;
   const visible = feedWithoutBlocked(feed, blocked);
-  const sections: [string, CommunityCard[]][] = [
-    [t("cm.forYou"), visible.forYou], [t("cm.popularToday"), visible.popularToday],
-    [t("cm.thisWeek"), visible.popularWeek], [t("cm.newest"), visible.newest],
-  ];
-  const any = sections.some(([, cards]) => cards.length > 0);
+  const plain = (cards: CommunityCard[]) => cards.map((card): { card: CommunityCard; reason?: string } => ({ card }));
+  // Choisies par l'IA, sinon la sélection du serveur.
+  const sections = [
+    ai?.forYou.length
+      ? { title: t("cm.forYou"), detail: t("cm.forYouAi"), ideas: ai.forYou }
+      : { title: t("cm.forYou"), detail: null, ideas: plain(visible.forYou) },
+    ai?.thisWeek.length
+      ? { title: t("cm.thisWeek"), detail: t("cm.thisWeekAi"), ideas: ai.thisWeek }
+      : { title: t("cm.thisWeek"), detail: null, ideas: plain(visible.popularWeek) },
+    { title: t("cm.popularToday"), detail: null, ideas: plain(visible.popularToday) },
+    { title: t("cm.newest"), detail: null, ideas: plain(visible.newest) },
+  ].filter((s) => s.ideas.length > 0);
+  const any = sections.length > 0;
   return (
     <>
       {profile?.can_review && profile.pending_reviews > 0 && (
@@ -171,10 +242,13 @@ function DiscoverPane({ blocked }: { blocked: Set<string> }) {
         </Link>
       )}
       {!any && <Empty title={t("cm.discoverEmpty")} detail={t("cm.discoverEmptyDetail")} />}
-      {sections.filter(([, cards]) => cards.length > 0).map(([title, cards]) => (
+      {sections.map(({ title, detail, ideas }) => (
         <section key={title} className="cm-section">
           <h2>{title}</h2>
-          <CardGrid cards={cards} />
+          {detail && <p className="muted small">{detail}</p>}
+          <ul className="recipe-grid">
+            {ideas.map(({ card, reason }) => <li key={card.variant_id}><PublicCard card={card} reason={reason} /></li>)}
+          </ul>
         </section>
       ))}
     </>
@@ -189,7 +263,7 @@ function CardGrid({ cards }: { cards: CommunityCard[] }) {
   );
 }
 
-export function PublicCard({ card }: { card: CommunityCard }) {
+export function PublicCard({ card, reason }: { card: CommunityCard; reason?: string }) {
   const { t, tn, lang } = useText();
   const { db } = useSession();
   const path = card.thumb_path ?? card.image_path;
@@ -199,6 +273,7 @@ export function PublicCard({ card }: { card: CommunityCard }) {
       <div className="thumb">{path ? <img src={publicImageUrl(db, path)} alt="" loading="lazy" /> : <span aria-hidden="true">🍲</span>}</div>
       <div className="body">
         <strong>{card.title}</strong>
+        {reason && <span className="small">{reason}</span>}
         <span className="muted small">{card.author_pseudo ? t("community.by", { name: `@${card.author_pseudo}` }) : t("cm.authorDeleted")}</span>
         <span className="muted small meta">
           {card.rating_count > 0 && card.rating_avg !== null && (

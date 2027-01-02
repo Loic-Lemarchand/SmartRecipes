@@ -12,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { AppError, errorResponse, jsonResponse } from "../_shared/errors.ts";
 import { logInfo, logWarn, userHash } from "../_shared/log.ts";
 import { requireUser } from "../_shared/auth.ts";
+import { requireAdvancedAi } from "../_shared/access.ts";
 import { withSiteCors } from "../_shared/cors.ts";
 import { supabaseAdmin } from "../_shared/supabase-admin.ts";
 import { type GeminiHttp, type JsonTask } from "../_shared/gemini.ts";
@@ -114,18 +115,7 @@ export async function requireAdvancedAccess(
   deps: Pick<RecipeAiDeps, "admin" | "userId" | "guest">,
   policy = Deno.env.get("AI_ADVANCED_ACCESS") ?? "accounts",
 ): Promise<void> {
-  if (!ADVANCED_ACTIONS.has(action) || policy === "everyone") return;
-  if (deps.guest) throw new AppError("ACCOUNT_REQUIRED", { hint: "advanced_ai" });
-  if (policy === "premium") {
-    const { data, error } = await deps.admin.rpc("has_premium", { p_user: deps.userId });
-    // Erreur de lecture : refus (l'accès n'est jamais donné par défaut).
-    if (error || data !== true) throw new AppError("ACCOUNT_REQUIRED", { hint: "advanced_ai_premium" });
-    return;
-  }
-  if (policy !== "admins") return;
-  const { data, error } = await deps.admin.from("profiles").select("role").eq("id", deps.userId).maybeSingle();
-  // Erreur de lecture : refus (l'accès n'est jamais donné par défaut).
-  if (error || data?.role !== "admin") throw new AppError("ACCOUNT_REQUIRED", { hint: "advanced_ai_admins" });
+  if (ADVANCED_ACTIONS.has(action)) await requireAdvancedAi(deps, policy);
 }
 
 /** Cœur de la fonction, indépendant du transport (testable avec un Gemini simulé). */

@@ -11,8 +11,11 @@ import android.widget.RemoteViews
 import com.smartrecipes.mobile.MainActivity
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.kitchen.CookRecipeWorker
+import com.smartrecipes.mobile.library.TonightIdeas
+import com.smartrecipes.mobile.library.TonightList
 import com.smartrecipes.mobile.planning.WeekPlanStore
 import com.smartrecipes.shared.domain.model.ShoppingItem
+import com.smartrecipes.shared.domain.repository.PreferencesRepository
 import com.smartrecipes.shared.domain.repository.ShoppingRepository
 import com.smartrecipes.shared.domain.repository.UserStateRepository
 import com.smartrecipes.shared.domain.usecase.library.ObserveLibrary
@@ -46,6 +49,8 @@ interface TonightWidgetEntryPoint {
     fun observeLibrary(): ObserveLibrary
     fun userStates(): UserStateRepository
     fun shopping(): ShoppingRepository
+    fun preferences(): PreferencesRepository
+    fun tonightIdeas(): TonightIdeas
 }
 
 /**
@@ -91,8 +96,9 @@ class TonightWidget : AppWidgetProvider() {
                 entry.weekPlanStore().plan,
                 entry.observeLibrary()(),
                 entry.userStates().observeAll(),
-                items
-            ) { _, _, _, _ -> }
+                items,
+                entry.tonightIdeas().saved
+            ) { _, _, _, _, _ -> }
             scope.launch { changes.debounce(CHANGE_DEBOUNCE_MS).collect { refresh(app) } }
         }
 
@@ -116,13 +122,23 @@ class TonightWidget : AppWidgetProvider() {
         private suspend fun load(context: Context): TonightContent {
             val entry = EntryPointAccessors.fromApplication(context, TonightWidgetEntryPoint::class.java)
             val list = entry.shopping().observeLists().first().firstOrNull()
+            val today = LocalDate.now()
+            val library = entry.observeLibrary()().first()
+            val tonight = entry.tonightIdeas()
             return TonightContent.of(
                 plan = entry.weekPlanStore().current(),
-                today = LocalDate.now(),
-                library = entry.observeLibrary()().first(),
-                states = entry.userStates().observeAll().first(),
-                shopping = list?.let { entry.shopping().observeItems(it.id).first() }.orEmpty(),
-                now = Instant.now()
+                today = today,
+                library = library,
+                ideas = TonightList.of(
+                    saved = tonight.saved.value,
+                    user = tonight.user(),
+                    library = library,
+                    states = entry.userStates().observeAll().first(),
+                    household = entry.preferences().observePreferences().first().dietFlags,
+                    now = Instant.now(),
+                    today = today
+                ),
+                shopping = list?.let { entry.shopping().observeItems(it.id).first() }.orEmpty()
             )
         }
 
