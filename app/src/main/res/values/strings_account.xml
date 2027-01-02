@@ -2,7 +2,7 @@
 <resources>
     <string name="account_title">Settings</string>
     <string name="account_signed_in">Signed in</string>
-    <string name="account_default_name">Mijote account</string>
+    <string name="account_default_name">Faitout account</string>
     <string name="account_section_community">Community</string>
     <string name="account_pseudo">Public username</string>
     <string name="account_pseudo_none">Not chosen yet · asked when you first publish</string>
@@ -22,7 +22,7 @@
     <string name="account_google_linked">Google account linked</string>
     <string name="account_google_linked_detail">“Continue with Google” opens this account</string>
     <string name="account_google_linked_toast">Google account linked. “Continue with Google” now opens this account.</string>
-    <string name="account_google_link_already_used">This Google account is already used by another Mijote account.</string>
+    <string name="account_google_link_already_used">This Google account is already used by another Faitout account.</string>
     <string name="account_google_link_unavailable">Linking a Google account isn’t available yet. Try again later.</string>
     <string name="account_google_link_failed">The Google account couldn’t be linked. Check your connection and try again.</string>
     <string name="account_password_add">Add a password</string>
@@ -42,7 +42,7 @@
     <string name="account_required_report">Reporting a recipe needs a free account.</string>
     <string name="account_required_review">Verifying community recipes needs a free account.</string>
     <string name="account_required_watch">Your watch and your other devices sync through a free account. Your recipes on this phone come with you.</string>
-    <string name="guest_title">You’re using Mijote without an account</string>
+    <string name="guest_title">You’re using Faitout without an account</string>
     <string name="guest_detail">Everything works on this phone. A free account adds sync with your other devices and your watch, publishing to the community, and more AI each day (20 instead of 5). Your recipes come with you.</string>
     <string name="guest_create">Create an account</string>
     <!-- My household: diets and allergies (2026-12-07) -->

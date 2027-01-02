@@ -150,7 +150,7 @@ class AccountDataViewModel @Inject constructor(
 
     companion object {
         private const val EXPORTS = "exports"
-        private const val EXPORT_NAME = "mijote-mes-donnees.json"
+        private const val EXPORT_NAME = "faitout-mes-donnees.json"
         private const val AUTHORITY_SUFFIX = ".files"
 
         fun shareIntent(context: Context, file: File): Intent {

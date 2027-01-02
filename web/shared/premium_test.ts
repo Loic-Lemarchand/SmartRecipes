@@ -3,7 +3,7 @@ import { deepStrictEqual as assertEquals } from "node:assert";
 import { functionErrorCode, NO_PREMIUM, parseMyPremium, PREMIUM_REQUIRED, premiumView } from "./premium.ts";
 
 Deno.test("my_premium : ligne lue, réponse vide ou illisible = pas d'abonnement", () => {
-  const s = parseMyPremium([{ premium: true, product_id: "mijote_premium", state: "active", expires_at: "2027-01-14T06:00:00Z", auto_renewing: true }]);
+  const s = parseMyPremium([{ premium: true, product_id: "faitout_premium", state: "active", expires_at: "2027-01-14T06:00:00Z", auto_renewing: true }]);
   assertEquals(s.premium, true);
   assertEquals(s.state, "active");
   assertEquals(s.expiresAt?.toISOString(), "2027-01-14T06:00:00.000Z");

@@ -1,6 +1,6 @@
-# Revue utilisateur de Mijote — 14 décembre 2026
+# Revue utilisateur de Faitout — 14 décembre 2026
 
-Demandée par Loïc : utiliser Mijote comme une vraie personne, critiquer, et corriger sans attendre ce qui
+Demandée par Loïc : utiliser Faitout comme une vraie personne, critiquer, et corriger sans attendre ce qui
 peut l'être (tâche R1, bloc 23 de `tasks.md`).
 
 ## Comment la revue a été faite

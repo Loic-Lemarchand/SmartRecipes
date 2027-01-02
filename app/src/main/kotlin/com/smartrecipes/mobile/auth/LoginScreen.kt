@@ -142,7 +142,7 @@ fun LoginScreen(
                 )
             }
             Text(
-                "Mijote",
+                "Faitout",
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onPrimary
             )

@@ -24,10 +24,10 @@ object ContentDefaults {
         shoppingList = "My list",
         recipe = "Recipe",
         recipes = "Recipes",
-        smartRecipesFile = { "Mijote recipes ($it)" },
+        smartRecipesFile = { "Faitout recipes ($it)" },
         fromAuthor = { "From @$it" },
         fromCommunity = "From the community",
-        inventedBySmartRecipes = "Invented by Mijote"
+        inventedBySmartRecipes = "Invented by Faitout"
     )
 
     private val TEXTS: Map<String, Texts> = mapOf(
@@ -37,10 +37,10 @@ object ContentDefaults {
             shoppingList = "Ma liste",
             recipe = "Recette",
             recipes = "Recettes",
-            smartRecipesFile = { "Recettes Mijote ($it)" },
+            smartRecipesFile = { "Recettes Faitout ($it)" },
             fromAuthor = { "D’après @$it" },
             fromCommunity = "D’après la communauté",
-            inventedBySmartRecipes = "Inventée par Mijote"
+            inventedBySmartRecipes = "Inventée par Faitout"
         )
     )
 

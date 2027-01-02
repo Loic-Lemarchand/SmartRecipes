@@ -14,7 +14,7 @@ class TooManyRequestsException : IOException("http_429")
  * e-mail.
  */
 internal object PhotoHttp {
-    const val USER_AGENT = "Mijote/1.0 (https://loic-lemarchand.github.io/; Android app)"
+    const val USER_AGENT = "Faitout/1.0 (https://loic-lemarchand.github.io/; Android app)"
     private const val TIMEOUT_MILLIS = 10_000
     private const val TOO_MANY_REQUESTS = 429
     private val HTTP_OK = 200..299

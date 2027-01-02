@@ -18,7 +18,7 @@ export function Reset() {
   const { t } = useI18n();
   const linkError = useMemo(() => recoveryLinkError(window.location.hash, window.location.search), []);
   const client = useMemo<SupabaseClient | null>(
-    () => (supabaseMissing || linkError ? null : makeClient("mijote.reset", "implicit")),
+    () => (supabaseMissing || linkError ? null : makeClient("faitout.reset", "implicit")),
     [linkError],
   );
   const [phase, setPhase] = useState<Phase>(linkError ?? (client ? "checking" : "invalid"));

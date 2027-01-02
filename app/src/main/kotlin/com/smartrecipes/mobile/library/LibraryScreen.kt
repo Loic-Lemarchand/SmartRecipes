@@ -461,7 +461,7 @@ private fun SelectionDialogs(selection: LibraryActionsState, pseudo: String, act
 
 /**
  * En-tête d'accueil (refonte 2026-12-13) : salutation selon l'heure, grande question
- * « Qu'est-ce qu'on mijote ? », puis le nombre de recettes et « Sélectionner ».
+ * « Qu'est-ce qu'on faitout ? », puis le nombre de recettes et « Sélectionner ».
  */
 @Composable
 private fun Header(

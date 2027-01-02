@@ -1,4 +1,4 @@
-# Offre payante « Mijote Premium » (commencée le 2026-12-14)
+# Offre payante « Faitout Premium » (commencée le 2026-12-14)
 
 > Décision du propriétaire (2026-12-14) : **un abonnement Google Play, formules mensuelle et annuelle**.
 > Les prix, l'essai gratuit éventuel et les promotions se règlent dans Play Console, pas dans le code.
@@ -14,7 +14,7 @@ familles). Un administrateur y a droit sans abonnement.
 
 ## 2. Application (Android)
 
-- `premium/PremiumPlans.kt` (pur, testé) : produit `mijote_premium`, formules de base `mensuel` et `annuel` ;
+- `premium/PremiumPlans.kt` (pur, testé) : produit `faitout_premium`, formules de base `mensuel` et `annuel` ;
   choix de l'offre (essai gratuit d'abord, sinon offre de base), économie de l'annuel, identifiant de compte
   obfusqué (SHA-256 de l'id Supabase), lien « Gérer mon abonnement ».
 - `premium/PlayBilling.kt` : Play Billing Library 9.2.1 (Play exige 8 ou plus), reconnexion automatique,
@@ -39,7 +39,7 @@ familles). Un administrateur y a droit sans abonnement.
 ## 4. Mise en route (propriétaire, dans cet ordre)
 
 1. Play Console : profil marchand (`release.md` n° 43), puis **Monétiser › Abonnements** : créer
-   `mijote_premium` avec les formules de base `mensuel` (P1M) et `annuel` (P1Y), prix, éventuellement une offre
+   `faitout_premium` avec les formules de base `mensuel` (P1M) et `annuel` (P1Y), prix, éventuellement une offre
    d'essai gratuit. Ajouter des testeurs de licence (achats de test sans débit).
 2. Google Cloud (projet de l'application) : activer « Google Play Android Developer API », créer un compte de
    service, clé JSON ; Play Console › Utilisateurs et autorisations : l'inviter avec « Voir les données

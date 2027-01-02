@@ -48,7 +48,7 @@ enum class DiffField { TITLE, SERVINGS, PREP_TIME, COOK_TIME, INGREDIENT, STEP }
 data class DiffLine(val field: DiffField, val before: String?, val after: String?, val number: Int? = null)
 
 /**
- * Atelier de la recette (Mijote Premium, 2026-12-31) : applique une proposition de l'IA à un
+ * Atelier de la recette (Faitout Premium, 2026-12-31) : applique une proposition de l'IA à un
  * brouillon, compare deux versions et prépare l'enregistrement. Pur et testable : rien n'est
  * enregistré ici.
  */

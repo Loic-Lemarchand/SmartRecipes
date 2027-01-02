@@ -74,7 +74,7 @@
                 android:name="androidx.wear.tiles.PREVIEW"
                 android:resource="@drawable/ic_launcher" />
         </service>
-        <!-- Complication « Minuteur Mijote » (texte court), mise à jour à la demande. -->
+        <!-- Complication « Minuteur Faitout » (texte court), mise à jour à la demande. -->
         <service
             android:name=".cooking.TimerComplicationService"
             android:exported="true"

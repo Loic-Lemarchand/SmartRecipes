@@ -7,7 +7,7 @@ propriétaire (Remote Control ou Claude Code lancé sur le PC). Lire aussi `CLAU
 ## 1. Avant tout : récupérer la bonne branche sur le PC
 
 - Dépôt de travail sur le PC : `C:\Users\loic4\Desktop\SmartRecipes-2026-11-05`, habituellement sur
-  `feat/smartrecipes-foundations-wear-auth` (Mijote jusqu'au 2026-11-09, dernier commit `2524e55`).
+  `feat/smartrecipes-foundations-wear-auth` (Faitout jusqu'au 2026-11-09, dernier commit `2524e55`).
   `C:\Users\loic4\Desktop\SmartRecipes` est un ancien clone sur `main` : ne pas compiler depuis.
 - Tout le travail récent est sur **`feat/smartrecipes-foundations-wear-auth-9e9k4z`** (poussée sur
   GitHub, `Loic-Lemarchand/SmartRecipes`). Le PC ne l'a probablement pas encore.
@@ -68,12 +68,12 @@ propriétaire (Remote Control ou Claude Code lancé sur le PC). Lire aussi `CLAU
 
 ### 2.3 Vérifications sur le téléphone et la montre
 
-APK à installer (sur le PC, version normale, pas « Mijote (cloud) ») puis à vérifier :
+APK à installer (sur le PC, version normale, pas « Faitout (cloud) ») puis à vérifier :
 - l'analyse continue appli fermée (service de premier plan `dataSync`, à déclarer dans la Play
   Console) ; « Améliorer avec l'IA » remplace le titre ; « Ajouter aux courses » sur la fiche ; appui
   long sur un article des courses ;
 - minuteurs depuis les étapes, notification sur l'écran verrouillé, « Live Update » Android 16 ;
-- **montre** : tuile « Cuisine en cours » et complication « Minuteur Mijote » ;
+- **montre** : tuile « Cuisine en cours » et complication « Minuteur Faitout » ;
 - cuisine mains libres (micro, « suivant », « retour », « répète », « minuteur ») ;
 - widget d'écran d'accueil « Ce soir » ; livre PDF d'une collection ; batch cooking ;
 - limites d'IA affichées (écran Importer, Compte › IA avancée) et étiquettes « IA » ;
@@ -97,7 +97,7 @@ Détail de chaque point dans `tasks.md`. Commits du plus ancien au plus récent 
 
 Dernière vérification dans le cloud : ktlint + detekt OK, `:app` et `:wear` compilent, tests 434
 `shared` + 110 `app` au vert, 114 tests Deno, 7 tests Node du script des prix. APK envoyés (release
-5,6 Mo, debug 31,4 Mo, en « Mijote (cloud) »).
+5,6 Mo, debug 31,4 Mo, en « Faitout (cloud) »).
 
 Origine de la liste des fonctionnalités : l'étude « discovery » publiée en artefact
 (https://claude.ai/artifact/SB5nGFn7qNTV4Ueh8cZ9w3), mise en œuvre de l'effort le plus faible et de
@@ -118,7 +118,7 @@ l'impact le plus fort vers l'inverse.
 4. Reste de l'étude : offres payantes et Play Billing, limite de 3 vidéos par mois (quand
    l'abonnement existera), texte Play Store « Vos recettes vous appartiennent », conditions de
    TikTok et Instagram (le propriétaire).
-5. Bouton de connexion Google (code prêt, client OAuth Android à créer pour l'App ID Mijote).
+5. Bouton de connexion Google (code prêt, client OAuth Android à créer pour l'App ID Faitout).
 6. Parcours d'interface non couverts : publier et relire dans la Communauté, la montre, une session
    expirée.
 7. Recette de test « Gâteau au yaourt de Mamie » dans la bibliothèque du propriétaire : demander

@@ -159,7 +159,7 @@ export function guard(previous, next, allowed = new Set()) {
 // --- Réseau ---
 
 async function getJson(url) {
-  const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Mijote-prix/1.0" } });
+  const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Faitout-prix/1.0" } });
   if (!res.ok) throw new Error(`${res.status} ${url}`);
   return res.json();
 }

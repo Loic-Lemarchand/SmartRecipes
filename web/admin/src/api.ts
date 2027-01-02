@@ -4,7 +4,7 @@ import type { PublicContent } from "@shared/lot.ts";
 import { makeClient, supabaseMissing } from "@shared/supabase.ts";
 
 /** Absent seulement dans l'aperçu local sans .env.local (mode démo, voir demo.ts). */
-export const supabase: SupabaseClient = supabaseMissing ? (null as unknown as SupabaseClient) : makeClient("mijote-console-auth");
+export const supabase: SupabaseClient = supabaseMissing ? (null as unknown as SupabaseClient) : makeClient("faitout-console-auth");
 
 export class ApiError extends Error {
   constructor(public readonly code: string, message?: string) {

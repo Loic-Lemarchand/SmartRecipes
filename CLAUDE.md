@@ -12,9 +12,11 @@ Android phone app + Wear OS watch app for recipes, on Supabase. Read this first 
   every block, newest at the bottom: blocks 17–19, S1–S6), `community.md` (Communauté design).
 - Setup and how to test: `docs/setup-checklist.md` (local stack, testing the app against it, resilience
   tests with `tools/resilience`).
-- The app is **Mijote** (app ID `io.github.loic_lemarchand.mijote`); `HANDOFF.md` describes it (state on
+- The app is **Faitout** (app ID `io.github.loic_lemarchand.faitout`; it was called **Mijote** until
+  2027-01-02, renamed because that trademark is taken: old names remaining in live addresses, the contact
+  e-mail, `ci-relay`'s audience and applied migrations are intentional); `HANDOFF.md` describes it (state on
   2026-11-09). Branches on `Loic-Lemarchand/SmartRecipes`: `feat/smartrecipes-foundations-wear-auth`
-  (Mijote up to 2026-11-09) and `feat/smartrecipes-foundations-wear-auth-9e9k4z` (release work since
+  (Faitout up to 2026-11-09) and `feat/smartrecipes-foundations-wear-auth-9e9k4z` (release work since
   2026-12-07). A cloud session once started from an older commit (8a407e4, "SmartRecipes") and built
   the wrong app: check that `HANDOFF.md` exists and compare `git log -1` with the remote first.
 - The Communauté is visible again (owner's decision, 2026-12-07): `FeatureFlags.COMMUNITY_IN_APP = true`.
@@ -38,7 +40,7 @@ Android phone app + Wear OS watch app for recipes, on Supabase. Read this first 
   and `app/build/outputs/apk/localRelease/app-localRelease.apk` (R8, about 5 MB, debug key). The real
   `release` needs `keystore.properties` (owner's PC only). In a cloud session add `-Papp.idSuffix=.cloud`:
   the cloud debug key differs from the PC's and Android refuses the update ("package en conflit"); the
-  suffix installs "Mijote (cloud)" alongside.
+  suffix installs "Faitout (cloud)" alongside.
 - The owner's production account is the Communauté administrator (`profiles.role = 'admin'`, no AI limit).
 
 ## Conventions
@@ -63,7 +65,7 @@ Android phone app + Wear OS watch app for recipes, on Supabase. Read this first 
   with the real AI through the `ci-relay` function. An import bug report = first add a page to
   `supabase/functions/parse-recipe/essais/pages.ts` (invented recipe, never a copied page), then fix.
 - DB: `supabase start`, `supabase test db` — needs Docker. On the owner's PC (no Supabase CLI): `bash tools/db-local/run.sh`
-  (fresh `supabase/postgres` container `mijote-db`, all migrations, all pgTAP files: 189 tests; `run.sh tests` reruns tests only).
+  (fresh `supabase/postgres` container `faitout-db`, all migrations, all pgTAP files: 189 tests; `run.sh tests` reruns tests only).
 - Deploy a function: `supabase functions deploy <fn> --project-ref gddlqvgzoyixfzxctmyq --import-map supabase/functions/deno.json --yes`
   (only with the owner's go-ahead). Migrations: `supabase db push --remote=gddlqvgzoyixfzxctmyq --dry-run`, then `--yes`.
 

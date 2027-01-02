@@ -1,3 +1,4 @@
+import "@shared/renamed-storage.ts";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from "react-router-dom";
@@ -25,7 +26,7 @@ function Console({ email, signOut, demo }: { email: string; signOut: () => void;
   return (
     <div className="shell">
       <aside className="side">
-        <div className="side-brand"><span className="mark">M</span><span className="mono">mijote/console</span></div>
+        <div className="side-brand"><span className="mark">F</span><span className="mono">faitout/console</span></div>
         <nav>
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === "/"}>

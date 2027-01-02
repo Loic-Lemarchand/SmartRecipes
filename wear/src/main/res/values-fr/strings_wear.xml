@@ -23,10 +23,10 @@
     <string name="watch_steps">Étapes</string>
     <string name="watch_loading">Chargement…</string>
     <string name="watch_list_empty">Liste vide</string>
-    <string name="watch_auth_main">Ouvrez Mijote sur votre téléphone</string>
+    <string name="watch_auth_main">Ouvrez Faitout sur votre téléphone</string>
     <string name="watch_auth_connecting">Connexion en cours…</string>
     <string name="watch_auth_phone_absent">Téléphone introuvable. Rapprochez-le et activez le Bluetooth.</string>
-    <string name="watch_auth_install">Installez Mijote sur votre téléphone.</string>
+    <string name="watch_auth_install">Installez Faitout sur votre téléphone.</string>
     <string name="watch_auth_sign_in_phone">Connectez-vous d’abord sur votre téléphone</string>
     <string name="watch_auth_timeout">Le téléphone ne répond pas.</string>
     <string name="watch_auth_phone_error">Le téléphone n’a pas pu se connecter. Réessayez dans un instant.</string>
@@ -62,7 +62,7 @@
     <string name="watch_tile_paused">En pause · %1$s</string>
     <string name="watch_tile_done">Terminé !</string>
     <string name="watch_tile_description">La recette en cours, l’étape et le minuteur</string>
-    <string name="watch_complication_name">Minuteur Mijote</string>
+    <string name="watch_complication_name">Minuteur Faitout</string>
     <!-- Refonte de la montre (2026-12-21) -->
     <string name="watch_aisle_produce">Fruits et légumes</string>
     <string name="watch_aisle_meat_fish">Viandes et poissons</string>

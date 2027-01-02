@@ -243,7 +243,7 @@ class CookingTileService : TileService() {
 }
 
 /**
- * Complication « Minuteur Mijote » (texte court) : temps restant du minuteur le plus urgent,
+ * Complication « Minuteur Faitout » (texte court) : temps restant du minuteur le plus urgent,
  * décompté par le cadran lui-même ; sinon l'étape en cours. Toucher ouvre l'application.
  */
 @AndroidEntryPoint

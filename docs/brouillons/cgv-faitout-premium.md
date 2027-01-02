@@ -1,38 +1,38 @@
-# Brouillon — Conditions générales de vente « Mijote Premium »
+# Brouillon — Conditions générales de vente « Faitout Premium »
 
 > ⚠️ **Brouillon, pas un avis juridique** (2026-12-14). À faire relire par un juriste avant toute vente
 > (`release.md` n° 49). Ne pas publier dans `docs/site/` avant : la page irait en ligne avec le site.
 > Les passages entre crochets sont à remplir ; les encadrés « À trancher » sont des questions pour le juriste.
 > Une fois validé : copier en HTML dans `docs/site/fr/sales-terms.html` (et `en/`), puis dans
-> `app/src/main/assets/legal/`, et ajouter un lien depuis l'écran « Mijote Premium ».
+> `app/src/main/assets/legal/`, et ajouter un lien depuis l'écran « Faitout Premium ».
 
 ---
 
-## Conditions générales de vente — abonnement Mijote Premium
+## Conditions générales de vente — abonnement Faitout Premium
 
 Dernière mise à jour : [DATE]
 
 ### 1. Vendeur
 
-Mijote est édité et vendu par **[NOM DU RESPONSABLE]**, entrepreneur individuel (micro-entreprise),
+Faitout est édité et vendu par **[NOM DU RESPONSABLE]**, entrepreneur individuel (micro-entreprise),
 SIRET [SIRET], domicilié chez [SOCIÉTÉ DE DOMICILIATION], [ADRESSE DE DOMICILIATION], France
 (« nous »). Contact : mijote.app.sr@gmail.com — [TÉLÉPHONE PROFESSIONNEL]. TVA : [mention].
 
 ### 2. Objet
 
-Les présentes conditions s'appliquent à l'abonnement **Mijote Premium**, vendu dans l'application Mijote
+Les présentes conditions s'appliquent à l'abonnement **Faitout Premium**, vendu dans l'application Faitout
 pour Android par l'intermédiaire de Google Play. Elles complètent les
 [conditions d'utilisation](terms.html), qui continuent de s'appliquer. L'abonnement est réservé aux
-consommateurs ayant un compte Mijote.
+consommateurs ayant un compte Faitout.
 
 ### 3. Ce que comprend l'abonnement
 
-Mijote Premium donne accès aux fonctions d'**IA avancée** : illustrations générées pour les recettes,
+Faitout Premium donne accès aux fonctions d'**IA avancée** : illustrations générées pour les recettes,
 assistant en cuisine, estimations nutritionnelles par portion et sur la semaine, photo du frigo et recettes
 proposées avec ses ingrédients, étiquettes proposées pour la bibliothèque. Ces fonctions restent soumises à
 des limites d'usage raisonnables, indiquées dans l'application, destinées à éviter les abus.
 
-Les autres fonctions de Mijote restent gratuites et ne dépendent pas de l'abonnement. Les résultats de
+Les autres fonctions de Faitout restent gratuites et ne dépendent pas de l'abonnement. Les résultats de
 l'IA sont des estimations (conditions d'utilisation, section 3).
 
 ### 4. Formules et prix
@@ -48,17 +48,17 @@ le renouvellement suivant. Sans accord, l'abonnement n'est pas renouvelé.
 
 ### 5. Commande et paiement
 
-L'achat se fait depuis l'écran « Mijote Premium » de l'application. Le paiement est traité par Google Play
+L'achat se fait depuis l'écran « Faitout Premium » de l'application. Le paiement est traité par Google Play
 avec le moyen de paiement de votre compte Google ; nous ne voyons jamais vos coordonnées bancaires.
 Google Play vous envoie la confirmation de la commande par e-mail. L'abonnement est rattaché à votre compte
-Mijote et vous suit sur vos appareils Android connectés à ce compte.
+Faitout et vous suit sur vos appareils Android connectés à ce compte.
 
 ### 6. Durée, renouvellement et résiliation
 
 L'abonnement est conclu pour un mois ou un an selon la formule, et **se renouvelle automatiquement** pour
 la même durée et au prix alors en vigueur, sauf résiliation.
 
-Vous pouvez résilier **à tout moment**, en quelques gestes : dans l'application (Compte › Mijote Premium ›
+Vous pouvez résilier **à tout moment**, en quelques gestes : dans l'application (Compte › Faitout Premium ›
 « Gérer mon abonnement ») ou dans Google Play (Profil › Paiements et abonnements › Abonnements). La résiliation
 prend effet à la fin de la période en cours, déjà payée ; l'accès reste ouvert jusque-là. Les périodes
 commencées ne sont pas remboursées au prorata, sauf dans les cas prévus aux sections 7 et 9.
@@ -77,7 +77,7 @@ l'accès est maintenu, puis suspendre l'abonnement jusqu'à la régularisation.
 Vous disposez d'un délai de **14 jours** à compter de la souscription pour vous rétracter, sans avoir à
 vous justifier (art. L221-18 du Code de la consommation).
 
-En souscrivant, vous demandez expressément que l'accès à Mijote Premium commence immédiatement, pendant ce
+En souscrivant, vous demandez expressément que l'accès à Faitout Premium commence immédiatement, pendant ce
 délai. Si vous vous rétractez, vous recevez le remboursement du prix payé, diminué d'un montant proportionnel
 à la période écoulée jusqu'à votre rétractation (art. L221-25). Pour vous rétracter : demandez le
 remboursement dans Google Play, ou écrivez-nous à mijote.app.sr@gmail.com (formulaire type en annexe) ;
@@ -125,18 +125,18 @@ du droit de votre pays de résidence. En cas de litige, vous pouvez saisir la ju
 ### Annexe — formulaire de rétractation
 
 > À l'attention de [NOM DU RESPONSABLE], mijote.app.sr@gmail.com :
-> Je vous notifie par la présente ma rétractation du contrat portant sur l'abonnement Mijote Premium
-> souscrit le [date], au nom de [nom], adresse e-mail du compte Mijote : [adresse]. Date : [date].
+> Je vous notifie par la présente ma rétractation du contrat portant sur l'abonnement Faitout Premium
+> souscrit le [date], au nom de [nom], adresse e-mail du compte Faitout : [adresse]. Date : [date].
 
 ---
 
 ## À ajouter à la politique de confidentialité le jour de l'activation (nouvelle section « Achats »)
 
-> **Achats (Mijote Premium).** Quand vous vous abonnez, Google Play traite le paiement ; nous ne recevons ni
+> **Achats (Faitout Premium).** Quand vous vous abonnez, Google Play traite le paiement ; nous ne recevons ni
 > vos coordonnées bancaires ni votre adresse de facturation. Nous recevons de Google le jeton d'achat, le
 > produit, l'état de l'abonnement (actif, résilié, expiré…), sa date d'échéance et le renouvellement
 > automatique, pour ouvrir l'accès sur votre compte. Pour rattacher l'achat à votre compte, l'application
-> transmet à Google une empreinte non réversible de votre identifiant Mijote. Base légale : exécution du
+> transmet à Google une empreinte non réversible de votre identifiant Faitout. Base légale : exécution du
 > contrat (art. 6.1.b) ; conservation : tant que le compte existe, puis [10 ans pour les pièces comptables
 > si nous en tenons — À trancher].
 

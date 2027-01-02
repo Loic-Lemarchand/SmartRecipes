@@ -1,4 +1,4 @@
-// Site public et espace connecté de Mijote (site-web.md §2 et §3).
+// Site public et espace connecté de Faitout (site-web.md §2 et §3).
 import { cpSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
@@ -9,7 +9,7 @@ const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 /** Reprend les pages légales de docs/site (source unique, aussi embarquée dans l'application). */
 function legalPages(): Plugin {
   return {
-    name: "mijote-legal-pages",
+    name: "faitout-legal-pages",
     apply: "build",
     closeBundle() {
       const src = here("../docs/site/");

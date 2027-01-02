@@ -7,7 +7,7 @@ import { type PasswordError, passwordSaveError, pseudoError, type PseudoError } 
 import { parseMyPremium, type PremiumStatus } from "@shared/premium.ts";
 
 /**
- * Abonnement Mijote Premium du compte (`my_premium`, offre-payante.md). `null` si le serveur ne
+ * Abonnement Faitout Premium du compte (`my_premium`, offre-payante.md). `null` si le serveur ne
  * répond pas (fonction pas encore en production, réseau) : la ligne reste alors cachée.
  */
 export async function myPremium(db: SupabaseClient): Promise<PremiumStatus | null> {

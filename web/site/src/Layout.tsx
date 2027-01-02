@@ -18,7 +18,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="wrap">
           <Link className="brand" to="/">
             <img src={logo} alt="" />
-            <span>Mijote</span>
+            <span>Faitout</span>
           </Link>
           <nav>
             {!inApp && <a className="hide-sm" href="/#features">{t("nav.features")}</a>}
@@ -32,7 +32,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <main>{children}</main>
       <footer className="bottom">
         <div className="wrap">
-          <span>© Mijote</span>
+          <span>© Faitout</span>
           <span className="sep" />
           <a href={legal("privacy")}>{t("footer.privacy")}</a>
           <a href={legal("terms")}>{t("footer.terms")}</a>
@@ -47,7 +47,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
 function hasStoredSession(): boolean {
   try {
-    return localStorage.getItem("mijote.site") !== null;
+    return localStorage.getItem("faitout.site") !== null;
   } catch {
     return false;
   }

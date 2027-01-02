@@ -1,4 +1,4 @@
-# web/ — sites de Mijote
+# web/ — sites de Faitout
 
 - `site/` : site public et espace connecté → Cloudflare Pages `smartrecipes` (`npm run build:site`, sortie `dist/site`).
 - `admin/` : console d'administration → projet Cloudflare Pages séparé, derrière Cloudflare Access (`npm run build:admin`, sortie `dist/admin`).

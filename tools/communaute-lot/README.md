@@ -36,7 +36,7 @@ deno run --allow-read --allow-write tools/communaute-lot/construire.ts \
   --brouillons <dossier des brouillons> --sources <academie-du-gout/data> --lot <dossier du lot>
 ```
 
-- Lit les sources (`recipes/<id>.json`) en lecture seule, écrit `recettes/<id>.json` (format `mijote-lot/1`),
+- Lit les sources (`recipes/<id>.json`) en lecture seule, écrit `recettes/<id>.json` (format `faitout-lot/1`),
   copie `images/<id>.jpg` (pour comparer ; jamais publiée) et `lot.json`.
 - Vérifie chaque recette avec les règles de la base (`web/shared/lot.ts`, `checkContent`) : s'arrête en erreur
   si une recette ne passe pas.

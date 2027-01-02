@@ -259,7 +259,7 @@ class ImportViewModel @Inject constructor(
                 inbox.put(files.read(uri), open = false)
                 _state.update { it.copy(readingFile = false, fileReady = true) }
             } catch (e: RecipeArchiveException) {
-                // Pas un fichier Mijote : export d'une autre application (Paprika, tableur CSV) ?
+                // Pas un fichier Faitout : export d'une autre application (Paprika, tableur CSV) ?
                 val foreign = readForeign(uri)
                 if (foreign.isEmpty()) {
                     _state.update { it.copy(readingFile = false, errorMessage = RecipeFiles.message(e.problem)) }

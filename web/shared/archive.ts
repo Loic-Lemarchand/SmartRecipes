@@ -135,9 +135,9 @@ export function fromRecipe(r: RecipeRow): ArchivedRecipe {
 
 const UNSAFE_FILE_CHARS = /[\\/:*?"<>|\p{Cc}]/gu;
 
-/** Le titre pour une recette, sinon « Recettes Mijote (n) ». */
+/** Le titre pour une recette, sinon « Recettes Faitout (n) ». */
 export function fileName(titles: string[], lang: "fr" | "en"): string {
-  const base = titles.length === 1 ? titles[0] : lang === "fr" ? `Recettes Mijote (${titles.length})` : `Mijote recipes (${titles.length})`;
+  const base = titles.length === 1 ? titles[0] : lang === "fr" ? `Recettes Faitout (${titles.length})` : `Faitout recipes (${titles.length})`;
   const safe = base.replace(UNSAFE_FILE_CHARS, " ").replace(/\s+/g, " ").trim().slice(0, FILE_NAME_MAX).trim();
   return (safe || (lang === "fr" ? "Recettes" : "Recipes")) + EXTENSION;
 }

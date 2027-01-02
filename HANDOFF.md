@@ -1,4 +1,4 @@
-# Mijote (formerly SmartRecipes): technical handover
+# Faitout (formerly Mijote, then SmartRecipes before that): technical handover
 
 The state of the project on **2026-11-09**, for whoever picks it up next (a person or an AI agent).
 Facts only: anything not run or not checked on a device is marked so. The previous version of this
@@ -8,7 +8,7 @@ file (2026-11-03) is in git history.
 
 ## 1. What the app is
 
-Mijote is a recipe app for Android phones and Wear OS watches, with a Supabase backend.
+Faitout is a recipe app for Android phones and Wear OS watches, with a Supabase backend.
 - **Importing a recipe:** a link, pasted text, a screenshot or photo, or a share from another app.
   AI (or a parser on the phone, for simple cases) turns it into a structured recipe: title,
   ingredients with quantities and units, steps, times, tags.
@@ -51,7 +51,7 @@ Mijote is a recipe app for Android phones and Wear OS watches, with a Supabase b
     `JAVA_HOME=C:/Users/loic4/AppData/Local/Programs/Rider/jbr`).
   - Room 2.7.1, supabase-kt 3.1.4, Ktor 3 (OkHttp).
   - All versions are in `gradle/libs.versions.toml`.
-- **App ID:** `io.github.loic_lemarchand.mijote`, the same for phone and watch. This is required:
+- **App ID:** `io.github.loic_lemarchand.faitout`, the same for phone and watch. This is required:
   the Wearable Data Layer only pairs identical app IDs that share a signing key.
 - **Versions:** `app.versionCode` (currently 10) and `app.versionName` (1.0.0) live in
   `gradle.properties`. The watch uses `versionCode + 1`, so raise it by **2** for every Play
@@ -319,7 +319,7 @@ These come from the 2026-11-03 version and still apply, plus the newer ones at t
   - Downloads need the owner's permission.
   - Never send the owner's e-mail address to any service.
   - Don't change the owner's real data (shopping list, recipes) without asking.
-- **Wikimedia User-Agent:** `Mijote/1.0 (https://loic-lemarchand.github.io/; Android app)`.
+- **Wikimedia User-Agent:** `Faitout/1.0 (https://loic-lemarchand.github.io/; Android app)`.
 
 ## 12. Suggested next steps (in order)
 

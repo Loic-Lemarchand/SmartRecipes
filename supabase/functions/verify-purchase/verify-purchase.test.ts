@@ -27,7 +27,7 @@ function sub(extra: Partial<SubscriptionPurchaseV2> = {}): SubscriptionPurchaseV
   return {
     subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
     acknowledgementState: "ACKNOWLEDGEMENT_STATE_PENDING",
-    lineItems: [{ productId: "mijote_premium", expiryTime: FUTURE, autoRenewingPlan: { autoRenewEnabled: true } }],
+    lineItems: [{ productId: "faitout_premium", expiryTime: FUTURE, autoRenewingPlan: { autoRenewEnabled: true } }],
     ...extra,
   };
 }
@@ -101,8 +101,8 @@ Deno.test("toRow : produit inconnu, autre compte, échéance la plus lointaine",
     sub({
       testPurchase: {},
       lineItems: [
-        { productId: "mijote_premium", expiryTime: "2027-01-01T00:00:00Z" },
-        { productId: "mijote_premium", expiryTime: "2027-06-01T00:00:00.5Z" },
+        { productId: "faitout_premium", expiryTime: "2027-01-01T00:00:00Z" },
+        { productId: "faitout_premium", expiryTime: "2027-06-01T00:00:00.5Z" },
       ],
     }),
     PRODUCTS,
@@ -121,21 +121,21 @@ Deno.test("needsAcknowledge : seulement un achat payé non confirmé", () => {
   assert(!needsAcknowledge({ ...base, state: "pending" }));
 });
 
-Deno.test("allowedProducts : secret vide = mijote_premium ; liste séparée par des virgules", () => {
-  assertEquals([...allowedProducts("")], ["mijote_premium"]);
+Deno.test("allowedProducts : secret vide = faitout_premium ; liste séparée par des virgules", () => {
+  assertEquals([...allowedProducts("")], ["faitout_premium"]);
   assertEquals([...allowedProducts(" a , b ,")], ["a", "b"]);
 });
 
 Deno.test("achat actif : confirmé, enregistré, droit ouvert", async () => {
   const play = fakePlay(sub());
   const store = fakeStore();
-  const res = await handleVerify({ productId: "mijote_premium", purchaseToken: TOKEN }, USER, {
+  const res = await handleVerify({ productId: "faitout_premium", purchaseToken: TOKEN }, USER, {
     play,
     store,
     products: PRODUCTS,
   });
   assertEquals(res, { premium: true, state: "active", expiresAt: "2099-01-01T00:00:00.000Z" });
-  assertEquals(play.acks, [`mijote_premium/${TOKEN}`]);
+  assertEquals(play.acks, [`faitout_premium/${TOKEN}`]);
   assertEquals(store.rows.get(TOKEN)?.acknowledged, true);
   assertEquals(store.rows.get(TOKEN)?.user_id, USER);
 });
@@ -143,7 +143,7 @@ Deno.test("achat actif : confirmé, enregistré, droit ouvert", async () => {
 Deno.test("achat en attente de paiement : enregistré sans droit ni accusé", async () => {
   const play = fakePlay(sub({ subscriptionState: "SUBSCRIPTION_STATE_PENDING" }));
   const store = fakeStore();
-  const res = await handleVerify({ productId: "mijote_premium", purchaseToken: TOKEN }, USER, {
+  const res = await handleVerify({ productId: "faitout_premium", purchaseToken: TOKEN }, USER, {
     play,
     store,
     products: PRODUCTS,
@@ -163,7 +163,7 @@ Deno.test("jeton déjà rattaché à un autre compte : refusé sans appeler Goog
   };
   const err = await assertRejects(
     () =>
-      handleVerify({ productId: "mijote_premium", purchaseToken: TOKEN }, USER, {
+      handleVerify({ productId: "faitout_premium", purchaseToken: TOKEN }, USER, {
         play,
         store: fakeStore({ [TOKEN]: OTHER }),
         products: PRODUCTS,
@@ -175,7 +175,7 @@ Deno.test("jeton déjà rattaché à un autre compte : refusé sans appeler Goog
 });
 
 Deno.test("jeton inconnu de Google → PURCHASE_INVALID ; Google en panne → STORE_UNAVAILABLE", async () => {
-  const input = { productId: "mijote_premium", purchaseToken: TOKEN };
+  const input = { productId: "faitout_premium", purchaseToken: TOKEN };
   const e1 = await assertRejects(
     () => handleVerify(input, USER, { play: fakePlay(new GoogleApiError(410, "x")), store: fakeStore(), products: PRODUCTS }),
     AppError,
@@ -190,7 +190,7 @@ Deno.test("jeton inconnu de Google → PURCHASE_INVALID ; Google en panne → ST
 
 Deno.test("entrée invalide et produit non vendu refusés", async () => {
   const deps = { play: fakePlay(sub()), store: fakeStore(), products: PRODUCTS };
-  const e1 = await assertRejects(() => handleVerify({ productId: "mijote_premium" }, USER, deps), AppError);
+  const e1 = await assertRejects(() => handleVerify({ productId: "faitout_premium" }, USER, deps), AppError);
   assertEquals(e1.code, "INVALID_INPUT");
   const e2 = await assertRejects(
     () => handleVerify({ productId: "pirate", purchaseToken: TOKEN }, USER, deps),
@@ -201,7 +201,7 @@ Deno.test("entrée invalide et produit non vendu refusés", async () => {
 
 Deno.test("changement de formule : l'ancien jeton est marqué remplacé", async () => {
   const store = fakeStore();
-  await handleVerify({ productId: "mijote_premium", purchaseToken: TOKEN }, USER, {
+  await handleVerify({ productId: "faitout_premium", purchaseToken: TOKEN }, USER, {
     play: fakePlay(sub({ linkedPurchaseToken: "ancien-jeton-0000000" })),
     store,
     products: PRODUCTS,

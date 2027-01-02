@@ -70,7 +70,7 @@ data class WorkshopUi(
 }
 
 /**
- * Atelier de la recette (Mijote Premium, demandé le 2026-12-31) : discuter de la recette avec l'IA
+ * Atelier de la recette (Faitout Premium, demandé le 2026-12-31) : discuter de la recette avec l'IA
  * (`recipe-ai` « revise »), voir chaque changement proposé, puis enregistrer dans la recette ou dans
  * une copie. Les propositions s'ajoutent à un brouillon ; rien n'est écrit avant « Enregistrer ».
  */

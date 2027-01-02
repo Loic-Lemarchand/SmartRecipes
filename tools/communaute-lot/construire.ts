@@ -78,7 +78,7 @@ for (const e of [...Deno.readDirSync(`${lotDir}/recettes`)].filter((e) => e.name
 }
 await Deno.writeTextFile(
   `${lotDir}/lot.json`,
-  JSON.stringify({ format: "mijote-lot/1", built_at: new Date().toISOString(), recipes: summary }, null, 2) + "\n",
+  JSON.stringify({ format: "faitout-lot/1", built_at: new Date().toISOString(), recipes: summary }, null, 2) + "\n",
 );
 console.log(`${written} écrites, ${kept} gardées (retouchées ou publiées), ${failed} en erreur ; ${summary.length} au lot.`);
 if (failed > 0) Deno.exit(1);

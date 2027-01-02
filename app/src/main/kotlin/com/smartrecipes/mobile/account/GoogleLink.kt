@@ -61,7 +61,7 @@ import kotlinx.serialization.json.put
 enum class GoogleLinkError {
     NO_GOOGLE_ACCOUNT,
 
-    /** Ce compte Google sert déjà à un autre compte Mijote. */
+    /** Ce compte Google sert déjà à un autre compte Faitout. */
     ALREADY_USED,
 
     /** Liaison manuelle désactivée dans Supabase (réglage du projet). */
@@ -84,7 +84,7 @@ enum class GoogleLinkError {
 }
 
 /**
- * Liaison a posteriori d'un compte Google au compte Mijote connecté (créé par e-mail) : ensuite,
+ * Liaison a posteriori d'un compte Google au compte Faitout connecté (créé par e-mail) : ensuite,
  * « Continuer avec Google » ouvre ce même compte. Jeton Google natif (Credential Manager) envoyé à
  * Auth avec `link_identity` et la session de l'utilisateur (« manual linking » de Supabase, à activer
  * dans le projet : Authentication › Sign In / Providers › « Allow manual linking »).

@@ -74,7 +74,7 @@ class WatchKitchenEffects @Inject constructor(
     private val notifications get() = context.getSystemService(NotificationManager::class.java)
     private val wakeLock by lazy {
         context.getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mijote:timer-alarm")
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "faitout:timer-alarm")
             .apply { setReferenceCounted(false) }
     }
 
@@ -119,7 +119,7 @@ class WatchKitchenEffects @Inject constructor(
             PackageManager.PERMISSION_GRANTED
         if (!granted) return
         val notification = NotificationCompat.Builder(context, ALARM_CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_mijote)
+            .setSmallIcon(R.drawable.ic_stat_faitout)
             .setContentTitle(context.getString(R.string.watch_timer_finished))
             .setContentText(
                 "${timer.recipeTitle} · " +
@@ -226,7 +226,7 @@ class WatchTimerService : Service() {
     private fun scheduleDeadline() {
         alarms.cancel(onDeadline)
         val deadline = kitchen.nextDeadlineMillis() ?: return
-        alarms.setExact(AlarmManager.RTC_WAKEUP, deadline, "mijote:timer", onDeadline, null)
+        alarms.setExact(AlarmManager.RTC_WAKEUP, deadline, "faitout:timer", onDeadline, null)
     }
 
     override fun onDestroy() {
@@ -240,8 +240,8 @@ class WatchTimerService : Service() {
         val now = System.currentTimeMillis()
         val open = WatchKitchenEffects.openApp(this)
         val builder = NotificationCompat.Builder(this, WatchKitchenEffects.ONGOING_CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_mijote)
-            .setContentTitle("Mijote")
+            .setSmallIcon(R.drawable.ic_stat_faitout)
+            .setContentTitle("Faitout")
             .setContentText(resources.getQuantityString(R.plurals.watch_timers_running_count, count, count))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setOngoing(true)
@@ -259,7 +259,7 @@ class WatchTimerService : Service() {
                 .build()
         }
         OngoingActivity.Builder(applicationContext, NOTIFICATION_ID, builder)
-            .setStaticIcon(R.drawable.ic_stat_mijote)
+            .setStaticIcon(R.drawable.ic_stat_faitout)
             .setTouchIntent(open)
             .setStatus(status)
             .build()

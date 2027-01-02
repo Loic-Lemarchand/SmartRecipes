@@ -1,4 +1,4 @@
--- play_billing.test.sql — 20261214070000 : droit « Mijote Premium » (offre-payante.md).
+-- play_billing.test.sql — 20261214070000 : droit « Faitout Premium » (offre-payante.md).
 -- A : abonné ; R : abonnement résilié encore en cours ; E : expiré ; N : sans achat ; ADM : administrateur.
 begin;
 select plan(11);
@@ -14,10 +14,10 @@ update public.profiles set role = 'admin', updated_at = clock_timestamp()
  where id = 'b1000000-0000-4000-8000-0000000000ad';
 
 insert into public.play_purchases (purchase_token, user_id, product_id, state, expires_at, auto_renewing) values
-  ('tok-a', 'b1000000-0000-4000-8000-00000000000a', 'mijote_premium', 'active', now() + interval '30 days', true),
-  ('tok-old', 'b1000000-0000-4000-8000-00000000000a', 'mijote_premium', 'replaced', now() + interval '300 days', false),
-  ('tok-r', 'b1000000-0000-4000-8000-00000000000b', 'mijote_premium', 'canceled', now() + interval '3 days', false),
-  ('tok-e', 'b1000000-0000-4000-8000-00000000000c', 'mijote_premium', 'canceled', now() - interval '1 day', false);
+  ('tok-a', 'b1000000-0000-4000-8000-00000000000a', 'faitout_premium', 'active', now() + interval '30 days', true),
+  ('tok-old', 'b1000000-0000-4000-8000-00000000000a', 'faitout_premium', 'replaced', now() + interval '300 days', false),
+  ('tok-r', 'b1000000-0000-4000-8000-00000000000b', 'faitout_premium', 'canceled', now() + interval '3 days', false),
+  ('tok-e', 'b1000000-0000-4000-8000-00000000000c', 'faitout_premium', 'canceled', now() - interval '1 day', false);
 
 -- (1) has_premium.
 select is(public.has_premium('b1000000-0000-4000-8000-00000000000a'), true, 'Abonné actif : droit ouvert');
@@ -36,7 +36,7 @@ select is((select auto_renewing from public.my_premium()), true, 'my_premium : r
 select throws_ok($$select * from public.play_purchases$$, '42501', null, 'Table illisible par un client');
 select throws_ok(
   $$insert into public.play_purchases (purchase_token, user_id, product_id, state)
-    values ('x', 'b1000000-0000-4000-8000-00000000000d', 'mijote_premium', 'active')$$,
+    values ('x', 'b1000000-0000-4000-8000-00000000000d', 'faitout_premium', 'active')$$,
   '42501', null, 'Aucun client ne peut se donner un droit');
 select throws_ok($$select public.has_premium('b1000000-0000-4000-8000-00000000000a')$$, '42501', null,
   'has_premium réservé au serveur');

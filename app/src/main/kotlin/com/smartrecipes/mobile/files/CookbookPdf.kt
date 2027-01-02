@@ -95,7 +95,7 @@ class CookbookPdf @Inject constructor(
 ) {
     suspend fun write(title: String, recipes: List<Recipe>): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, EXPORTS).apply { mkdirs() }
-        val safe = title.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifBlank { "Mijote" }
+        val safe = title.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifBlank { "Faitout" }
         val file = File(dir, "$safe.pdf")
         val labels = CookbookLabels(
             ingredients = context.getString(R.string.cookbook_ingredients),
@@ -163,7 +163,7 @@ class CookbookPdf @Inject constructor(
             y = PAGE_HEIGHT / 3f
             text(name, paint(COVER_SIZE, brown, bold = true), after = 12f)
             text(count, meta, after = 8f)
-            text("Mijote", meta, after = 0f)
+            text("Faitout", meta, after = 0f)
         }
 
         fun newPage() {

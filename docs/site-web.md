@@ -65,7 +65,7 @@ pour regarder les écrans, jamais présent dans un build de production.
 ## 5. Première connexion à la console
 
 1. Ouvrir l'adresse de la console → code Cloudflare reçu par e-mail.
-2. E-mail et mot de passe de ton compte Mijote (celui qui a `role = 'admin'`).
+2. E-mail et mot de passe de ton compte Faitout (celui qui a `role = 'admin'`).
 3. Première fois : scanner le QR code avec une application d'authentification, puis saisir le code à 6
    chiffres. Les fois suivantes : le code seulement.
 4. Sans activité pendant 30 minutes, la console te déconnecte.

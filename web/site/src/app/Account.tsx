@@ -21,7 +21,7 @@ import { useSession } from "./session.tsx";
 import { useText } from "./text.ts";
 import { Toast, type ToastMessage, useShared } from "./ui.tsx";
 
-export const ACCOUNT_DELETED = "mijote.accountDeleted";
+export const ACCOUNT_DELETED = "faitout.accountDeleted";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -411,7 +411,7 @@ function AiRow() {
 }
 
 /**
- * Mijote Premium (offre-payante.md) : état de l'abonnement lu sur le serveur. L'achat et la gestion
+ * Faitout Premium (offre-payante.md) : état de l'abonnement lu sur le serveur. L'achat et la gestion
  * passent par Google Play, depuis l'application Android ; le site ne vend rien.
  */
 function PremiumRow() {
@@ -633,7 +633,7 @@ function ExportRow() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `mijote-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `faitout-export-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {

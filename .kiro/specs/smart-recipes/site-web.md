@@ -1,4 +1,4 @@
-# Sites web de Mijote : site public, espace connecté et administration
+# Sites web de Faitout : site public, espace connecté et administration
 
 Demandé le 2026-12-08. Décisions du propriétaire (2026-12-08) :
 
@@ -10,7 +10,7 @@ Demandé le 2026-12-08. Décisions du propriétaire (2026-12-08) :
 - **Vie privée** : l'administrateur ne voit **jamais le contenu** des recettes privées (ni titre, ni
   ingrédients, ni étapes, ni photo) : seulement des chiffres. Il voit ce qui est public (Communauté,
   recettes partagées par lien).
-- **Verrou de l'administration** : double verrou (Cloudflare Access, puis connexion Mijote avec code à
+- **Verrou de l'administration** : double verrou (Cloudflare Access, puis connexion Faitout avec code à
   6 chiffres d'une application d'authentification).
 - **Droits d'auteur** (2026-12-08) : une recette partagée par lien est affichée en entier, avec la source
   citée et un lien vers elle ; jamais la photo du site d'origine (`ImageSource.WEB`) ; lien impossible à
@@ -42,9 +42,9 @@ web/
 
 | Page | Contenu |
 |---|---|
-| `/` | Présentation de Mijote, captures, lien Play Store (quand il existera). |
+| `/` | Présentation de Faitout, captures, lien Play Store (quand il existera). |
 | `/r/<jeton>` | Recette partagée par lien (§4). |
-| `/join/<code>` | Invitation famille ou groupe : ouvre l'application (App Links) ; sinon « Installer Mijote » et le code à saisir. Remplace l'option N8. |
+| `/join/<code>` | Invitation famille ou groupe : ouvre l'application (App Links) ; sinon « Installer Faitout » et le code à saisir. Remplace l'option N8. |
 | `/fr/…`, `/en/…` | Confidentialité, conditions, mentions légales, règles de la Communauté, suppression de compte. |
 | `/.well-known/assetlinks.json` | Lien site ↔ application (empreinte SHA-256 de la clé de signature, donnée par le propriétaire). |
 
@@ -118,7 +118,7 @@ vers l'application (remplacé par le collage d'un lien ou d'un texte). Invités 
 - Fonction `get_shared_recipe(token)` accessible à `anon` : renvoie titre, portions, temps, ingrédients,
   étapes, source (nom + lien), photo **seulement** si `image_credit.source` ∈ {OWN, FREE, AI} (crédit
   affiché pour FREE). Rien d'autre (ni propriétaire, ni étiquettes privées).
-- Page `/r/<jeton>` : la recette, « Ouvrir dans Mijote » (App Links), « Ajouter à mes recettes » (copie
+- Page `/r/<jeton>` : la recette, « Ouvrir dans Faitout » (App Links), « Ajouter à mes recettes » (copie
   dans le compte du visiteur connecté, origine `IMPORTED`, source = la source d'origine), « Signaler ».
 - Aperçu dans les messageries (titre, photo) : nécessite des balises lues par un robot ; une Pages
   Function Cloudflare de quelques lignes les ajoute pour `/r/*` (lot W2).
@@ -126,10 +126,10 @@ vers l'application (remplacé par le collage d'un lien ou d'un texte). Invités 
 ## 5. Administration
 
 ### 5.1 Verrous (dans l'ordre)
-1. **Adresse séparée** (`mijote-admin-<suffixe>.pages.dev`), jamais liée depuis le site public, `noindex`.
+1. **Adresse séparée** (`faitout-admin-<suffixe>.pages.dev`), jamais liée depuis le site public, `noindex`.
 2. **Cloudflare Access** (Zero Trust, gratuit jusqu'à 50 personnes) : sans code reçu sur l'adresse du
    propriétaire, la page ne se charge pas. À protéger aussi : les déploiements d'aperçu.
-3. **Connexion Mijote + TOTP** (MFA Supabase) : la session doit être de niveau `aal2`.
+3. **Connexion Faitout + TOTP** (MFA Supabase) : la session doit être de niveau `aal2`.
 4. **Côté serveur, à chaque action** : `public.admin_require()` vérifie `profiles.role = 'admin'` **et**
    `auth.jwt() ->> 'aal' = 'aal2'`. Toutes les fonctions d'administration web l'appellent ; l'Edge
    Function `admin` (opérations sur `auth.users`) aussi, avant d'utiliser la clé `service_role`.

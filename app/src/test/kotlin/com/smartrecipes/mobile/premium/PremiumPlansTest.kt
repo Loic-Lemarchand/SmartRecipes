@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Formules « Mijote Premium » lues dans la réponse de Google Play (offre-payante.md). */
+/** Formules « Faitout Premium » lues dans la réponse de Google Play (offre-payante.md). */
 class PremiumPlansTest {
 
     private val monthly = Phase(2_990_000, "2,99 €", "P1M")

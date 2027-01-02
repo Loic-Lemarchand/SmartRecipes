@@ -48,9 +48,13 @@ export interface PublicContent {
 
 export type LotStatus = "A_RELIRE" | "MODIFIEE" | "PUBLIEE" | "ECARTEE";
 
+/** Les lots écrits avant le changement de nom (2027-01-02) portent encore l'ancien format. */
+export const LOT_FORMAT = "faitout-lot/1";
+export const isLotFormat = (format: string): boolean => format === LOT_FORMAT || format === "mijote-lot/1";
+
 /** Fichier d'un lot : une recette, son origine, la relecture et son état de publication. */
 export interface LotFile {
-  format: "mijote-lot/1";
+  format: typeof LOT_FORMAT;
   source: {
     id: string;
     url: string | null;

@@ -23,7 +23,7 @@ import { Loading, minutes, useShared } from "./ui.tsx";
 
 const QUICK_MINUTES = 30;
 const GOOD_STARS = 4;
-const TAB_KEY = "mijote.communityTab";
+const TAB_KEY = "faitout.communityTab";
 
 const failure = (e: unknown): CommunityError => (e instanceof CommunityFailure ? e.error : "NETWORK");
 

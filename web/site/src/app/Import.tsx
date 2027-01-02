@@ -430,7 +430,7 @@ function FileImport() {
       setChecked(new Set(next.filter((r) => !r.duplicate).map((r) => r.index)));
     } catch (e) {
       setRows(null);
-      // Pas un fichier Mijote : export d'une autre application (Paprika, tableur CSV) ? Menu pour
+      // Pas un fichier Faitout : export d'une autre application (Paprika, tableur CSV) ? Menu pour
       // choisir, puis une cuisson par recette, comme dans l'application. Trop gros : tout part en cuisson.
       if (e instanceof ArchiveError && e.problem === "NOT_RECIPES") {
         const foreign = await readForeign(bytes).catch(() => []);

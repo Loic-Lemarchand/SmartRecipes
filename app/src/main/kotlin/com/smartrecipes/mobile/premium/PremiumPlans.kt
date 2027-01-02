@@ -3,13 +3,13 @@ package com.smartrecipes.mobile.premium
 import java.security.MessageDigest
 
 /**
- * Offre « Mijote Premium » (offre-payante.md) : un abonnement Google Play [PRODUCT_ID] avec deux
+ * Offre « Faitout Premium » (offre-payante.md) : un abonnement Google Play [PRODUCT_ID] avec deux
  * formules de base, mensuelle [MONTHLY] et annuelle [YEARLY] (décision du propriétaire, 2026-12-14).
  * Les prix, essais gratuits et promotions se règlent dans Play Console ; ce fichier ne fait que lire
  * ce que Google renvoie. Pur, sans dépendance à la bibliothèque Play Billing (testable).
  */
 object PremiumPlans {
-    const val PRODUCT_ID = "mijote_premium"
+    const val PRODUCT_ID = "faitout_premium"
     const val MONTHLY = "mensuel"
     const val YEARLY = "annuel"
 

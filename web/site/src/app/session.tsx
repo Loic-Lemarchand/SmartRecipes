@@ -21,7 +21,7 @@ let shared: SupabaseClient | null = null;
 /** Client unique de l'espace connecté (créé au premier besoin). */
 export function siteClient(): SupabaseClient | null {
   if (supabaseMissing) return null;
-  shared ??= makeClient("mijote.site");
+  shared ??= makeClient("faitout.site");
   return shared;
 }
 

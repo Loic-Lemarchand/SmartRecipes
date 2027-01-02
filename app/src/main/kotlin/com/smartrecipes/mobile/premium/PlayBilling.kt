@@ -47,7 +47,7 @@ sealed interface PurchaseEvent {
     /** Payé, mais le serveur n'a pas pu le vérifier : nouvel essai au prochain démarrage. */
     data object VerifyLater : PurchaseEvent
 
-    /** Achat refusé par le serveur (rattaché à un autre compte Mijote…). */
+    /** Achat refusé par le serveur (rattaché à un autre compte Faitout…). */
     data object Refused : PurchaseEvent
 
     /** Google Play absent, compte Google manquant, erreur de la boutique. */
@@ -161,7 +161,7 @@ class PlayBilling @Inject constructor(
                         .build()
                 )
             )
-            // Rattache l'achat au compte Mijote : le serveur refuse un jeton présenté par un autre compte.
+            // Rattache l'achat au compte Faitout : le serveur refuse un jeton présenté par un autre compte.
             .setObfuscatedAccountId(PremiumPlans.obfuscatedAccountId(userId))
             .build()
         val result = client.launchBillingFlow(activity, params)
