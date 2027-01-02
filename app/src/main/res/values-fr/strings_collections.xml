@@ -94,6 +94,11 @@
         <item quantity="many">%d repas proposés depuis votre bibliothèque</item>
         <item quantity="other">%d repas proposés depuis votre bibliothèque</item>
     </plurals>
+    <plurals name="planning_proposed_ai">
+        <item quantity="one">%d repas choisi par l’IA dans votre bibliothèque</item>
+        <item quantity="many">%d repas choisis par l’IA dans votre bibliothèque</item>
+        <item quantity="other">%d repas choisis par l’IA dans votre bibliothèque</item>
+    </plurals>
     <!-- Batch cooking (2026-12-07) -->
     <string name="batch_title">Batch cooking</string>
     <string name="batch_empty">Ajoutez des recettes à la semaine pour préparer une séance.</string>

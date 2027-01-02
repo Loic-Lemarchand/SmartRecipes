@@ -76,6 +76,7 @@ import com.smartrecipes.shared.domain.community.CategoryRow
 import com.smartrecipes.shared.domain.community.CommunityCard
 import com.smartrecipes.shared.domain.community.SearchFilters
 import com.smartrecipes.shared.i18n.UiText
+import java.util.UUID
 
 private const val QUICK_MINUTES = 30
 private const val GOOD_STARS = 4.0
@@ -321,6 +322,9 @@ private fun Pill(label: String, selected: Boolean, trailing: (@Composable () -> 
     )
 }
 
+private fun CommunityPicks?.cards(row: CommunityPicks.() -> List<CommunityIdea>): List<CommunityCard> =
+    this?.row().orEmpty().map { it.card }.distinctBy { it.familyId }
+
 /** Sans recherche : aider, puis découvrir (sélections du moment), puis parcourir par catégorie. */
 private fun LazyListScope.browseItems(
     discover: DiscoverUi,
@@ -356,15 +360,21 @@ private fun LazyListScope.browseItems(
         }
     }
     val feed = discover.feed
-    if (feed != null && feed.forYou.isNotEmpty()) {
+    val picks = discover.picks
+    val reasons = picks?.let { p -> (p.forYou + p.thisWeek).associate { it.card.familyId to it.reason } }.orEmpty()
+    // Choisies par l'IA (CommunityIdeas), sinon la sélection du serveur.
+    val forYouByAi = !picks?.forYou.isNullOrEmpty()
+    val forYou = if (forYouByAi) picks.cards { forYou } else feed?.forYou.orEmpty()
+    if (forYou.isNotEmpty()) {
         item(key = "for_you") {
-            Section(stringResource(R.string.community_for_you), stringResource(R.string.community_for_you_detail)) {
+            val detail = if (forYouByAi) R.string.community_for_you_ai else R.string.community_for_you_detail
+            Section(stringResource(R.string.community_for_you), stringResource(detail)) {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = ScreenPadding),
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    items(feed.forYou, key = { it.familyId.toString() }) { card ->
-                        CommunityHeroCard(card, onClick = { onOpen(card) })
+                    items(forYou, key = { it.familyId.toString() }) { card ->
+                        CommunityHeroCard(card, onClick = { onOpen(card) }, reason = reasons[card.familyId])
                     }
                 }
             }
@@ -384,12 +394,20 @@ private fun LazyListScope.browseItems(
             }
         }
     }
+    // Une recette déjà montrée plus haut n'est pas répétée dans les sélections suivantes.
+    val shown = forYou.map { it.familyId }.toMutableSet()
+    val weekByAi = picks.cards { thisWeek }.filter { shown.add(it.familyId) }
+    if (weekByAi.isNotEmpty()) {
+        item(key = "pick_week_ai") {
+            Section(stringResource(R.string.community_this_week), stringResource(R.string.community_this_week_ai)) {
+                TileRow(weekByAi, onOpen, reasons)
+            }
+        }
+    }
     if (feed != null) {
-        // Une recette déjà montrée plus haut n'est pas répétée dans les sélections suivantes.
-        val shown = feed.forYou.map { it.familyId }.toMutableSet()
-        listOf(
+        listOfNotNull(
             "today" to (R.string.community_popular_today to feed.popularToday),
-            "week" to (R.string.community_this_week to feed.popularWeek),
+            ("week" to (R.string.community_this_week to feed.popularWeek)).takeIf { weekByAi.isEmpty() },
             "newest" to (R.string.community_newest to feed.newest)
         ).forEach { (key, pick) ->
             val cards = pick.second.filter { shown.add(it.familyId) }
@@ -549,12 +567,18 @@ private fun Section(
 }
 
 @Composable
-private fun TileRow(cards: List<CommunityCard>, onOpen: (CommunityCard) -> Unit) {
+private fun TileRow(
+    cards: List<CommunityCard>,
+    onOpen: (CommunityCard) -> Unit,
+    reasons: Map<UUID, String> = emptyMap()
+) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = ScreenPadding),
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        items(cards, key = { it.familyId.toString() }) { card -> CommunityTile(card, onClick = { onOpen(card) }) }
+        items(cards, key = { it.familyId.toString() }) { card ->
+            CommunityTile(card, onClick = { onOpen(card) }, reason = reasons[card.familyId])
+        }
     }
 }
 

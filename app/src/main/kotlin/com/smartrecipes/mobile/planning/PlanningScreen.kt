@@ -55,6 +55,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartrecipes.mobile.R
 import com.smartrecipes.mobile.sync.LiveRefreshBox
+import com.smartrecipes.mobile.ui.components.AiSpinner
 import com.smartrecipes.mobile.ui.components.PrimaryButton
 import com.smartrecipes.mobile.ui.components.RecipePickerSheet
 import com.smartrecipes.mobile.ui.components.RecipeThumb
@@ -106,12 +107,14 @@ fun PlanningScreen(
     LaunchedEffect(state.proposed) {
         val count = state.proposed
         if (count > 0) {
-            viewModel.consumeProposed()
+            val text = if (state.proposedByAi) R.plurals.planning_proposed_ai else R.plurals.planning_proposed
             val result = snackbar.showSnackbar(
-                context.resources.getQuantityString(R.plurals.planning_proposed, count, count),
+                context.resources.getQuantityString(text, count, count),
                 actionLabel = undo,
                 duration = SnackbarDuration.Long
             )
+            // Après le message : remettre le compteur à zéro avant l'effacerait aussitôt.
+            viewModel.consumeProposed()
             if (result == SnackbarResult.ActionPerformed) viewModel.undoProposal()
         }
     }
@@ -137,8 +140,12 @@ fun PlanningScreen(
                         Icon(Icons.Rounded.Kitchen, contentDescription = stringResource(R.string.batch_title))
                     }
                 }
-                IconButton(onClick = viewModel::proposeWeek) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = stringResource(R.string.planning_propose))
+                IconButton(onClick = viewModel::proposeWeek, enabled = !state.proposing) {
+                    if (state.proposing) {
+                        AiSpinner(size = 24.dp)
+                    } else {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = stringResource(R.string.planning_propose))
+                    }
                 }
                 IconButton(onClick = viewModel::previousWeek) {
                     Icon(

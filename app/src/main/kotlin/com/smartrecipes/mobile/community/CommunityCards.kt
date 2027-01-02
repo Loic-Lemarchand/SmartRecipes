@@ -106,7 +106,12 @@ fun OfficialBadge() {
  * et la durée en pastilles, titre, puis l'auteur. Sans [modifier] de largeur, elle fait [width].
  */
 @Composable
-fun CommunityTile(card: CommunityCard, onClick: () -> Unit, modifier: Modifier = Modifier.width(TILE_WIDTH)) {
+fun CommunityTile(
+    card: CommunityCard,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier.width(TILE_WIDTH),
+    reason: String? = null
+) {
     Column(
         modifier = modifier.springyClickable(TILE_SHAPE, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -139,13 +144,22 @@ fun CommunityTile(card: CommunityCard, onClick: () -> Unit, modifier: Modifier =
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (!reason.isNullOrBlank()) {
+                Text(
+                    reason,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.primary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
 
 /** Grande carte « à la une » : la photo entière, titre et auteur posés dessus sur un dégradé sombre. */
 @Composable
-fun CommunityHeroCard(card: CommunityCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun CommunityHeroCard(card: CommunityCard, onClick: () -> Unit, modifier: Modifier = Modifier, reason: String? = null) {
     Box(
         modifier
             .width(HERO_WIDTH)
@@ -180,10 +194,11 @@ fun CommunityHeroCard(card: CommunityCard, onClick: () -> Unit, modifier: Modifi
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                authorLabel(card.authorPseudo),
+                reason?.takeIf { it.isNotBlank() } ?: authorLabel(card.authorPseudo),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.85f),
-                maxLines = 1
+                maxLines = if (reason.isNullOrBlank()) 1 else 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

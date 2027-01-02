@@ -6,7 +6,7 @@ import { md5, nameUuid, planWeekId } from "./ids.ts";
 import { makeAisleClassifier, normalizeIngredientName, type UnitCode } from "./ingredients.ts";
 import {
   addDays, batchPhase, batchPlan, type BatchRecipe, EMPTY_CONTRIBUTION, javaHash, matchFridge, nutrientStatus, NUTRIENT_RANGES,
-  planContribution, type PlanContribution, type PlanListItem, type PlannerRecipe, planShoppingChanges, proposeWeek, weekNutrition,
+  planContribution, type PlanContribution, type PlanListItem, type PlannerRecipe, planShoppingChanges, proposeWeek, weekCandidates, weekNutrition,
 } from "./planning.ts";
 import { mergeSelections, type Selection } from "./shopping.ts";
 
@@ -16,8 +16,8 @@ const id = () => `id-${++counter}`;
 // --- WeekPlanner ---
 const now = new Date("2026-12-07T10:00:00Z");
 const week = Array.from({ length: 7 }, (_, i) => addDays("2026-12-07", i));
-const recipe = (title: string, tags: string[] = [], ingredients = ["sel"]): PlannerRecipe => ({
-  id: crypto.randomUUID(), title, tags, hasSteps: true, ingredients: ingredients.map((name) => ({ id: id(), name })),
+const recipe = (title: string, tags: string[] = [], ingredients = ["sel"], minutes: number | null = null): PlannerRecipe => ({
+  minutes, id: crypto.randomUUID(), title, tags, hasSteps: true, ingredients: ingredients.map((name) => ({ id: id(), name })),
 });
 const favorite = (r: PlannerRecipe) => ({ recipe_id: r.id, is_favorite: true, personal_rating: null, last_cooked_at: null });
 const plan = (library: PlannerRecipe[], o: { states?: ReturnType<typeof favorite>[]; fridge?: string[]; household?: ("PORK_FREE")[]; days?: string[] } = {}) =>
@@ -37,6 +37,25 @@ Deno.test("WeekPlanner : desserts, sauces et régimes contredits écartés", () 
   const quiche = recipe("Quiche lorraine", [], ["200 g de lardons"]);
   const curry = recipe("Curry de légumes", [], ["pois chiches"]);
   deepStrictEqual([...plan([gateau, quiche, curry], { household: ["PORK_FREE"] }).values()].map((r) => r.title), ["Curry de légumes"]);
+});
+
+Deno.test("WeekPlanner : plat de fête écarté, plat long gardé pour le week-end, copies une seule fois", () => {
+  const stew = recipe("Bourguignon", ["plat"], ["bœuf"], 140);
+  const result = plan([recipe("Curry", ["plat"]), recipe("Curry", ["plat"]), recipe("Assiette de Noël", ["plat", "fête"]), stew]);
+  deepStrictEqual([...result.values()].map((r) => r.title), ["Curry", "Bourguignon"]);
+  assertEquals([...result.keys()][1] >= "2026-12-11", true);
+});
+
+Deno.test("WeekPlanner : choix de l'IA gardé s'il convient, les règles complètent", () => {
+  const dishes = [1, 2, 3, 4].map((n) => recipe(`Plat ${n}`));
+  const stew = recipe("Bourguignon", ["plat"], ["bœuf"], 140);
+  const days = week.slice(0, 3);
+  const o = { library: [...dishes, stew], states: [], fridge: [], household: [], emptyDays: days, now, today: days[0], planned: ["plat 1"] };
+  const result = proposeWeek({ ...o, previousDay: () => null, chosen: new Map([[days[0], stew.id], [days[1], dishes[2].id]]) });
+  deepStrictEqual([...result.keys()], days);
+  assertEquals(result.get(days[1])?.id, dishes[2].id);
+  deepStrictEqual(new Set([...result.values()].map((r) => r.title)), new Set(["Plat 2", "Plat 3", "Plat 4"]));
+  deepStrictEqual(new Set(weekCandidates(o).map((r) => r.title)), new Set(["Plat 2", "Plat 3", "Plat 4"]));
 });
 
 Deno.test("WeekPlanner : favoris et frigo passent devant", () => {

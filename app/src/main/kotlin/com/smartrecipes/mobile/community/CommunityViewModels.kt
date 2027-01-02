@@ -55,6 +55,8 @@ data class SearchUi(
 data class DiscoverUi(
     val loading: Boolean = false,
     val feed: DiscoverFeed? = null,
+    /** « Pour vous » et « Cette semaine » choisis par l'IA ; null : la sélection du serveur. */
+    val picks: CommunityPicks? = null,
     val me: CommunityMe? = null,
     val error: UiText? = null
 )
@@ -68,6 +70,7 @@ data class DiscoverUi(
 class CommunityViewModel @Inject constructor(
     private val community: CommunityRepository,
     private val blocked: BlockedAuthors,
+    private val ideas: CommunityIdeas,
     observeLibrary: ObserveLibrary
 ) : ViewModel() {
 
@@ -155,6 +158,11 @@ class CommunityViewModel @Inject constructor(
             } catch (e: CommunityException) {
                 _discover.update { it.copy(loading = false, error = CommunityMessages.of(e.error)) }
             }
+        }
+        // À part : la sélection du serveur s'affiche sans attendre l'IA.
+        viewModelScope.launch {
+            val picks = ideas.picks()
+            _discover.update { it.copy(picks = picks) }
         }
     }
 
